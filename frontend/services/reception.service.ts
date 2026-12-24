@@ -56,24 +56,33 @@ export async function createWalkInPatient(req: Request, actor: AuthUser, body: u
 export async function createWalkInAppointment(req: Request, actor: AuthUser, body: any) {
   const patientId = Number(body?.patient_id);
   const doctorId = Number(body?.doctor_id);
-  const appointmentDate = String(body?.appointment_date || "").slice(0,10);
-  const startTime = String(body?.start_time || "");
-  const endTime = String(body?.end_time || "");
+  const appointmentDate = String(body?.appointment_date || "").slice(0,10) || new Date().toISOString().slice(0,10);
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mm = String(now.getMinutes()).padStart(2,'0');
+  const endD = new Date(now.getTime() + 15*60000);
+  const startTime = String(body?.start_time || `${hh}:${mm}`);
+  const endTime = String(body?.end_time || `${String(endD.getHours()).padStart(2,'0')}:${String(endD.getMinutes()).padStart(2,'0')}`);
   const reason = String(body?.reason || "").trim();
   const notes = String(body?.notes || "").trim();
   const paymentStatus = String(body?.payment_status || "unpaid").trim();
   const insurance = String(body?.insurance || "").trim();
 
-  if (!patientId || !doctorId || !appointmentDate || !startTime || !endTime) {
-    throw badRequest("patient_id, doctor_id, appointment_date, start_time, end_time are required.");
+  if (!patientId || !doctorId || !appointmentDate) {
+    throw badRequest("patient_id, doctor_id, appointment_date are required.");
   }
   const patient = await users.findUserById(patientId);
   if (!patient || patient.role !== "patient") throw notFound("Patient not found.");
   const doctor = await prisma.doctor.findUnique({ where: { id: doctorId }, include: { user: true } });
   if (!doctor) throw notFound("Doctor not found.");
 
-  const okSlot = await isSlotAvailable(doctorId, appointmentDate, startTime, endTime);
-  if (!okSlot) throw badRequest("Selected slot is not available.");
+  // Walk-ins: best-effort slot check (doctor may still accept walk-ins).
+  try {
+    const okSlot = await isSlotAvailable(doctorId, appointmentDate, startTime, endTime);
+    if (!okSlot) {
+      // allow walk-in even if no configured slot; keep record
+    }
+  } catch { /* ignore */ }
 
   const date = new Date(`${appointmentDate}T00:00:00.000Z`);
   const appt = await prisma.appointment.create({

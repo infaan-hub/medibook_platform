@@ -143,7 +143,7 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
     setSaving(true);
     setSelectedDoctor(d);
     try {
-      const res = await createWalkIn({ patient: selectedPatient.id, doctor: d.id, date: visit.date, start_time: visit.start_time, end_time: visit.end_time, reason: visit.reason || "Walk-in visit", payment_status: visit.payment_status || "unpaid", insurance_provider: visit.insurance_provider || "", insurance_number: visit.insurance_number || "" });
+      const res = await createWalkIn({ patient: selectedPatient.id, doctor: d.id, date: visit.date, reason: visit.reason || "Walk-in visit", payment_status: visit.payment_status || "unpaid", insurance_provider: visit.insurance_provider || "", insurance_number: visit.insurance_number || "" } as any);
       setReceipt((res.data as any) ?? null);
       const next = readQuickCheckins().filter((x:any) => x.id !== selectedPatient.id);
       saveQuickCheckins(next); setQuickCheckins(next);
@@ -158,7 +158,7 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
     if (!w) return;
     const patient = item.patient ? `${item.patient.first_name} ${item.patient.last_name}` : "Patient";
     const doctor = item.doctor?.user ? `Dr. ${item.doctor.user.first_name} ${item.doctor.user.last_name}` : "Doctor";
-    w.document.write(`<html><body style="font-family:Arial;padding:24px"><h2>MediBook Walk-in Slip</h2><p><b>Queue:</b> #${item.queue_number ?? "-"}</p><p><b>Patient:</b> ${patient}</p><p><b>Doctor:</b> ${doctor}</p><p><b>Date:</b> ${(item as any).date ?? ""}</p><p><b>Time:</b> ${item.start_time} - ${item.end_time}</p><p><b>Status:</b> ${item.status}</p><p><b>Payment:</b> ${(item as any).payment_status ?? "-"}</p><hr/><p>Please wait for your turn.</p><script>window.print()</script></body></html>`);
+    w.document.write(`<html><body style="font-family:Arial;padding:24px"><h2>MediBook Walk-in Slip</h2><p><b>Queue number:</b> #${item.queue_number ?? "-"}</p><p><b>Patient ID:</b> ${item.patient?.id ?? "-"}</p><p><b>Patient:</b> ${patient}</p><p><b>Doctor ID:</b> ${(item as any).doctor?.id ?? "-"}</p><p><b>Doctor:</b> ${doctor}</p><p><b>Appointment date:</b> ${(item as any).date ?? ""}</p><p><b>Status:</b> ${item.status}</p><p><b>Payment:</b> ${(item as any).payment_status ?? "-"}</p><hr/><p>Please wait for your turn.</p><script>window.print()</script></body></html>`);
     w.document.close();
   }
 
@@ -303,14 +303,20 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
       {section === "walk-in-doctor" && <div className="admin-dashboard-grid">
         <Card className="admin-chart-card">
           <div className="admin-card-heading"><div><h2>Assign doctor</h2><p>Select a doctor and assign the checked-in patient as walk-in.</p></div><Stethoscope size={19} /></div>
-          <p style={{ marginBottom: 10, fontSize: 13, opacity: .8 }}>Patient: <b>{selectedPatient ? `${selectedPatient.first_name} ${selectedPatient.last_name} (#${selectedPatient.id})` : "No patient selected"}</b></p>
+          <div style={{ marginBottom: 12, padding: 12, border: "1px solid #e5e7eb", borderRadius: 10, background: "#fafafa", fontSize: 13 }}>
+            <div><b>Patient:</b> {selectedPatient ? `${selectedPatient.first_name} ${selectedPatient.last_name}` : "Not selected"} {selectedPatient?.id ? <span>(ID: {selectedPatient.id})</span> : null}</div>
+            <div><b>Patient ID:</b> {selectedPatient?.id ?? "-"}</div>
+            <div><b>Doctor ID:</b> {visit.doctor || selectedDoctor?.id || "-"}</div>
+            <div><b>Appointment date:</b> {visit.date}</div>
+            <div><b>Queue number:</b> {receipt?.queue_number ?? "Will be assigned on confirm"}</div>
+          </div>
           {!selectedPatient && <div style={{ marginBottom: 12 }}><Link className="admin-outline-button" to="/reception/walk-in">Select patient first</Link></div>}
           <div style={{ display: "grid", gap: 8 }}>
             {doctors.map((d: any) => {
               const count = doctorCounts.get(d.id) || 0;
               return <div key={d.id} style={{ padding: 12, border: "1px solid #e5e7eb", borderRadius: 10, background: "#fff", display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
                 <div>
-                  <b>Dr. {d.user?.first_name} {d.user?.last_name}</b>
+                  <b>{(d.user?.first_name || d.user?.last_name) ? `Dr. ${d.user?.first_name || ""} ${d.user?.last_name || ""}`.trim() : (d.user?.username ? `Dr. ${d.user.username}` : `Doctor #${d.id}`)}</b>
                   <div style={{ fontSize: 12, opacity: .75 }}>{d.specialties?.[0]?.name || "General"}</div>
                   <div style={{ fontSize: 12, opacity: .75 }}>{count} patients today</div>
                 </div>
@@ -324,11 +330,12 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
         <Card className="admin-chart-card">
           <div className="admin-card-heading"><div><h2>Walk-in appointment queue receipt</h2><p>Generated after assignment.</p></div><ClipboardCheck size={19} /></div>
           {!receipt ? <EmptyState title="No receipt yet" description="Assign a doctor to generate walk-in queue receipt." /> : <div style={{ padding: 14, border: "1px solid #bfdbfe", background: "#eff6ff", borderRadius: 10 }}>
-            <p><b>Queue #:</b> {receipt.queue_number ?? "-"}</p>
+            <p><b>Queue number:</b> {receipt.queue_number ?? "-"}</p>
+            <p><b>Patient ID:</b> {receipt.patient?.id ?? selectedPatient?.id ?? "-"}</p>
             <p><b>Patient:</b> {receipt.patient ? `${receipt.patient.first_name} ${receipt.patient.last_name}` : selectedPatient?.first_name}</p>
-            <p><b>Doctor:</b> {receipt.doctor?.user ? `Dr. ${receipt.doctor.user.first_name} ${receipt.doctor.user.last_name}` : selectedDoctor ? `Dr. ${selectedDoctor.user?.first_name} ${selectedDoctor.user?.last_name}` : "-"}</p>
-            <p><b>Date:</b> {(receipt as any).date ?? visit.date}</p>
-            <p><b>Time:</b> {receipt.start_time} - {receipt.end_time}</p>
+            <p><b>Doctor ID:</b> {(receipt as any).doctor?.id ?? selectedDoctor?.id ?? "-"}</p>
+            <p><b>Doctor:</b> {receipt.doctor?.user ? ((receipt.doctor.user.first_name || receipt.doctor.user.last_name) ? `Dr. ${receipt.doctor.user.first_name || ""} ${receipt.doctor.user.last_name || ""}`.trim() : `Dr. ${(receipt.doctor.user as any).username || (receipt as any).doctor?.id}`) : (selectedDoctor ? ((selectedDoctor.user?.first_name || selectedDoctor.user?.last_name) ? `Dr. ${selectedDoctor.user?.first_name || ""} ${selectedDoctor.user?.last_name || ""}`.trim() : `Dr. ${selectedDoctor.user?.username || selectedDoctor.id}`) : "-")}</p>
+            <p><b>Appointment date:</b> {(receipt as any).date ?? visit.date}</p>
             <p><b>Status:</b> {receipt.status}</p>
             <p><b>Payment:</b> {(receipt as any).payment_status ?? visit.payment_status}</p>
             <div style={{ marginTop: 10 }}><button className="admin-outline-button" type="button" onClick={() => printSlip(receipt)}><Printer size={14} /> Print queue receipt</button></div>
