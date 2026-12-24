@@ -215,23 +215,11 @@ export async function collectAdminReport(query: PeriodQuery = {}): Promise<Admin
       orderBy: { created_at: "desc" },
       select: { created_at: true, role: true },
     }),
-    prisma.article.count(),
-    prisma.article.count({ where: { published: true } }),
-    prisma.article.count({ where: { created_at: accountRange } }),
+    Promise.resolve(0),
+    Promise.resolve(0),
+    Promise.resolve(0),
     // Capped detail rows for the health-tip table (the count above stays exact).
-    prisma.article.findMany({
-      where: { created_at: accountRange },
-      orderBy: { created_at: "desc" },
-      take: HEALTH_TIP_ROWS,
-      select: {
-        title: true,
-        category: true,
-        published: true,
-        published_at: true,
-        created_at: true,
-        author: { select: { first_name: true, last_name: true, username: true, email: true } },
-      },
-    }),
+    Promise.resolve([] as any[]),
   ]);
 
   /* --------------------------- status breakdown -------------------------- */
