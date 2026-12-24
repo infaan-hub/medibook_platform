@@ -149,12 +149,12 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
 
     {error && <ErrorState message={error} onRetry={() => void load()} />}
     {loading ? <Skeleton lines={6} /> : <>
-      <div className="admin-metrics">
+      {section === "dashboard" && <div className="admin-metrics">
         <MetricCard label="Walk-ins today" value={stats.total} detail="All walk-in appointments" tone="admin-metric__icon--blue" icon={<ClipboardCheck size={19} />} pct={stats.total ? 100 : 0} />
         <MetricCard label="Waiting" value={stats.waiting} detail="Need attention" tone="admin-metric__icon--amber" icon={<Clock3 size={19} />} pct={stats.total ? Math.round((stats.waiting / stats.total) * 100) : 0} />
         <MetricCard label="Checked in" value={stats.checkedIn} detail="Ready for nurse/doctor" tone="admin-metric__icon--teal" icon={<CheckCircle2 size={19} />} pct={stats.total ? Math.round((stats.checkedIn / stats.total) * 100) : 0} />
         <MetricCard label="Doctors" value={doctors.length} detail="Available for assignment" tone="admin-metric__icon--violet" icon={<Stethoscope size={19} />} pct={doctors.length ? Math.min(100, doctors.length * 10) : 0} />
-      </div>
+      </div>}
 
       {section === "dashboard" && <div className="admin-dashboard-grid">
         <Card className="admin-chart-card">
