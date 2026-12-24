@@ -7,8 +7,27 @@ import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components
 import { useToast } from "../state/app-context";
 import { useRealtimeSync } from "../realtime/socket";
 
-function MetricCard({ label, value, icon, tone, detail }: { label: string; value: number | string; icon: ReactNode; tone: string; detail: string }) {
-  return <Card className="admin-metric"><span className={`admin-metric__icon ${tone}`}>{icon}</span><span className="admin-metric__label">{label}</span><strong>{value}</strong><span className="admin-metric__detail">{detail}</span></Card>;
+function MetricCard({ label, value, icon, tone, detail, pct = 0 }: { label: string; value: number | string; icon: ReactNode; tone: string; detail: string; pct?: number }) {
+  const safePct = Math.max(0, Math.min(100, pct));
+  const r = 18; const c = 2 * Math.PI * r; const off = c - (safePct / 100) * c;
+  return <Card className="admin-metric" style={{ position: "relative", overflow: "hidden" }}>
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+      <div>
+        <span className={`admin-metric__icon ${tone}`}>{icon}</span>
+        <span className="admin-metric__label">{label}</span>
+        <strong style={{ fontSize: 28, lineHeight: 1.1, display: "block" }}>{value}</strong>
+        <span className="admin-metric__detail">{detail}</span>
+      </div>
+      <svg width="52" height="52" viewBox="0 0 44 44" aria-hidden="true">
+        <circle cx="22" cy="22" r={r} fill="none" stroke="#e5e7eb" strokeWidth="5" />
+        <circle cx="22" cy="22" r={r} fill="none" stroke="#2563eb" strokeWidth="5" strokeDasharray={c} strokeDashoffset={off} strokeLinecap="round" transform="rotate(-90 22 22)" />
+        <text x="22" y="25" textAnchor="middle" fontSize="9" fill="#475569">{safePct}%</text>
+      </svg>
+    </div>
+    <div style={{ marginTop: 10, height: 6, background: "#e5e7eb", borderRadius: 999, overflow: "hidden" }}>
+      <div style={{ width: `${safePct}%`, height: "100%", background: "linear-gradient(90deg,#2563eb,#14b8a6)", borderRadius: 999 }} />
+    </div>
+  </Card>;
 }
 
 export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: "dashboard" | "walk-in" | "queue" | "quick" }) {
@@ -131,10 +150,10 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
     {error && <ErrorState message={error} onRetry={() => void load()} />}
     {loading ? <Skeleton lines={6} /> : <>
       <div className="admin-metrics">
-        <MetricCard label="Walk-ins today" value={stats.total} detail="All walk-in appointments" tone="admin-metric__icon--blue" icon={<ClipboardCheck size={19} />} />
-        <MetricCard label="Waiting" value={stats.waiting} detail="Need attention" tone="admin-metric__icon--amber" icon={<Clock3 size={19} />} />
-        <MetricCard label="Checked in" value={stats.checkedIn} detail="Ready for nurse/doctor" tone="admin-metric__icon--teal" icon={<CheckCircle2 size={19} />} />
-        <MetricCard label="Doctors" value={doctors.length} detail="Available for assignment" tone="admin-metric__icon--violet" icon={<Stethoscope size={19} />} />
+        <MetricCard label="Walk-ins today" value={stats.total} detail="All walk-in appointments" tone="admin-metric__icon--blue" icon={<ClipboardCheck size={19} />} pct={stats.total ? 100 : 0} />
+        <MetricCard label="Waiting" value={stats.waiting} detail="Need attention" tone="admin-metric__icon--amber" icon={<Clock3 size={19} />} pct={stats.total ? Math.round((stats.waiting / stats.total) * 100) : 0} />
+        <MetricCard label="Checked in" value={stats.checkedIn} detail="Ready for nurse/doctor" tone="admin-metric__icon--teal" icon={<CheckCircle2 size={19} />} pct={stats.total ? Math.round((stats.checkedIn / stats.total) * 100) : 0} />
+        <MetricCard label="Doctors" value={doctors.length} detail="Available for assignment" tone="admin-metric__icon--violet" icon={<Stethoscope size={19} />} pct={doctors.length ? Math.min(100, doctors.length * 10) : 0} />
       </div>
 
       {section === "dashboard" && <div className="admin-dashboard-grid">
