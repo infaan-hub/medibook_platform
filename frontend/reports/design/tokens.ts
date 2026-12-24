@@ -197,8 +197,8 @@ export function labStatusTone(status: string): Tone {
   }
 }
 
-/** Training request / session status → tone. */
-export function trainingStatusTone(status: string): Tone {
+/** Service request / session status → tone. */
+export function serviceStatusTone(status: string): Tone {
   switch (status) {
     case "completed":
       return "done";
@@ -236,7 +236,6 @@ export const branding = {
   product: "MediBook",
   confidentialMedical: "Confidential Medical Information",
   confidentialAdministrative: "Confidential — Administrative Report",
-  confidentialTraining: "Confidential — Training Report",
   confidentialPsychotherapy: "Confidential — Psychotherapy Report",
   notProvided: "Not provided",
 } as const;

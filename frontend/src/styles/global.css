@@ -1162,7 +1162,7 @@ a { color: var(--color-primary); }
 }
 
 /* Coordinator training cards — same shell as coordinator appointment cards */
-.coordinator-training-card__person small {
+.coordinator-psychotherapy-card__person small {
   overflow: hidden;
   color: #82909d;
   font-size: 11px;

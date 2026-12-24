@@ -137,7 +137,6 @@ model User {
   push_subscriptions     PushSubscription[]
   given_reviews          Review[]
   patient_appointments   Appointment[]          @relation("UserPatientAppointments")
-  training_requests      TrainingRequest[]      @relation("TrainingRequests")
   psychotherapy_requests PsychotherapyRequest[] @relation("PsychotherapyRequests")
   rch_requests           RchRequest[]           @relation("RchRequests")
   physiotherapy_requests PhysiotherapyRequest[] @relation("PhysiotherapyRequests")
@@ -239,12 +238,10 @@ model Doctor {
   appointment_fee      Decimal   @default(0) @db.Decimal(10, 2)
   home_service_fee     Decimal   @default(0) @db.Decimal(10, 2)
   psychotherapy_fee    Decimal   @default(0) @db.Decimal(10, 2)
-  training_fee         Decimal   @default(0) @db.Decimal(10, 2)
   /// USD prices for the same services, set alongside the TSh amounts.
   appointment_fee_usd     Decimal @default(0) @db.Decimal(10, 2)
   home_service_fee_usd    Decimal @default(0) @db.Decimal(10, 2)
   psychotherapy_fee_usd   Decimal @default(0) @db.Decimal(10, 2)
-  training_fee_usd        Decimal @default(0) @db.Decimal(10, 2)
   bio                  String    @default("")
   latitude             Float?
   longitude            Float?
@@ -265,7 +262,6 @@ model Doctor {
   availabilities            Availability[]
   schedule_exceptions       ScheduleException[]
   appointments              Appointment[]
-  training_assignments      TrainingRequest[]      @relation("TrainingDoctor")
   psychotherapy_assignments PsychotherapyRequest[] @relation("PsychotherapyDoctor")
   rch_assignments           RchRequest[]           @relation("RchDoctor")
   physiotherapy_assignments PhysiotherapyRequest[] @relation("PhysiotherapyDoctor")
@@ -875,70 +871,6 @@ model MediaFile {
 
   @@index([owner_id])
   @@map("media_file")
-}
-
-/// Training service requests submitted by patients/companies.
-model TrainingRequest {
-  id                   Int               @id @default(autoincrement())
-  patient_id           Int
-  patient              User              @relation("TrainingRequests", fields: [patient_id], references: [id], onDelete: Cascade)
-  audience             String
-  company_name         String?
-  contact_name         String?
-  contact_email        String?
-  contact_phone        String?
-  training_topic       String
-  preferred_start_date DateTime
-  preferred_days       Int               @default(1)
-  delivery_mode        String
-  location             String?
-  latitude             Float?
-  longitude            Float?
-  location_accuracy    Float?
-  notes                String?
-  status               String            @default("pending")
-  expired_at           DateTime?
-  doctor_id            Int?
-  doctor               Doctor?           @relation("TrainingDoctor", fields: [doctor_id], references: [id], onDelete: SetNull)
-  sessions             TrainingSession[]
-  created_at           DateTime          @default(now())
-  updated_at           DateTime          @updatedAt
-
-  @@index([status, created_at])
-  @@index([patient_id])
-  @@index([doctor_id])
-  @@index([preferred_start_date])
-  @@map("training_request")
-}
-
-model TrainingSession {
-  id                  Int                @id @default(autoincrement())
-  training_request_id Int
-  training            TrainingRequest    @relation(fields: [training_request_id], references: [id], onDelete: Cascade)
-  session_number      Int
-  session_date        DateTime
-  status              String             @default("pending")
-  started_at          DateTime?
-  completed_at        DateTime?
-  expired_at          DateTime?
-  questions           TrainingQuestion[]
-  created_at          DateTime           @default(now())
-
-  @@index([training_request_id, session_number])
-  @@index([status, session_date])
-  @@map("training_session")
-}
-
-model TrainingQuestion {
-  id         Int             @id @default(autoincrement())
-  session_id Int
-  session    TrainingSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
-  question   String
-  challenge  String?
-  created_at DateTime        @default(now())
-
-  @@index([session_id])
-  @@map("training_question")
 }
 
 /// Psychotherapy service request submitted by a patient.

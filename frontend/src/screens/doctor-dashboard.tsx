@@ -737,7 +737,6 @@ export function DoctorDashboardScreen() {
         <div className="doctor-header-actions">
           <Link to="/doctor/availability" className="doctor-outline-button"><Settings2 size={16} /> {t("doctor.availability")}</Link>
           <Link to="/doctor/appointments?tab=pending" className="doctor-primary-button"><CalendarDays size={16} /> {t("doctor.reviewRequests")}</Link>
-          <Link to="/doctor/training" className="doctor-outline-button"><GraduationCap size={16} /> {t("doctor.training")}</Link>
           <Link to="/doctor/psychotherapy" className="doctor-outline-button"><Brain size={16} /> {t("doctor.psychologyService")}</Link>
           <Link to="/doctor/rch" className="doctor-outline-button"><Baby size={16} /> {t("doctor.rchService")}</Link>
         </div>

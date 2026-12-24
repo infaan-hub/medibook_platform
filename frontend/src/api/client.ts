@@ -149,15 +149,6 @@ export function envelope<T>(body: unknown, url: string, status: number): Envelop
   return body as Envelope<T>;
 }
 
-const TRAINING_CACHE_TTL = 15_000;
-const trainingCache = new Map<string, { data: unknown; ts: number }>();
-let trainingCacheGeneration = 0;
-
-export function invalidateTrainingCache() {
-  trainingCacheGeneration += 1;
-  trainingCache.clear();
-}
-
 const PSYCHOTHERAPY_CACHE_TTL = 15_000;
 const psychotherapyCache = new Map<string, { data: unknown; ts: number }>();
 let psychotherapyCacheGeneration = 0;
@@ -179,7 +170,6 @@ export function invalidatePhysiotherapyCache() {
 const inFlightGets = new Map<string, Promise<Envelope<unknown>>>();
 
 function invalidateForWrite(url: string) {
-  if (url.includes("/training")) invalidateTrainingCache();
   if (url.includes("/psychotherapy")) invalidatePsychotherapyCache();
   if (url.includes("/physiotherapy")) invalidatePhysiotherapyCache();
 }
@@ -193,14 +183,6 @@ interface GetCache {
 }
 
 function getCacheFor(url: string): GetCache | null {
-  if (url.includes("/training")) {
-    return {
-      tag: "TRAINING",
-      cache: trainingCache,
-      ttl: TRAINING_CACHE_TTL,
-      generation: () => trainingCacheGeneration,
-    };
-  }
   if (url.includes("/psychotherapy")) {
     return {
       tag: "PSY",

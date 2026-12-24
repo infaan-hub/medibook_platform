@@ -219,7 +219,6 @@ function DoctorCardPreview({ profile }: { profile: DoctorProfile }) {
           <div><dt>{t("doctor.appointmentFee", { defaultValue: "Appointment fee" })}</dt><dd>{formatFeePair(profile.appointment_fee ?? profile.consultation_fee, profile.appointment_fee_usd)}</dd></div>
           <div><dt>{t("doctor.homeServiceFee", { defaultValue: "Home service fee" })}</dt><dd>{formatFeePair(profile.home_service_fee, profile.home_service_fee_usd)}</dd></div>
           <div><dt>{t("doctor.psychotherapyFee", { defaultValue: "Psychological service fee" })}</dt><dd>{formatFeePair(profile.psychotherapy_fee, profile.psychotherapy_fee_usd)}</dd></div>
-          <div><dt>{t("doctor.trainingFee", { defaultValue: "Training fee" })}</dt><dd>{formatFeePair(profile.training_fee, profile.training_fee_usd)}</dd></div>
         </dl>
         <p className="doc-preview-card__location">
           <LocationLine point={profile} accuracy={profile.location_accuracy} />

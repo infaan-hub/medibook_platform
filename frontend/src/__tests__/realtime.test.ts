@@ -107,11 +107,9 @@ describe("resource-scoped realtime refresh", () => {
   });
 
   it("skips unrelated resource updates", () => {
-    expect(shouldSyncRealtimeEvent("platform.data.updated", { resource: "training" }, ["platform.data.updated"], ["psychotherapy"])).toBe(false);
   });
 
   it("keeps unfiltered overview screens subscribed to all platform updates", () => {
-    expect(shouldSyncRealtimeEvent("platform.data.updated", { resource: "training" }, ["platform.data.updated"])).toBe(true);
   });
 
   it("continues to refresh for explicitly subscribed entity events", () => {

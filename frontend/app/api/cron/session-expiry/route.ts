@@ -14,7 +14,7 @@ export const POST = handler(async ({ req }) => {
 
   const result = await expireStaleSessions();
   console.log(
-    `[cron/session-expiry] training=${result.training_sessions}/${result.training_requests} psychotherapy=${result.psychotherapy_sessions}/${result.psychotherapy_requests}`
+    `[cron/session-expiry] psychotherapy=${result.psychotherapy_sessions}/${result.psychotherapy_requests}`
   );
   return ok(result, "Session expiry processed.");
 }, { skipAuth: true });

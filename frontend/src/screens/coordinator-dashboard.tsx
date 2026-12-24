@@ -80,19 +80,13 @@ export function CoordinatorDashboard({
 }) {
   const { t } = useTranslation();
   const [psycho, setPsycho] = useState<any[]>([]);
-  const [training, setTraining] = useState<any[]>([]);
   const loadPsychotherapy = useCallback(() => {
     void apiGet<any[]>("/psychotherapy").then((res) => setPsycho(res.data ?? [])).catch(() => {});
   }, []);
-  const loadTraining = useCallback(() => {
-    void apiGet<any[]>("/training").then((res) => setTraining(res.data ?? [])).catch(() => {});
-  }, []);
   useEffect(() => {
     loadPsychotherapy();
-    loadTraining();
-  }, [loadPsychotherapy, loadTraining]);
+  }, [loadPsychotherapy]);
   useRealtimeSync({ refresh: loadPsychotherapy, events: ["platform.data.updated"], resources: ["psychotherapy"] });
-  useRealtimeSync({ refresh: loadTraining, events: ["platform.data.updated"], resources: ["training"] });
   if (error && !stats) {
     return (
       <div className="page doctor-workspace">
@@ -129,7 +123,6 @@ export function CoordinatorDashboard({
   const psychotherapyProgress = psychotherapyTotalSessions
     ? Math.round((psychotherapyCompletedSessions / psychotherapyTotalSessions) * 100)
     : 0;
-  const expiredTrainingRequests = training.filter((item) => item.status === "expired").length;
 
   const pipeline = [
     { key: "accepted", label: t("appointments.status.accepted"), value: accepted, color: statusColors.accepted },
@@ -358,11 +351,6 @@ export function CoordinatorDashboard({
           <ArrowUpRight size={15} />
         </Link>
         <Link to="/coordinator/training">
-          <GraduationCap size={18} />
-          <span><b>{t("coordinatorDashboard.manageTraining")}</b><small>{t("coordinatorDashboard.manageTraining")}...{expiredTrainingRequests ? ` · ${expiredTrainingRequests} ${t("coordinatorDashboard.trainingExpired", { count: expiredTrainingRequests })}` : ""}</small></span>
-          <ArrowUpRight size={15} />
-        </Link>
-        <Link to="/coordinator/psychotherapy">
           <Brain size={18} />
           <span><b>{t("coordinatorDashboard.managePsychotherapy")}</b><small>{t("coordinatorDashboard.sessionsCompleted", { completed: psychotherapyCompletedSessions, upcoming: psychotherapyUpcomingSessions })}{psychotherapyExpiredSessions ? t("coordinatorDashboard.expiredSuffix", { count: psychotherapyExpiredSessions }) : ""}</small></span>
           <ArrowUpRight size={15} />

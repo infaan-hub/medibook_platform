@@ -24,7 +24,6 @@ export function withDatabaseIdentity<T>(identity: DatabaseIdentity, fn: () => Pr
  * Run trusted maintenance work with the database's privileged/system identity.
  *
  * Session-expiry jobs update rows the signed-in user may be allowed to read but
- * not write (for example a patient's own training_session rows). Running the
  * maintenance pass as the system keeps those writes valid under row-level
  * security without weakening the per-user policies.
  */

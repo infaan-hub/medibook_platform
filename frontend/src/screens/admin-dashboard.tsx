@@ -46,10 +46,18 @@ function MetricCard({ label, value, icon, tone, detail }: { label: string; value
 export function AdminDashboardScreen() {
   const { t } = useTranslation();
   const [stats, setStats] = useState<AdminStats | null>(null); const [events, setEvents] = useState<AuditEvent[]>([]); const [error, setError] = useState<string | null>(null); const [loading, setLoading] = useState(true);
-  const [expiredTraining, setExpiredTraining] = useState(0); const [expiredPsychotherapy, setExpiredPsychotherapy] = useState(0);
-  const load = useCallback(() => { setLoading(true); setError(null); Promise.all([getAdminStats(), listAuditEvents({ page_size: 5 }), apiGet<any[]>("/training"), apiGet<any[]>("/psychotherapy")]).then(([statsResponse, auditResponse, trainingResponse, psychotherapyResponse]) => { setStats(statsResponse.data); setEvents(auditResponse.data.results); setExpiredTraining((trainingResponse.data ?? []).filter((item) => item.status === "expired").length); setExpiredPsychotherapy((psychotherapyResponse.data ?? []).filter((item) => item.status === "expired").length); }).catch((reason) => setError(message(reason))).finally(() => setLoading(false)); }, []);
-  const refresh = useCallback(() => { Promise.all([getAdminStats(), listAuditEvents({ page_size: 5 }), apiGet<any[]>("/training"), apiGet<any[]>("/psychotherapy")]).then(([statsResponse, auditResponse, trainingResponse, psychotherapyResponse]) => { setStats(statsResponse.data); setEvents(auditResponse.data.results); setExpiredTraining((trainingResponse.data ?? []).filter((item) => item.status === "expired").length); setExpiredPsychotherapy((psychotherapyResponse.data ?? []).filter((item) => item.status === "expired").length); }).catch(() => {}); }, []);
-  useEffect(() => { load(); }, [load]);
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [statsRes, auditRes] = await Promise.all([getAdminStats(), listAuditEvents()]);
+      setStats(statsRes.data ?? null);
+      setEvents(auditRes.data?.results ?? []);
+      setError(null);
+    } catch (reason) { setError((reason as Error).message); }
+    finally { setLoading(false); }
+  }, []);
+  const refresh = useCallback(() => { void load(); }, [load]);
+  useEffect(() => { void load(); }, [load]);
   useRealtimeSync({ refresh, events: ["appointment.created", "appointment.updated", "user.created", "doctor.updated"] });
   if (loading) return <div className="admin-workspace"><Skeleton lines={8} /></div>;
   if (error || !stats) return <div className="admin-workspace"><ErrorState message={error ?? t("adminDashboard.couldNotLoad")} onRetry={load} /></div>;
@@ -58,7 +66,6 @@ export function AdminDashboardScreen() {
     <AdminHeader title={t("adminDashboard.overview")} description={t("adminDashboard.overviewDesc")} action={<div className="admin-header-actions"><Link to="/admin/audit" className="admin-outline-button"><Activity size={16} /> {t("adminDashboard.auditLog")}</Link><Link to="/admin/users/new" className="admin-primary-button"><Plus size={16} /> {t("adminDashboard.addUser")}</Link></div>} />
     <div className="admin-metrics"><MetricCard label={t("adminDashboard.totalUsers")} value={stats.users} detail={t("adminDashboard.acrossRoles")} tone="admin-metric__icon--blue" icon={<Users size={19} />} /><MetricCard label={t("adminDashboard.patients")} value={stats.patients} detail={t("adminDashboard.registeredPatients")} tone="admin-metric__icon--teal" icon={<ShieldCheck size={19} />} /><MetricCard label={t("adminDashboard.doctors")} value={stats.doctors} detail={t("adminDashboard.activeProfiles")} tone="admin-metric__icon--violet" icon={<Stethoscope size={19} />} /><MetricCard label={t("adminDashboard.appointments")} value={stats.appointments} detail={t("adminDashboard.allTimeBookings")} tone="admin-metric__icon--amber" icon={<Clock3 size={19} />} /></div>
     <div className="admin-dashboard-grid"><Card className="admin-chart-card"><div className="admin-card-heading"><div><h2>{t("adminDashboard.appointmentActivity")}</h2><p>{t("adminDashboard.distributionByStatus")}</p></div><span className="admin-chart-caption"><Activity size={15} /> {t("adminDashboard.liveData")}</span></div><div className="admin-bar-chart">{statuses.length ? statuses.map(([status, count]) => <div className="admin-bar-row" key={status}><span>{status}</span><div><i style={{ width: `${Math.max((count / maxStatus) * 100, count ? 8 : 0)}%` }} /></div><strong>{count}</strong></div>) : <EmptyState title={t("adminDashboard.noAppointmentActivity")} />}</div></Card><Card className="admin-chart-card admin-breakdown"><div className="admin-card-heading"><div><h2>{t("adminDashboard.platformHealth")}</h2><p>{t("adminDashboard.atAGlance")}</p></div><CircleDollarSign size={19} /></div><div className="admin-donut" style={{ "--donut": `${stats.users ? (stats.patients / stats.users) * 100 : 0}%` } as React.CSSProperties}><span>{stats.users ? Math.round((stats.patients / stats.users) * 100) : 0}%<small>{t("adminDashboard.patientsPercent")}</small></span></div><div className="admin-legend"><span><i className="admin-dot admin-dot--teal" /> {t("adminDashboard.patients")} <b>{stats.patients}</b></span><span><i className="admin-dot admin-dot--violet" /> {t("adminDashboard.doctors")} <b>{stats.doctors}</b></span></div></Card></div>
-    <div className="admin-dashboard-grid admin-dashboard-grid--lower"><Card className="admin-quick-card"><div className="admin-card-heading"><div><h2>{t("adminDashboard.quickActions")}</h2><p>{t("adminDashboard.commonAdminTasks")}</p></div></div><div className="admin-action-grid"><Link to="/admin/users/new"><UserPlus size={18} /><span><b>{t("adminDashboard.addAUser")}</b><small>{t("adminDashboard.createPatientOrStaff")}</small></span><ChevronRight size={15} /></Link><Link to="/admin/doctors/new"><FilePlus2 size={18} /><span><b>{t("adminDashboard.addADoctor")}</b><small>{t("adminDashboard.setupProfessionalProfile")}</small></span><ChevronRight size={15} /></Link><Link to="/admin/users"><Users size={18} /><span><b>{t("adminDashboard.reviewUsers")}</b><small>{t("adminDashboard.searchAndFilterAccounts")}</small></span><ChevronRight size={15} /></Link><Link to="/admin/doctors"><Stethoscope size={18} /><span><b>{t("adminDashboard.reviewDoctors")}</b><small>{t("adminDashboard.approveOrSuspend")}</small></span><ChevronRight size={15} /></Link><Link to="/admin/appointments"><Clock3 size={18} /><span><b>{t("adminDashboard.manageAppointments")}</b><small>{t("adminDashboard.viewFilterDelete")}</small></span><ChevronRight size={15} /></Link><Link to="/admin/home-visit"><House size={18} /><span><b>{t("adminDashboard.homeService")}</b><small>{t("adminDashboard.viewManageHomeVisits")}</small></span><ChevronRight size={15} /></Link><Link to="/admin/training"><GraduationCap size={18} /><span><b>{t("adminDashboard.training")}</b><small>{t("adminDashboard.viewManageTraining")}{expiredTraining ? ` · ${expiredTraining} ${t("adminDashboard.expired")}` : ""}</small></span><ChevronRight size={15} /></Link><Link to="/admin/psychotherapy"><Brain size={18} /><span><b>{t("adminDashboard.psychologyService")}</b><small>{t("adminDashboard.viewManagePsychology")}{expiredPsychotherapy ? ` · ${expiredPsychotherapy} ${t("adminDashboard.expired")}` : ""}</small></span><ChevronRight size={15} /></Link><Link to="/admin/rch"><Baby size={18} /><span><b>{t("adminDashboard.rchService")}</b><small>{t("adminDashboard.viewManageRch")}</small></span><ChevronRight size={15} /></Link><Link to="/admin/reports"><FileText size={18} /><span><b>{t("adminDashboard.reports")}</b><small>{t("adminDashboard.generateReports")}</small></span><ChevronRight size={15} /></Link></div></Card><Card className="admin-activity-card"><div className="admin-card-heading"><div><h2>{t("adminDashboard.recentActivity")}</h2><p>{t("adminDashboard.latestActivity")}</p></div><Link to="/admin/audit">View all <ArrowUpRight size={15} /></Link></div>{events.length ? <div className="admin-activity-list">{events.slice(0, 5).map((event) => <div key={event.id}><span className="admin-activity-icon"><CheckCircle2 size={15} /></span><span><b>{event.action.replace(/[._]/g, " ")}</b><small>{activityLine(event)} Â· {formatTime(event.created_at)}</small></span></div>)}</div> : <EmptyState title="No activity yet" description="Logins, bookings and admin actions will appear here." />}</Card></div>
   </div>;
 }
 
@@ -106,11 +113,9 @@ export function AdminDoctorDetailScreen() {
     appointment_fee: "0",
     home_service_fee: "0",
     psychotherapy_fee: "0",
-    training_fee: "0",
     appointment_fee_usd: "0",
     home_service_fee_usd: "0",
     psychotherapy_fee_usd: "0",
-    training_fee_usd: "0",
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -132,11 +137,9 @@ export function AdminDoctorDetailScreen() {
           appointment_fee: response.data.appointment_fee ?? response.data.consultation_fee ?? "0",
           home_service_fee: response.data.home_service_fee ?? "0",
           psychotherapy_fee: response.data.psychotherapy_fee ?? "0",
-          training_fee: response.data.training_fee ?? "0",
           appointment_fee_usd: response.data.appointment_fee_usd ?? "0",
           home_service_fee_usd: response.data.home_service_fee_usd ?? "0",
           psychotherapy_fee_usd: response.data.psychotherapy_fee_usd ?? "0",
-          training_fee_usd: response.data.training_fee_usd ?? "0",
         });
       })
       .catch((reason) => setError(message(reason)))
@@ -158,11 +161,9 @@ export function AdminDoctorDetailScreen() {
         appointment_fee: response.data.appointment_fee ?? response.data.consultation_fee ?? "0",
         home_service_fee: response.data.home_service_fee ?? "0",
         psychotherapy_fee: response.data.psychotherapy_fee ?? "0",
-        training_fee: response.data.training_fee ?? "0",
         appointment_fee_usd: response.data.appointment_fee_usd ?? "0",
         home_service_fee_usd: response.data.home_service_fee_usd ?? "0",
         psychotherapy_fee_usd: response.data.psychotherapy_fee_usd ?? "0",
-        training_fee_usd: response.data.training_fee_usd ?? "0",
       });
       notify("success", "Service fees updated.");
     } catch (reason) {
@@ -241,8 +242,6 @@ export function AdminDoctorDetailScreen() {
             <TextField id="admin-fee-home-usd" label="Home service fee (USD $)" name="home_service_fee_usd" inputMode="decimal" value={fees.home_service_fee_usd ?? ""} onChange={(e) => updateFee("home_service_fee_usd", e.target.value)} />
             <TextField id="admin-fee-psychotherapy" label="Psychological service fee (TSh)" name="psychotherapy_fee" inputMode="decimal" value={fees.psychotherapy_fee ?? ""} onChange={(e) => updateFee("psychotherapy_fee", e.target.value)} />
             <TextField id="admin-fee-psychotherapy-usd" label="Psychological service fee (USD $)" name="psychotherapy_fee_usd" inputMode="decimal" value={fees.psychotherapy_fee_usd ?? ""} onChange={(e) => updateFee("psychotherapy_fee_usd", e.target.value)} />
-            <TextField id="admin-fee-training" label="Training fee (TSh)" name="training_fee" inputMode="decimal" value={fees.training_fee ?? ""} onChange={(e) => updateFee("training_fee", e.target.value)} />
-            <TextField id="admin-fee-training-usd" label="Training fee (USD $)" name="training_fee_usd" inputMode="decimal" value={fees.training_fee_usd ?? ""} onChange={(e) => updateFee("training_fee_usd", e.target.value)} />
           </div>
           <div className="admin-form-actions"><button className="admin-primary-button" type="submit" disabled={saving}>{saving ? "Saving..." : "Save fees"}</button></div>
         </form>
@@ -269,11 +268,9 @@ const EMPTY_DOCTOR_FORM = {
   appointment_fee: "0",
   home_service_fee: "0",
   psychotherapy_fee: "0",
-  training_fee: "0",
   appointment_fee_usd: "0",
   home_service_fee_usd: "0",
   psychotherapy_fee_usd: "0",
-  training_fee_usd: "0",
   bio: "",
 };
 
@@ -281,7 +278,6 @@ export function AdminCreateDoctorScreen() {
   const { notify } = useToast(); const [saving, setSaving] = useState(false); const [form, setForm] = useState(EMPTY_DOCTOR_FORM);
   function update(name: string, value: string) { setForm((current) => ({ ...current, [name]: value })); }
   async function submit(event: FormEvent) { event.preventDefault(); setSaving(true); try { await createAdminDoctor({ ...form, experience_years: Number(form.experience_years) }); notify("success", "Doctor profile created successfully."); setForm(EMPTY_DOCTOR_FORM); } catch (reason) { notify("error", message(reason)); } finally { setSaving(false); } }
-  return <div className="admin-workspace admin-form-page"><AdminHeader title="Add doctor" description="Create an account and professional profile together." action={<Link to="/admin/doctors" className="admin-outline-button">Back to doctors</Link>} /><Card className="admin-form-card"><form onSubmit={submit}><div className="admin-form-grid"><TextField id="admin-doctor-first-name" label="First name" name="first_name" value={form.first_name} onChange={(e) => update("first_name", e.target.value)} required /><TextField id="admin-doctor-last-name" label="Last name" name="last_name" value={form.last_name} onChange={(e) => update("last_name", e.target.value)} required /><TextField id="admin-doctor-username" label="Username" name="username" value={form.username} onChange={(e) => update("username", e.target.value)} required /><TextField id="admin-doctor-email" label="Email" name="email" type="email" value={form.email} onChange={(e) => update("email", e.target.value)} required /><TextField id="admin-doctor-password" label="Temporary password" name="password" type="password" value={form.password} onChange={(e) => update("password", e.target.value)} required /><TextField id="admin-doctor-experience" label="Experience (years)" name="experience_years" type="number" value={form.experience_years} onChange={(e) => update("experience_years", e.target.value)} /><TextField id="admin-doctor-appointment-fee" label="Appointment fee (TSh)" name="appointment_fee" inputMode="decimal" value={form.appointment_fee} onChange={(e) => update("appointment_fee", e.target.value)} /><TextField id="admin-doctor-appointment-fee-usd" label="Appointment fee (USD $)" name="appointment_fee_usd" inputMode="decimal" value={form.appointment_fee_usd} onChange={(e) => update("appointment_fee_usd", e.target.value)} /><TextField id="admin-doctor-home-fee" label="Home service fee (TSh)" name="home_service_fee" inputMode="decimal" value={form.home_service_fee} onChange={(e) => update("home_service_fee", e.target.value)} /><TextField id="admin-doctor-home-fee-usd" label="Home service fee (USD $)" name="home_service_fee_usd" inputMode="decimal" value={form.home_service_fee_usd} onChange={(e) => update("home_service_fee_usd", e.target.value)} /><TextField id="admin-doctor-psychotherapy-fee" label="Psychological service fee (TSh)" name="psychotherapy_fee" inputMode="decimal" value={form.psychotherapy_fee} onChange={(e) => update("psychotherapy_fee", e.target.value)} /><TextField id="admin-doctor-psychotherapy-fee-usd" label="Psychological service fee (USD $)" name="psychotherapy_fee_usd" inputMode="decimal" value={form.psychotherapy_fee_usd} onChange={(e) => update("psychotherapy_fee_usd", e.target.value)} /><TextField id="admin-doctor-training-fee" label="Training fee (TSh)" name="training_fee" inputMode="decimal" value={form.training_fee} onChange={(e) => update("training_fee", e.target.value)} /><TextField id="admin-doctor-training-fee-usd" label="Training fee (USD $)" name="training_fee_usd" inputMode="decimal" value={form.training_fee_usd} onChange={(e) => update("training_fee_usd", e.target.value)} /><TextField id="admin-doctor-qualifications" label="Qualifications" name="qualifications" value={form.qualifications} onChange={(e) => update("qualifications", e.target.value)} /><label className="admin-field admin-field--wide"><span>Professional bio</span><textarea value={form.bio} onChange={(event) => update("bio", event.target.value)} rows={4} /></label></div><div className="admin-form-actions"><Link to="/admin/doctors" className="admin-outline-button">Cancel</Link><button className="admin-primary-button" disabled={saving} type="submit"><Stethoscope size={16} /> {saving ? "Creating..." : "Create doctor"}</button></div></form></Card></div>;
 }
 
 const AUDIT_PAGE_SIZE = 20;

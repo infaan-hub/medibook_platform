@@ -130,15 +130,15 @@ function PsychotherapyCard({ r, doctors, onChanged }: { r: any; doctors: any[]; 
       </div>
 
       <div className="coordinator-appointment-card__details">
-        <div className="coordinator-training-card__person">
+        <div className="coordinator-psychotherapy-card__person">
           <span>{t("coordinator.genderPreference")}</span>
           <b style={{ textTransform: "capitalize" }}>{r.gender_preference}</b>
         </div>
-        <div className="coordinator-training-card__person">
+        <div className="coordinator-psychotherapy-card__person">
           <span>{t("coordinator.language")}</span>
           <b style={{ textTransform: "capitalize" }}>{r.language_preference}</b>
         </div>
-        <div className="coordinator-training-card__person">
+        <div className="coordinator-psychotherapy-card__person">
           <span>{t("coordinator.psychologist")}</span>
           <b>{specialist ?? t("coordinator.notYetAssigned")}</b>
           <small>{r.doctor?.user?.email ?? t("coordinator.assignBelow")}</small>

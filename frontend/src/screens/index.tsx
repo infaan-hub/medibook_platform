@@ -303,10 +303,6 @@ function PatientHome({ user }: { user: User | null }) {
           <Newspaper size={20} />
           <span>{t("home.healthTips")}</span>
         </Link>
-        <Link to="/training" className="home__quick-action">
-          <GraduationCap size={20} />
-          <span>{t("nav.training")}</span>
-        </Link>
         <Link to="/psychotherapy" className="home__quick-action">
           <Brain size={20} />
           <span>{t("nav.psychologyService")}</span>

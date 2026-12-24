@@ -2,7 +2,7 @@ import {
   branding,
   palette,
   space,
-  trainingStatusTone,
+  serviceStatusTone,
   type as typeScale,
 } from "../design/tokens";
 import type { PsychotherapyReportData } from "../data/psychotherapy";
@@ -53,7 +53,7 @@ const SESSION_COLUMNS: TableColumn[] = [
   { key: "numberLabel", label: "Session", weight: 0.8, align: "center" },
   { key: "date", label: "Date", weight: 1.3 },
   { key: "time", label: "Time", weight: 1.2 },
-  { key: "statusLabel", label: "Status", weight: 1.1, tone: (_value, row) => trainingStatusTone(row.status) },
+  { key: "statusLabel", label: "Status", weight: 1.1, tone: (_value, row) => serviceStatusTone(row.status) },
   { key: "started", label: "Started", weight: 1.5 },
   { key: "completed", label: "Completed", weight: 1.5 },
 ];
