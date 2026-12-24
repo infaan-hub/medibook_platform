@@ -111,7 +111,7 @@ export function launchPath(
 
 /**
  * Does this path belong to `user`'s role?
- * Shared areas (profile, notifications, catalog, blog) are open to every role.
+ * Shared areas (profile, notifications, catalog) are open to every role.
  */
 export function roleOwnsPath(pathname: string, user: RoleUser): boolean {
   if (pathname.startsWith("/admin")) {

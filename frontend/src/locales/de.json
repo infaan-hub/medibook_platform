@@ -21,7 +21,6 @@
     "addUser": "Benutzer hinzufügen",
     "addDoctor": "Arzt hinzufügen",
     "auditLog": "Audit-Protokoll",
-    "blog": "Gesundheitstipps",
     "homeService": "Hausbesuch",
     "emergency": "Notfall",
     "psychotherapy": "Psychotherapie",
@@ -139,7 +138,6 @@
     "noAppointments": "Keine bevorstehenden Termine",
     "noAppointmentsDesc": "Finden Sie einen Arzt für Ihren nächsten Besuch.",
     "findDoctor": "Arzt finden",
-    "healthTips": "Gesundheitstipps",
     "takingAppointments": "Nimmt heute Termine an",
     "noAvailabilityToday": "Heute keine Verfügbarkeit",
     "available": "Verfügbar",
@@ -490,25 +488,6 @@
     "healthRecords": "Gesundheitsakten",
     "noRecords": "Noch keine Gesundheitsakten",
     "noRecordsDesc": "Laden Sie hier Laborberichte, Rezepte und Röntgenbilder hoch oder bitten Sie Ihren Arzt, einen Eintrag hinzuzufügen."
-  },
-  "blog": {
-    "title": "Gesundheitstipps",
-    "readMore": "Weiterlesen",
-    "backToList": "Zurück zu den Artikeln",
-    "noArticles": "Noch keine Artikel",
-    "noArticlesDesc": "Schauen Sie bald wieder nach Gesundheitstipps und Wellness-Artikeln.",
-    "like": "Gefällt mir",
-    "unlike": "Gefällt mir nicht mehr",
-    "likes": "{{count}} Gefällt-mir-Angaben",
-    "categories": {
-      "all": "Alle",
-      "health_tips": "Gesundheitstipps",
-      "wellness": "Wohlbefinden",
-      "nutrition": "Ernährung",
-      "mental_health": "Psychische Gesundheit",
-      "fitness": "Fitness",
-      "general": "Allgemein"
-    }
   },
   "common": {
     "loading": "Wird geladen...",

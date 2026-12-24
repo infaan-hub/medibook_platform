@@ -107,7 +107,6 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/doctor/home-visit", label: "Home Service", labelKey: "nav.homeService", icon: <House size={20} /> },
       { to: "/doctor/emergency", label: "Emergency", labelKey: "nav.emergency", icon: <Siren size={20} /> },
       { to: "/doctor/medical-treatment", label: "Treatments", labelKey: "nav.treatments", icon: <HeartPulse size={20} /> },
-      { to: "/doctor/health-tips", label: "Health Tips", labelKey: "nav.blog", icon: <Newspaper size={20} /> },
       { to: "/doctor/psychotherapy", label: "Psychotherapy", labelKey: "nav.psychotherapy", icon: <Brain size={20} /> },
       { to: "/doctor/rch", label: "RCH Service", labelKey: "nav.rchService", icon: <Baby size={20} /> },
       { to: "/doctor/physiotherapy", label: "Physiotherapy", labelKey: "nav.physiotherapy", icon: <Activity size={20} /> },

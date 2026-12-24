@@ -60,7 +60,6 @@ export { HospitalListPage, HospitalDetailPage } from "./hospitals";
 export { BookingScreen, BookingSuccessScreen, RescheduleScreen, AppointmentsListScreen, AppointmentDetailScreen } from "./appointments";
 export { NotificationsScreen } from "./notifications";
 export { AdminDashboardScreen, AdminUsersScreen, AdminDoctorsScreen, AdminDoctorDetailScreen, AdminCreateUserScreen, AdminCreateDoctorScreen, AdminAuditScreen, AdminAppointmentsScreen } from "./admin-dashboard";
-export { BlogListPage, BlogArticlePage } from "./blog";
 
 function formatAppointment(appointment: Appointment): string {
   const day = formatDate(`${appointment.appointment_date}T00:00:00`, {
@@ -298,10 +297,6 @@ function PatientHome({ user }: { user: User | null }) {
         <Link to="/home-visit/doctor" className="home__quick-action">
           <House size={20} />
           <span>{t("nav.homeService")}</span>
-        </Link>
-        <Link to="/blog" className="home__quick-action">
-          <Newspaper size={20} />
-          <span>{t("home.healthTips")}</span>
         </Link>
         <Link to="/psychotherapy" className="home__quick-action">
           <Brain size={20} />

@@ -1,7 +1,7 @@
 /**
  * Centralized upload service — THE single path for every image/file that
  * enters MediBook (admin, doctor and patient profile images, health-record
- * files, blog article images, OAuth avatars). There is no per-role storage
+ * files, OAuth avatars). There is no per-role storage
  * logic anywhere else.
  *
  * Pipeline (never trusts filename or `file.type`):
@@ -21,7 +21,7 @@ import { prisma } from "@/lib/db";
 
 /* ------------------------------ Limits (Phase 7) ------------------------------ */
 
-const DEFAULT_MAX_IMAGE_SIZE = 5 * 1024 * 1024; // profile/article images (UI enforces 5 MB)
+const DEFAULT_MAX_IMAGE_SIZE = 5 * 1024 * 1024; // profile images (UI enforces 5 MB)
 const DEFAULT_MAX_FILE_SIZE = 15 * 1024 * 1024; // health-record documents (PDF, scans, …)
 
 function limitFrom(env: string | undefined, fallback: number): number {
@@ -259,10 +259,10 @@ export async function uploadImageBytes(
 /* ------------------------------ Orphan cleanup (Phase 9) ------------------------------ */
 
 /**
+/**
  * Deletes a MediaFile row (and its binary) only when NO reference column
- * still points at it — profile images, health-record files and article
- * images are all counted first. Safe to call inside a transaction; never
- * throws for an already-missing row.
+ * still points at it - profile images and health-record files are counted first.
+ * Safe to call inside a transaction; never throws for an already-missing row.
  */
 export async function deleteMediaIfUnreferenced(
   mediaId: number | null | undefined,
@@ -271,14 +271,13 @@ export async function deleteMediaIfUnreferenced(
   if (!mediaId || !Number.isInteger(mediaId)) return;
   const db = tx ?? prisma;
   try {
-    const [users, records, articles] = await Promise.all([
+    const [users, records] = await Promise.all([
       db.user.count({ where: { profile_image_id: mediaId } }),
       db.healthRecord.count({ where: { file_id: mediaId } }),
-      db.article.count({ where: { image_id: mediaId } }),
     ]);
-    if (users + records + articles > 0) return;
+    if (users + records > 0) return;
     await db.mediaFile.delete({ where: { id: mediaId } });
   } catch {
-    /* already gone — cleanup must never fail the surrounding request */
+    /* already gone - cleanup must never fail the surrounding request */
   }
 }

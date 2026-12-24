@@ -21,7 +21,6 @@
     "addUser": "Ajouter un utilisateur",
     "addDoctor": "Ajouter un médecin",
     "auditLog": "Journal d'audit",
-    "blog": "Conseils santé",
     "homeService": "Service à domicile",
     "emergency": "Urgence",
     "psychotherapy": "Psychothérapie",
@@ -139,7 +138,6 @@
     "noAppointments": "Aucun rendez-vous à venir",
     "noAppointmentsDesc": "Trouvez un médecin pour réserver votre prochaine visite.",
     "findDoctor": "Trouver un médecin",
-    "healthTips": "Conseils santé",
     "takingAppointments": "Prend des rendez-vous aujourd'hui",
     "noAvailabilityToday": "Aucune disponibilité aujourd'hui",
     "available": "Disponible",
@@ -490,25 +488,6 @@
     "healthRecords": "Dossiers de santé",
     "noRecords": "Aucun dossier de santé",
     "noRecordsDesc": "Téléversez ici vos rapports de laboratoire, ordonnances et radiographies, ou demandez à votre médecin d'en ajouter un."
-  },
-  "blog": {
-    "title": "Conseils santé",
-    "readMore": "Lire la suite",
-    "backToList": "Retour aux articles",
-    "noArticles": "Aucun article",
-    "noArticlesDesc": "Revenez bientôt pour des conseils santé et des articles de bien-être.",
-    "like": "J'aime",
-    "unlike": "Je n'aime plus",
-    "likes": "{{count}} j'aime",
-    "categories": {
-      "all": "Tous",
-      "health_tips": "Conseils santé",
-      "wellness": "Bien-être",
-      "nutrition": "Nutrition",
-      "mental_health": "Santé mentale",
-      "fitness": "Forme",
-      "general": "Général"
-    }
   },
   "common": {
     "loading": "Chargement...",

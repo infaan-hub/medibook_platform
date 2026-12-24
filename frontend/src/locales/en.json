@@ -21,7 +21,6 @@
     "addUser": "Add User",
     "addDoctor": "Add Doctor",
     "auditLog": "Audit Log",
-    "blog": "Health Tips",
     "homeService": "Home Service",
     "emergency": "Emergency",
     "psychotherapy": "Psychotherapy",
@@ -139,7 +138,6 @@
     "noAppointments": "No upcoming appointments",
     "noAppointmentsDesc": "Find a doctor to book your next visit.",
     "findDoctor": "Find a doctor",
-    "healthTips": "Health Tips",
     "takingAppointments": "Taking appointments today",
     "noAvailabilityToday": "No availability today",
     "available": "Available",
@@ -490,25 +488,6 @@
     "healthRecords": "Health Records",
     "noRecords": "No health records yet",
     "noRecordsDesc": "Upload lab reports, prescriptions, and X-rays here, or ask your doctor to add one."
-  },
-  "blog": {
-    "title": "Health Tips",
-    "readMore": "Read more",
-    "backToList": "Back to articles",
-    "noArticles": "No articles yet",
-    "noArticlesDesc": "Check back soon for health tips and wellness articles.",
-    "like": "Like",
-    "unlike": "Unlike",
-    "likes": "{{count}} likes",
-    "categories": {
-      "all": "All",
-      "health_tips": "Health Tips",
-      "wellness": "Wellness",
-      "nutrition": "Nutrition",
-      "mental_health": "Mental Health",
-      "fitness": "Fitness",
-      "general": "General"
-    }
   },
   "common": {
     "loading": "Loading...",

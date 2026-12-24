@@ -21,7 +21,6 @@
     "addUser": "Ongeza Mtumiaji",
     "addDoctor": "Ongeza Daktari",
     "auditLog": "Kumbukumbu ya Ukaguzi",
-    "blog": "Vidokezo vya Afya",
     "homeService": "Huduma ya Nyumbani",
     "emergency": "Dharura",
     "psychotherapy": "Huduma ya Saikolojia",
@@ -139,7 +138,6 @@
     "noAppointments": "Hakuna miadi inayokuja",
     "noAppointmentsDesc": "Tafuta daktari ili kuweka miadi yako.",
     "findDoctor": "Tafuta daktari",
-    "healthTips": "Vidokezo vya Afya",
     "takingAppointments": "Inapokea miadi leo",
     "noAvailabilityToday": "Hakuna nafasi leo",
     "available": "Anapatikana",
@@ -490,25 +488,6 @@
     "healthRecords": "Kumbukumbu za Afya",
     "noRecords": "Hakuna kumbukumbu bado",
     "noRecordsDesc": "Pakia ripoti za maabara, dawa, na X-ray hapa."
-  },
-  "blog": {
-    "title": "Vidokezo vya Afya",
-    "readMore": "Soma zaidi",
-    "backToList": "Rudi kwenye makala",
-    "noArticles": "Hakuna makala bado",
-    "noArticlesDesc": "Rudi baadaye kwa vidokezo vya afya na makala za ustawi.",
-    "like": "Like",
-    "unlike": "Unlike",
-    "likes": "Upendo {{count}}",
-    "categories": {
-      "all": "Zote",
-      "health_tips": "Vidokezo vya Afya",
-      "wellness": "Ustawi",
-      "nutrition": "Lishe",
-      "mental_health": "Afya ya Akili",
-      "fitness": "Mazoezi",
-      "general": "Jumla"
-    }
   },
   "common": {
     "loading": "Inapakia...",

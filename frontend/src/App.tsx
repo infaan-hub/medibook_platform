@@ -151,12 +151,9 @@ const SpecialtyListPage = lazyWithRetry(() => import("./screens").then((m) => ({
 const SpecialtyDetailPage = lazyWithRetry(() => import("./screens").then((m) => ({ default: m.SpecialtyDetailPage })));
 const HospitalListPage = lazyWithRetry(() => import("./screens").then((m) => ({ default: m.HospitalListPage })));
 const HospitalDetailPage = lazyWithRetry(() => import("./screens").then((m) => ({ default: m.HospitalDetailPage })));
-const BlogListPage = lazyWithRetry(() => import("./screens").then((m) => ({ default: m.BlogListPage })));
-const BlogArticlePage = lazyWithRetry(() => import("./screens").then((m) => ({ default: m.BlogArticlePage })));
 const VisitHistoryPage = lazyWithRetry(() => import("./screens/visit-history").then((m) => ({ default: m.default })));
 const PatientEmergencyScreen = lazyWithRetry(() => import("./screens/emergency").then((m) => ({ default: m.PatientEmergencyScreen })));
 const DoctorEmergencyScreen = lazyWithRetry(() => import("./screens/emergency").then((m) => ({ default: m.DoctorEmergencyScreen })));
-const DoctorHealthTipsScreen = lazyWithRetry(() => import("./screens/doctor-health-tips").then((m) => ({ default: m.DoctorHealthTipsScreen })));
 
 function PageFallback() {
   return (
@@ -360,7 +357,6 @@ export default function App() {
                 <Route path="/doctor/home-visit" element={<RequireRole role="doctor"><DoctorAppointmentsScreen /></RequireRole>} />
                 <Route path="/doctor/medical-treatment" element={<RequireRole role="doctor"><DoctorMedicalTreatmentScreen /></RequireRole>} />
                 <Route path="/doctor/medical-treatment/emergency" element={<RequireRole role="doctor"><DoctorMedicalTreatmentScreen /></RequireRole>} />
-<Route path="/doctor/health-tips" element={<RequireRole role="doctor"><DoctorHealthTipsScreen /></RequireRole>} />
                 <Route path="/doctor/visit-history/:patientId" element={<RequireRole role="doctor"><VisitHistoryPage /></RequireRole>} />
                 <Route path="/doctor/availability" element={<RequireRole role="doctor"><DoctorAvailabilityScreen /></RequireRole>} />
           <Route path="/doctor/emergency" element={<RequireRole role="doctor"><DoctorEmergencyScreen /></RequireRole>} /><Route path="/doctor/psychotherapy" element={<RequireRole role="doctor"><DoctorPsychotherapyScreen /></RequireRole>} />
@@ -420,8 +416,6 @@ export default function App() {
                 <Route path="/specialties/:id" element={<SpecialtyDetailPage />} />
                 <Route path="/hospitals" element={<HospitalListPage />} />
                 <Route path="/hospitals/:id" element={<HospitalDetailPage />} />
-                <Route path="/blog" element={<BlogListPage />} />
-                <Route path="/blog/:slug" element={<BlogArticlePage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
             </Routes>

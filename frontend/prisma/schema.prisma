@@ -146,8 +146,6 @@ model User {
   vitals                 Vital[]
   lab_orders             LabOrder[]
   audit_events           AuditEvent[]
-  blog_articles          Article[]
-  article_likes          ArticleLike[]
   media_files            MediaFile[]
 
   @@index([role])
@@ -777,50 +775,6 @@ model HealthRecord {
   @@map("treatments_healthrecord")
 }
 
-/// Blog / Health Tips article (admin-published).
-model Article {
-  id           Int           @id @default(autoincrement())
-  title        String        @db.VarChar(200)
-  slug         String        @unique @db.VarChar(220)
-  excerpt      String        @default("")
-  content      String
-  /// Uploaded article image reference (bytes in MediaFile.data → /media/{id}).
-  image_id     Int?
-  image        MediaFile?    @relation("ArticleImage", fields: [image_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
-  category     String        @default("general") @db.VarChar(40)
-  published    Boolean       @default(false)
-  published_at DateTime?
-  created_at   DateTime      @default(now())
-  updated_at   DateTime      @updatedAt
-  author       User?         @relation(fields: [author_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
-  author_id    Int?          @map("author_id")
-  /// One row per (user, article) like - the count is likes.length.
-  likes        ArticleLike[]
-
-  @@index([author_id])
-  @@index([image_id])
-  @@index([published])
-  @@index([category])
-  @@index([created_at])
-  @@map("blog_article")
-}
-
-/// A user's like on a health tip (blog article). The unique pair is the
-/// idempotency primitive: a double-tap can never inflate the count, and the
-/// like button flips by insert/delete (POST /api/blog/articles/{slug}/like/).
-model ArticleLike {
-  id         Int      @id @default(autoincrement())
-  article    Article  @relation(fields: [article_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  article_id Int      @map("article_id")
-  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  user_id    Int      @map("user_id")
-  created_at DateTime @default(now())
-
-  @@unique([article_id, user_id])
-  @@index([user_id])
-  @@map("blog_article_like")
-}
-
 /// Refresh-token rotation + revocation ledger (replaces SimpleJWT blacklist).
 model RefreshToken {
   id         Int       @id @default(autoincrement())
@@ -849,7 +803,6 @@ model ApiRateLimitBucket {
 /// Centralized image/file storage — the ACTUAL binary lives here (`data` is
 /// PostgreSQL BYTEA) so Neon is the single source of truth (no cloud storage,
 /// no permanent local-disk files, no base64). Rows are referenced by id from
-/// User.profile_image_id / HealthRecord.file_id / Article.image_id and served
 /// as GET /media/{id} (and GET /api/images/{id}).
 model MediaFile {
   id          Int      @id @default(autoincrement())
@@ -867,7 +820,6 @@ model MediaFile {
 
   avatarUsers       User[]         @relation("UserAvatar")
   healthRecordFiles HealthRecord[] @relation("HealthRecordFile")
-  articleImages     Article[]      @relation("ArticleImage")
 
   @@index([owner_id])
   @@map("media_file")
