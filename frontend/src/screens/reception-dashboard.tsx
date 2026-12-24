@@ -213,14 +213,16 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
         </form>
         {patients.length === 0 ? <EmptyState title="No patients found" description="Register a new patient using Quick Patient button." /> : (
           <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Patient</th><th>Contact</th><th>Username</th><th /></tr></thead><tbody>
-            {patients.map((p) => (
+            {patients.map((p) => {
+              const checked = quickCheckins.some((x:any) => x.id === p.id);
+              return (
               <tr key={p.id}>
-                <td><b>{p.first_name} {p.last_name}</b></td>
+                <td><b>{p.first_name} {p.last_name}</b> {checked && <span className="admin-status admin-status--good" style={{ marginLeft: 8 }}>Checked-in</span>}</td>
                 <td>{p.phone || p.email || "-"}</td>
                 <td>{p.username}</td>
-                <td><button className="admin-primary-button" type="button" onClick={() => setSelectedPatient(p)}>Check in as walk-in</button></td>
+                <td>{checked ? <button className="admin-outline-button" type="button" onClick={() => setSelectedPatient(p)}>Checked-in (edit)</button> : <button className="admin-primary-button" type="button" onClick={() => setSelectedPatient(p)}>Check in as walk-in</button>}</td>
               </tr>
-            ))}
+            ); })}
           </tbody></table></div>
         )}
         {selectedPatient && <div style={{ marginTop: 14, padding: 14, border: "1px solid #bfdbfe", background: "#eff6ff", borderRadius: 10 }}>
