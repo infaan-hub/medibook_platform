@@ -28,9 +28,16 @@ import { prisma } from "@/lib/db";
 import { ValidationError, type FieldErrors } from "@/lib/errors";
 import type { AuthUser } from "@/lib/auth";
 
-/** Ordered required steps — the onboarding screen renders them in this order. */
+/** Ordered onboarding steps shown in the UI (notifications is optional). */
 export const DOCTOR_ONBOARDING_STEPS = [
   "notifications",
+  "location",
+  "profile_image",
+  "doctor_profile",
+] as const;
+
+/** Steps required to complete onboarding (notifications optional). */
+export const REQUIRED_DOCTOR_ONBOARDING_STEPS = [
   "location",
   "profile_image",
   "doctor_profile",
@@ -90,7 +97,7 @@ export function doctorProfileComplete(
 export function nextIncompleteStep(
   steps: OnboardingRequirements
 ): DoctorOnboardingStep | null {
-  return DOCTOR_ONBOARDING_STEPS.find((step) => !steps[step]) ?? null;
+  return REQUIRED_DOCTOR_ONBOARDING_STEPS.find((step) => !steps[step]) ?? null;
 }
 
 /** Shape handed to the client by GET/POST /api/doctors/me/onboarding/. */
@@ -158,9 +165,7 @@ export async function completeDoctorOnboarding(
   const steps = await readOnboardingRequirements(user);
 
   const errors: FieldErrors = {};
-  if (!steps.notifications) {
-    errors.notifications = ["Allow notifications so MediBook can reach this device."];
-  }
+  // Notifications are optional — doctor can enable later from settings.
   if (!steps.location) {
     errors.location = ["Set your practice location before finishing setup."];
   }

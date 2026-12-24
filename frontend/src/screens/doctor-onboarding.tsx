@@ -66,6 +66,13 @@ const REQUIREMENT_STEPS: DoctorOnboardingStep[] = [
   "doctor_profile",
 ];
 
+/** Steps required before the doctor can finish onboarding (notifications optional). */
+const REQUIRED_STEPS: DoctorOnboardingStep[] = [
+  "location",
+  "profile_image",
+  "doctor_profile",
+];
+
 /** The fifth panel: everything is verified, so this is where Save lives. */
 const COMPLETE_INDEX = REQUIREMENT_STEPS.length;
 
@@ -109,9 +116,11 @@ const STEPS: StepMeta[] = [
   },
 ];
 
-/** Index of the first step the SERVER still reports as outstanding. */
+/** Index of the first required step the SERVER still reports as outstanding. */
 function firstIncompleteIndex(status: DoctorOnboardingStatus): number {
-  const index = REQUIREMENT_STEPS.findIndex((step) => !status.steps[step]);
+  const nextRequired = REQUIRED_STEPS.find((step) => !status.steps[step]);
+  if (!nextRequired) return COMPLETE_INDEX;
+  const index = REQUIREMENT_STEPS.indexOf(nextRequired);
   return index === -1 ? COMPLETE_INDEX : index;
 }
 
@@ -373,8 +382,9 @@ export function DoctorOnboardingScreen() {
     <div className="page onboarding">
       <h1 className="page__title">Finish setting up your account</h1>
       <p className="page__subtitle">
-        Four quick steps before patients can find and book you. Your progress is
-        saved on the server — you can come back at any time and pick up here.
+        A few quick steps before patients can find and book you. Notifications are
+        optional. Your progress is saved on the server — you can come back at any
+        time and pick up here.
       </p>
 
       {/* Progress: done ✓ · current → · not yet ○ */}
@@ -478,6 +488,14 @@ export function DoctorOnboardingScreen() {
                     Follow the instructions above, then continue — this step is
                     confirmed by the server once your device is registered.
                   </p>
+                )}
+
+                {!status.steps.notifications && (
+                  <div className="onboarding__actions">
+                    <Button variant="secondary" onClick={() => openStep(1)}>
+                      Continue without notifications
+                    </Button>
+                  </div>
                 )}
               </>
             )}
