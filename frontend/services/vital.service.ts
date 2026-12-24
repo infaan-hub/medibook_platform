@@ -64,7 +64,7 @@ export function resolveVitalTarget(
   role: string,
   input: { patient?: number | null }
 ): VitalTarget {
-  if (role === "doctor") {
+  if (role === "doctor" || role === "nurse") {
     if (input.patient === undefined || input.patient === null) {
       return { ok: false, field: "patient", message: "This field is required." };
     }
@@ -73,7 +73,7 @@ export function resolveVitalTarget(
   return {
     ok: false,
     field: "non_field_errors",
-    message: "Only doctors can record vitals.",
+    message: "Only doctors or nurses can record vitals.",
   };
 }
 

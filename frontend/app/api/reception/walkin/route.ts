@@ -5,7 +5,7 @@ import * as reception from "@/services/reception.service";
 
 async function requireReception(req: Request) {
   const actor = await requireAuth(req);
-  if (!["reception", "coordinator", "admin"].includes(actor.role)) throw forbidden("Reception access required.");
+  if (!["reception", "nurse", "coordinator", "admin"].includes(actor.role)) throw forbidden("Staff access required.");
   return actor;
 }
 
