@@ -5,7 +5,7 @@ import { z } from "zod";
 import { drfDate, drfInteger, parse, REQUIRED } from "./base";
 import { doctorFeeFields, feeField, geoFields, refineGeoPair } from "./doctor";
 
-/** reports AdminUserCreateSerializer (role limited to patient|doctor). */
+/** Admin user creation. */
 export const adminUserCreateSchema = z
   .object({
     username: z.string().trim().min(1, REQUIRED).max(60, "Ensure this string has at most 60 characters."),
@@ -18,7 +18,7 @@ export const adminUserCreateSchema = z
     first_name: z.string().optional(),
     last_name: z.string().optional(),
     phone: z.string().optional(),
-    role: z.enum(["patient", "doctor", "coordinator"]),
+    role: z.enum(["patient", "doctor", "coordinator", "admin", "reception", "nurse", "lab_technician"]),
   })
   .passthrough();
 

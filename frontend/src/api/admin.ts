@@ -43,7 +43,7 @@ export interface CreateUserPayload {
   first_name?: string;
   last_name?: string;
   phone?: string;
-  role: "patient" | "doctor" | "coordinator";
+  role: "patient" | "doctor" | "coordinator" | "admin" | "reception" | "nurse" | "lab_technician";
 }
 
 export interface DoctorFeePayload {

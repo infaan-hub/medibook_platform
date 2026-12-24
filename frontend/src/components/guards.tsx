@@ -19,7 +19,7 @@ import { useSession, type SessionStatus } from "../state/app-context";
 
 export const LOGIN_PATH = "/login";
 
-export type Role = "patient" | "doctor" | "admin" | "coordinator";
+export type Role = "patient" | "doctor" | "admin" | "coordinator" | "reception" | "nurse" | "lab_technician";
 
 export interface RoleUser {
   role: Role;

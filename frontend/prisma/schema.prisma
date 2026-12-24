@@ -32,6 +32,9 @@ enum Role {
   doctor
   admin
   coordinator
+  reception
+  nurse
+  lab_technician
 }
 
 /// Appointment lifecycle:
