@@ -33,7 +33,7 @@ import i18n, {
   getRememberedLanguageChoice,
   normalizeLanguage,
 } from "../i18n";
-import type { LoginPushPayload, RegisterPayload, User } from "../api/types";
+import type { RegisterPayload, User } from "../api/types";
 
 /* ---------------- Toasts ---------------- */
 
@@ -96,15 +96,13 @@ export function useToast(): ToastContextValue {
  */
 export type SessionStatus = "booting" | "authed" | "guest";
 
-/** Result of login: user tokens (admin/coordinator direct login) or OTP flag. */
-export type LoginOutcome = { otpRequired: false; user: User };
+/** Login result — the direct login always arrives with tokens. */
+export type LoginOutcome = { user: User };
 
 interface SessionContextValue {
   status: SessionStatus;
   user: User | null;
-  login: (username: string, password: string, push?: LoginPushPayload) => Promise<LoginOutcome>;
-  /** Second step: exchange the OTP challenge for the JWT pair. */
-  verifyLogin: (challenge: string, otp: string) => Promise<void>;
+  login: (username: string, password: string) => Promise<LoginOutcome>;
   register: (payload: RegisterPayload) => Promise<void>;
   socialLogin: (provider: "google", token: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -204,23 +202,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (
       username: string,
-      password: string,
-      push?: LoginPushPayload
+      password: string
     ): Promise<LoginOutcome> => {
-      const envelope = await loginRequest(username, password, push);
+      const envelope = await loginRequest(username, password);
       const data = envelope.data;
       // Direct username/password login — mint tokens immediately.
       applyAuth(data);
-      return { otpRequired: false, user: data };
-    },
-    [applyAuth]
-  );
-
-  const verifyLogin = useCallback(
-    async (challenge: string, otp: string) => {
-      // OTP verification is no longer required — admin/coordinator login
-      // uses direct username/password authentication.
-      throw new Error("OTP verification is disabled; use direct login instead.");
+      return { user: data.user };
     },
     [applyAuth]
   );
@@ -272,8 +260,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [status, user]);
 
   const value = useMemo(
-    () => ({ status, user, login, verifyLogin, register, socialLogin, logout, setUser }),
-    [status, user, login, verifyLogin, register, socialLogin, logout, setUser]
+    () => ({ status, user, login, register, socialLogin, logout, setUser }),
+    [status, user, login, register, socialLogin, logout, setUser]
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

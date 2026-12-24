@@ -27,7 +27,6 @@ import { useSession, useToast } from "../state/app-context";
 import { LOGIN_PATH, homeForRole, roleOwnsPath } from "../components/guards";
 import { InstallAppButton } from "../components/InstallAppButton";
 import { getPushPlatform } from "../lib/platform";
-import { collectLoginPush } from "../push/loginPush";
 import { TextField } from "../components/ui";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import {
@@ -872,29 +871,9 @@ interface LockBanner {
   locked_until: string | null;
 }
 
-/** Which channels accepted the login code, as reported by the password step. */
-interface OtpDelivery {
-  emailSent: boolean;
-  emailHint: string | null;
-  pushSent: boolean;
-}
-
-/** Sentence telling the user where the code went (never claims a failed channel). */
-function otpDeliverySummary(delivery: OtpDelivery | null): string {
-  if (!delivery || (!delivery.emailSent && !delivery.pushSent)) return i18n.t("auth.sentToEmail");
-  const emailHint = delivery.emailSent ? delivery.emailHint : null;
-  const push = delivery.pushSent;
-  if (emailHint && push) return i18n.t("auth.sentToEmailAndDevices", { email: emailHint });
-  if (delivery.emailSent && push) return i18n.t("auth.sentToEmailAndDevicesNoHint");
-  if (emailHint) return i18n.t("auth.sentToEmailHint", { email: emailHint });
-  if (delivery.emailSent) return i18n.t("auth.sentToEmail");
-  if (push) return i18n.t("auth.sentToDevices");
-  return i18n.t("auth.couldNotDeliver");
-}
-
 export function LoginScreen() {
   const { t } = useTranslation();
-  const { login, verifyLogin } = useSession();
+  const { login } = useSession();
   const { notify } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -910,37 +889,17 @@ export function LoginScreen() {
   const [lock, setLock] = useState<LockBanner | null>(null);
   const [attemptsLeft, setAttemptsLeft] = useState<number | null>(null);
   const [clock, setClock] = useState(() => Date.now());
-  // Second step: the password was right, now the one-time code must be typed.
-  const [challenge, setChallenge] = useState<{ token: string; expiresAt: number } | null>(null);
-  const [otpValue, setOtpValue] = useState("");
-  const [otpError, setOtpError] = useState("");
-  const [otpTopError, setOtpTopError] = useState("");
-  const [otpAction, setOtpAction] = useState<"verify" | "resend" | null>(null);
-  const [delivery, setDelivery] = useState<OtpDelivery | null>(null);
-  const otpInputRef = useRef<HTMLInputElement>(null);
-  const otpSubmissionInFlight = useRef(false);
 
-  // Tick once a second, but ONLY while a countdown is running (lock banner,
-  // or the OTP code's expiry).
+  // Tick once a second, but ONLY while a countdown is running (lock banner).
   useEffect(() => {
-    if (!lock?.locked_until && !challenge) return;
+    if (!lock?.locked_until) return;
     const id = window.setInterval(() => setClock(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, [lock?.locked_until, challenge]);
+  }, [lock?.locked_until]);
 
   const waitSeconds = lock?.locked_until
     ? Math.max(0, Math.ceil((Date.parse(lock.locked_until) - clock) / 1000))
     : null;
-
-  const otpRemaining = challenge
-    ? Math.max(0, Math.ceil((challenge.expiresAt - clock) / 1000))
-    : 0;
-
-  useEffect(() => {
-    if (challenge && !submitting && otpValue.length === 0 && otpRemaining > 0) {
-      otpInputRef.current?.focus();
-    }
-  }, [challenge, otpRemaining, otpValue, submitting]);
 
   // Countdown finished → the server auto-unlocks on the next attempt, so the
   // banner clears and the form is usable again. The server, not this timer,
@@ -952,7 +911,7 @@ export function LoginScreen() {
     }
   }, [lock, waitSeconds]);
 
-  /** Shared error handling for the password step (and OTP resend). */
+  /** Shared error handling for the password step. */
   function handlePasswordError(error: unknown) {
     const data = error instanceof ApiError ? error.data : undefined;
     if (data?.code === "ACCOUNT_LOCKED") {
@@ -976,16 +935,16 @@ export function LoginScreen() {
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    await startPasswordStep();
-  }
-
-  /** Validate credentials, issue the OTP, and deliver it by email + Web Push. */
-  async function startPasswordStep(): Promise<void> {
     setTopError("");
     setFormErrors({});
     setSubmitting(true);
     try {
-      await sendLoginCode();
+      // Direct username/password login — the JWT pair arrives with the
+      // response; no OTP challenge is issued for any role.
+      await login(username.trim(), password);
+      notify("success", t("auth.welcomeBackToast"));
+      const target = from && canReturnTo(from) ? from : freshHomeForRole();
+      navigate(target, { replace: true });
     } catch (error) {
       handlePasswordError(error);
     } finally {
@@ -993,181 +952,16 @@ export function LoginScreen() {
     }
   }
 
-  async function sendLoginCode() {
-    // The password request is the only chance to hand this browser's push
-    // subscription to the server before the code is issued. subscribeToPush()
-    // requests the OS permission synchronously from this Sign-In tap; either
-    // way the SMTP email and inbox row still carry the code.
-    const push = await collectLoginPush();
-    const outcome = push
-      ? await login(username.trim(), password, push)
-      : await login(username.trim(), password);
-    if (outcome.otpRequired) {
-      setChallenge({
-        token: outcome.challenge,
-        expiresAt: Date.now() + outcome.expiresIn * 1000,
-      });
-      setClock(Date.now());
-      setAttemptsLeft(null);
-      setOtpValue("");
-      setOtpError("");
-      setOtpTopError("");
-      setDelivery({
-        emailSent: outcome.emailSent,
-        emailHint: outcome.emailHint,
-        pushSent: outcome.pushSent,
-      });
-      return;
-    }
-
-    notify("success", t("auth.welcomeBackToast"));
-    const target = from && canReturnTo(from) ? from : freshHomeForRole();
-    navigate(target, { replace: true });
-  }
-
-  /** OTP step: exchange the complete code for the session. */
-  async function verifyOtp(code: string) {
-    if (code.length !== 6 || !challenge || otpRemaining <= 0 || otpSubmissionInFlight.current) return;
-    otpSubmissionInFlight.current = true;
-    setOtpAction("verify");
-    setSubmitting(true);
-    setOtpTopError("");
-    setOtpError("");
-    try {
-      await verifyLogin(challenge.token, code);
-      notify("success", t("auth.welcomeBackToast"));
-      const target = from && canReturnTo(from) ? from : freshHomeForRole();
-      navigate(target, { replace: true });
-    } catch (error) {
-      const data = error instanceof ApiError ? error.data : undefined;
-      if (data?.code === "ACCOUNT_LOCKED") {
-        setChallenge(null);
-        handlePasswordError(error);
-      } else {
-        const fields = fieldErrors(error);
-        if (fields.otp) setOtpError(fields.otp);
-        else setOtpTopError(errorMessage(error));
-        setOtpValue("");
-      }
-    } finally {
-      otpSubmissionInFlight.current = false;
-      setOtpAction(null);
-      setSubmitting(false);
-    }
-  }
-
-  function onVerify(event: FormEvent) {
-    event.preventDefault();
-    void verifyOtp(otpValue);
-  }
-
-  function onOtpChange(event: ChangeEvent<HTMLInputElement>) {
-    const code = event.target.value.replace(/\D/g, "").slice(0, 6);
-    setOtpValue(code);
-    setOtpError("");
-    setOtpTopError("");
-    if (code.length === 6) void verifyOtp(code);
-  }
-
-  /** Request a fresh code and deliver it by email + Web Push. */
-  async function onResend() {
-    if (otpSubmissionInFlight.current) return;
-    otpSubmissionInFlight.current = true;
-    setOtpError("");
-    setOtpTopError("");
-    setOtpAction("resend");
-    setSubmitting(true);
-    try {
-      await sendLoginCode();
-    } catch (error) {
-      setOtpTopError(errorMessage(error));
-    } finally {
-      otpSubmissionInFlight.current = false;
-      setOtpAction(null);
-      setSubmitting(false);
-    }
-  }
-
-  function backToPassword() {
-    setChallenge(null);
-    setOtpValue("");
-    setOtpError("");
-    setOtpTopError("");
-    otpSubmissionInFlight.current = false;
-    setDelivery(null);
-  }
-
   const countingDown = Boolean(lock && !lock.requires_admin && (waitSeconds ?? 0) > 0);
 
   return (
     <AuthLayout
-      title={challenge ? t("auth.verifyTitle") : t("auth.login")}
-      subtitle={
-        challenge
-          ? t("auth.verifySubtitle")
-          : t("auth.welcomeBackSubtitle")
-      }
+      title={t("auth.login")}
+      subtitle={t("auth.welcomeBackSubtitle")}
       footer={
         <span>{t("auth.noAccount")} <Link to="/register">{t("auth.register")}</Link></span>
       }
     >
-      {challenge ? (
-        <form className="ab-form__inner" onSubmit={onVerify} noValidate>
-          {otpTopError && <ErrorNote message={otpTopError} />}
-          <p className="form-note" role="status" aria-live="polite">
-            {otpAction === "verify" && t("auth.verifyingCode")}
-            {otpAction === "resend" && t("auth.sendingNewCode")}
-            {!otpAction && (otpRemaining > 0
-              ? `${otpDeliverySummary(delivery)} ${t("auth.codeExpiresIn", { time: formatCountdown(otpRemaining) })}`
-              : t("auth.codeExpired"))}
-          </p>
-          <div className="ab-field">
-            <label className="ab-field__label" htmlFor="login-otp">{t("auth.verificationCode")}</label>
-            <div className="otp-code" data-filled={otpValue.length > 0}>
-              <div className="otp-code__digits" aria-hidden="true">
-                {Array.from({ length: 6 }, (_, index) => {
-                  const digit = otpValue[index] ?? "";
-                  return (
-                    <span
-                      className={`otp-code__digit${index === otpValue.length ? " otp-code__digit--current" : ""}`}
-                      key={`${index}-${digit}`}
-                    >
-                      {digit}
-                    </span>
-                  );
-                })}
-              </div>
-              <input
-                ref={otpInputRef}
-                id="login-otp"
-                className="otp-code__input"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                pattern="[0-9]*"
-                maxLength={6}
-                required
-                disabled={submitting || otpRemaining <= 0}
-                value={otpValue}
-                onChange={onOtpChange}
-                aria-describedby={otpError ? "login-otp-error" : undefined}
-              />
-            </div>
-            {otpError && <span id="login-otp-error" className="ab-field__error" role="alert">{otpError}</span>}
-          </div>
-          <button
-            type="button"
-            className="ab-btn ab-btn--outline ab-btn--full"
-            onClick={onResend}
-            disabled={submitting}
-          >
-            {otpAction === "resend" ? t("auth.sending") : t("auth.resendCode")}
-          </button>
-          <button type="button" className="ab-forgot" onClick={backToPassword}>
-            {t("auth.backToPassword")}
-          </button>
-        </form>
-      ) : (
       <form className="ab-form__inner" onSubmit={onSubmit} noValidate>
         {lock ? (
           <ErrorNote
@@ -1219,13 +1013,12 @@ export function LoginScreen() {
           {submitting ? t("auth.signingIn") : t("auth.login")}
         </button>
         <span className="ab-divider">{t("auth.or")}</span>
-<div className="ab-social-btns">
+        <div className="ab-social-btns">
           <button className="ab-social-btn" type="button" data-google-btn onClick={googleLogin}>
             <svg width="18" height="18" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#EA4335"/></svg> {t("auth.continueWithGoogle")}
           </button>
         </div>
       </form>
-      )}
     </AuthLayout>
   );
 }

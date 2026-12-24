@@ -9,7 +9,6 @@ import type {
   AuthPayload,
   ChangePasswordPayload,
   Envelope,
-  LoginPushPayload,
   RegisterPayload,
   ResetConfirmPayload,
   User,
@@ -27,13 +26,11 @@ export function register(payload: RegisterPayload): Promise<Envelope<AuthPayload
  */
 export function login(
   username: string,
-  password: string,
-  push?: LoginPushPayload
+  password: string
 ): Promise<Envelope<AuthPayload>> {
   return apiPost<AuthPayload>("/auth/login/", {
     username,
     password,
-    ...(push ? { push } : {}),
   });
 }
 
@@ -97,20 +94,4 @@ export function removeProfileImage(): Promise<Envelope<User>> {
 /** POST /api/auth/password-change/ — authenticated password change. */
 export function changePassword(payload: ChangePasswordPayload): Promise<Envelope<null>> {
   return apiPost<null>("/auth/password-change/", payload);
-}
-
-/**
- * POST /api/auth/password-reset/ — returns the single-use handle the forgot-
- * password screen carries straight into the new-password form (the UI never
- * asks the user to type a code). The emailed link still carries `?token=`.
- */
-export function requestPasswordReset(
-  email: string
-): Promise<Envelope<{ reset_handle: string }>> {
-  return apiPost<{ reset_handle: string }>("/auth/password-reset/", { email });
-}
-
-/** POST /api/auth/password-reset-confirm/ — set the new password. */
-export function confirmPasswordReset(payload: ResetConfirmPayload): Promise<Envelope<null>> {
-  return apiPost<null>("/auth/password-reset-confirm/", payload);
 }
