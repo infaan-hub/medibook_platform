@@ -47,6 +47,24 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
     return { total: queue.length, waiting, checkedIn, completed };
   }, [queue]);
 
+  const statusBars = useMemo(() => {
+    const counts: Record<string, number> = {};
+    queue.forEach((item) => { const k = item.status || "unknown"; counts[k] = (counts[k] || 0) + 1; });
+    const entries = Object.entries(counts);
+    const max = Math.max(...entries.map(([, v]) => v), 1);
+    return { entries, max };
+  }, [queue]);
+
+  const paymentBars = useMemo(() => {
+    const counts: Record<string, number> = { unpaid: 0, paid: 0, insurance: 0, waived: 0 };
+    queue.forEach((item: any) => { const k = (item.payment_status || "unpaid").toLowerCase(); counts[k] = (counts[k] || 0) + 1; });
+    const entries = Object.entries(counts);
+    const max = Math.max(...entries.map(([, v]) => v), 1);
+    const paid = counts.paid || 0;
+    const total = queue.length || 1;
+    return { entries, max, paidPct: Math.round((paid / total) * 100) };
+  }, [queue]);
+
   async function onSearch(e: FormEvent) {
     e.preventDefault();
     try { const res = await searchReceptionPatients(q); setPatients((res.data ?? []) as any[]); }
@@ -113,7 +131,25 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
         <MetricCard label="Doctors" value={doctors.length} detail="Available for assignment" tone="admin-metric__icon--violet" icon={<Stethoscope size={19} />} />
       </div>
 
-      {(section === "dashboard" || section === "walk-in") && <div className="admin-dashboard-grid">
+      {section === "dashboard" && <div className="admin-dashboard-grid">
+        <Card className="admin-chart-card">
+          <div className="admin-card-heading"><div><h2>Queue status</h2><p>Today’s walk-in flow by status.</p></div><span className="admin-chart-caption"><Activity size={15} /> Live data</span></div>
+          <div className="admin-bar-chart">
+            {statusBars.entries.length ? statusBars.entries.map(([status, count]) => (
+              <div className="admin-bar-row" key={status}><span>{status}</span><div><i style={{ width: `${Math.max((count / statusBars.max) * 100, count ? 8 : 0)}%` }} /></div><strong>{count}</strong></div>
+            )) : <EmptyState title="No walk-in activity yet" description="Walk-in status chart will appear here." />}
+          </div>
+        </Card>
+        <Card className="admin-chart-card admin-breakdown">
+          <div className="admin-card-heading"><div><h2>Payment overview</h2><p>Walk-in payment status breakdown.</p></div><ClipboardCheck size={19} /></div>
+          <div className="admin-donut" style={{ ["--donut" as any]: `${paymentBars.paidPct}%` }}><span>{paymentBars.paidPct}%<small>Paid</small></span></div>
+          <div className="admin-legend">
+            {paymentBars.entries.map(([k, v]) => <span key={k}><i className={`admin-dot ${k === "paid" ? "admin-dot--teal" : k === "insurance" ? "admin-dot--violet" : "admin-dot--amber"}`} /> {k} <b>{v}</b></span>)}
+          </div>
+        </Card>
+      </div>}
+
+      {section === "walk-in" && <div className="admin-dashboard-grid">
         <Card className="admin-chart-card">
           <div className="admin-card-heading"><div><h2>Find or register patient</h2><p>Search existing patient or create a quick walk-in record.</p></div><Search size={19} /></div>
           <form onSubmit={onSearch} style={{ display: "flex", gap: 8, marginBottom: 12 }}>
@@ -192,4 +228,3 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
     </>}
   </div>;
 }
-
