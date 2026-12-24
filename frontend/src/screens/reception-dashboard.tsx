@@ -303,12 +303,6 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
       {section === "walk-in-doctor" && <div className="admin-dashboard-grid">
         <Card className="admin-chart-card">
           <div className="admin-card-heading"><div><h2>Assign doctor</h2><p>Select a doctor and assign the checked-in patient as walk-in.</p></div><Stethoscope size={19} /></div>
-          <div className="admin-form-grid" style={{ marginBottom: 12 }}>
-            <label className="admin-field"><span>Patient ID</span><input value={selectedPatient?.id ?? ""} readOnly placeholder="Auto" /></label>
-            <label className="admin-field"><span>Doctor ID</span><input value={visit.doctor || selectedDoctor?.id || ""} readOnly placeholder="Select doctor" /></label>
-            <label className="admin-field"><span>Appointment date</span><input type="date" value={new Date().toISOString().slice(0,10)} readOnly /></label>
-            <label className="admin-field"><span>Queue number</span><input value={receipt?.queue_number ?? (queue.length + 1)} readOnly /></label>
-          </div>
           <p style={{ marginBottom: 10, fontSize: 13, opacity: .8 }}><b>Patient:</b> {selectedPatient ? `${selectedPatient.first_name || ""} ${selectedPatient.last_name || ""}`.trim() : "Not selected"}</p>
           {!selectedPatient && <div style={{ marginBottom: 12 }}><Link className="admin-outline-button" to="/reception/walk-in">Select patient first</Link></div>}
           <div style={{ display: "grid", gap: 8 }}>
