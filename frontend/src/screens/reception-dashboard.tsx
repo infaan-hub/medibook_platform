@@ -30,7 +30,7 @@ function MetricCard({ label, value, icon, tone, detail, pct = 0 }: { label: stri
   </Card>;
 }
 
-export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: "dashboard" | "walk-in" | "queue" | "quick" }) {
+export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: "dashboard" | "walk-in" | "queue" | "quick" | "quick-new" }) {
   const { notify } = useToast();
   const [params] = useSearchParams();
   const [queue, setQueue] = useState<WalkInQueueItem[]>([]);
@@ -49,9 +49,10 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [qRes, dRes] = await Promise.all([getWalkInQueue(), listDoctors({ page_size: 100 })]);
+      const [qRes, dRes, pRes] = await Promise.all([getWalkInQueue(), listDoctors({ page_size: 100 }), searchReceptionPatients("")]);
       setQueue((qRes.data ?? []) as any);
       setDoctors(((dRes.data as any)?.results ?? (dRes.data as any) ?? []) as any[]);
+      setPatients((pRes.data ?? []) as any[]);
       setError(null);
     } catch (e: any) { setError(e?.message ?? "Failed to load reception data."); }
     finally { setLoading(false); }
@@ -131,8 +132,8 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
     w.document.close();
   }
 
-  const title = section === "quick" ? "Quick Patient" : section === "walk-in" ? "Walk-in Check-in" : section === "queue" ? "Reception Queue" : "Reception Dashboard";
-  const subtitle = section === "quick" ? "Find/register a patient and mark them for walk-in service." : section === "walk-in" ? "Assign doctor, time, and payment for the selected walk-in patient." : section === "queue" ? "Monitor today's walk-in queue and print slips." : "Front desk overview for walk-in patients, queue, and assignments.";
+  const title = section === "quick-new" ? "Register Patient" : section === "quick" ? "Quick Patient" : section === "walk-in" ? "Walk-in Check-in" : section === "queue" ? "Reception Queue" : "Reception Dashboard";
+  const subtitle = section === "quick-new" ? "Register a new patient for walk-in service." : section === "quick" ? "View all patients and check them in as walk-in when they arrive." : section === "walk-in" ? "Assign doctor, time, and payment for the selected walk-in patient." : section === "queue" ? "Monitor today's walk-in queue and print slips." : "Front desk overview for walk-in patients, queue, and assignments.";
 
   return <div className="admin-workspace">
     <div className="admin-page-header">
@@ -142,7 +143,7 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
         <p>{subtitle}</p>
       </div>
       <div className="admin-header-actions">
-        <Link to="/reception/quick" className="admin-primary-button"><UserPlus size={16} /> Quick Patient</Link>
+        <Link to="/reception/quick/new" className="admin-primary-button"><UserPlus size={16} /> Quick Patient</Link>
         <Link to="/reception/queue" className="admin-outline-button"><Clock3 size={16} /> Queue</Link>
       </div>
     </div>
@@ -174,9 +175,29 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
         </Card>
       </div>}
 
-      {section === "quick" && <div className="admin-dashboard-grid">
+      {section === "quick" && <Card className="admin-table-card">
+        <div className="admin-card-heading"><div><h2>All patients</h2><p>Search patients and check them in as walk-in when they arrive.</p></div><Link to="/reception/quick/new" className="admin-primary-button"><UserPlus size={16} /> New patient</Link></div>
+        <form onSubmit={onSearch} style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+          <input style={{ flex: 1, padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, phone, username..." />
+          <button className="admin-outline-button" type="submit"><Search size={15} /> Search</button>
+        </form>
+        {patients.length === 0 ? <EmptyState title="No patients found" description="Register a new patient using Quick Patient button." /> : (
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Patient</th><th>Contact</th><th>Username</th><th /></tr></thead><tbody>
+            {patients.map((p) => (
+              <tr key={p.id}>
+                <td><b>{p.first_name} {p.last_name}</b></td>
+                <td>{p.phone || p.email || "-"}</td>
+                <td>{p.username}</td>
+                <td><Link className="admin-primary-button" to={`/reception/walk-in?patient=${p.id}&name=${encodeURIComponent((p.first_name || "") + " " + (p.last_name || ""))}`}>Check in as walk-in</Link></td>
+              </tr>
+            ))}
+          </tbody></table></div>
+        )}
+      </Card>}
+
+      {section === "quick-new" && <div className="admin-dashboard-grid">
         <Card className="admin-chart-card">
-          <div className="admin-card-heading"><div><h2>Find or register patient</h2><p>Search existing/online patient or register a new walk-in patient.</p></div><Search size={19} /></div>
+          <div className="admin-card-heading"><div><h2>Find or register patient</h2><p>Search existing patient or register a new one.</p></div><Search size={19} /></div>
           <form onSubmit={onSearch} style={{ display: "flex", gap: 8, marginBottom: 12 }}>
             <input style={{ flex: 1, padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, phone, username..." />
             <button className="admin-outline-button" type="submit"><Search size={15} /> Search</button>
@@ -188,14 +209,10 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
                 <div style={{ fontSize: 12, opacity: .75 }}>{p.phone || p.email || "No contact"}</div>
               </button>
             ))}
-            {!patients.length && <div style={{ fontSize: 13, opacity: .7 }}>No search results yet. Search by name/phone or register below.</div>}
           </div>
           {selectedPatient && <div style={{ padding: 12, border: "1px solid #bfdbfe", background: "#eff6ff", borderRadius: 10, marginBottom: 12 }}>
             <b>Selected:</b> {selectedPatient.first_name} {selectedPatient.last_name} (#{selectedPatient.id})
-            <div style={{ marginTop: 8, display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <Link className="admin-primary-button" to={`/reception/walk-in?patient=${selectedPatient.id}&name=${encodeURIComponent((selectedPatient.first_name || "") + " " + (selectedPatient.last_name || ""))}`}>Check in as walk-in</Link>
-            </div>
-            <div style={{ fontSize: 12, opacity: .75, marginTop: 6 }}>Use this when a new or online-booked patient arrives at hospital and needs walk-in service.</div>
+            <div style={{ marginTop: 8 }}><Link className="admin-primary-button" to={`/reception/walk-in?patient=${selectedPatient.id}&name=${encodeURIComponent((selectedPatient.first_name || "") + " " + (selectedPatient.last_name || ""))}`}>Check in as walk-in</Link></div>
           </div>}
           <div style={{ borderTop: "1px solid #eef2f7", paddingTop: 12 }}>
             <h3 style={{ marginBottom: 8 }}>Register new patient</h3>
