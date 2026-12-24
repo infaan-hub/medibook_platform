@@ -172,10 +172,7 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
         <h1>{title}</h1>
         <p>{subtitle}</p>
       </div>
-      <div className="admin-header-actions">
-        <Link to="/reception/quick/new" className="admin-primary-button"><UserPlus size={16} /> Quick Patient</Link>
-        <Link to="/reception/queue" className="admin-outline-button"><Clock3 size={16} /> Queue</Link>
-      </div>
+
     </div>
 
     {error && <ErrorState message={error} onRetry={() => void load()} />}
