@@ -120,6 +120,7 @@ const DoctorOnboardingScreen = lazyWithRetry(() => import("./screens").then((m) 
 const NotificationsScreen = lazyWithRetry(() => import("./screens").then((m) => ({ default: m.NotificationsScreen })));
 const CoordinatorScreen = lazyWithRetry(() => import("./screens/coordinator").then((m) => ({ default: m.CoordinatorScreen })));
 const CoordinatorStaffScreen = lazyWithRetry(() => import("./screens/coordinator-staff").then((m) => ({ default: m.CoordinatorStaffScreen })));
+const ReceptionDashboardScreen = lazyWithRetry(() => import("./screens/reception-dashboard").then((m) => ({ default: m.ReceptionDashboardScreen })));
 const PsychotherapyScreen = lazyWithRetry(() => import("./screens/psychotherapy").then((m) => ({ default: m.PsychotherapyScreen })));
 const PsychotherapyRequestScreen = lazyWithRetry(() => import("./screens/psychotherapy-request").then((m) => ({ default: m.PsychotherapyRequestScreen })));
 const PsychotherapySuccessScreen = lazyWithRetry(() => import("./screens/psychotherapy-success").then((m) => ({ default: m.PsychotherapySuccessScreen })));
@@ -384,6 +385,9 @@ export default function App() {
                 <Route path="/coordinator/dashboard" element={<RequireRole role="coordinator"><CoordinatorScreen /></RequireRole>} />
                 <Route path="/coordinator/doctors" element={<RequireRole role="coordinator"><CoordinatorScreen /></RequireRole>} />
                 <Route path="/coordinator/staff" element={<RequireRole role="coordinator"><CoordinatorStaffScreen /></RequireRole>} />
+                <Route path="/reception/dashboard" element={<RequireRole role="reception"><ReceptionDashboardScreen /></RequireRole>} />
+                <Route path="/nurse/dashboard" element={<RequireRole role="nurse"><div className="page"><h1 className="page__title">Nurse Dashboard</h1><p className="page__subtitle">Triage & vitals workflow (next step).</p></div></RequireRole>} />
+                <Route path="/lab/dashboard" element={<RequireRole role="lab_technician"><div className="page"><h1 className="page__title">Lab Dashboard</h1><p className="page__subtitle">Lab orders & results workflow (next step).</p></div></RequireRole>} />
                 <Route path="/coordinator/appointment" element={<RequireRole role="coordinator"><CoordinatorScreen /></RequireRole>} />
                 <Route path="/coordinator/emergency" element={<RequireRole role="coordinator"><CoordinatorScreen /></RequireRole>} />
                 <Route path="/coordinator/patient" element={<RequireRole role="coordinator"><CoordinatorScreen /></RequireRole>} /><Route path="/coordinator/psychotherapy" element={<RequireRole role="coordinator"><CoordinatorPsychotherapyScreen /></RequireRole>} />

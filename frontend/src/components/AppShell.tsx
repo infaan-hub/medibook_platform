@@ -33,10 +33,13 @@ import {
   LayoutDashboard,
   HeartPulse,
   User as UserIcon,
+  UserCircle,
   Bell,
   Menu,
   ChevronRight,
   Activity,
+  ClipboardList,
+  FileText,
   FilePlus2,
   Users as UsersIcon,
   UserPlus,
@@ -98,6 +101,48 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/coordinator/psychotherapy", label: "Psychotherapy", labelKey: "nav.psychotherapy", icon: <Brain size={20} /> },
       { to: "/coordinator/rch", label: "RCH Service", labelKey: "nav.rchService", icon: <Baby size={20} /> },
       { to: "/coordinator/physiotherapy", label: "Physiotherapy", labelKey: "nav.physiotherapy", icon: <Activity size={20} /> },
+    ];
+  }
+  if ((user?.role as string) === "reception") {
+    return [
+      { to: "/reception/dashboard", label: "Reception", labelKey: "nav.receptionDashboard", icon: <ClipboardList size={20} /> },
+      { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
+      { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserCircle size={20} /> },
+    ];
+  }
+  if ((user?.role as string) === "nurse") {
+    return [
+      { to: "/nurse/dashboard", label: "Nurse", labelKey: "nav.nurseDashboard", icon: <Activity size={20} /> },
+      { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
+      { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserCircle size={20} /> },
+    ];
+  }
+  if ((user?.role as string) === "lab_technician") {
+    return [
+      { to: "/lab/dashboard", label: "Lab", labelKey: "nav.labDashboard", icon: <FileText size={20} /> },
+      { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
+      { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserCircle size={20} /> },
+    ];
+  }
+  if ((user?.role as string) === "reception") {
+    return [
+      { to: "/reception/dashboard", label: "Reception", labelKey: "nav.receptionDashboard", icon: <ClipboardList size={20} /> },
+      { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
+      { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserCircle size={20} /> },
+    ];
+  }
+  if ((user?.role as string) === "nurse") {
+    return [
+      { to: "/nurse/dashboard", label: "Nurse", labelKey: "nav.nurseDashboard", icon: <Activity size={20} /> },
+      { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
+      { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserCircle size={20} /> },
+    ];
+  }
+  if ((user?.role as string) === "lab_technician") {
+    return [
+      { to: "/lab/dashboard", label: "Lab", labelKey: "nav.labDashboard", icon: <FileText size={20} /> },
+      { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
+      { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserCircle size={20} /> },
     ];
   }
   if (user?.role === "doctor") {

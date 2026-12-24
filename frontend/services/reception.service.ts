@@ -1,0 +1,110 @@
+import { prisma } from "@/lib/db";
+import { badRequest, notFound, ValidationError } from "@/lib/errors";
+import { appointmentDto, userPayload } from "@/lib/serializers";
+import { hashPassword } from "@/lib/password";
+import { parse } from "@/validators/base";
+import { adminUserCreateSchema } from "@/validators/more";
+import * as users from "@/repositories/users.repo";
+import { APPOINTMENT_INCLUDE } from "@/repositories/appointments.repo";
+import { isSlotAvailable } from "@/services/schedule.service";
+import { notify, broadcastAppointmentEvent, broadcastPlatformDataUpdated } from "@/lib/notify";
+import type { AuthUser } from "@/lib/auth";
+
+function todayUtc() {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+}
+
+export async function listPatients(req: Request, search = "") {
+  const q = search.trim();
+  const rows = await prisma.user.findMany({
+    where: {
+      role: "patient",
+      ...(q ? { OR: [
+        { username: { contains: q, mode: "insensitive" } },
+        { email: { contains: q, mode: "insensitive" } },
+        { first_name: { contains: q, mode: "insensitive" } },
+        { last_name: { contains: q, mode: "insensitive" } },
+        { phone: { contains: q, mode: "insensitive" } },
+      ] } : {}),
+    },
+    orderBy: { created_at: "desc" },
+    take: 30,
+  });
+  return rows.map((u) => userPayload(u, req));
+}
+
+export async function createWalkInPatient(req: Request, actor: AuthUser, body: unknown) {
+  const input = parse(adminUserCreateSchema, body);
+  if (input.role !== "patient") throw new ValidationError({ role: ["Reception can only register patient accounts here."] });
+  if (await users.usernameExistsIexact(input.username)) throw new ValidationError({ username: ["This username is already taken."] });
+  if (await users.emailExistsIexact(input.email)) throw new ValidationError({ email: ["A user with this email already exists."] });
+  const user = await users.createUser({
+    username: input.username,
+    email: input.email,
+    password: hashPassword(input.password),
+    phone: input.phone ?? "",
+    first_name: input.first_name ?? "",
+    last_name: input.last_name ?? "",
+    role: "patient",
+  });
+  await prisma.auditEvent.create({ data: { action: "user.created", target: user.username, detail: "Reception registered walk-in patient", actor_id: actor.id } }).catch(() => {});
+  broadcastPlatformDataUpdated("users");
+  return userPayload(user, req);
+}
+
+export async function createWalkInAppointment(req: Request, actor: AuthUser, body: any) {
+  const patientId = Number(body?.patient_id);
+  const doctorId = Number(body?.doctor_id);
+  const appointmentDate = String(body?.appointment_date || "").slice(0,10);
+  const startTime = String(body?.start_time || "");
+  const endTime = String(body?.end_time || "");
+  const reason = String(body?.reason || "").trim();
+  const notes = String(body?.notes || "").trim();
+  const paymentStatus = String(body?.payment_status || "unpaid").trim();
+  const insurance = String(body?.insurance || "").trim();
+
+  if (!patientId || !doctorId || !appointmentDate || !startTime || !endTime) {
+    throw badRequest("patient_id, doctor_id, appointment_date, start_time, end_time are required.");
+  }
+  const patient = await users.findUserById(patientId);
+  if (!patient || patient.role !== "patient") throw notFound("Patient not found.");
+  const doctor = await prisma.doctor.findUnique({ where: { id: doctorId }, include: { user: true } });
+  if (!doctor) throw notFound("Doctor not found.");
+
+  const okSlot = await isSlotAvailable(doctorId, appointmentDate, startTime, endTime);
+  if (!okSlot) throw badRequest("Selected slot is not available.");
+
+  const date = new Date(`${appointmentDate}T00:00:00.000Z`);
+  const appt = await prisma.appointment.create({
+    data: {
+      patient_id: patientId,
+      doctor_id: doctorId,
+      appointment_date: date,
+      start_time: startTime,
+      end_time: endTime,
+      reason,
+      notes: [notes, paymentStatus ? `Payment: ${paymentStatus}` : "", insurance ? `Insurance: ${insurance}` : ""].filter(Boolean).join(" | "),
+      status: "accepted",
+      appointment_type: "WALK_IN" as any,
+      checked_in_at: new Date(),
+    },
+    include: APPOINTMENT_INCLUDE,
+  });
+
+  await notify(patientId, `You were checked in for a walk-in visit with Dr. ${doctor.user.first_name} ${doctor.user.last_name}.`, "Walk-in check-in").catch(() => {});
+  await notify(doctor.user_id, `Walk-in patient checked in: ${patient.first_name} ${patient.last_name} (${startTime}-${endTime}).`, "Walk-in check-in").catch(() => {});
+  broadcastAppointmentEvent(appt as any, "appointment.created", [doctor.user_id, patientId]);
+  broadcastPlatformDataUpdated("appointments");
+  return appointmentDto(appt as any);
+}
+
+export async function listQueue(req: Request) {
+  const today = todayUtc();
+  const rows = await prisma.appointment.findMany({
+    where: { appointment_date: today, appointment_type: "WALK_IN" as any, status: { in: ["pending","accepted","in_progress"] as any } },
+    include: APPOINTMENT_INCLUDE,
+    orderBy: [{ checked_in_at: "asc" }, { start_time: "asc" }],
+  });
+  return rows.map((r, idx) => ({ queue_number: idx + 1, ...appointmentDto(r as any) }));
+}

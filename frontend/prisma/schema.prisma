@@ -62,6 +62,7 @@ enum AppointmentType {
   NORMAL
   EMERGENCY
   HOME_SERVICE
+  WALK_IN
 }
 
 /// Lifecycle of a lab order (phase 3): ordered → in_progress → resulted,
