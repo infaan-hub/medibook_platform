@@ -2,7 +2,7 @@
   "name": "medibook-next",
   "version": "0.1.0",
   "private": true,
-  "description": "MediBook — Next.js full-stack (API + PWA UI) + Prisma + PostgreSQL",
+  "description": "MediBook Platform — Next.js full-stack (API + PWA UI) + Prisma + PostgreSQL",
   "scripts": {
     "dev": "node server.js",
     "build": "prisma generate && node scripts/migrate.mjs deploy && next build",

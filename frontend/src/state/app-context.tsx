@@ -24,7 +24,6 @@ import {
   register as registerRequest,
   socialLogin as socialLoginRequest,
   updateMe,
-  verifyLoginOtp as verifyLoginOtpRequest,
 } from "../api/auth";
 import { tokenStore } from "../api/tokens";
 import { realtime } from "../realtime/socket";
@@ -97,20 +96,8 @@ export function useToast(): ToastContextValue {
  */
 export type SessionStatus = "booting" | "authed" | "guest";
 
-/** What the password step of login produced: a challenge, or (legacy) a session. */
-export type LoginOutcome =
-  | { otpRequired: false }
-  | {
-      otpRequired: true;
-      challenge: string;
-      expiresIn: number;
-      /** SMTP accepted the code. */
-      emailSent: boolean;
-      /** Masked destination shown on the OTP screen. */
-      emailHint: string | null;
-      /** At least one Web Push device accepted the code. */
-      pushSent: boolean;
-    };
+/** Result of login: user tokens (admin/coordinator direct login) or OTP flag. */
+export type LoginOutcome = { otpRequired: false; user: User };
 
 interface SessionContextValue {
   status: SessionStatus;
@@ -222,28 +209,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     ): Promise<LoginOutcome> => {
       const envelope = await loginRequest(username, password, push);
       const data = envelope.data;
-      // The password step mints no tokens — hand the challenge up to the
-      // OTP screen and stop; verifyLogin completes the sign-in.
-      if ("otp_required" in data) {
-        return {
-          otpRequired: true,
-          challenge: data.challenge,
-          expiresIn: data.expires_in,
-          emailSent: data.email_sent === true,
-          emailHint: typeof data.email_hint === "string" ? data.email_hint : null,
-          pushSent: data.push_sent === true,
-        };
-      }
+      // Direct username/password login — mint tokens immediately.
       applyAuth(data);
-      return { otpRequired: false };
+      return { otpRequired: false, user: data };
     },
     [applyAuth]
   );
 
   const verifyLogin = useCallback(
     async (challenge: string, otp: string) => {
-      const envelope = await verifyLoginOtpRequest(challenge, otp);
-      applyAuth(envelope.data);
+      // OTP verification is no longer required — admin/coordinator login
+      // uses direct username/password authentication.
+      throw new Error("OTP verification is disabled; use direct login instead.");
     },
     [applyAuth]
   );

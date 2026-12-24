@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-// MediBook backend configuration.
+// MediBook Platform backend configuration.
 //
 // trailingSlash: true – the protected React frontend (and the Django API it
 // replaced) addresses every endpoint with a trailing slash (/api/doctors/),

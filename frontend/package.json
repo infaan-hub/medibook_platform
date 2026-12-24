@@ -2,7 +2,7 @@
   "name": "medibook-frontend",
   "private": true,
   "version": "0.1.0",
-  "description": "MediBook frontend - Next.js installable PWA",
+  "description": "MediBook Platform frontend - Next.js installable PWA",
   "scripts": {
     "dev": "node server.js",
     "build": "prisma generate && next build",

@@ -55,18 +55,7 @@ export interface AuthPayload extends AuthPair {
   user: User;
 }
 
-/** POST /api/auth/login/ password step: no tokens yet, just the OTP challenge. */
-export interface OtpChallengePayload {
-  otp_required: true;
-  challenge: string;
-  expires_in: number;
-  /** SMTP accepted the code for delivery. */
-  email_sent?: boolean;
-  /** Masked destination (j***@example.com) when email_sent is true. */
-  email_hint?: string | null;
-  /** At least one Web Push device accepted the code. */
-  push_sent?: boolean;
-}
+/** POST /api/auth/login/ — direct username + password → JWT pair. */
 
 /* ---- Request payloads (Â§27 contracts, PHASE 5) ---- */
 

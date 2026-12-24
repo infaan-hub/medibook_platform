@@ -10,7 +10,6 @@ import type {
   ChangePasswordPayload,
   Envelope,
   LoginPushPayload,
-  OtpChallengePayload,
   RegisterPayload,
   ResetConfirmPayload,
   User,
@@ -22,38 +21,35 @@ export function register(payload: RegisterPayload): Promise<Envelope<AuthPayload
 }
 
 /**
- * POST /api/auth/login/ — username + password → OTP challenge (no tokens).
- * The server emails the one-time code AND sends it through the notification
- * pipeline (inbox + Web Push). `push` attaches this browser's subscription so
- * the code can be pushed to the requesting device too; omitted entirely (not
- * `undefined`-valued) when the browser has none.
+ * POST /api/auth/login/ — username + password → JWT pair (direct login).
+ * Admin and coordinator roles authenticate directly with username/password,
+ * no OTP challenge required. All roles follow the same direct flow.
  */
 export function login(
   username: string,
   password: string,
   push?: LoginPushPayload
-): Promise<Envelope<AuthPayload | OtpChallengePayload>> {
-  return apiPost<AuthPayload | OtpChallengePayload>("/auth/login/", {
+): Promise<Envelope<AuthPayload>> {
+  return apiPost<AuthPayload>("/auth/login/", {
     username,
     password,
     ...(push ? { push } : {}),
   });
 }
 
-/** POST /api/auth/login/check/ — validate credentials without issuing a code. */
-export function checkLoginCredentials(
-  username: string,
-  password: string
-): Promise<Envelope<{ credentials_verified: boolean }>> {
-  return apiPost<{ credentials_verified: boolean }>("/auth/login/check/", { username, password });
+/** POST /api/auth/password-reset/ — returns the single-use handle the forgot-
+ * password screen carries straight into the new-password form (the UI never
+ * asks the user to type a code). The emailed link still carries `?token=`.
+ */
+export function requestPasswordReset(
+  email: string
+): Promise<Envelope<{ reset_handle: string }>> {
+  return apiPost<{ reset_handle: string }>("/auth/password-reset/", { email });
 }
 
-/** POST /api/auth/login/verify/ — the OTP step → JWT pair + user. */
-export function verifyLoginOtp(
-  challenge: string,
-  otp: string
-): Promise<Envelope<AuthPayload>> {
-  return apiPost<AuthPayload>("/auth/login/verify/", { challenge, otp });
+/** POST /api/auth/password-reset-confirm/ — set the new password. */
+export function confirmPasswordReset(payload: ResetConfirmPayload): Promise<Envelope<null>> {
+  return apiPost<null>("/auth/password-reset-confirm/", payload);
 }
 
 /** POST /api/auth/social/ — Google OAuth login. */

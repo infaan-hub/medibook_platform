@@ -25,7 +25,6 @@ const mocks = vi.hoisted(() => ({
   logout: vi.fn(),
   register: vi.fn(),
   socialLogin: vi.fn(),
-  verifyLoginOtp: vi.fn(),
   updateMe: vi.fn(),
 }));
 
@@ -91,7 +90,6 @@ beforeEach(async () => {
   mocks.logout.mockReset();
   mocks.register.mockReset();
   mocks.socialLogin.mockReset();
-  mocks.verifyLoginOtp.mockReset();
   mocks.updateMe.mockReset();
 });
 
