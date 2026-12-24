@@ -138,14 +138,12 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
     finally { setRegSaving(false); }
   }
 
-  async function onAssignDoctor(e: FormEvent) {
-    e.preventDefault();
+  async function onAssignDoctorDirect(d: any) {
     if (!selectedPatient?.id) { notify("error", "Select a patient first."); return; }
-    const doctorId = visit.doctor ? Number(visit.doctor) : selectedDoctor?.id;
-    if (!doctorId) { notify("error", "Select a doctor."); return; }
     setSaving(true);
+    setSelectedDoctor(d);
     try {
-      const res = await createWalkIn({ patient: selectedPatient.id, doctor: doctorId, date: visit.date, start_time: visit.start_time, end_time: visit.end_time, reason: visit.reason, payment_status: visit.payment_status, insurance_provider: visit.insurance_provider, insurance_number: visit.insurance_number });
+      const res = await createWalkIn({ patient: selectedPatient.id, doctor: d.id, date: visit.date, start_time: visit.start_time, end_time: visit.end_time, reason: visit.reason || "Walk-in visit", payment_status: visit.payment_status || "unpaid", insurance_provider: visit.insurance_provider || "", insurance_number: visit.insurance_number || "" });
       setReceipt((res.data as any) ?? null);
       const next = readQuickCheckins().filter((x:any) => x.id !== selectedPatient.id);
       saveQuickCheckins(next); setQuickCheckins(next);
@@ -304,52 +302,36 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
 
       {section === "walk-in-doctor" && <div className="admin-dashboard-grid">
         <Card className="admin-chart-card">
-          <div className="admin-card-heading"><div><h2>Available doctors</h2><p>Select doctor for the patient. Patient count shows today's walk-ins in queue.</p></div><Stethoscope size={19} /></div>
+          <div className="admin-card-heading"><div><h2>Assign doctor</h2><p>Select a doctor and assign the checked-in patient as walk-in.</p></div><Stethoscope size={19} /></div>
           <p style={{ marginBottom: 10, fontSize: 13, opacity: .8 }}>Patient: <b>{selectedPatient ? `${selectedPatient.first_name} ${selectedPatient.last_name} (#${selectedPatient.id})` : "No patient selected"}</b></p>
           {!selectedPatient && <div style={{ marginBottom: 12 }}><Link className="admin-outline-button" to="/reception/walk-in">Select patient first</Link></div>}
           <div style={{ display: "grid", gap: 8 }}>
             {doctors.map((d: any) => {
               const count = doctorCounts.get(d.id) || 0;
-              const active = Number(visit.doctor) === d.id;
-              return <button key={d.id} type="button" onClick={() => { setVisit({ ...visit, doctor: String(d.id) }); setSelectedDoctor(d); }} style={{ textAlign: "left", padding: 12, border: active ? "2px solid #2563eb" : "1px solid #e5e7eb", borderRadius: 10, background: "#fff" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
-                  <div><b>Dr. {d.user?.first_name} {d.user?.last_name}</b><div style={{ fontSize: 12, opacity: .75 }}>{d.specialties?.[0]?.name || "General"}</div></div>
-                  <span className="admin-status admin-status--pending">{count} patients today</span>
+              return <div key={d.id} style={{ padding: 12, border: "1px solid #e5e7eb", borderRadius: 10, background: "#fff", display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
+                <div>
+                  <b>Dr. {d.user?.first_name} {d.user?.last_name}</b>
+                  <div style={{ fontSize: 12, opacity: .75 }}>{d.specialties?.[0]?.name || "General"}</div>
+                  <div style={{ fontSize: 12, opacity: .75 }}>{count} patients today</div>
                 </div>
-              </button>;
+                <button className="admin-primary-button" type="button" disabled={saving || !selectedPatient} onClick={() => { setVisit((v)=>({ ...v, doctor: String(d.id) })); setSelectedDoctor(d); void onAssignDoctorDirect(d); }}>{saving && selectedDoctor?.id===d.id ? "Assigning..." : "Assign"}</button>
+              </div>;
             })}
             {!doctors.length && <EmptyState title="No doctors found" />}
           </div>
         </Card>
 
         <Card className="admin-chart-card">
-          <div className="admin-card-heading"><div><h2>Assign walk-in</h2><p>Confirm assignment and generate queue receipt.</p></div><ClipboardCheck size={19} /></div>
-          <form onSubmit={onAssignDoctor}>
-            <div className="admin-form-grid">
-              <TextField id="vdate" label="Date" type="date" value={visit.date} onChange={(e) => setVisit({ ...visit, date: e.target.value })} />
-              <TextField id="vst" label="Start time" type="time" value={visit.start_time} onChange={(e) => setVisit({ ...visit, start_time: e.target.value })} />
-              <TextField id="vet" label="End time" type="time" value={visit.end_time} onChange={(e) => setVisit({ ...visit, end_time: e.target.value })} />
-              <TextField id="vreason" label="Reason" value={visit.reason} onChange={(e) => setVisit({ ...visit, reason: e.target.value })} />
-              <label className="admin-field"><span>Payment</span>
-                <select value={visit.payment_status} onChange={(e) => setVisit({ ...visit, payment_status: e.target.value })}>
-                  <option value="unpaid">Unpaid</option><option value="paid">Paid</option><option value="insurance">Insurance</option><option value="waived">Waived</option>
-                </select>
-              </label>
-              <TextField id="ins" label="Insurance provider" value={visit.insurance_provider} onChange={(e) => setVisit({ ...visit, insurance_provider: e.target.value })} />
-              <TextField id="insn" label="Insurance/member no." value={visit.insurance_number} onChange={(e) => setVisit({ ...visit, insurance_number: e.target.value })} />
-            </div>
-            <div style={{ marginTop: 12, display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button className="admin-primary-button" type="submit" disabled={saving || !selectedPatient || !visit.doctor}>{saving ? "Assigning..." : "Assign as walk-in patient"}</button>
-              {receipt && <button className="admin-outline-button" type="button" onClick={() => printSlip(receipt)}><Printer size={14} /> Print queue receipt</button>}
-            </div>
-          </form>
-          {receipt && <div style={{ marginTop: 14, padding: 14, border: "1px solid #bfdbfe", background: "#eff6ff", borderRadius: 10 }}>
-            <h3 style={{ marginTop: 0 }}>Walk-in appointment queue receipt</h3>
+          <div className="admin-card-heading"><div><h2>Walk-in appointment queue receipt</h2><p>Generated after assignment.</p></div><ClipboardCheck size={19} /></div>
+          {!receipt ? <EmptyState title="No receipt yet" description="Assign a doctor to generate walk-in queue receipt." /> : <div style={{ padding: 14, border: "1px solid #bfdbfe", background: "#eff6ff", borderRadius: 10 }}>
             <p><b>Queue #:</b> {receipt.queue_number ?? "-"}</p>
             <p><b>Patient:</b> {receipt.patient ? `${receipt.patient.first_name} ${receipt.patient.last_name}` : selectedPatient?.first_name}</p>
             <p><b>Doctor:</b> {receipt.doctor?.user ? `Dr. ${receipt.doctor.user.first_name} ${receipt.doctor.user.last_name}` : selectedDoctor ? `Dr. ${selectedDoctor.user?.first_name} ${selectedDoctor.user?.last_name}` : "-"}</p>
+            <p><b>Date:</b> {(receipt as any).date ?? visit.date}</p>
             <p><b>Time:</b> {receipt.start_time} - {receipt.end_time}</p>
             <p><b>Status:</b> {receipt.status}</p>
+            <p><b>Payment:</b> {(receipt as any).payment_status ?? visit.payment_status}</p>
+            <div style={{ marginTop: 10 }}><button className="admin-outline-button" type="button" onClick={() => printSlip(receipt)}><Printer size={14} /> Print queue receipt</button></div>
           </div>}
         </Card>
       </div>}
