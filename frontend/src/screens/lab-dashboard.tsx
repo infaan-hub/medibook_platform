@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { FlaskConical, Printer } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { Activity, CheckCircle2, Clock3, FileText, FlaskConical, Printer } from "lucide-react";
 import { listLabOrders, updateLabOrder, type LabOrder } from "../api/lab-orders";
-import { Button, Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
+import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
 import { useToast } from "../state/app-context";
 import { useRealtimeSync } from "../realtime/socket";
 
@@ -12,6 +13,10 @@ function flag(order: LabOrder) {
   if (order.reference_max != null && v > order.reference_max) return "high";
   if (order.reference_min != null || order.reference_max != null) return "normal";
   return "unknown";
+}
+
+function MetricCard({ label, value, icon, tone, detail }: { label: string; value: number | string; icon: ReactNode; tone: string; detail: string }) {
+  return <Card className="admin-metric"><span className={`admin-metric__icon ${tone}`}>{icon}</span><span className="admin-metric__label">{label}</span><strong>{value}</strong><span className="admin-metric__detail">{detail}</span></Card>;
 }
 
 export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashboard" | "orders" | "results" }) {
@@ -32,6 +37,13 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
 
   useEffect(() => { void load(); }, [load]);
   useRealtimeSync({ refresh: () => { void load(); }, events: ["platform.data.updated", "appointment.updated"] });
+
+  const stats = useMemo(() => ({
+    total: rows.length,
+    pending: rows.filter((r) => r.status === "ordered" || r.status === "in_progress").length,
+    resulted: rows.filter((r) => r.status === "resulted").length,
+    cancelled: rows.filter((r) => r.status === "cancelled").length,
+  }), [rows]);
 
   function pick(o: LabOrder) {
     setSelected(o);
@@ -58,50 +70,76 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
     w.document.close();
   }
 
-  return <div className="page coordinator-doctors">
-    <div className="page__header"><div><h1 className="page__title">Medical Laboratory (MLT)</h1><p className="page__subtitle">Receive orders, track samples, enter/verify results, and print reports.</p></div></div>
-    <div style={{display:"grid", gap:16, gridTemplateColumns:"repeat(auto-fit,minmax(320px,1fr))"}}>
-      {(section === "dashboard" || section === "orders") && <Card style={{padding:16}}>
-        <h2><FlaskConical size={18}/> Lab order queue</h2>
-        {error && <ErrorState message={error} onRetry={()=>void load()} />}
-        {loading ? <Skeleton lines={5} /> : rows.length===0 ? <EmptyState title="No lab orders" description="Doctor-ordered lab tests will appear here." /> : (
-          <div style={{display:"grid", gap:8, marginTop:10, maxHeight:500, overflow:"auto"}}>
-            {rows.map((o)=> (
-              <button key={o.id} type="button" onClick={()=>pick(o)} style={{textAlign:"left", padding:10, border:selected?.id===o.id?"2px solid #2563eb":"1px solid #ddd", borderRadius:8, background:"#fff"}}>
-                <b>{o.test_name}</b> <span style={{opacity:.7}}>#{o.id}</span>
-                <div style={{fontSize:12,opacity:.75}}>Patient: {(o as any).patient_name || o.patient} • Status: {o.status}</div>
-                <div style={{fontSize:12,opacity:.75}}>Result: {o.result_value || "Pending"} {o.unit || ""}</div>
-              </button>
-            ))}
-          </div>
-        )}
-      </Card>}
+  const title = section === "orders" ? "Lab Orders" : section === "results" ? "Lab Results" : "Lab Dashboard";
+  const subtitle = section === "orders" ? "Review incoming lab test orders." : section === "results" ? "Enter, verify, and print lab results." : "Lab workflow overview for orders, samples, and results.";
 
-      {(section === "dashboard" || section === "results") && <Card style={{padding:16}}>
-        <h2>Result entry / verification</h2>
-        {!selected ? <p style={{opacity:.75}}>Select a lab order.</p> : (
-          <form onSubmit={submit}>
-            <p><b>{selected.test_name}</b> — {(selected as any).patient_name || `Patient #${selected.patient}`}</p>
-            <p style={{fontSize:13,opacity:.75}}>Reference: {selected.reference_min ?? "-"} to {selected.reference_max ?? "-"} {selected.unit || ""}</p>
-            <div className="admin-form-grid">
-              <label className="admin-field"><span>Status</span>
-                <select value={form.status} onChange={(e)=>setForm({...form, status:e.target.value})}>
-                  <option value="ordered">Ordered</option>
-                  <option value="in_progress">In progress / sample collected</option>
-                  <option value="resulted">Resulted / verified</option>
-                  <option value="cancelled">Cancelled</option>
-                </select>
-              </label>
-              <TextField id="rv" label={`Result value (${selected.unit || "value"})`} value={form.result_value} onChange={(e)=>setForm({...form, result_value:e.target.value})} />
-              <TextField id="rn" label="Result notes" value={form.result_notes} onChange={(e)=>setForm({...form, result_notes:e.target.value})} />
-            </div>
-            <div style={{display:"flex", gap:8, marginTop:12}}>
-              <Button type="submit" disabled={saving}>{saving?"Saving...":"Save result"}</Button>
-              <Button type="button" variant="secondary" onClick={()=>printReport(selected)}><Printer size={14}/> Print report</Button>
-            </div>
-          </form>
-        )}
-      </Card>}
+  return <div className="admin-workspace">
+    <div className="admin-page-header">
+      <div>
+        <p className="admin-eyebrow">Medical Laboratory (MLT)</p>
+        <h1>{title}</h1>
+        <p>{subtitle}</p>
+      </div>
+      <div className="admin-header-actions">
+        <Link to="/lab/orders" className="admin-outline-button"><FileText size={16} /> Orders</Link>
+        <Link to="/lab/results" className="admin-primary-button"><FlaskConical size={16} /> Results</Link>
+      </div>
     </div>
+
+    {error && <ErrorState message={error} onRetry={() => void load()} />}
+    {loading ? <Skeleton lines={6} /> : <>
+      <div className="admin-metrics">
+        <MetricCard label="Total orders" value={stats.total} detail="All lab orders" tone="admin-metric__icon--blue" icon={<FileText size={19} />} />
+        <MetricCard label="Pending" value={stats.pending} detail="Ordered / in progress" tone="admin-metric__icon--amber" icon={<Clock3 size={19} />} />
+        <MetricCard label="Resulted" value={stats.resulted} detail="Results entered/verified" tone="admin-metric__icon--teal" icon={<CheckCircle2 size={19} />} />
+        <MetricCard label="Cancelled" value={stats.cancelled} detail="Cancelled orders" tone="admin-metric__icon--violet" icon={<Activity size={19} />} />
+      </div>
+
+      <div className="admin-dashboard-grid">
+        {(section === "dashboard" || section === "orders") && <Card className="admin-chart-card">
+          <div className="admin-card-heading"><div><h2>Lab order queue</h2><p>Doctor-ordered tests waiting for lab action.</p></div><FlaskConical size={19} /></div>
+          {rows.length === 0 ? <EmptyState title="No lab orders" description="Doctor-ordered lab tests will appear here." /> : (
+            <div style={{ display: "grid", gap: 8, maxHeight: 520, overflow: "auto" }}>
+              {rows.map((o) => (
+                <button key={o.id} type="button" onClick={() => pick(o)} style={{ textAlign: "left", padding: 12, border: selected?.id === o.id ? "2px solid #2563eb" : "1px solid #e5e7eb", borderRadius: 10, background: "#fff" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                    <b>{o.test_name}</b>
+                    <span className={`admin-status ${o.status === "resulted" ? "admin-status--good" : "admin-status--pending"}`}>{o.status}</span>
+                  </div>
+                  <div style={{ fontSize: 12, opacity: .75, marginTop: 4 }}>Patient: {(o as any).patient_name || o.patient} • Order #{o.id}</div>
+                  <div style={{ fontSize: 12, opacity: .75 }}>Result: {o.result_value || "Pending"} {o.unit || ""}</div>
+                </button>
+              ))}
+            </div>
+          )}
+        </Card>}
+
+        {(section === "dashboard" || section === "results") && <Card className="admin-chart-card">
+          <div className="admin-card-heading"><div><h2>Result entry / verification</h2><p>Update status, enter result, and print report.</p></div><FileText size={19} /></div>
+          {!selected ? <p style={{ opacity: .75 }}>Select a lab order.</p> : (
+            <form onSubmit={submit}>
+              <p><b>{selected.test_name}</b> — {(selected as any).patient_name || `Patient #${selected.patient}`}</p>
+              <p style={{ fontSize: 13, opacity: .75, marginBottom: 10 }}>Reference: {selected.reference_min ?? "-"} to {selected.reference_max ?? "-"} {selected.unit || ""}</p>
+              <div className="admin-form-grid">
+                <label className="admin-field"><span>Status</span>
+                  <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
+                    <option value="ordered">Ordered</option>
+                    <option value="in_progress">In progress / sample collected</option>
+                    <option value="resulted">Resulted / verified</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </label>
+                <TextField id="rv" label={`Result value (${selected.unit || "value"})`} value={form.result_value} onChange={(e) => setForm({ ...form, result_value: e.target.value })} />
+                <TextField id="rn" label="Result notes" value={form.result_notes} onChange={(e) => setForm({ ...form, result_notes: e.target.value })} />
+              </div>
+              <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
+                <button className="admin-primary-button" type="submit" disabled={saving}>{saving ? "Saving..." : "Save result"}</button>
+                <button className="admin-outline-button" type="button" onClick={() => printReport(selected)}><Printer size={14} /> Print report</button>
+              </div>
+            </form>
+          )}
+        </Card>}
+      </div>
+    </>}
   </div>;
 }

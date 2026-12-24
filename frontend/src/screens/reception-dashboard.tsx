@@ -1,10 +1,15 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Search, UserPlus, ClipboardCheck, Printer } from "lucide-react";
+﻿import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { Activity, CheckCircle2, ClipboardCheck, Clock3, Printer, Search, Stethoscope, UserPlus, Users } from "lucide-react";
 import { createWalkIn, getWalkInQueue, registerWalkInPatient, searchReceptionPatients, type WalkInQueueItem } from "../api/reception";
 import { listDoctors } from "../api/doctors";
-import { Button, Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
+import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
 import { useToast } from "../state/app-context";
 import { useRealtimeSync } from "../realtime/socket";
+
+function MetricCard({ label, value, icon, tone, detail }: { label: string; value: number | string; icon: ReactNode; tone: string; detail: string }) {
+  return <Card className="admin-metric"><span className={`admin-metric__icon ${tone}`}>{icon}</span><span className="admin-metric__label">{label}</span><strong>{value}</strong><span className="admin-metric__detail">{detail}</span></Card>;
+}
 
 export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: "dashboard" | "walk-in" | "queue" }) {
   const { notify } = useToast();
@@ -19,153 +24,172 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
   const [regSaving, setRegSaving] = useState(false);
 
   const [reg, setReg] = useState({ username: "", email: "", password: "Patient@123", first_name: "", last_name: "", phone: "", role: "patient" });
-  const [walkin, setWalkin] = useState({
-    doctor_id: "",
-    appointment_date: new Date().toISOString().slice(0, 10),
-    start_time: "09:00",
-    end_time: "09:30",
-    reason: "",
-    notes: "",
-    payment_status: "unpaid",
-    insurance: "",
-  });
+  const [visit, setVisit] = useState({ doctor: "", date: new Date().toISOString().slice(0,10), start_time: "09:00", end_time: "09:15", reason: "Walk-in visit", payment_status: "unpaid", insurance_provider: "", insurance_number: "" });
 
-  const loadQueue = useCallback(async () => {
+  const load = useCallback(async () => {
     setLoading(true);
-    try { const res = await getWalkInQueue(); setQueue((res.data ?? []) as any); setError(null); }
-    catch (e: any) { setError(e?.message ?? "Failed to load queue."); }
+    try {
+      const [qRes, dRes] = await Promise.all([getWalkInQueue(), listDoctors({ page_size: 100 })]);
+      setQueue((qRes.data ?? []) as any);
+      setDoctors(((dRes.data as any)?.results ?? (dRes.data as any) ?? []) as any[]);
+      setError(null);
+    } catch (e: any) { setError(e?.message ?? "Failed to load reception data."); }
     finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { void loadQueue(); }, [loadQueue]);
-  useEffect(() => { listDoctors({ page_size: 100 }).then((r: any) => setDoctors(r.data?.results ?? [])).catch(() => {}); }, []);
-  useRealtimeSync({ refresh: () => { void loadQueue(); }, events: ["appointment.created", "appointment.updated", "user.created"] });
+  useEffect(() => { void load(); }, [load]);
+  useRealtimeSync({ refresh: () => { void load(); }, events: ["appointment.created", "appointment.updated"] });
 
-  async function doSearch() {
-    try { const res = await searchReceptionPatients(q); setPatients(res.data ?? []); }
-    catch (e: any) { notify("error", e?.message ?? "Search failed"); }
+  const stats = useMemo(() => {
+    const waiting = queue.filter((x) => ["pending","confirmed","checked_in"].includes(x.status)).length;
+    const checkedIn = queue.filter((x) => x.status === "checked_in").length;
+    const completed = queue.filter((x) => ["completed","no_show","cancelled"].includes(x.status)).length;
+    return { total: queue.length, waiting, checkedIn, completed };
+  }, [queue]);
+
+  async function onSearch(e: FormEvent) {
+    e.preventDefault();
+    try { const res = await searchReceptionPatients(q); setPatients((res.data ?? []) as any[]); }
+    catch (err: any) { notify("error", err?.message ?? "Search failed."); }
   }
 
-  async function registerPatient(e: FormEvent) {
+  async function onRegister(e: FormEvent) {
     e.preventDefault();
     setRegSaving(true);
     try {
       const res = await registerWalkInPatient(reg);
-      const p = res.data;
+      const p = (res.data as any);
       setSelectedPatient(p);
-      setPatients((cur) => [p, ...cur]);
       notify("success", "Patient registered.");
       setReg({ username: "", email: "", password: "Patient@123", first_name: "", last_name: "", phone: "", role: "patient" });
-    } catch (err: any) { notify("error", err?.message ?? "Registration failed"); }
+    } catch (err: any) { notify("error", err?.message ?? "Registration failed."); }
     finally { setRegSaving(false); }
   }
 
-  async function submitWalkIn(e: FormEvent) {
+  async function onCheckIn(e: FormEvent) {
     e.preventDefault();
-    if (!selectedPatient) { notify("error", "Select or register a patient first."); return; }
-    if (!walkin.doctor_id) { notify("error", "Select a doctor."); return; }
+    if (!selectedPatient?.id) { notify("error", "Select or register a patient first."); return; }
+    if (!visit.doctor) { notify("error", "Select a doctor."); return; }
     setSaving(true);
     try {
-      await createWalkIn({ patient_id: selectedPatient.id, ...walkin, doctor_id: Number(walkin.doctor_id) });
-      notify("success", "Walk-in patient checked in.");
-      setWalkin((c) => ({ ...c, reason: "", notes: "" }));
-      await loadQueue();
+      await createWalkIn({ patient: selectedPatient.id, doctor: Number(visit.doctor), date: visit.date, start_time: visit.start_time, end_time: visit.end_time, reason: visit.reason, payment_status: visit.payment_status, insurance_provider: visit.insurance_provider, insurance_number: visit.insurance_number });
+      notify("success", "Walk-in checked in.");
+      await load();
     } catch (err: any) { notify("error", err?.message ?? "Could not create walk-in."); }
     finally { setSaving(false); }
   }
 
   function printSlip(item: WalkInQueueItem) {
-    const name = item.patient ? `${item.patient.first_name} ${item.patient.last_name}` : "Patient";
-    const doctor = item.doctor?.user ? `Dr. ${item.doctor.user.first_name} ${item.doctor.user.last_name}` : "Doctor";
     const w = window.open("", "_blank", "width=420,height=520");
     if (!w) return;
-    w.document.write(`<html><body style="font-family:Arial;padding:20px"><h2>MediBook Walk-in Slip</h2><p><b>Queue #:</b> ${item.queue_number}</p><p><b>Patient:</b> ${name}</p><p><b>Doctor:</b> ${doctor}</p><p><b>Time:</b> ${item.start_time} - ${item.end_time}</p><p><b>Status:</b> ${item.status}</p><p><b>Date:</b> ${new Date().toLocaleDateString()}</p><hr/><p>Present this slip at the waiting area.</p><script>window.print()</script></body></html>`);
+    const patient = item.patient ? `${item.patient.first_name} ${item.patient.last_name}` : "Patient";
+    const doctor = item.doctor?.user ? `Dr. ${item.doctor.user.first_name} ${item.doctor.user.last_name}` : "Doctor";
+    w.document.write(`<html><body style="font-family:Arial;padding:24px"><h2>MediBook Walk-in Slip</h2><p><b>Queue:</b> #${item.queue_number ?? "-"}</p><p><b>Patient:</b> ${patient}</p><p><b>Doctor:</b> ${doctor}</p><p><b>Date:</b> ${(item as any).date ?? ""}</p><p><b>Time:</b> ${item.start_time} - ${item.end_time}</p><p><b>Status:</b> ${item.status}</p><p><b>Payment:</b> ${(item as any).payment_status ?? "-"}</p><hr/><p>Please wait for your turn.</p><script>window.print()</script></body></html>`);
     w.document.close();
   }
 
-  return <div className="page coordinator-doctors">
-    <div className="page__header"><div><h1 className="page__title">Reception / Front Desk</h1><p className="page__subtitle">Walk-in registration, check-in, queue token, and doctor assignment.</p></div></div>
+  const title = section === "walk-in" ? "Walk-in Check-in" : section === "queue" ? "Reception Queue" : "Reception Dashboard";
+  const subtitle = section === "walk-in" ? "Register/search patient and check in a walk-in visit." : section === "queue" ? "Monitor today's walk-in queue and print slips." : "Front desk overview for walk-in patients, queue, and assignments.";
 
-    {(section === "dashboard" || section === "walk-in") && <div style={{display:"grid", gap:16, gridTemplateColumns:"repeat(auto-fit,minmax(320px,1fr))"}}>
-      <Card style={{padding:16}}>
-        <h2>1) Find patient</h2>
-        <div style={{display:"flex", gap:8, marginTop:8}}>
-          <input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search name, phone, email..." style={{flex:1}} />
-          <Button type="button" onClick={()=>void doSearch()}><Search size={16}/> Search</Button>
-        </div>
-        <div style={{marginTop:10, maxHeight:180, overflow:"auto"}}>
-          {patients.map((p)=>(
-            <button key={p.id} type="button" onClick={()=>setSelectedPatient(p)} style={{display:"block", width:"100%", textAlign:"left", padding:8, marginBottom:6, border:selectedPatient?.id===p.id?"2px solid #2563eb":"1px solid #ddd", borderRadius:8, background:"#fff"}}>
-              <b>{p.first_name} {p.last_name}</b> <span style={{opacity:.7}}>({p.username})</span>
-              <div style={{fontSize:12,opacity:.7}}>{p.phone || p.email}</div>
-            </button>
-          ))}
-        </div>
-        {selectedPatient && <p style={{marginTop:8}}><b>Selected:</b> {selectedPatient.first_name} {selectedPatient.last_name} ({selectedPatient.phone || selectedPatient.email})</p>}
-      </Card>
+  return <div className="admin-workspace">
+    <div className="admin-page-header">
+      <div>
+        <p className="admin-eyebrow">Reception</p>
+        <h1>{title}</h1>
+        <p>{subtitle}</p>
+      </div>
+      <div className="admin-header-actions">
+        <Link to="/reception/walk-in" className="admin-primary-button"><UserPlus size={16} /> New Walk-in</Link>
+        <Link to="/reception/queue" className="admin-outline-button"><Clock3 size={16} /> Queue</Link>
+      </div>
+    </div>
 
-      <Card style={{padding:16}}>
-        <h2>2) Quick register walk-in patient</h2>
-        <form onSubmit={registerPatient}>
-          <div className="admin-form-grid">
-            <TextField id="rfn" label="First name" value={reg.first_name} onChange={(e)=>setReg({...reg, first_name:e.target.value})} required />
-            <TextField id="rln" label="Last name" value={reg.last_name} onChange={(e)=>setReg({...reg, last_name:e.target.value})} required />
-            <TextField id="run" label="Username" value={reg.username} onChange={(e)=>setReg({...reg, username:e.target.value})} required />
-            <TextField id="rem" label="Email" type="email" value={reg.email} onChange={(e)=>setReg({...reg, email:e.target.value})} required />
-            <TextField id="rph" label="Phone/ID contact" value={reg.phone} onChange={(e)=>setReg({...reg, phone:e.target.value})} />
-            <TextField id="rpw" label="Temp password" value={reg.password} onChange={(e)=>setReg({...reg, password:e.target.value})} required />
+    {error && <ErrorState message={error} onRetry={() => void load()} />}
+    {loading ? <Skeleton lines={6} /> : <>
+      <div className="admin-metrics">
+        <MetricCard label="Walk-ins today" value={stats.total} detail="All walk-in appointments" tone="admin-metric__icon--blue" icon={<ClipboardCheck size={19} />} />
+        <MetricCard label="Waiting" value={stats.waiting} detail="Need attention" tone="admin-metric__icon--amber" icon={<Clock3 size={19} />} />
+        <MetricCard label="Checked in" value={stats.checkedIn} detail="Ready for nurse/doctor" tone="admin-metric__icon--teal" icon={<CheckCircle2 size={19} />} />
+        <MetricCard label="Doctors" value={doctors.length} detail="Available for assignment" tone="admin-metric__icon--violet" icon={<Stethoscope size={19} />} />
+      </div>
+
+      {(section === "dashboard" || section === "walk-in") && <div className="admin-dashboard-grid">
+        <Card className="admin-chart-card">
+          <div className="admin-card-heading"><div><h2>Find or register patient</h2><p>Search existing patient or create a quick walk-in record.</p></div><Search size={19} /></div>
+          <form onSubmit={onSearch} style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+            <input className="admin-search" style={{ flex: 1, padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, phone, username..." />
+            <button className="admin-outline-button" type="submit"><Search size={15} /> Search</button>
+          </form>
+          <div style={{ display: "grid", gap: 8, marginBottom: 14 }}>
+            {patients.map((p) => (
+              <button key={p.id} type="button" onClick={() => setSelectedPatient(p)} style={{ textAlign: "left", padding: 10, border: selectedPatient?.id === p.id ? "2px solid #2563eb" : "1px solid #e5e7eb", borderRadius: 10, background: "#fff" }}>
+                <b>{p.first_name} {p.last_name}</b> <span style={{ opacity: .7 }}>({p.username})</span>
+                <div style={{ fontSize: 12, opacity: .75 }}>{p.phone || p.email || "No contact"}</div>
+              </button>
+            ))}
+            {!patients.length && <div style={{ fontSize: 13, opacity: .7 }}>No search results yet.</div>}
           </div>
-          <div style={{marginTop:10}}><Button type="submit" disabled={regSaving}><UserPlus size={16}/> {regSaving?"Registering...":"Register patient"}</Button></div>
-        </form>
-      </Card>
-    </div>}
+          <div style={{ borderTop: "1px solid #eef2f7", paddingTop: 12 }}>
+            <h3 style={{ marginBottom: 8 }}>Quick register</h3>
+            <form onSubmit={onRegister}>
+              <div className="admin-form-grid">
+                <TextField id="rfn" label="First name" value={reg.first_name} onChange={(e) => setReg({ ...reg, first_name: e.target.value })} />
+                <TextField id="rln" label="Last name" value={reg.last_name} onChange={(e) => setReg({ ...reg, last_name: e.target.value })} />
+                <TextField id="run" label="Username" value={reg.username} onChange={(e) => setReg({ ...reg, username: e.target.value })} />
+                <TextField id="rem" label="Email" value={reg.email} onChange={(e) => setReg({ ...reg, email: e.target.value })} />
+                <TextField id="rph" label="Phone" value={reg.phone} onChange={(e) => setReg({ ...reg, phone: e.target.value })} />
+                <TextField id="rpw" label="Temp password" value={reg.password} onChange={(e) => setReg({ ...reg, password: e.target.value })} />
+              </div>
+              <div style={{ marginTop: 10 }}><button className="admin-primary-button" type="submit" disabled={regSaving}>{regSaving ? "Registering..." : "Register patient"}</button></div>
+            </form>
+          </div>
+        </Card>
 
-    {(section === "dashboard" || section === "walk-in") && <Card style={{padding:16, marginTop:16}}>
-      <h2>3) Walk-in check-in / assign doctor</h2>
-      <form onSubmit={submitWalkIn}>
-        <div className="admin-form-grid">
-          <label className="admin-field"><span>Doctor</span>
-            <select value={walkin.doctor_id} onChange={(e)=>setWalkin({...walkin, doctor_id:e.target.value})} required>
-              <option value="">Select doctor</option>
-              {doctors.map((d:any)=> <option key={d.id} value={d.id}>Dr. {d.user?.first_name} {d.user?.last_name}</option>)}
-            </select>
-          </label>
-          <TextField id="wdate" label="Date" type="date" value={walkin.appointment_date} onChange={(e)=>setWalkin({...walkin, appointment_date:e.target.value})} required />
-          <TextField id="wstart" label="Start time" type="time" value={walkin.start_time} onChange={(e)=>setWalkin({...walkin, start_time:e.target.value})} required />
-          <TextField id="wend" label="End time" type="time" value={walkin.end_time} onChange={(e)=>setWalkin({...walkin, end_time:e.target.value})} required />
-          <TextField id="wreason" label="Visit reason / triage note" value={walkin.reason} onChange={(e)=>setWalkin({...walkin, reason:e.target.value})} />
-          <label className="admin-field"><span>Payment status</span>
-            <select value={walkin.payment_status} onChange={(e)=>setWalkin({...walkin, payment_status:e.target.value})}>
-              <option value="unpaid">Unpaid</option>
-              <option value="paid">Paid</option>
-              <option value="insurance">Insurance</option>
-              <option value="pending">Pending</option>
-            </select>
-          </label>
-          <TextField id="wins" label="Insurance/ID note" value={walkin.insurance} onChange={(e)=>setWalkin({...walkin, insurance:e.target.value})} />
-          <TextField id="wnotes" label="Notes" value={walkin.notes} onChange={(e)=>setWalkin({...walkin, notes:e.target.value})} />
-        </div>
-        <div style={{marginTop:12}}><Button type="submit" disabled={saving}><ClipboardCheck size={16}/> {saving?"Checking in...":"Check in walk-in patient"}</Button></div>
-      </form>
-    </Card>}
+        <Card className="admin-chart-card">
+          <div className="admin-card-heading"><div><h2>Walk-in check-in</h2><p>Assign doctor, time, and payment status.</p></div><ClipboardCheck size={19} /></div>
+          <p style={{ marginBottom: 10, fontSize: 13, opacity: .8 }}>Selected patient: <b>{selectedPatient ? `${selectedPatient.first_name} ${selectedPatient.last_name} (#${selectedPatient.id})` : "None"}</b></p>
+          <form onSubmit={onCheckIn}>
+            <div className="admin-form-grid">
+              <label className="admin-field"><span>Doctor</span>
+                <select value={visit.doctor} onChange={(e) => setVisit({ ...visit, doctor: e.target.value })}>
+                  <option value="">Select doctor</option>
+                  {doctors.map((d: any) => <option key={d.id} value={d.id}>Dr. {d.user?.first_name} {d.user?.last_name}</option>)}
+                </select>
+              </label>
+              <TextField id="vdate" label="Date" type="date" value={visit.date} onChange={(e) => setVisit({ ...visit, date: e.target.value })} />
+              <TextField id="vst" label="Start time" type="time" value={visit.start_time} onChange={(e) => setVisit({ ...visit, start_time: e.target.value })} />
+              <TextField id="vet" label="End time" type="time" value={visit.end_time} onChange={(e) => setVisit({ ...visit, end_time: e.target.value })} />
+              <TextField id="vreason" label="Reason" value={visit.reason} onChange={(e) => setVisit({ ...visit, reason: e.target.value })} />
+              <label className="admin-field"><span>Payment</span>
+                <select value={visit.payment_status} onChange={(e) => setVisit({ ...visit, payment_status: e.target.value })}>
+                  <option value="unpaid">Unpaid</option><option value="paid">Paid</option><option value="insurance">Insurance</option><option value="waived">Waived</option>
+                </select>
+              </label>
+              <TextField id="ins" label="Insurance provider" value={visit.insurance_provider} onChange={(e) => setVisit({ ...visit, insurance_provider: e.target.value })} />
+              <TextField id="insn" label="Insurance/member no." value={visit.insurance_number} onChange={(e) => setVisit({ ...visit, insurance_number: e.target.value })} />
+            </div>
+            <div style={{ marginTop: 12 }}><button className="admin-primary-button" type="submit" disabled={saving}>{saving ? "Checking in..." : "Check in walk-in"}</button></div>
+          </form>
+        </Card>
+      </div>}
 
-    {(section === "dashboard" || section === "queue") && <Card style={{padding:16, marginTop:16}}>
-      <h2>Today's walk-in queue</h2>
-      {error && <ErrorState message={error} onRetry={()=>void loadQueue()} />}
-      {loading ? <Skeleton lines={4} /> : queue.length===0 ? <EmptyState title="No walk-ins today" description="Checked-in walk-in patients will appear here." /> : (
-        <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Token</th><th>Patient</th><th>Doctor</th><th>Time</th><th>Status</th><th></th></tr></thead><tbody>
-          {queue.map((item)=> (
-            <tr key={item.id}>
-              <td><b>#{item.queue_number}</b></td>
-              <td>{item.patient ? `${item.patient.first_name} ${item.patient.last_name}` : item.patient_name || "Patient"}</td>
-              <td>{item.doctor?.user ? `Dr. ${item.doctor.user.first_name} ${item.doctor.user.last_name}` : item.doctor_name || "-"}</td>
+      {(section === "dashboard" || section === "queue") && <Card className="admin-table-card" style={{ marginTop: 16 }}>
+        <div className="admin-card-heading"><div><h2>Today's walk-in queue</h2><p>Track checked-in walk-ins and print visit slips.</p></div><Activity size={19} /></div>
+        {queue.length === 0 ? <EmptyState title="No walk-ins yet" description="New walk-ins will appear here." /> : (
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Queue</th><th>Patient</th><th>Doctor</th><th>Time</th><th>Status</th><th>Payment</th><th /></tr></thead><tbody>
+            {queue.map((item) => <tr key={item.id}>
+              <td><b>#{item.queue_number ?? "-"}</b></td>
+              <td>{item.patient ? `${item.patient.first_name} ${item.patient.last_name}` : "Patient"}</td>
+              <td>{item.doctor?.user ? `Dr. ${item.doctor.user.first_name} ${item.doctor.user.last_name}` : "-"}</td>
               <td>{item.start_time} - {item.end_time}</td>
-              <td>{item.status}</td>
-              <td><Button type="button" variant="secondary" onClick={()=>printSlip(item)}><Printer size={14}/> Slip</Button></td>
-            </tr>
-          ))}
-        </tbody></table></div>
-      )}
-    </Card>}
+              <td><span className={`admin-status ${item.status === "completed" ? "admin-status--good" : "admin-status--pending"}`}>{item.status}</span></td>
+              <td>{(item as any).payment_status ?? "-"}</td>
+              <td><button className="admin-table-action" onClick={() => printSlip(item)}><Printer size={14} /> Slip</button></td>
+            </tr>)}
+          </tbody></table></div>
+        )}
+      </Card>}
+    </>}
   </div>;
 }
+
