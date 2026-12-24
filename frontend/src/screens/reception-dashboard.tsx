@@ -65,6 +65,19 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
     const pid = params.get("patient");
     const name = params.get("name");
     if (pid && !selectedPatient) setSelectedPatient({ id: Number(pid), first_name: name || "Selected", last_name: "", username: "" });
+    const reason = params.get("reason");
+    const payment_status = params.get("payment_status");
+    const insurance_provider = params.get("insurance_provider");
+    const insurance_number = params.get("insurance_number");
+    if (reason || payment_status || insurance_provider || insurance_number) {
+      setVisit((v) => ({
+        ...v,
+        reason: reason ?? v.reason,
+        payment_status: payment_status ?? v.payment_status,
+        insurance_provider: insurance_provider ?? v.insurance_provider,
+        insurance_number: insurance_number ?? v.insurance_number,
+      }));
+    }
   }, [params]);
   useRealtimeSync({ refresh: () => { void load(); }, events: ["appointment.created", "appointment.updated"] });
 
@@ -199,11 +212,27 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
                 <td><b>{p.first_name} {p.last_name}</b></td>
                 <td>{p.phone || p.email || "-"}</td>
                 <td>{p.username}</td>
-                <td><Link className="admin-primary-button" to={`/reception/walk-in/doctor?patient=${p.id}&name=${encodeURIComponent((p.first_name || "") + " " + (p.last_name || ""))}`}>Check in as walk-in</Link></td>
+                <td><button className="admin-primary-button" type="button" onClick={() => setSelectedPatient(p)}>Check in as walk-in</button></td>
               </tr>
             ))}
           </tbody></table></div>
         )}
+        {selectedPatient && <div style={{ marginTop: 14, padding: 14, border: "1px solid #bfdbfe", background: "#eff6ff", borderRadius: 10 }}>
+          <h3 style={{ marginTop: 0 }}>Walk-in check-in: {selectedPatient.first_name} {selectedPatient.last_name}</h3>
+          <div className="admin-form-grid">
+            <TextField id="qreason" label="Reason" value={visit.reason} onChange={(e) => setVisit({ ...visit, reason: e.target.value })} />
+            <label className="admin-field"><span>Payment</span>
+              <select value={visit.payment_status} onChange={(e) => setVisit({ ...visit, payment_status: e.target.value })}>
+                <option value="unpaid">Unpaid</option><option value="paid">Paid</option><option value="insurance">Insurance</option><option value="waived">Waived</option>
+              </select>
+            </label>
+            <TextField id="qins" label="Insurance provider (optional)" value={visit.insurance_provider} onChange={(e) => setVisit({ ...visit, insurance_provider: e.target.value })} />
+            <TextField id="qinsn" label="Insurance/member no. (optional)" value={visit.insurance_number} onChange={(e) => setVisit({ ...visit, insurance_number: e.target.value })} />
+          </div>
+          <div style={{ marginTop: 10 }}>
+            <Link className="admin-primary-button" to={`/reception/walk-in/doctor?patient=${selectedPatient.id}&name=${encodeURIComponent((selectedPatient.first_name || "") + " " + (selectedPatient.last_name || ""))}&reason=${encodeURIComponent(visit.reason || "")}&payment_status=${encodeURIComponent(visit.payment_status || "unpaid")}&insurance_provider=${encodeURIComponent(visit.insurance_provider || "")}&insurance_number=${encodeURIComponent(visit.insurance_number || "")}`}>Confirm & assign doctor</Link>
+          </div>
+        </div>}
       </Card>}
 
       {section === "quick-new" && <div className="admin-dashboard-grid">
