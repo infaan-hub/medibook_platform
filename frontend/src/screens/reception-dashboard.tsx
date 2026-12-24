@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Activity, CheckCircle2, ClipboardCheck, Clock3, Printer, Search, Stethoscope, UserPlus, Users } from "lucide-react";
 import { createWalkIn, getWalkInQueue, registerWalkInPatient, searchReceptionPatients, type WalkInQueueItem } from "../api/reception";
 import { listDoctors } from "../api/doctors";
@@ -11,8 +11,9 @@ function MetricCard({ label, value, icon, tone, detail }: { label: string; value
   return <Card className="admin-metric"><span className={`admin-metric__icon ${tone}`}>{icon}</span><span className="admin-metric__label">{label}</span><strong>{value}</strong><span className="admin-metric__detail">{detail}</span></Card>;
 }
 
-export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: "dashboard" | "walk-in" | "queue" }) {
+export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: "dashboard" | "walk-in" | "queue" | "quick" }) {
   const { notify } = useToast();
+  const [params] = useSearchParams();
   const [queue, setQueue] = useState<WalkInQueueItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -38,6 +39,11 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const pid = params.get("patient");
+    const name = params.get("name");
+    if (pid && !selectedPatient) setSelectedPatient({ id: Number(pid), first_name: name || "Selected", last_name: "", username: "" });
+  }, [params]);
   useRealtimeSync({ refresh: () => { void load(); }, events: ["appointment.created", "appointment.updated"] });
 
   const stats = useMemo(() => {
@@ -106,8 +112,8 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
     w.document.close();
   }
 
-  const title = section === "walk-in" ? "Walk-in Check-in" : section === "queue" ? "Reception Queue" : "Reception Dashboard";
-  const subtitle = section === "walk-in" ? "Register/search patient and check in a walk-in visit." : section === "queue" ? "Monitor today's walk-in queue and print slips." : "Front desk overview for walk-in patients, queue, and assignments.";
+  const title = section === "quick" ? "Quick Patient" : section === "walk-in" ? "Walk-in Check-in" : section === "queue" ? "Reception Queue" : "Reception Dashboard";
+  const subtitle = section === "quick" ? "Find/register a patient and mark them for walk-in service." : section === "walk-in" ? "Assign doctor, time, and payment for the selected walk-in patient." : section === "queue" ? "Monitor today's walk-in queue and print slips." : "Front desk overview for walk-in patients, queue, and assignments.";
 
   return <div className="admin-workspace">
     <div className="admin-page-header">
@@ -117,7 +123,7 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
         <p>{subtitle}</p>
       </div>
       <div className="admin-header-actions">
-        <Link to="/reception/walk-in" className="admin-primary-button"><UserPlus size={16} /> New Walk-in</Link>
+        <Link to="/reception/quick" className="admin-primary-button"><UserPlus size={16} /> Quick Patient</Link>
         <Link to="/reception/queue" className="admin-outline-button"><Clock3 size={16} /> Queue</Link>
       </div>
     </div>
@@ -149,11 +155,11 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
         </Card>
       </div>}
 
-      {section === "walk-in" && <div className="admin-dashboard-grid">
+      {section === "quick" && <div className="admin-dashboard-grid">
         <Card className="admin-chart-card">
-          <div className="admin-card-heading"><div><h2>Find or register patient</h2><p>Search existing patient or create a quick walk-in record.</p></div><Search size={19} /></div>
+          <div className="admin-card-heading"><div><h2>Find or register patient</h2><p>Search existing/online patient or register a new walk-in patient.</p></div><Search size={19} /></div>
           <form onSubmit={onSearch} style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-            <input className="admin-search" style={{ flex: 1, padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, phone, username..." />
+            <input style={{ flex: 1, padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, phone, username..." />
             <button className="admin-outline-button" type="submit"><Search size={15} /> Search</button>
           </form>
           <div style={{ display: "grid", gap: 8, marginBottom: 14 }}>
@@ -163,10 +169,17 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
                 <div style={{ fontSize: 12, opacity: .75 }}>{p.phone || p.email || "No contact"}</div>
               </button>
             ))}
-            {!patients.length && <div style={{ fontSize: 13, opacity: .7 }}>No search results yet.</div>}
+            {!patients.length && <div style={{ fontSize: 13, opacity: .7 }}>No search results yet. Search by name/phone or register below.</div>}
           </div>
+          {selectedPatient && <div style={{ padding: 12, border: "1px solid #bfdbfe", background: "#eff6ff", borderRadius: 10, marginBottom: 12 }}>
+            <b>Selected:</b> {selectedPatient.first_name} {selectedPatient.last_name} (#{selectedPatient.id})
+            <div style={{ marginTop: 8, display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <Link className="admin-primary-button" to={`/reception/walk-in?patient=${selectedPatient.id}&name=${encodeURIComponent((selectedPatient.first_name || "") + " " + (selectedPatient.last_name || ""))}`}>Check in as walk-in</Link>
+            </div>
+            <div style={{ fontSize: 12, opacity: .75, marginTop: 6 }}>Use this when a new or online-booked patient arrives at hospital and needs walk-in service.</div>
+          </div>}
           <div style={{ borderTop: "1px solid #eef2f7", paddingTop: 12 }}>
-            <h3 style={{ marginBottom: 8 }}>Quick register</h3>
+            <h3 style={{ marginBottom: 8 }}>Register new patient</h3>
             <form onSubmit={onRegister}>
               <div className="admin-form-grid">
                 <TextField id="rfn" label="First name" value={reg.first_name} onChange={(e) => setReg({ ...reg, first_name: e.target.value })} />
@@ -180,10 +193,13 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
             </form>
           </div>
         </Card>
+      </div>}
 
+      {section === "walk-in" && <div className="admin-dashboard-grid">
         <Card className="admin-chart-card">
-          <div className="admin-card-heading"><div><h2>Walk-in check-in</h2><p>Assign doctor, time, and payment status.</p></div><ClipboardCheck size={19} /></div>
-          <p style={{ marginBottom: 10, fontSize: 13, opacity: .8 }}>Selected patient: <b>{selectedPatient ? `${selectedPatient.first_name} ${selectedPatient.last_name} (#${selectedPatient.id})` : "None"}</b></p>
+          <div className="admin-card-heading"><div><h2>Walk-in check-in</h2><p>Assign doctor, time, and payment status for the selected patient.</p></div><ClipboardCheck size={19} /></div>
+          <p style={{ marginBottom: 10, fontSize: 13, opacity: .8 }}>Selected patient: <b>{selectedPatient ? `${selectedPatient.first_name} ${selectedPatient.last_name} (#${selectedPatient.id})` : "None selected"}</b></p>
+          {!selectedPatient && <div style={{ marginBottom: 12 }}><Link className="admin-outline-button" to="/reception/quick"><Search size={15} /> Find / register patient first</Link></div>}
           <form onSubmit={onCheckIn}>
             <div className="admin-form-grid">
               <label className="admin-field"><span>Doctor</span>
@@ -204,7 +220,7 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
               <TextField id="ins" label="Insurance provider" value={visit.insurance_provider} onChange={(e) => setVisit({ ...visit, insurance_provider: e.target.value })} />
               <TextField id="insn" label="Insurance/member no." value={visit.insurance_number} onChange={(e) => setVisit({ ...visit, insurance_number: e.target.value })} />
             </div>
-            <div style={{ marginTop: 12 }}><button className="admin-primary-button" type="submit" disabled={saving}>{saving ? "Checking in..." : "Check in walk-in"}</button></div>
+            <div style={{ marginTop: 12 }}><button className="admin-primary-button" type="submit" disabled={saving || !selectedPatient}>{saving ? "Checking in..." : "Check in walk-in"}</button></div>
           </form>
         </Card>
       </div>}
