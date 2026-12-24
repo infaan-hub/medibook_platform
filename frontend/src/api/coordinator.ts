@@ -76,3 +76,23 @@ export function isCoordinatorDoctorAvailableFor(
   )) return false;
   return true;
 }
+
+export interface CoordinatorStaff {
+  id: number;
+  username: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  phone: string;
+  role: "reception" | "nurse" | "lab_technician" | "patient" | "doctor" | "coordinator" | "admin";
+  is_active: boolean;
+  date_joined: string | null;
+}
+
+export function getCoordinatorStaff(role?: string) {
+  return apiGet<CoordinatorStaff[]>(`${root}/staff/${role ? `?role=${encodeURIComponent(role)}` : ""}`);
+}
+
+export function createCoordinatorStaff(payload: { username: string; email: string; password: string; first_name?: string; last_name?: string; phone?: string; role: "reception" | "nurse" | "lab_technician"; }) {
+  return apiPost<CoordinatorStaff>(`${root}/staff/`, payload);
+}

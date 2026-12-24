@@ -1,13 +1,17 @@
 /** Platform-wide, least-privilege tools for System Coordinators. */
 import { prisma } from "@/lib/db";
-import { badRequest, conflict, notFound } from "@/lib/errors";
-import { notify, broadcastAppointmentEvent, broadcastAvailabilityUpdated } from "@/lib/notify";
-import { appointmentDto } from "@/lib/serializers";
+import { badRequest, conflict, notFound, ValidationError } from "@/lib/errors";
+import { notify, broadcastAppointmentEvent, broadcastAvailabilityUpdated, broadcastPlatformDataUpdated } from "@/lib/notify";
+import { appointmentDto, userPayload } from "@/lib/serializers";
 import { mediaUrl } from "@/lib/serialize";
 import { isSlotAvailable } from "@/services/schedule.service";
 import { coordinatorVisitHistory } from "@/services/treatment.service";
 import * as appointments from "@/repositories/appointments.repo";
 import * as admin from "@/repositories/admin.repo";
+import { hashPassword } from "@/lib/password";
+import { parse } from "@/validators/base";
+import { adminUserCreateSchema } from "@/validators/more";
+import * as users from "@/repositories/users.repo";
 import type { AuthUser } from "@/lib/auth";
 
 const liveStatuses = ["pending", "accepted", "in_progress"] as const;
@@ -274,3 +278,47 @@ export async function reassignEmergency(actor: AuthUser, appointmentId: number, 
   return dto as any;
 }
 
+
+const STAFF_ROLES = ["reception", "nurse", "lab_technician"] as const;
+
+export async function listStaff(role?: string) {
+  const roles = role && (STAFF_ROLES as readonly string[]).includes(role) ? [role] : [...STAFF_ROLES];
+  // list all then filter by staff roles (small table)
+  const rows = await users.listUsers({ skip: 0, take: 500 });
+  return rows.filter((u) => roles.includes(u.role)).map((u) => ({
+    id: u.id,
+    username: u.username,
+    email: u.email,
+    first_name: u.first_name,
+    last_name: u.last_name,
+    phone: u.phone,
+    role: u.role ?? "patient",
+    is_active: u.is_active,
+    date_joined: u.created_at?.toISOString?.() ?? null,
+  }));
+}
+
+export async function createStaff(req: Request, actor: AuthUser, body: unknown) {
+  const input = parse(adminUserCreateSchema, body);
+  if (!(STAFF_ROLES as readonly string[]).includes(input.role)) {
+    throw new ValidationError({ role: ["Coordinator can only create Reception, Nurse, or Lab Technician accounts."] });
+  }
+  if (await users.usernameExistsIexact(input.username)) {
+    throw new ValidationError({ username: ["This username is already taken."] });
+  }
+  if (await users.emailExistsIexact(input.email)) {
+    throw new ValidationError({ email: ["A user with this email already exists."] });
+  }
+  const user = await users.createUser({
+    username: input.username,
+    email: input.email,
+    password: hashPassword(input.password),
+    phone: input.phone ?? "",
+    first_name: input.first_name ?? "",
+    last_name: input.last_name ?? "",
+    role: input.role,
+  });
+  await admin.recordAudit(actor.id, "user.created", user.username, `Coordinator created ${user.role} account`);
+  broadcastPlatformDataUpdated("users");
+  return userPayload(user, req);
+}
