@@ -14,7 +14,7 @@ function flag(order: LabOrder) {
   return "unknown";
 }
 
-export function LabDashboardScreen() {
+export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashboard" | "orders" | "results" }) {
   const { notify } = useToast();
   const [rows, setRows] = useState<LabOrder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -61,7 +61,7 @@ export function LabDashboardScreen() {
   return <div className="page coordinator-doctors">
     <div className="page__header"><div><h1 className="page__title">Medical Laboratory (MLT)</h1><p className="page__subtitle">Receive orders, track samples, enter/verify results, and print reports.</p></div></div>
     <div style={{display:"grid", gap:16, gridTemplateColumns:"repeat(auto-fit,minmax(320px,1fr))"}}>
-      <Card style={{padding:16}}>
+      {(section === "dashboard" || section === "orders") && <Card style={{padding:16}}>
         <h2><FlaskConical size={18}/> Lab order queue</h2>
         {error && <ErrorState message={error} onRetry={()=>void load()} />}
         {loading ? <Skeleton lines={5} /> : rows.length===0 ? <EmptyState title="No lab orders" description="Doctor-ordered lab tests will appear here." /> : (
@@ -75,9 +75,9 @@ export function LabDashboardScreen() {
             ))}
           </div>
         )}
-      </Card>
+      </Card>}
 
-      <Card style={{padding:16}}>
+      {(section === "dashboard" || section === "results") && <Card style={{padding:16}}>
         <h2>Result entry / verification</h2>
         {!selected ? <p style={{opacity:.75}}>Select a lab order.</p> : (
           <form onSubmit={submit}>
@@ -101,7 +101,7 @@ export function LabDashboardScreen() {
             </div>
           </form>
         )}
-      </Card>
+      </Card>}
     </div>
   </div>;
 }

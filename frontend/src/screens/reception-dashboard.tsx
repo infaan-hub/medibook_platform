@@ -6,7 +6,7 @@ import { Button, Card, EmptyState, ErrorState, Skeleton, TextField } from "../co
 import { useToast } from "../state/app-context";
 import { useRealtimeSync } from "../realtime/socket";
 
-export function ReceptionDashboardScreen() {
+export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: "dashboard" | "walk-in" | "queue" }) {
   const { notify } = useToast();
   const [queue, setQueue] = useState<WalkInQueueItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -86,7 +86,7 @@ export function ReceptionDashboardScreen() {
   return <div className="page coordinator-doctors">
     <div className="page__header"><div><h1 className="page__title">Reception / Front Desk</h1><p className="page__subtitle">Walk-in registration, check-in, queue token, and doctor assignment.</p></div></div>
 
-    <div style={{display:"grid", gap:16, gridTemplateColumns:"repeat(auto-fit,minmax(320px,1fr))"}}>
+    {(section === "dashboard" || section === "walk-in") && <div style={{display:"grid", gap:16, gridTemplateColumns:"repeat(auto-fit,minmax(320px,1fr))"}}>
       <Card style={{padding:16}}>
         <h2>1) Find patient</h2>
         <div style={{display:"flex", gap:8, marginTop:8}}>
@@ -118,9 +118,9 @@ export function ReceptionDashboardScreen() {
           <div style={{marginTop:10}}><Button type="submit" disabled={regSaving}><UserPlus size={16}/> {regSaving?"Registering...":"Register patient"}</Button></div>
         </form>
       </Card>
-    </div>
+    </div>}
 
-    <Card style={{padding:16, marginTop:16}}>
+    {(section === "dashboard" || section === "walk-in") && <Card style={{padding:16, marginTop:16}}>
       <h2>3) Walk-in check-in / assign doctor</h2>
       <form onSubmit={submitWalkIn}>
         <div className="admin-form-grid">
@@ -147,9 +147,9 @@ export function ReceptionDashboardScreen() {
         </div>
         <div style={{marginTop:12}}><Button type="submit" disabled={saving}><ClipboardCheck size={16}/> {saving?"Checking in...":"Check in walk-in patient"}</Button></div>
       </form>
-    </Card>
+    </Card>}
 
-    <Card style={{padding:16, marginTop:16}}>
+    {(section === "dashboard" || section === "queue") && <Card style={{padding:16, marginTop:16}}>
       <h2>Today's walk-in queue</h2>
       {error && <ErrorState message={error} onRetry={()=>void loadQueue()} />}
       {loading ? <Skeleton lines={4} /> : queue.length===0 ? <EmptyState title="No walk-ins today" description="Checked-in walk-in patients will appear here." /> : (
@@ -166,6 +166,6 @@ export function ReceptionDashboardScreen() {
           ))}
         </tbody></table></div>
       )}
-    </Card>
+    </Card>}
   </div>;
 }

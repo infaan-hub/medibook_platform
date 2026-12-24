@@ -1,7 +1,7 @@
-/**
- * App shell (Â§22.6 responsive layout): sticky header, phone bottom nav,
+﻿/**
+ * App shell (Ã‚Â§22.6 responsive layout): sticky header, phone bottom nav,
  * tablet+ sidebar rail, update prompt, offline banner. The A2HS install CTA
- * lives in `components/InstallAppBarge.tsx` (Â§69) — a right-edge barge plus a
+ * lives in `components/InstallAppBarge.tsx` (Ã‚Â§69) â€” a right-edge barge plus a
  * "Download app" button below the sidebar nav; the header only ever shows the
  * notification bell.
  * PHASE 5: navigation and the header user chip are role-aware.
@@ -39,6 +39,7 @@ import {
   ChevronRight,
   Activity,
   ClipboardList,
+  Clock,
   FileText,
   FilePlus2,
   Users as UsersIcon,
@@ -105,42 +106,27 @@ export function navItemsFor(user: User | null): NavItem[] {
   }
   if ((user?.role as string) === "reception") {
     return [
-      { to: "/reception/dashboard", label: "Reception", labelKey: "nav.receptionDashboard", icon: <ClipboardList size={20} /> },
+      { to: "/reception/dashboard", label: "Dashboard", labelKey: "nav.receptionDashboard", icon: <ClipboardList size={20} /> },
+      { to: "/reception/walk-in", label: "Walk-in", labelKey: "nav.receptionWalkIn", icon: <UserPlus size={20} /> },
+      { to: "/reception/queue", label: "Queue", labelKey: "nav.receptionQueue", icon: <Clock size={20} /> },
       { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
       { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserCircle size={20} /> },
     ];
   }
   if ((user?.role as string) === "nurse") {
     return [
-      { to: "/nurse/dashboard", label: "Nurse", labelKey: "nav.nurseDashboard", icon: <Activity size={20} /> },
+      { to: "/nurse/dashboard", label: "Dashboard", labelKey: "nav.nurseDashboard", icon: <Stethoscope size={20} /> },
+      { to: "/nurse/triage", label: "Triage Queue", labelKey: "nav.nurseTriage", icon: <Activity size={20} /> },
+      { to: "/nurse/vitals", label: "Vitals", labelKey: "nav.nurseVitals", icon: <HeartPulse size={20} /> },
       { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
       { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserCircle size={20} /> },
     ];
   }
   if ((user?.role as string) === "lab_technician") {
     return [
-      { to: "/lab/dashboard", label: "Lab", labelKey: "nav.labDashboard", icon: <FileText size={20} /> },
-      { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
-      { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserCircle size={20} /> },
-    ];
-  }
-  if ((user?.role as string) === "reception") {
-    return [
-      { to: "/reception/dashboard", label: "Reception", labelKey: "nav.receptionDashboard", icon: <ClipboardList size={20} /> },
-      { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
-      { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserCircle size={20} /> },
-    ];
-  }
-  if ((user?.role as string) === "nurse") {
-    return [
-      { to: "/nurse/dashboard", label: "Nurse", labelKey: "nav.nurseDashboard", icon: <Activity size={20} /> },
-      { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
-      { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserCircle size={20} /> },
-    ];
-  }
-  if ((user?.role as string) === "lab_technician") {
-    return [
-      { to: "/lab/dashboard", label: "Lab", labelKey: "nav.labDashboard", icon: <FileText size={20} /> },
+      { to: "/lab/dashboard", label: "Dashboard", labelKey: "nav.labDashboard", icon: <FileText size={20} /> },
+      { to: "/lab/orders", label: "Orders", labelKey: "nav.labOrders", icon: <ClipboardList size={20} /> },
+      { to: "/lab/results", label: "Results", labelKey: "nav.labResults", icon: <Activity size={20} /> },
       { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
       { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserCircle size={20} /> },
     ];
@@ -274,9 +260,9 @@ function NotificationBell() {
  * Header actions.
  *
  * Shared by patients, doctors, and admins (the shell header is the same for
- * all three roles). The install CTA moved out of the header (Â§22.1): the
+ * all three roles). The install CTA moved out of the header (Ã‚Â§22.1): the
  * "Download app" barge sits on the right edge, middle of the viewport, and
- * the sidebar keeps its own button below the nav — the header therefore
+ * the sidebar keeps its own button below the nav â€” the header therefore
  * always shows the notification bell.
  */
 function HeaderActions() {
@@ -295,7 +281,7 @@ function ProfileAvatar({
 }) {
   // Remember a photo whose bytes never arrived (deleted media, an
   // unreachable optimizer, a dead connection): a broken-image icon is never
-  // an acceptable fallback — the initials are.
+  // an acceptable fallback â€” the initials are.
   const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
   if (!user) return null;
   const src = user.profile_image && user.profile_image !== brokenSrc ? user.profile_image : null;
@@ -359,7 +345,7 @@ function usePushResync(userId: number | null): void {
 /**
  * Profile photo used as the Profile nav icon. The photo is optional: when it
  * is missing, or when its bytes fail to load, the normal nav icon shows
- * instead — never a broken-image glyph.
+ * instead â€” never a broken-image glyph.
  */
 function ProfileNavIcon({ user, icon }: { user?: User | null; icon: ReactNode }) {
   const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
@@ -442,7 +428,7 @@ export function AppShell({ children, guestMode = false }: { children: ReactNode;
   const online = useOnline();
   const { user, logout } = useSession();
   usePushResync(user?.id ?? null);
-  // Install CTA state: right-edge barge + sidebar button + how-to popup (§69).
+  // Install CTA state: right-edge barge + sidebar button + how-to popup (Â§69).
   const installCta = useInstallCta();
   const items = guestMode ? guestNavItemsFor() : navItemsFor(user);
   const bottomItems = guestMode ? guestNavItemsFor() : bottomNavItemsFor(user);
@@ -638,3 +624,4 @@ export function AppShell({ children, guestMode = false }: { children: ReactNode;
     </div>
   );
 }
+

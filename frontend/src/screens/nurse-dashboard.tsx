@@ -6,7 +6,7 @@ import { Button, Card, EmptyState, ErrorState, Skeleton, TextField } from "../co
 import { useToast } from "../state/app-context";
 import { useRealtimeSync } from "../realtime/socket";
 
-export function NurseDashboardScreen() {
+export function NurseDashboardScreen({ section = "dashboard" }: { section?: "dashboard" | "triage" | "vitals" }) {
   const { notify } = useToast();
   const [queue, setQueue] = useState<WalkInQueueItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -55,7 +55,7 @@ export function NurseDashboardScreen() {
   return <div className="page coordinator-doctors">
     <div className="page__header"><div><h1 className="page__title">Nurse / Triage</h1><p className="page__subtitle">Triage queue, record vitals, and hand off to doctor.</p></div></div>
     <div style={{display:"grid", gap:16, gridTemplateColumns:"repeat(auto-fit,minmax(320px,1fr))"}}>
-      <Card style={{padding:16}}>
+      {(section === "dashboard" || section === "triage") && <Card style={{padding:16}}>
         <h2><Activity size={18}/> Triage queue</h2>
         {error && <ErrorState message={error} onRetry={()=>void load()} />}
         {loading ? <Skeleton lines={4} /> : queue.length===0 ? <EmptyState title="No patients in queue" description="Walk-in/checked-in patients will appear here." /> : (
@@ -69,9 +69,9 @@ export function NurseDashboardScreen() {
             ))}
           </div>
         )}
-      </Card>
+      </Card>}
 
-      <Card style={{padding:16}}>
+      {(section === "dashboard" || section === "vitals") && <Card style={{padding:16}}>
         <h2><Stethoscope size={18}/> Record vitals</h2>
         <p style={{opacity:.75, marginBottom:8}}>{selected?.patient ? `Patient: ${selected.patient.first_name} ${selected.patient.last_name}` : "Select a patient from queue."}</p>
         <form onSubmit={submitVitals}>
@@ -94,7 +94,7 @@ export function NurseDashboardScreen() {
           </div>
           <div style={{marginTop:12}}><Button type="submit" disabled={saving || !selected}>{saving?"Saving...":"Save vitals / handoff to doctor"}</Button></div>
         </form>
-      </Card>
+      </Card>}
     </div>
   </div>;
 }
