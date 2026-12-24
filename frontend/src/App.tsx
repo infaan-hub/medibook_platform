@@ -392,6 +392,7 @@ export default function App() {
                 <Route path="/reception/quick" element={<RequireRole role="reception"><ReceptionDashboardScreen section="quick" /></RequireRole>} />
                 <Route path="/reception/quick/new" element={<RequireRole role="reception"><ReceptionDashboardScreen section="quick-new" /></RequireRole>} />
                 <Route path="/reception/walk-in" element={<RequireRole role="reception"><ReceptionDashboardScreen section="walk-in" /></RequireRole>} />
+                <Route path="/reception/walk-in/doctor" element={<RequireRole role="reception"><ReceptionDashboardScreen section="walk-in-doctor" /></RequireRole>} />
                 <Route path="/reception/queue" element={<RequireRole role="reception"><ReceptionDashboardScreen section="queue" /></RequireRole>} />
                 <Route path="/nurse" element={<Navigate to="/nurse/dashboard" replace />} />
                 <Route path="/nurse/dashboard" element={<RequireRole role="nurse"><NurseDashboardScreen section="dashboard" /></RequireRole>} />

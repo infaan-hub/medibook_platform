@@ -30,7 +30,7 @@ function MetricCard({ label, value, icon, tone, detail, pct = 0 }: { label: stri
   </Card>;
 }
 
-export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: "dashboard" | "walk-in" | "queue" | "quick" | "quick-new" }) {
+export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: "dashboard" | "walk-in" | "walk-in-doctor" | "queue" | "quick" | "quick-new" }) {
   const { notify } = useToast();
   const [params] = useSearchParams();
   const [queue, setQueue] = useState<WalkInQueueItem[]>([]);
@@ -40,8 +40,10 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
   const [patients, setPatients] = useState<any[]>([]);
   const [doctors, setDoctors] = useState<any[]>([]);
   const [selectedPatient, setSelectedPatient] = useState<any | null>(null);
+  const [selectedDoctor, setSelectedDoctor] = useState<any | null>(null);
   const [saving, setSaving] = useState(false);
   const [regSaving, setRegSaving] = useState(false);
+  const [receipt, setReceipt] = useState<WalkInQueueItem | null>(null);
 
   const [reg, setReg] = useState({ username: "", email: "", password: "Patient@123", first_name: "", last_name: "", phone: "", role: "patient" });
   const [visit, setVisit] = useState({ doctor: "", date: new Date().toISOString().slice(0,10), start_time: "09:00", end_time: "09:15", reason: "Walk-in visit", payment_status: "unpaid", insurance_provider: "", insurance_number: "" });
@@ -91,6 +93,12 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
     return { entries, max, paidPct: Math.round((paid / total) * 100) };
   }, [queue]);
 
+  const doctorCounts = useMemo(() => {
+    const m = new Map<number, number>();
+    queue.forEach((item: any) => { const id = item.doctor?.id ?? item.doctor_id; if (id) m.set(id, (m.get(id) || 0) + 1); });
+    return m;
+  }, [queue]);
+
   async function onSearch(e: FormEvent) {
     e.preventDefault();
     try { const res = await searchReceptionPatients(q); setPatients((res.data ?? []) as any[]); }
@@ -106,20 +114,23 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
       setSelectedPatient(p);
       notify("success", "Patient registered.");
       setReg({ username: "", email: "", password: "Patient@123", first_name: "", last_name: "", phone: "", role: "patient" });
+      await load();
     } catch (err: any) { notify("error", err?.message ?? "Registration failed."); }
     finally { setRegSaving(false); }
   }
 
-  async function onCheckIn(e: FormEvent) {
+  async function onAssignDoctor(e: FormEvent) {
     e.preventDefault();
-    if (!selectedPatient?.id) { notify("error", "Select or register a patient first."); return; }
-    if (!visit.doctor) { notify("error", "Select a doctor."); return; }
+    if (!selectedPatient?.id) { notify("error", "Select a patient first."); return; }
+    const doctorId = visit.doctor ? Number(visit.doctor) : selectedDoctor?.id;
+    if (!doctorId) { notify("error", "Select a doctor."); return; }
     setSaving(true);
     try {
-      await createWalkIn({ patient: selectedPatient.id, doctor: Number(visit.doctor), date: visit.date, start_time: visit.start_time, end_time: visit.end_time, reason: visit.reason, payment_status: visit.payment_status, insurance_provider: visit.insurance_provider, insurance_number: visit.insurance_number });
-      notify("success", "Walk-in checked in.");
+      const res = await createWalkIn({ patient: selectedPatient.id, doctor: doctorId, date: visit.date, start_time: visit.start_time, end_time: visit.end_time, reason: visit.reason, payment_status: visit.payment_status, insurance_provider: visit.insurance_provider, insurance_number: visit.insurance_number });
+      setReceipt((res.data as any) ?? null);
+      notify("success", "Walk-in assigned.");
       await load();
-    } catch (err: any) { notify("error", err?.message ?? "Could not create walk-in."); }
+    } catch (err: any) { notify("error", err?.message ?? "Could not assign walk-in."); }
     finally { setSaving(false); }
   }
 
@@ -132,8 +143,8 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
     w.document.close();
   }
 
-  const title = section === "quick-new" ? "Register Patient" : section === "quick" ? "Quick Patient" : section === "walk-in" ? "Walk-in Check-in" : section === "queue" ? "Reception Queue" : "Reception Dashboard";
-  const subtitle = section === "quick-new" ? "Register a new patient for walk-in service." : section === "quick" ? "View all patients and check them in as walk-in when they arrive." : section === "walk-in" ? "Assign doctor, time, and payment for the selected walk-in patient." : section === "queue" ? "Monitor today's walk-in queue and print slips." : "Front desk overview for walk-in patients, queue, and assignments.";
+  const title = section === "quick-new" ? "Register Patient" : section === "quick" ? "Quick Patient" : section === "walk-in-doctor" ? "Assign Doctor" : section === "walk-in" ? "Walk-in Check-in" : section === "queue" ? "Reception Queue" : "Reception Dashboard";
+  const subtitle = section === "quick-new" ? "Register a new patient for walk-in service." : section === "quick" ? "View all patients and check them in as walk-in when they arrive." : section === "walk-in-doctor" ? "Choose a doctor, assign the selected patient, and print receipt." : section === "walk-in" ? "Select a patient then assign a doctor for walk-in service." : section === "queue" ? "All assigned walk-in patients queue." : "Front desk overview for walk-in patients, queue, and assignments.";
 
   return <div className="admin-workspace">
     <div className="admin-page-header">
@@ -188,7 +199,7 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
                 <td><b>{p.first_name} {p.last_name}</b></td>
                 <td>{p.phone || p.email || "-"}</td>
                 <td>{p.username}</td>
-                <td><Link className="admin-primary-button" to={`/reception/walk-in?patient=${p.id}&name=${encodeURIComponent((p.first_name || "") + " " + (p.last_name || ""))}`}>Check in as walk-in</Link></td>
+                <td><Link className="admin-primary-button" to={`/reception/walk-in/doctor?patient=${p.id}&name=${encodeURIComponent((p.first_name || "") + " " + (p.last_name || ""))}`}>Check in as walk-in</Link></td>
               </tr>
             ))}
           </tbody></table></div>
@@ -212,7 +223,7 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
           </div>
           {selectedPatient && <div style={{ padding: 12, border: "1px solid #bfdbfe", background: "#eff6ff", borderRadius: 10, marginBottom: 12 }}>
             <b>Selected:</b> {selectedPatient.first_name} {selectedPatient.last_name} (#{selectedPatient.id})
-            <div style={{ marginTop: 8 }}><Link className="admin-primary-button" to={`/reception/walk-in?patient=${selectedPatient.id}&name=${encodeURIComponent((selectedPatient.first_name || "") + " " + (selectedPatient.last_name || ""))}`}>Check in as walk-in</Link></div>
+            <div style={{ marginTop: 8 }}><Link className="admin-primary-button" to={`/reception/walk-in/doctor?patient=${selectedPatient.id}&name=${encodeURIComponent((selectedPatient.first_name || "") + " " + (selectedPatient.last_name || ""))}`}>Check in as walk-in</Link></div>
           </div>}
           <div style={{ borderTop: "1px solid #eef2f7", paddingTop: 12 }}>
             <h3 style={{ marginBottom: 8 }}>Register new patient</h3>
@@ -231,19 +242,50 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
         </Card>
       </div>}
 
-      {section === "walk-in" && <div className="admin-dashboard-grid">
+      {section === "walk-in" && <Card className="admin-table-card">
+        <div className="admin-card-heading"><div><h2>Patients ready for walk-in check-in</h2><p>Select a patient and assign a doctor.</p></div><Link to="/reception/quick/new" className="admin-outline-button"><UserPlus size={16} /> New patient</Link></div>
+        <form onSubmit={onSearch} style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+          <input style={{ flex: 1, padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, phone, username..." />
+          <button className="admin-outline-button" type="submit"><Search size={15} /> Search</button>
+        </form>
+        {patients.length === 0 ? <EmptyState title="No patients found" description="Register/search patient in Quick Patient." /> : (
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Patient</th><th>Contact</th><th>Username</th><th /></tr></thead><tbody>
+            {patients.map((p) => (
+              <tr key={p.id}>
+                <td><b>{p.first_name} {p.last_name}</b></td>
+                <td>{p.phone || p.email || "-"}</td>
+                <td>{p.username}</td>
+                <td><Link className="admin-primary-button" to={`/reception/walk-in/doctor?patient=${p.id}&name=${encodeURIComponent((p.first_name || "") + " " + (p.last_name || ""))}`}>Assign a doctor</Link></td>
+              </tr>
+            ))}
+          </tbody></table></div>
+        )}
+      </Card>}
+
+      {section === "walk-in-doctor" && <div className="admin-dashboard-grid">
         <Card className="admin-chart-card">
-          <div className="admin-card-heading"><div><h2>Walk-in check-in</h2><p>Assign doctor, time, and payment status for the selected patient.</p></div><ClipboardCheck size={19} /></div>
-          <p style={{ marginBottom: 10, fontSize: 13, opacity: .8 }}>Selected patient: <b>{selectedPatient ? `${selectedPatient.first_name} ${selectedPatient.last_name} (#${selectedPatient.id})` : "None selected"}</b></p>
-          {!selectedPatient && <div style={{ marginBottom: 12 }}><Link className="admin-outline-button" to="/reception/quick"><Search size={15} /> Find / register patient first</Link></div>}
-          <form onSubmit={onCheckIn}>
+          <div className="admin-card-heading"><div><h2>Available doctors</h2><p>Select doctor for the patient. Patient count shows today's walk-ins in queue.</p></div><Stethoscope size={19} /></div>
+          <p style={{ marginBottom: 10, fontSize: 13, opacity: .8 }}>Patient: <b>{selectedPatient ? `${selectedPatient.first_name} ${selectedPatient.last_name} (#${selectedPatient.id})` : "No patient selected"}</b></p>
+          {!selectedPatient && <div style={{ marginBottom: 12 }}><Link className="admin-outline-button" to="/reception/walk-in">Select patient first</Link></div>}
+          <div style={{ display: "grid", gap: 8 }}>
+            {doctors.map((d: any) => {
+              const count = doctorCounts.get(d.id) || 0;
+              const active = Number(visit.doctor) === d.id;
+              return <button key={d.id} type="button" onClick={() => { setVisit({ ...visit, doctor: String(d.id) }); setSelectedDoctor(d); }} style={{ textAlign: "left", padding: 12, border: active ? "2px solid #2563eb" : "1px solid #e5e7eb", borderRadius: 10, background: "#fff" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
+                  <div><b>Dr. {d.user?.first_name} {d.user?.last_name}</b><div style={{ fontSize: 12, opacity: .75 }}>{d.specialties?.[0]?.name || "General"}</div></div>
+                  <span className="admin-status admin-status--pending">{count} patients today</span>
+                </div>
+              </button>;
+            })}
+            {!doctors.length && <EmptyState title="No doctors found" />}
+          </div>
+        </Card>
+
+        <Card className="admin-chart-card">
+          <div className="admin-card-heading"><div><h2>Assign walk-in</h2><p>Confirm assignment and generate queue receipt.</p></div><ClipboardCheck size={19} /></div>
+          <form onSubmit={onAssignDoctor}>
             <div className="admin-form-grid">
-              <label className="admin-field"><span>Doctor</span>
-                <select value={visit.doctor} onChange={(e) => setVisit({ ...visit, doctor: e.target.value })}>
-                  <option value="">Select doctor</option>
-                  {doctors.map((d: any) => <option key={d.id} value={d.id}>Dr. {d.user?.first_name} {d.user?.last_name}</option>)}
-                </select>
-              </label>
               <TextField id="vdate" label="Date" type="date" value={visit.date} onChange={(e) => setVisit({ ...visit, date: e.target.value })} />
               <TextField id="vst" label="Start time" type="time" value={visit.start_time} onChange={(e) => setVisit({ ...visit, start_time: e.target.value })} />
               <TextField id="vet" label="End time" type="time" value={visit.end_time} onChange={(e) => setVisit({ ...visit, end_time: e.target.value })} />
@@ -256,14 +298,25 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
               <TextField id="ins" label="Insurance provider" value={visit.insurance_provider} onChange={(e) => setVisit({ ...visit, insurance_provider: e.target.value })} />
               <TextField id="insn" label="Insurance/member no." value={visit.insurance_number} onChange={(e) => setVisit({ ...visit, insurance_number: e.target.value })} />
             </div>
-            <div style={{ marginTop: 12 }}><button className="admin-primary-button" type="submit" disabled={saving || !selectedPatient}>{saving ? "Checking in..." : "Check in walk-in"}</button></div>
+            <div style={{ marginTop: 12, display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button className="admin-primary-button" type="submit" disabled={saving || !selectedPatient || !visit.doctor}>{saving ? "Assigning..." : "Assign as walk-in patient"}</button>
+              {receipt && <button className="admin-outline-button" type="button" onClick={() => printSlip(receipt)}><Printer size={14} /> Print queue receipt</button>}
+            </div>
           </form>
+          {receipt && <div style={{ marginTop: 14, padding: 14, border: "1px solid #bfdbfe", background: "#eff6ff", borderRadius: 10 }}>
+            <h3 style={{ marginTop: 0 }}>Walk-in appointment queue receipt</h3>
+            <p><b>Queue #:</b> {receipt.queue_number ?? "-"}</p>
+            <p><b>Patient:</b> {receipt.patient ? `${receipt.patient.first_name} ${receipt.patient.last_name}` : selectedPatient?.first_name}</p>
+            <p><b>Doctor:</b> {receipt.doctor?.user ? `Dr. ${receipt.doctor.user.first_name} ${receipt.doctor.user.last_name}` : selectedDoctor ? `Dr. ${selectedDoctor.user?.first_name} ${selectedDoctor.user?.last_name}` : "-"}</p>
+            <p><b>Time:</b> {receipt.start_time} - {receipt.end_time}</p>
+            <p><b>Status:</b> {receipt.status}</p>
+          </div>}
         </Card>
       </div>}
 
       {(section === "dashboard" || section === "queue") && <Card className="admin-table-card" style={{ marginTop: 16 }}>
-        <div className="admin-card-heading"><div><h2>Today's walk-in queue</h2><p>Track checked-in walk-ins and print visit slips.</p></div><Activity size={19} /></div>
-        {queue.length === 0 ? <EmptyState title="No walk-ins yet" description="New walk-ins will appear here." /> : (
+        <div className="admin-card-heading"><div><h2>Walk-in appointment queue</h2><p>All assigned walk-in patients.</p></div><Activity size={19} /></div>
+        {queue.length === 0 ? <EmptyState title="No walk-ins yet" description="Assigned walk-ins will appear here." /> : (
           <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Queue</th><th>Patient</th><th>Doctor</th><th>Time</th><th>Status</th><th>Payment</th><th /></tr></thead><tbody>
             {queue.map((item) => <tr key={item.id}>
               <td><b>#{item.queue_number ?? "-"}</b></td>
