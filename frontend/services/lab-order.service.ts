@@ -67,6 +67,11 @@ const ownDoctor = (user: AuthUser) => doctors.findDoctorByUserId(user.id);
 
 /** GET /api/lab-orders/ — orders this doctor placed (optionally one patient). */
 export async function listLabOrders(user: AuthUser, patientFilter?: string) {
+  if (user.role === "lab_technician" || user.role === "admin" || user.role === "coordinator") {
+    const where = patientFilter ? { patient_id: Number(patientFilter) } : {};
+    const rows = await labs.listLabOrders(where as any);
+    return { data: rows.map(labOrderDto), message: "" };
+  }
   const doctor = await ownDoctor(user);
   if (!doctor) return { data: [] as unknown[], message: "Doctor profile not found." };
   const where = labs.labOrderWhere("doctor", user.id, doctor.id, patientFilter);
@@ -88,7 +93,7 @@ export async function retrieveLabOrder(user: AuthUser, id: number) {
   return { data: labOrderDto(row), message: "" };
 }
 
-/** Readability rule shared by GET: doctor owns it, patient is it. */
+/** Readability rule shared by GET: doctor owns it, patient is it, lab staff can view all. */
 async function loadReadable(user: AuthUser, id: number) {
   if (user.role === "doctor") {
     const doctor = await ownDoctor(user);
@@ -96,6 +101,10 @@ async function loadReadable(user: AuthUser, id: number) {
   }
   if (user.role === "patient") {
     const rows = await labs.listLabOrders({ id, patient_id: user.id });
+    return rows[0] ?? null;
+  }
+  if (user.role === "lab_technician" || user.role === "admin" || user.role === "coordinator") {
+    const rows = await labs.listLabOrders({ id } as any);
     return rows[0] ?? null;
   }
   return null;
@@ -157,15 +166,22 @@ export async function createLabOrder(user: AuthUser, body: unknown) {
  * result when the lab reports back.
  */
 export async function patchLabOrder(user: AuthUser, id: number, body: unknown) {
+  const isLabStaff = user.role === "lab_technician" || user.role === "admin" || user.role === "coordinator";
   const doctor = await ownDoctor(user);
-  if (!doctor) return { data: null, message: "Lab order not found." };
-  const row = await labs.findLabOrderOwned(id, doctor.id);
+  let row: any = null;
+  if (isLabStaff) {
+    const rows = await labs.listLabOrders({ id } as any);
+    row = rows[0] ?? null;
+  } else {
+    if (!doctor) return { data: null, message: "Lab order not found." };
+    row = await labs.findLabOrderOwned(id, doctor.id);
+  }
   if (!row) return { data: null, message: "Lab order not found." };
 
   const input = parse(labOrderPatchSchema, body);
-  if (input.appointment !== undefined && input.appointment !== null) {
+  if (!isLabStaff && input.appointment !== undefined && input.appointment !== null) {
     const appointment = await appointments.findAppointmentById(input.appointment);
-    if (!appointment || appointment.doctor_id !== doctor.id || appointment.patient_id !== row.patient_id) {
+    if (!appointment || !doctor || appointment.doctor_id !== doctor.id || appointment.patient_id !== row.patient_id) {
       throw new ValidationError({ appointment: ["Choose an appointment for this patient with you."] });
     }
   }

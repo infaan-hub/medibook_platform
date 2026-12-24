@@ -1,6 +1,7 @@
 /** GET/POST /api/lab-orders/ — lab orders (doctor only, phase 3). */
 import { handler, ok, created, readJson } from "@/lib/route";
-import { requireDoctor } from "@/lib/auth";
+import { requireAuth, requireDoctor } from "@/lib/auth";
+import { forbidden } from "@/lib/errors";
 import * as labs from "@/services/lab-order.service";
 
 export const GET = handler(async (ctx) => {
