@@ -157,7 +157,7 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
     const w = window.open("", "_blank", "width=420,height=520");
     if (!w) return;
     const patient = item.patient ? `${item.patient.first_name} ${item.patient.last_name}` : "Patient";
-    const doctor = item.doctor?.user ? `Dr. ${item.doctor.user.first_name} ${item.doctor.user.last_name}` : "Doctor";
+    const doctor = item.doctor?.user ? ((item.doctor.user.first_name || item.doctor.user.last_name) ? `Dr. ${item.doctor.user.first_name || ""} ${item.doctor.user.last_name || ""}`.trim() : `Dr. ${(item.doctor.user as any).username || (item.doctor as any).id || ""}`) : "Doctor";
     w.document.write(`<html><body style="font-family:Arial;padding:24px"><h2>MediBook Walk-in Slip</h2><p><b>Queue number:</b> #${item.queue_number ?? "-"}</p><p><b>Patient ID:</b> ${item.patient?.id ?? "-"}</p><p><b>Patient:</b> ${patient}</p><p><b>Doctor ID:</b> ${(item as any).doctor?.id ?? "-"}</p><p><b>Doctor:</b> ${doctor}</p><p><b>Appointment date:</b> ${(item as any).date ?? ""}</p><p><b>Status:</b> ${item.status}</p><p><b>Payment:</b> ${(item as any).payment_status ?? "-"}</p><hr/><p>Please wait for your turn.</p><script>window.print()</script></body></html>`);
     w.document.close();
   }
@@ -316,7 +316,7 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
               const count = doctorCounts.get(d.id) || 0;
               return <div key={d.id} style={{ padding: 12, border: "1px solid #e5e7eb", borderRadius: 10, background: "#fff", display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
                 <div>
-                  <b>{(d.user?.first_name || d.user?.last_name) ? `Dr. ${d.user?.first_name || ""} ${d.user?.last_name || ""}`.trim() : (d.user?.username ? `Dr. ${d.user.username}` : `Doctor #${d.id}`)}</b>
+                  <b>{(() => { const fn=d.first_name || d.user?.first_name || ""; const ln=d.last_name || d.user?.last_name || ""; const full=`${fn} ${ln}`.trim(); return full ? `Dr. ${full}` : (d.user?.username || d.username ? `Dr. ${d.user?.username || d.username}` : `Doctor #${d.id}`); })()}</b>
                   <div style={{ fontSize: 12, opacity: .75 }}>{d.specialties?.[0]?.name || "General"}</div>
                   <div style={{ fontSize: 12, opacity: .75 }}>{count} patients today</div>
                 </div>
