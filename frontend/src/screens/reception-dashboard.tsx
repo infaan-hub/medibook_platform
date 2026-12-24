@@ -225,7 +225,7 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
             ); })}
           </tbody></table></div>
         )}
-        {selectedPatient && <div style={{ marginTop: 14, padding: 14, border: "1px solid #bfdbfe", background: "#eff6ff", borderRadius: 10 }}>
+        {selectedPatient && !quickCheckins.some((x:any)=>x.id===selectedPatient.id) && <div style={{ marginTop: 14, padding: 14, border: "1px solid #bfdbfe", background: "#eff6ff", borderRadius: 10 }}>
           <h3 style={{ marginTop: 0 }}>Walk-in check-in: {selectedPatient.first_name} {selectedPatient.last_name}</h3>
           <div className="admin-form-grid">
             <TextField id="qreason" label="Reason" value={visit.reason} onChange={(e) => setVisit({ ...visit, reason: e.target.value })} />
