@@ -54,9 +54,9 @@ export async function createWalkInPatient(req: Request, actor: AuthUser, body: u
 }
 
 export async function createWalkInAppointment(req: Request, actor: AuthUser, body: any) {
-  const patientId = Number(body?.patient_id);
-  const doctorId = Number(body?.doctor_id);
-  const appointmentDate = String(body?.appointment_date || "").slice(0,10) || new Date().toISOString().slice(0,10);
+  const patientId = Number(body?.patient_id ?? body?.patient);
+  const doctorId = Number(body?.doctor_id ?? body?.doctor);
+  const appointmentDate = String(body?.appointment_date || body?.date || "").slice(0,10) || new Date().toISOString().slice(0,10);
   const now = new Date();
   const hh = String(now.getHours()).padStart(2,'0');
   const mm = String(now.getMinutes()).padStart(2,'0');
@@ -66,7 +66,7 @@ export async function createWalkInAppointment(req: Request, actor: AuthUser, bod
   const reason = String(body?.reason || "").trim();
   const notes = String(body?.notes || "").trim();
   const paymentStatus = String(body?.payment_status || "unpaid").trim();
-  const insurance = String(body?.insurance || "").trim();
+  const insurance = String(body?.insurance || [body?.insurance_provider, body?.insurance_number].filter(Boolean).join(" / ") || "").trim();
 
   if (!patientId || !doctorId || !appointmentDate) {
     throw badRequest("patient_id, doctor_id, appointment_date are required.");
