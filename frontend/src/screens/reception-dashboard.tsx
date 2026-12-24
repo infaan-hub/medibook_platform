@@ -153,12 +153,12 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
     finally { setSaving(false); }
   }
 
-  function printSlip(item: WalkInQueueItem) {
+  function printSlip(item: any) {
     const w = window.open("", "_blank", "width=420,height=520");
     if (!w) return;
-    const patient = item.patient ? `${item.patient.first_name} ${item.patient.last_name}` : "Patient";
-    const doctor = item.doctor?.user ? ((item.doctor.user.first_name || item.doctor.user.last_name) ? `Dr. ${item.doctor.user.first_name || ""} ${item.doctor.user.last_name || ""}`.trim() : `Dr. ${(item.doctor.user as any).username || (item.doctor as any).id || ""}`) : "Doctor";
-    w.document.write(`<html><body style="font-family:Arial;padding:24px"><h2>MediBook Walk-in Slip</h2><p><b>Queue number:</b> #${item.queue_number ?? "-"}</p><p><b>Patient ID:</b> ${item.patient?.id ?? "-"}</p><p><b>Patient:</b> ${patient}</p><p><b>Doctor ID:</b> ${(item as any).doctor?.id ?? "-"}</p><p><b>Doctor:</b> ${doctor}</p><p><b>Appointment date:</b> ${(item as any).date ?? ""}</p><p><b>Status:</b> ${item.status}</p><p><b>Payment:</b> ${(item as any).payment_status ?? "-"}</p><hr/><p>Please wait for your turn.</p><script>window.print()</script></body></html>`);
+    const patient = item.patient_name || (item.patient ? `${item.patient.first_name || ""} ${item.patient.last_name || ""}`.trim() : ((item.patient_first_name || item.patient_last_name) ? `${item.patient_first_name || ""} ${item.patient_last_name || ""}`.trim() : "Patient"));
+    const doctor = item.doctor_name ? `Dr. ${item.doctor_name}` : (item.doctor?.user ? ((item.doctor.user.first_name || item.doctor.user.last_name) ? `Dr. ${item.doctor.user.first_name || ""} ${item.doctor.user.last_name || ""}`.trim() : `Dr. ${(item.doctor.user as any).username || (item.doctor as any).id || ""}`) : "Doctor");
+    w.document.write(`<html><body style="font-family:Arial;padding:24px"><h2>MediBook Walk-in Slip</h2><p><b>Queue number:</b> #${item.queue_number ?? "-"}</p><p><b>Patient ID:</b> ${item.patient?.id ?? item.patient ?? "-"}</p><p><b>Patient:</b> ${patient}</p><p><b>Doctor ID:</b> ${(item as any).doctor?.id ?? item.doctor ?? "-"}</p><p><b>Doctor:</b> ${doctor}</p><p><b>Appointment date:</b> ${item.appointment_date || (item as any).date || "-"}</p><p><b>Status:</b> ${item.status}</p><p><b>Payment:</b> ${item.payment_status ?? "-"}</p><hr/><p>Please wait for your turn.</p><script>window.print()</script></body></html>`);
     w.document.close();
   }
 
@@ -340,16 +340,19 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
       {(section === "dashboard" || section === "queue") && <Card className="admin-table-card" style={{ marginTop: 16 }}>
         <div className="admin-card-heading"><div><h2>Walk-in appointment queue</h2><p>All assigned walk-in patients.</p></div><Activity size={19} /></div>
         {queue.length === 0 ? <EmptyState title="No walk-ins yet" description="Assigned walk-ins will appear here." /> : (
-          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Queue</th><th>Patient</th><th>Doctor</th><th>Time</th><th>Status</th><th>Payment</th><th /></tr></thead><tbody>
-            {queue.map((item) => <tr key={item.id}>
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Queue</th><th>Patient</th><th>Doctor</th><th>Date</th><th>Status</th><th>Payment</th><th /></tr></thead><tbody>
+            {queue.map((item: any) => {
+              const patientName = item.patient_name || ((item.patient?.first_name || item.patient?.last_name) ? `${item.patient?.first_name || ""} ${item.patient?.last_name || ""}`.trim() : (item.patient_first_name || item.patient_last_name ? `${item.patient_first_name || ""} ${item.patient_last_name || ""}`.trim() : "Patient"));
+              const doctorName = item.doctor_name ? `Dr. ${item.doctor_name}` : (item.doctor?.user ? ((item.doctor.user.first_name || item.doctor.user.last_name) ? `Dr. ${item.doctor.user.first_name || ""} ${item.doctor.user.last_name || ""}`.trim() : "-") : "-");
+              return <tr key={item.id}>
               <td><b>#{item.queue_number ?? "-"}</b></td>
-              <td>{item.patient ? `${item.patient.first_name} ${item.patient.last_name}` : "Patient"}</td>
-              <td>{item.doctor?.user ? `Dr. ${item.doctor.user.first_name} ${item.doctor.user.last_name}` : "-"}</td>
-              <td>{item.start_time} - {item.end_time}</td>
+              <td>{patientName || "Patient"}</td>
+              <td>{doctorName}</td>
+              <td>{item.appointment_date || (item as any).date || "-"}</td>
               <td><span className={`admin-status ${item.status === "completed" ? "admin-status--good" : "admin-status--pending"}`}>{item.status}</span></td>
-              <td>{(item as any).payment_status ?? "-"}</td>
+              <td>{item.payment_status || "-"}</td>
               <td><button className="admin-table-action" onClick={() => printSlip(item)}><Printer size={14} /> Slip</button></td>
-            </tr>)}
+            </tr>; })}
           </tbody></table></div>
         )}
       </Card>}

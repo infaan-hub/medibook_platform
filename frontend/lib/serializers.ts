@@ -450,8 +450,14 @@ export function appointmentDto(
   const base = {
     id: appointment.id,
     patient: appointment.patient_id,
+    patient_name: `${appointment.patient.first_name || ""} ${appointment.patient.last_name || ""}`.trim(),
+    patient_first_name: appointment.patient.first_name || "",
+    patient_last_name: appointment.patient.last_name || "",
     patient_email: appointment.patient.email,
     doctor: appointment.doctor_id,
+    doctor_name: `${appointment.doctor.user.first_name || ""} ${appointment.doctor.user.last_name || ""}`.trim(),
+    doctor_first_name: appointment.doctor.user.first_name || "",
+    doctor_last_name: appointment.doctor.user.last_name || "",
     hospital: appointment.hospital_id,
     /** Centre details so the patient can see where to go without another call. */
     hospital_name: appointment.hospital?.name ?? null,
@@ -463,6 +469,7 @@ export function appointmentDto(
     status: appointment.status,
     reason: appointment.reason,
     notes: appointment.notes,
+    payment_status: (appointment.notes || "").match(/Payment:\s*([^|]+)/i)?.[1]?.trim() || null,
     cancel_reason: appointment.cancel_reason,
     deleted_at: appointment.deleted_at?.toISOString() ?? null,
     patient_snapshot: appointment.patient_snapshot ?? null,
