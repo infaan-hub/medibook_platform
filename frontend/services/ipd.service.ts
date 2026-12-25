@@ -94,7 +94,7 @@ const includeFull = {
     },
   },
   referring_doctor: {
-    include: { user: { select: { id: true, first_name: true, last_name: true, email: true, profile_image_id: true } } },
+    include: { user: { select: { id: true, first_name: true, last_name: true, username: true, email: true, profile_image_id: true } } },
   },
 } as const;
 
@@ -103,7 +103,8 @@ function serializeAdmission(row: any) {
   const last = row.patient?.last_name ?? "";
   const patientName = `${first} ${last}`.trim() || row.patient?.username || `Patient #${row.patient_id}`;
   const doctorUser = row.referring_doctor?.user;
-  const doctorName = doctorUser ? `${doctorUser.first_name ?? ""} ${doctorUser.last_name ?? ""}`.trim() || doctorUser.email : null;
+  const doctorBase = doctorUser ? (`${doctorUser.first_name ?? ""} ${doctorUser.last_name ?? ""}`.trim() || doctorUser.username || doctorUser.email || "") : "";
+  const doctorName = doctorBase ? (/^dr\.?\s/i.test(doctorBase) ? doctorBase : `Dr. ${doctorBase}`) : null;
   return {
     id: row.id,
     admission_number: row.admission_number,

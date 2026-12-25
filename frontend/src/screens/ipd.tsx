@@ -239,8 +239,10 @@ function useDoctorOptions() {
         const raw = ((res.data as any)?.results ?? (res.data as any) ?? []) as any[];
         setDoctors(raw.map((d: any) => {
           const u = d.user ?? {};
-          const name = `${u.first_name ?? ""} ${u.last_name ?? ""}`.trim() || u.username || `Doctor #${d.id}`;
-          return { id: Number(d.id), name: `Dr. ${name}` };
+          const fullName = `${u.first_name ?? ""} ${u.last_name ?? ""}`.trim();
+          const base = fullName || u.username || String(d.id);
+          const name = /^dr\.?\s/i.test(base) ? base : `Dr. ${base}`;
+          return { id: Number(d.id), name };
         }));
       } catch {
         setDoctors([]);
