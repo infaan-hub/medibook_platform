@@ -169,7 +169,7 @@ export function NurseDashboardScreen({ section = "dashboard" }: { section?: "das
           )}
         </Card>}
 
-        {(section === "dashboard" || section === "vitals") && <Card className="admin-chart-card">
+        {section === "vitals" && <Card className="admin-chart-card">
           <div className="admin-card-heading"><div><h2>Record vitals</h2><p>Capture triage details and hand off to doctor.</p></div><HeartPulse size={19} /></div>
           <p style={{ marginBottom: 10, fontSize: 13, opacity: .8 }}>Selected patient: <b>{selected?.patient ? `${selected.patient.first_name} ${selected.patient.last_name}` : "Select a patient from queue"}</b></p>
           <form onSubmit={submitVitals}>
