@@ -67,11 +67,12 @@ export function NurseTasksScreen() {
   }
 
   const pending = tasks.filter(t => t.status === "pending");
-  const done = tasks.filter(t => t.status !== "pending");
+  const since24h = Date.now() - 24 * 60 * 60 * 1000;
+  const done = tasks.filter(t => t.status !== "pending" && ((t.completed_at ? new Date(t.completed_at).getTime() : new Date(t.created_at).getTime()) >= since24h));
   const pendingVitals = vitalOrders.filter(v => v.sample_status !== "collected" && v.status !== "resulted" && v.status !== "cancelled");
-  const doneVitals = vitalOrders.filter(v => v.sample_status === "collected" || v.status === "resulted" || v.status === "cancelled");
+  const doneVitals = vitalOrders.filter(v => (v.sample_status === "collected" || v.status === "resulted" || v.status === "cancelled") && (((v as any).sample_collected_at ? new Date((v as any).sample_collected_at).getTime() : (v.ordered_at ? new Date(v.ordered_at).getTime() : 0)) >= since24h));
   const pendingTreatments = treatmentTasks.filter(t => !t.completed);
-  const doneTreatments = treatmentTasks.filter(t => t.completed);
+  const doneTreatments = treatmentTasks.filter(t => t.completed && ((t.created_at ? new Date(t.created_at).getTime() : 0) >= since24h));
 
   return <div className="admin-workspace">
     <div className="admin-page-header"><div><p className="admin-eyebrow">Nurse</p><h1>Nurse Tasks / Worklist</h1><p>Track pending nursing tasks and vital orders.</p></div></div>
@@ -109,8 +110,8 @@ export function NurseTasksScreen() {
         </tbody></table></div>}
       </Card>
       <Card className="admin-table-card" style={{marginTop:16}}>
-        <div className="admin-card-heading"><div><h2>Completed / other</h2><p>Completed tasks and collected vital orders.</p></div><span className="admin-chart-caption"><CheckSquare size={15} /> {done.length + doneVitals.length + doneTreatments.length}</span></div>
-        {(done.length===0 && doneVitals.length===0 && doneTreatments.length===0) ? <EmptyState title="No completed tasks" description="Completed tasks will show here." /> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Task</th><th>Type</th><th>Status</th><th>Completed / Ordered</th></tr></thead><tbody>
+        <div className="admin-card-heading"><div><h2>Completed / other</h2><p>Completed tasks and collected vital orders (last 24 hours).</p></div><span className="admin-chart-caption"><CheckSquare size={15} /> {done.length + doneVitals.length + doneTreatments.length}</span></div>
+        {(done.length===0 && doneVitals.length===0 && doneTreatments.length===0) ? <EmptyState title="No completed tasks" description="Completed tasks from the last 24 hours will show here." /> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Task</th><th>Type</th><th>Status</th><th>Completed / Ordered</th></tr></thead><tbody>
           {done.slice(0,50).map(t => (<tr key={`task-${t.id}`}><td>{t.title}</td><td>{t.task_type}</td><td>{t.status}</td><td>{fmtDateTime(t.completed_at||null)}</td></tr>))}
           {doneVitals.slice(0,50).map(v => (<tr key={`vital-${v.id}`}><td>{v.test_name}</td><td>Vital order</td><td>{v.sample_status === "collected" ? "Collected" : v.status}</td><td>{fmtDateTime(v.ordered_at||null)}</td></tr>))}
           {doneTreatments.slice(0,50).map(t => (<tr key={`treat-${t.id}`}><td>Treatment #{t.id} - {t.diagnosis || "Assessment"}</td><td>Treatment assessment</td><td>Completed</td><td>{fmtDateTime(t.created_at)}</td></tr>))}
