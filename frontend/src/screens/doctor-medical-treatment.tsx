@@ -473,11 +473,14 @@ function VitalsCard({
    ====================================== */
 
 const LAB_TEST_CATALOG: Array<{ name: string; unit: string; reference_min: number | null; reference_max: number | null; group: string }> = [
-  { group: "Vitals Panel", name: "Random Blood Glucose", unit: "mg/dL", reference_min: 70, reference_max: 140 },
-  { group: "Vitals Panel", name: "Fasting Blood Sugar (FBS)", unit: "mg/dL", reference_min: 70, reference_max: 99 },
-  { group: "Vitals Panel", name: "Hemoglobin (Hb)", unit: "g/dL", reference_min: 12, reference_max: 17.5 },
-  { group: "Vitals Panel", name: "Serum Creatinine", unit: "mg/dL", reference_min: 0.6, reference_max: 1.3 },
-  { group: "Vitals Panel", name: "Electrolytes (Potassium K+)", unit: "mmol/L", reference_min: 3.5, reference_max: 5.1 },
+  { group: "Vitals Panel", name: "Systolic (mmHg)", unit: "mmHg", reference_min: 90, reference_max: 120 },
+  { group: "Vitals Panel", name: "Diastolic (mmHg)", unit: "mmHg", reference_min: 60, reference_max: 80 },
+  { group: "Vitals Panel", name: "Pulse (bpm)", unit: "bpm", reference_min: 60, reference_max: 100 },
+  { group: "Vitals Panel", name: "Temperature (°C)", unit: "°C", reference_min: 36.1, reference_max: 37.2 },
+  { group: "Vitals Panel", name: "SpO₂ (%)", unit: "%", reference_min: 95, reference_max: 100 },
+  { group: "Vitals Panel", name: "Glucose (mg/dL)", unit: "mg/dL", reference_min: 70, reference_max: 140 },
+  { group: "Vitals Panel", name: "Weight (kg)", unit: "kg", reference_min: null, reference_max: null },
+  { group: "Vitals Panel", name: "Height (cm)", unit: "cm", reference_min: null, reference_max: null },
   { group: "Hematology", name: "Complete Blood Count (CBC)", unit: "", reference_min: null, reference_max: null },
   { group: "Hematology", name: "White Blood Cell Count (WBC)", unit: "10^3/uL", reference_min: 4.0, reference_max: 11.0 },
   { group: "Hematology", name: "Platelet Count", unit: "10^3/uL", reference_min: 150, reference_max: 450 },
@@ -579,7 +582,7 @@ function LabOrdersCard({
             <Button variant="secondary" onClick={onToggleForm}>
               <FlaskConical size={14} /> Order a test
             </Button>
-            <Button variant="secondary" onClick={() => { onField("test_name", "__VITALS_PANEL__"); onToggleForm(); }}>
+            <Button variant="secondary" onClick={() => { onField("test_name", "__ALL_VITALS_PANEL__"); onToggleForm(); }}>
               <Activity size={14} /> Order vitals
             </Button>
           </div>
