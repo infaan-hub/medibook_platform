@@ -73,136 +73,138 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
     {error && <ErrorState message={error} onRetry={() => void load()} />}
     {loading ? <Skeleton lines={8} /> : <>
       {section === "dashboard" && <>
-        <div className="admin-metrics">
-          {[
-            { label: "Medicines", value: dash?.medicines ?? 0, detail: "Active catalogue items", tone: "#0f766e", bg: "#ecfeff" },
-            { label: "Low stock", value: dash?.low_stock ?? 0, detail: "At or below reorder level", tone: "#b45309", bg: "#fffbeb" },
-            { label: "Expired batches", value: dash?.expired_batches ?? 0, detail: "Needs removal", tone: "#b91c1c", bg: "#fef2f2" },
-            { label: "Expiring soon", value: dash?.expiring_soon ?? 0, detail: "Next 30 days", tone: "#c2410c", bg: "#fff7ed" },
-            { label: "Dispenses today", value: dash?.dispenses_today ?? 0, detail: "OPD + IPD", tone: "#1d4ed8", bg: "#eff6ff" },
-            { label: "Pending bills", value: dash?.pending_bills ?? 0, detail: "Unpaid / partial", tone: "#7c3aed", bg: "#f5f3ff" },
-            { label: "Revenue today", value: money(dash?.revenue_today ?? 0), detail: "Paid amount", tone: "#166534", bg: "#f0fdf4" },
-          ].map((m:any) => (
-            <Card key={m.label} className="admin-metric" style={{ borderTop: `4px solid ${m.tone}`, background: m.bg }}>
-              <span className="admin-metric__label" style={{ color: m.tone }}>{m.label}</span>
-              <strong style={{ fontSize: 28, color: "#0f172a" }}>{String(m.value)}</strong>
-              <span className="admin-metric__detail">{m.detail}</span>
-            </Card>
-          ))}
-        </div>
+        {(() => {
+          const opdToday = dispenses.filter((x:any)=>x.type==="OPD" && new Date(x.dispensed_at).toDateString()===new Date().toDateString()).length;
+          const ipdToday = dispenses.filter((x:any)=>x.type==="IPD" && new Date(x.dispensed_at).toDateString()===new Date().toDateString()).length;
+          const paid = bills.filter((b:any)=>b.status==="paid").reduce((a:number,b:any)=>a+Number(b.total_amount||0),0);
+          const outstanding = bills.filter((b:any)=>b.status!=="paid").reduce((a:number,b:any)=>a+(Number(b.total_amount||0)-Number(b.paid_amount||0)),0);
+          const medName = (id:any)=> (medicines.find((m:any)=>String(m.id)===String(id))?.name) || ("Medicine #"+id);
+          const dispMap = new Map<string,number>();
+          for (const d of dispenses) for (const it of (d.items||[])) { const k = it.medicine?.name || medName(it.medicine_id); dispMap.set(k, (dispMap.get(k)||0) + Number(it.quantity||0)); }
+          const topDispensed = Array.from(dispMap.entries()).map(([name,qty])=>({name,qty})).sort((a,b)=>b.qty-a.qty).slice(0,5);
+          const low = stockRows.filter((m:any)=>m.stock <= m.reorder_level).sort((a:any,b:any)=>a.stock-b.stock).slice(0,5);
+          const maxTop = Math.max(1, ...topDispensed.map(x=>x.qty));
+          const statusBars = [
+            { label: "Active medicines", value: Number(dash?.medicines ?? 0), color: "#0f766e" },
+            { label: "Low stock items", value: Number(dash?.low_stock ?? 0), color: "#d97706" },
+            { label: "Expired batches", value: Number(dash?.expired_batches ?? 0), color: "#dc2626" },
+            { label: "Expiring soon", value: Number(dash?.expiring_soon ?? 0), color: "#ea580c" },
+            { label: "Pending bills", value: Number(dash?.pending_bills ?? 0), color: "#7c3aed" },
+          ];
+          const maxStatus = Math.max(1, ...statusBars.map(x=>x.value));
+          const donut = [
+            { label: "OPD today", value: opdToday, color: "#2563eb" },
+            { label: "IPD today", value: ipdToday, color: "#0f766e" },
+          ];
+          const donutTotal = donut.reduce((a,b)=>a+b.value,0);
+          const r=72,circ=2*Math.PI*r; let off=0;
+          return <>
+            <div className="admin-metrics">
+              {[
+                { label: "Active medicines", value: dash?.medicines ?? 0, detail: "In catalogue", tone: "#0f766e", bg: "#f0fdfa" },
+                { label: "Low stock", value: dash?.low_stock ?? 0, detail: "Need reorder", tone: "#b45309", bg: "#fffbeb" },
+                { label: "Expired batches", value: dash?.expired_batches ?? 0, detail: "Remove from use", tone: "#b91c1c", bg: "#fef2f2" },
+                { label: "Dispenses today", value: dash?.dispenses_today ?? 0, detail: `OPD ${opdToday} / IPD ${ipdToday}`, tone: "#1d4ed8", bg: "#eff6ff" },
+                { label: "Outstanding", value: money(outstanding), detail: "Unpaid balance", tone: "#7c3aed", bg: "#f5f3ff" },
+                { label: "Collected", value: money(paid), detail: "Paid bills total", tone: "#166534", bg: "#f0fdf4" },
+              ].map((m:any)=>(
+                <Card key={m.label} className="admin-metric" style={{ borderTop: `4px solid ${m.tone}`, background: "linear-gradient(180deg, "+m.bg+" 0%, #ffffff 100%)" }}>
+                  <span className="admin-metric__label" style={{ color: m.tone }}>{m.label}</span>
+                  <strong style={{ fontSize: 28, color: "#0f172a", lineHeight: 1.1 }}>{String(m.value)}</strong>
+                  <span className="admin-metric__detail">{m.detail}</span>
+                </Card>
+              ))}
+            </div>
 
-        <div className="admin-dashboard-grid" style={{ marginTop: 16 }}>
-          <Card className="admin-chart-card">
-            <div className="admin-card-heading"><div><h2>Activity overview</h2><p>Daily pharmacy operations at a glance.</p></div></div>
-            {(() => {
-              const rows = [
-                { label: "Medicines", value: Number(dash?.medicines ?? 0), color: "#14b8a6", soft: "#ccfbf1" },
-                { label: "Low stock", value: Number(dash?.low_stock ?? 0), color: "#f59e0b", soft: "#fef3c7" },
-                { label: "Expired", value: Number(dash?.expired_batches ?? 0), color: "#ef4444", soft: "#fee2e2" },
-                { label: "Expiring", value: Number(dash?.expiring_soon ?? 0), color: "#fb7185", soft: "#ffe4e6" },
-                { label: "Dispenses", value: Number(dash?.dispenses_today ?? 0), color: "#3b82f6", soft: "#dbeafe" },
-                { label: "Bills due", value: Number(dash?.pending_bills ?? 0), color: "#8b5cf6", soft: "#ede9fe" },
-              ];
-              const max = Math.max(1, ...rows.map(r => r.value));
-              const W = 620, H = 300, left = 42, right = 20, top = 20, bottom = 44;
-              const iw = W - left - right, ih = H - top - bottom;
-              const step = iw / rows.length;
-              const bw = Math.min(56, step - 28);
-              return <div>
-                <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: 300, display: "block" }}>
-                  <defs>
-                    {rows.map((r,i)=>(<linearGradient key={i} id={`phg-${i}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={r.color} stopOpacity="0.95"/><stop offset="100%" stopColor={r.color} stopOpacity="0.35"/></linearGradient>))}
-                  </defs>
-                  {[0,1,2,3,4].map((i)=>{ const t=i/4; const y=top + ih - t*ih; const v=Math.round(max*t); return <g key={i}><line x1={left} y1={y} x2={W-right} y2={y} stroke="#e2e8f0" strokeDasharray={i===0?"":"5 5"} /><text x={left-8} y={y+4} textAnchor="end" fontSize="11" fill="#94a3b8">{v}</text></g>; })}
-                  {rows.map((r,i)=>{
-                    const h = (r.value/max)*ih;
-                    const x = left + i*step + (step-bw)/2;
-                    const y = top + ih - h;
-                    return <g key={r.label}>
-                      <rect x={x} y={top} width={bw} height={ih} rx="12" fill={r.soft} opacity="0.45" />
-                      <rect x={x} y={y} width={bw} height={Math.max(r.value>0?6:0,h)} rx="12" fill={`url(#phg-${i})`} />
-                      <circle cx={x+bw/2} cy={Math.max(top+10,y)} r="3" fill={r.color} />
-                      <text x={x+bw/2} y={y-10} textAnchor="middle" fontSize="12" fontWeight="700" fill="#0f172a">{r.value}</text>
-                      <text x={x+bw/2} y={H-14} textAnchor="middle" fontSize="11" fill="#64748b">{r.label}</text>
-                    </g>;
-                  })}
-                </svg>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 4 }}>
-                  {rows.map(r => <div key={r.label} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#475569" }}><span style={{ width: 10, height: 10, borderRadius: 3, background: r.color }} />{r.label}</div>)}
+            <div className="admin-dashboard-grid" style={{ marginTop: 16 }}>
+              <Card className="admin-chart-card">
+                <div className="admin-card-heading"><div><h2>Operations status</h2><p>Current stock and workflow indicators.</p></div></div>
+                <div style={{ display: "grid", gap: 14 }}>
+                  {statusBars.map((row) => (
+                    <div key={row.label}>
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginBottom: 6, fontSize: 13 }}>
+                        <span style={{ color: "#334155" }}>{row.label}</span>
+                        <strong style={{ color: "#0f172a" }}>{row.value}</strong>
+                      </div>
+                      <div style={{ height: 12, background: "#e5e7eb", borderRadius: 999, overflow: "hidden", position: "relative" }}>
+                        <div style={{ width: `${(row.value/maxStatus)*100}%`, minWidth: row.value>0?10:0, height: "100%", background: `linear-gradient(90deg, ${row.color}, ${row.color}cc)`, borderRadius: 999 }} />
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              </div>;
-            })()}
-          </Card>
+                <div style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid #e2e8f0", display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 12 }}>
+                  <div><div className="admin-eyebrow">Expiring soon</div><div style={{ fontWeight: 700, fontSize: 20 }}>{dash?.expiring_soon ?? 0}</div><div style={{ fontSize: 12, color: "#64748b" }}>Next 30 days</div></div>
+                  <div><div className="admin-eyebrow">Revenue today</div><div style={{ fontWeight: 700, fontSize: 20 }}>{money(dash?.revenue_today ?? 0)}</div><div style={{ fontSize: 12, color: "#64748b" }}>Collected today</div></div>
+                  <div><div className="admin-eyebrow">Total dispenses</div><div style={{ fontWeight: 700, fontSize: 20 }}>{dispenses.length}</div><div style={{ fontSize: 12, color: "#64748b" }}>All records</div></div>
+                </div>
+              </Card>
 
-          <Card className="admin-chart-card">
-            <div className="admin-card-heading"><div><h2>Inventory status</h2><p>Stock health and risk distribution.</p></div></div>
-            {(() => {
-              const healthy = Math.max(0, Number(dash?.medicines ?? 0) - Number(dash?.low_stock ?? 0));
-              const parts = [
-                { label: "Healthy stock", value: healthy, color: "#10b981" },
-                { label: "Low stock", value: Number(dash?.low_stock ?? 0), color: "#f59e0b" },
-                { label: "Expiring soon", value: Number(dash?.expiring_soon ?? 0), color: "#fb7185" },
-                { label: "Expired batches", value: Number(dash?.expired_batches ?? 0), color: "#ef4444" },
-              ];
-              const total = parts.reduce((a,b)=>a+b.value,0);
-              const r = 84, c = 2 * Math.PI * r;
-              let off = 0;
-              const healthPct = (dash?.medicines ?? 0) > 0 ? Math.round((healthy / Math.max(1, Number(dash?.medicines ?? 0))) * 100) : 100;
-              return <div style={{ display: "grid", gridTemplateColumns: "minmax(180px,220px) 1fr", gap: 18, alignItems: "center" }}>
-                <div style={{ position: "relative" }}>
-                  <svg viewBox="0 0 220 220" style={{ width: "100%", maxWidth: 220, display: "block", margin: "0 auto" }}>
-                    <defs><filter id="phShadow"><feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#0f172a" floodOpacity="0.12"/></filter></defs>
-                    <circle cx="110" cy="110" r={r} fill="none" stroke="#eef2f7" strokeWidth="24" />
-                    {(total > 0 ? parts : [{...parts[0], value:1}]).map((p,idx) => {
-                      const frac = total > 0 ? p.value/total : (idx===0?1:0);
-                      const len = frac * c;
-                      const seg = <circle key={p.label} cx="110" cy="110" r={r} fill="none" stroke={p.color} strokeWidth="24" strokeLinecap="butt"
-                        strokeDasharray={`${len} ${c-len}`} strokeDashoffset={-off} transform="rotate(-90 110 110)" filter="url(#phShadow)" />;
-                      off += len;
-                      return seg;
+              <Card className="admin-chart-card">
+                <div className="admin-card-heading"><div><h2>Dispensing mix</h2><p>Today's OPD vs IPD dispensing.</p></div></div>
+                <div style={{ display: "grid", gridTemplateColumns: "180px 1fr", gap: 18, alignItems: "center" }}>
+                  <svg viewBox="0 0 180 180" style={{ width: 180, height: 180, margin: "0 auto" }}>
+                    <circle cx="90" cy="90" r={r} fill="none" stroke="#e5e7eb" strokeWidth="20" />
+                    {(donutTotal>0 ? donut : [{label:"No dispenses",value:1,color:"#cbd5e1"}]).map((p) => {
+                      const len = (p.value/Math.max(1,donutTotal||1))*circ;
+                      const seg = <circle key={p.label} cx="90" cy="90" r={r} fill="none" stroke={p.color} strokeWidth="20" strokeDasharray={`${len} ${circ-len}`} strokeDashoffset={-off} transform="rotate(-90 90 90)" />;
+                      off += len; return seg;
                     })}
-                    <circle cx="110" cy="110" r="58" fill="white" />
-                    <text x="110" y="104" textAnchor="middle" fontSize="30" fontWeight="800" fill="#0f172a">{healthPct}%</text>
-                    <text x="110" y="126" textAnchor="middle" fontSize="12" fill="#64748b">Stock health</text>
+                    <circle cx="90" cy="90" r="52" fill="#fff" />
+                    <text x="90" y="86" textAnchor="middle" fontSize="26" fontWeight="800" fill="#0f172a">{donutTotal}</text>
+                    <text x="90" y="106" textAnchor="middle" fontSize="11" fill="#64748b">today</text>
                   </svg>
+                  <div style={{ display: "grid", gap: 12 }}>
+                    {donut.map(p => <div key={p.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: 10, borderBottom: "1px solid #e2e8f0" }}><span style={{ display: "flex", alignItems: "center", gap: 8, color: "#334155" }}><span style={{ width: 10, height: 10, borderRadius: 999, background: p.color }} />{p.label}</span><strong>{p.value}</strong></div>)}
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span style={{ color: "#334155" }}>Outstanding balance</span><strong>{money(outstanding)}</strong></div>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span style={{ color: "#334155" }}>Collected total</span><strong>{money(paid)}</strong></div>
+                  </div>
                 </div>
-                <div style={{ display: "grid", gap: 12 }}>
-                  {parts.map(p => {
-                    const pct = total > 0 ? Math.round((p.value/total)*100) : (p.label==="Healthy stock"?100:0);
-                    return <div key={p.label}>
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 6 }}><span style={{ display: "flex", alignItems: "center", gap: 8, color: "#334155" }}><span style={{ width: 10, height: 10, borderRadius: 999, background: p.color }} />{p.label}</span><span style={{ fontWeight: 700, color: "#0f172a" }}>{p.value} <span style={{ color: "#94a3b8", fontWeight: 500 }}>({pct}%)</span></span></div>
-                      <div style={{ height: 8, background: "#e2e8f0", borderRadius: 999, overflow: "hidden" }}><div style={{ width: `${pct}%`, height: "100%", background: p.color, borderRadius: 999 }} /></div>
-                    </div>;
-                  })}
-                </div>
-              </div>;
-            })()}
-          </Card>
-        </div>
+              </Card>
+            </div>
 
-        <div className="admin-dashboard-grid" style={{ marginTop: 16 }}>
-          <Card className="admin-table-card">
-            <div className="admin-card-heading"><div><h2>Recent dispenses</h2><p>Latest OPD/IPD dispensing activity.</p></div></div>
-            {dispenses.length === 0 ? <EmptyState title="No dispenses yet" description="Dispensing activity will appear here." /> : (
-              <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Time</th><th>Type</th><th>Patient</th><th>Items</th></tr></thead><tbody>
-                {dispenses.slice(0,6).map((x:any) => (<tr key={x.id}><td>{dt(x.dispensed_at)}</td><td>{x.type}</td><td>{x.patient ? ((x.patient.first_name||"")+" "+(x.patient.last_name||"")).trim() || x.patient.username : "-"}</td><td>{(x.items||[]).map((it:any)=>it.medicine?.name+" x"+it.quantity).join(", ") || "-"}</td></tr>))}
-              </tbody></table></div>
-            )}
-          </Card>
+            <div className="admin-dashboard-grid" style={{ marginTop: 16 }}>
+              <Card className="admin-table-card">
+                <div className="admin-card-heading"><div><h2>Top dispensed medicines</h2><p>Based on recorded dispensing quantities.</p></div></div>
+                {topDispensed.length === 0 ? <EmptyState title="No dispensing data" description="Dispensed medicines will appear here." /> : (
+                  <div style={{ display: "grid", gap: 12 }}>
+                    {topDispensed.map((row, idx) => (
+                      <div key={row.name}>
+                        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginBottom: 6, fontSize: 13 }}>
+                          <span style={{ color: "#334155" }}>{idx+1}. {row.name}</span><strong>{row.qty}</strong>
+                        </div>
+                        <div style={{ height: 10, background: "#e5e7eb", borderRadius: 999, overflow: "hidden" }}>
+                          <div style={{ width: `${(row.qty/maxTop)*100}%`, height: "100%", background: idx===0?"#0f766e":"#14b8a6", borderRadius: 999 }} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Card>
 
-          <Card className="admin-table-card">
-            <div className="admin-card-heading"><div><h2>Attention needed</h2><p>Low stock and expiry alerts.</p></div></div>
-            {stockRows.filter((m:any)=>m.stock <= m.reorder_level).length === 0 && (expiry.expired||[]).length === 0 && (expiry.expiring_soon||[]).length === 0 ? (
-              <EmptyState title="No alerts" description="Stock and expiry are in good shape." />
-            ) : (
-              <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Issue</th><th>Item</th><th>Detail</th></tr></thead><tbody>
-                {stockRows.filter((m:any)=>m.stock <= m.reorder_level).slice(0,4).map((m:any)=>(<tr key={"low-"+m.id}><td><span className="admin-status-pill is-cancelled">Low stock</span></td><td>{m.name}</td><td>{m.stock} / reorder {m.reorder_level}</td></tr>))}
-                {(expiry.expired||[]).slice(0,3).map((b:any)=>(<tr key={"exp-"+b.id}><td><span className="admin-status-pill is-cancelled">Expired</span></td><td>{b.medicine?.name}</td><td>{b.batch_number} ({d(b.expiry_date)})</td></tr>))}
-                {(expiry.expiring_soon||[]).slice(0,3).map((b:any)=>(<tr key={"soon-"+b.id}><td><span className="admin-status-pill is-pending">Expiring soon</span></td><td>{b.medicine?.name}</td><td>{b.batch_number} ({d(b.expiry_date)})</td></tr>))}
-              </tbody></table></div>
-            )}
-          </Card>
-        </div>
+              <Card className="admin-table-card">
+                <div className="admin-card-heading"><div><h2>Stock alerts</h2><p>Items that need pharmacy attention.</p></div></div>
+                {low.length === 0 && (expiry.expired||[]).length === 0 && (expiry.expiring_soon||[]).length === 0 ? (
+                  <EmptyState title="No alerts" description="Stock and expiry are in good shape." />
+                ) : (
+                  <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Status</th><th>Item</th><th>Detail</th></tr></thead><tbody>
+                    {low.map((m:any)=>(<tr key={"low-"+m.id}><td><span className="admin-status-pill is-cancelled">Low stock</span></td><td>{m.name}</td><td>{m.stock} in stock / reorder {m.reorder_level}</td></tr>))}
+                    {(expiry.expired||[]).slice(0,4).map((b:any)=>(<tr key={"exp-"+b.id}><td><span className="admin-status-pill is-cancelled">Expired</span></td><td>{b.medicine?.name}</td><td>{b.batch_number} ({d(b.expiry_date)})</td></tr>))}
+                    {(expiry.expiring_soon||[]).slice(0,4).map((b:any)=>(<tr key={"soon-"+b.id}><td><span className="admin-status-pill is-pending">Expiring soon</span></td><td>{b.medicine?.name}</td><td>{b.batch_number} ({d(b.expiry_date)})</td></tr>))}
+                  </tbody></table></div>
+                )}
+              </Card>
+            </div>
+
+            <Card className="admin-table-card" style={{ marginTop: 16 }}>
+              <div className="admin-card-heading"><div><h2>Recent dispensing activity</h2><p>Latest OPD and IPD transactions.</p></div></div>
+              {dispenses.length === 0 ? <EmptyState title="No dispenses yet" description="Dispensing activity will appear here." /> : (
+                <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Time</th><th>Type</th><th>Patient</th><th>Items</th><th>Amount</th><th>Status</th></tr></thead><tbody>
+                  {dispenses.slice(0,8).map((x:any)=>{ const name = x.patient ? ((x.patient.first_name||"")+" "+(x.patient.last_name||"")).trim() || x.patient.username : ("Patient #"+(x.patient_id||"-")); return <tr key={x.id}><td>{dt(x.dispensed_at)}</td><td><span className={"admin-status-pill "+(x.type==="IPD"?"is-pending":"is-confirmed")}>{x.type}</span></td><td>{name}</td><td>{(x.items||[]).map((it:any)=>(it.medicine?.name||"Medicine")+" x"+it.quantity).join(", ") || "-"}</td><td>{money(x.bill?.total_amount ?? (x.items||[]).reduce((a:number,it:any)=>a+Number(it.total_price||0),0))}</td><td>{x.bill?.status || x.status || "-"}</td></tr>; })}
+                </tbody></table></div>
+              )}
+            </Card>
+          </>;
+        })()}
       </>}
 
       {section === "catalogue" && <>
