@@ -72,6 +72,7 @@ export async function listLabOrders(user: AuthUser, patientFilter?: string) {
     const rows = await labs.listLabOrders(where as any);
     return { data: rows.map(labOrderDto), message: "" };
   }
+  if (user.role !== "doctor") throw forbidden();
   const doctor = await ownDoctor(user);
   if (!doctor) return { data: [] as unknown[], message: "Doctor profile not found." };
   const where = labs.labOrderWhere("doctor", user.id, doctor.id, patientFilter);

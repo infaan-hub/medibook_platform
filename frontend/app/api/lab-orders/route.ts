@@ -1,11 +1,10 @@
-/** GET/POST /api/lab-orders/ — lab orders (doctor only, phase 3). */
+/** GET/POST /api/lab-orders/ — doctors and laboratory staff read; only doctors order. */
 import { handler, ok, created, readJson } from "@/lib/route";
 import { requireAuth, requireDoctor } from "@/lib/auth";
-import { forbidden } from "@/lib/errors";
 import * as labs from "@/services/lab-order.service";
 
 export const GET = handler(async (ctx) => {
-  const user = await requireDoctor(ctx.req);
+  const user = await requireAuth(ctx.req);
   const patient = new URL(ctx.req.url).searchParams.get("patient") ?? undefined;
   const result = await labs.listLabOrders(user, patient);
   return ok(result.data, result.message);
