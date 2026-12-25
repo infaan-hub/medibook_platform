@@ -91,6 +91,16 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/admin/physiotherapy", label: "Physiotherapy", labelKey: "nav.physiotherapy", icon: <Activity size={20} /> },
       { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
       { to: "/admin/audit", label: "Audit log", labelKey: "nav.auditLog", icon: <Activity size={20} /> },
+      { to: "/pharmacy/dashboard", label: "Pharmacy", labelKey: "nav.pharmacyDashboard", icon: <LayoutDashboard size={20} /> },
+      { to: "/pharmacy/catalogue", label: "Medicine Catalogue", labelKey: "nav.pharmacyCatalogue", icon: <ClipboardList size={20} /> },
+      { to: "/pharmacy/inventory", label: "Inventory", labelKey: "nav.pharmacyInventory", icon: <FileText size={20} /> },
+      { to: "/pharmacy/prescriptions", label: "Prescriptions", labelKey: "nav.pharmacyPrescriptions", icon: <Stethoscope size={20} /> },
+      { to: "/pharmacy/dispensing/opd", label: "OPD Dispensing", labelKey: "nav.pharmacyOpd", icon: <UserCircle size={20} /> },
+      { to: "/pharmacy/dispensing/ipd", label: "IPD Dispensing", labelKey: "nav.pharmacyIpd", icon: <BedDouble size={20} /> },
+      { to: "/pharmacy/expiry", label: "Expiry", labelKey: "nav.pharmacyExpiry", icon: <Activity size={20} /> },
+      { to: "/pharmacy/billing", label: "Pharmacy Billing", labelKey: "nav.pharmacyBilling", icon: <Calendar size={20} /> },
+      { to: "/pharmacy/reports", label: "Pharmacy Reports", labelKey: "nav.pharmacyReports", icon: <Activity size={20} /> },
+      { to: "/pharmacy/audit", label: "Pharmacy Audit", labelKey: "nav.pharmacyAudit", icon: <FileText size={20} /> },
     ];
   }
   if (user?.role === "coordinator") {
@@ -105,6 +115,16 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/coordinator/psychotherapy", label: "Psychotherapy", labelKey: "nav.psychotherapy", icon: <Brain size={20} /> },
       { to: "/coordinator/rch", label: "RCH Service", labelKey: "nav.rchService", icon: <Baby size={20} /> },
       { to: "/coordinator/physiotherapy", label: "Physiotherapy", labelKey: "nav.physiotherapy", icon: <Activity size={20} /> },
+      { to: "/pharmacy/dashboard", label: "Pharmacy", labelKey: "nav.pharmacyDashboard", icon: <LayoutDashboard size={20} /> },
+      { to: "/pharmacy/catalogue", label: "Medicine Catalogue", labelKey: "nav.pharmacyCatalogue", icon: <ClipboardList size={20} /> },
+      { to: "/pharmacy/inventory", label: "Inventory", labelKey: "nav.pharmacyInventory", icon: <FileText size={20} /> },
+      { to: "/pharmacy/prescriptions", label: "Prescriptions", labelKey: "nav.pharmacyPrescriptions", icon: <Stethoscope size={20} /> },
+      { to: "/pharmacy/dispensing/opd", label: "OPD Dispensing", labelKey: "nav.pharmacyOpd", icon: <UserCircle size={20} /> },
+      { to: "/pharmacy/dispensing/ipd", label: "IPD Dispensing", labelKey: "nav.pharmacyIpd", icon: <BedDouble size={20} /> },
+      { to: "/pharmacy/expiry", label: "Expiry", labelKey: "nav.pharmacyExpiry", icon: <Activity size={20} /> },
+      { to: "/pharmacy/billing", label: "Pharmacy Billing", labelKey: "nav.pharmacyBilling", icon: <Calendar size={20} /> },
+      { to: "/pharmacy/reports", label: "Pharmacy Reports", labelKey: "nav.pharmacyReports", icon: <Activity size={20} /> },
+      { to: "/pharmacy/audit", label: "Pharmacy Audit", labelKey: "nav.pharmacyAudit", icon: <FileText size={20} /> },
     ];
   }
   if ((user?.role as string) === "reception") {
