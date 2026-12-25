@@ -752,18 +752,10 @@ function LabOrdersCard({
                 )}
 
                 <div className="lab-row__acts">
-                  {order.status === "ordered" && (
-                    <Button
-                      variant="ghost"
-                      onClick={() => onAdvance(order.id, "in_progress")}
-                    >
-                      Start test
-                    </Button>
-                  )}
                   {order.status !== "cancelled" && !editingResult && (
-                    <Button variant="ghost" onClick={() => openResult(order)}>
-                      {order.status === "resulted" ? "Edit result" : "Record result"}
-                    </Button>
+                    <Link className="btn btn--ghost" to={`/lab-results/${order.id}`}>
+                      {order.status === "resulted" ? "View result" : "Record result"}
+                    </Link>
                   )}
                   {(order.status === "ordered" || order.status === "in_progress") && (
                     <Button

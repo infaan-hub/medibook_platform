@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Activity, CheckCircle2, Clock3, FileText, FlaskConical, Printer } from "lucide-react";
 import { listLabOrders, updateLabOrder, type LabOrder } from "../api/lab-orders";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
@@ -20,6 +20,8 @@ function MetricCard({ label, value, icon, tone, detail }: { label: string; value
 }
 
 export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashboard" | "orders" | "results" }) {
+  const params = useParams();
+  const [sp] = useSearchParams();
   const { notify } = useToast();
   const [rows, setRows] = useState<LabOrder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -36,6 +38,13 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const wanted = params.id ? Number(params.id) : (sp.get("order") ? Number(sp.get("order")) : null);
+    if (wanted && rows.length) {
+      const found = rows.find((r) => r.id === wanted);
+      if (found) pick(found);
+    }
+  }, [rows, params.id, sp]);
   useRealtimeSync({ refresh: () => { void load(); }, events: ["platform.data.updated", "appointment.updated"] });
 
   const stats = useMemo(() => ({
