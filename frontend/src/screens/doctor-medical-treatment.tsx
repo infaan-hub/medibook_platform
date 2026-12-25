@@ -472,23 +472,57 @@ function VitalsCard({
    LAB ORDERS (phase 3)
    ====================================== */
 
+const LAB_TEST_CATALOG: Array<{ name: string; unit: string; reference_min: number | null; reference_max: number | null; group: string }> = [
+  { group: "Vitals Panel", name: "Random Blood Glucose", unit: "mg/dL", reference_min: 70, reference_max: 140 },
+  { group: "Vitals Panel", name: "Fasting Blood Sugar (FBS)", unit: "mg/dL", reference_min: 70, reference_max: 99 },
+  { group: "Vitals Panel", name: "Hemoglobin (Hb)", unit: "g/dL", reference_min: 12, reference_max: 17.5 },
+  { group: "Vitals Panel", name: "Serum Creatinine", unit: "mg/dL", reference_min: 0.6, reference_max: 1.3 },
+  { group: "Vitals Panel", name: "Electrolytes (Potassium K+)", unit: "mmol/L", reference_min: 3.5, reference_max: 5.1 },
+  { group: "Hematology", name: "Complete Blood Count (CBC)", unit: "", reference_min: null, reference_max: null },
+  { group: "Hematology", name: "White Blood Cell Count (WBC)", unit: "10^3/uL", reference_min: 4.0, reference_max: 11.0 },
+  { group: "Hematology", name: "Platelet Count", unit: "10^3/uL", reference_min: 150, reference_max: 450 },
+  { group: "Biochemistry", name: "HbA1c", unit: "%", reference_min: 4.0, reference_max: 5.6 },
+  { group: "Biochemistry", name: "Lipid Profile (Total Cholesterol)", unit: "mg/dL", reference_min: 0, reference_max: 200 },
+  { group: "Biochemistry", name: "Liver Function Test (ALT/SGPT)", unit: "U/L", reference_min: 7, reference_max: 56 },
+  { group: "Biochemistry", name: "Kidney Function Test (Urea/BUN)", unit: "mg/dL", reference_min: 7, reference_max: 20 },
+  { group: "Microbiology", name: "Urinalysis", unit: "", reference_min: null, reference_max: null },
+  { group: "Microbiology", name: "Urine Culture", unit: "", reference_min: null, reference_max: null },
+  { group: "Microbiology", name: "Malaria Rapid Diagnostic Test (mRDT)", unit: "", reference_min: null, reference_max: null },
+  { group: "Serology", name: "HIV Rapid Test", unit: "", reference_min: null, reference_max: null },
+  { group: "Serology", name: "Hepatitis B Surface Antigen (HBsAg)", unit: "", reference_min: null, reference_max: null },
+  { group: "Serology", name: "Pregnancy Test (hCG)", unit: "", reference_min: null, reference_max: null },
+  { group: "Imaging/Lab", name: "Stool Analysis", unit: "", reference_min: null, reference_max: null },
+  { group: "Imaging/Lab", name: "Thyroid Stimulating Hormone (TSH)", unit: "mIU/L", reference_min: 0.4, reference_max: 4.0 },
+];
+const VITALS_PANEL_TESTS = LAB_TEST_CATALOG.filter((t) => t.group === "Vitals Panel").map((t) => t.name);
+
 interface LabForm {
   test_name: string;
   result_due_date: string;
+  unit: string;
+  reference_min: string;
+  reference_max: string;
 }
 
 const EMPTY_LAB: LabForm = {
   test_name: "",
   result_due_date: "",
+  unit: "",
+  reference_min: "",
+  reference_max: "",
 };
 
 function labPayload(patientId: number, form: LabForm, appointmentId: number): CreateLabOrderPayload {
+  const catalog = LAB_TEST_CATALOG.find((t) => t.name === form.test_name.trim());
   return {
     patient: patientId,
     appointment: appointmentId,
     test_name: form.test_name.trim(),
     result_due_date: form.result_due_date.trim(),
-  };
+    unit: form.unit || catalog?.unit || "",
+    reference_min: form.reference_min !== "" ? Number(form.reference_min) : (catalog?.reference_min ?? undefined),
+    reference_max: form.reference_max !== "" ? Number(form.reference_max) : (catalog?.reference_max ?? undefined),
+  } as any;
 }
 
 function LabOrdersCard({
@@ -541,9 +575,14 @@ function LabOrdersCard({
           </p>
         </div>
         {!showForm && (
-          <Button variant="secondary" onClick={onToggleForm}>
-            <FlaskConical size={14} /> Order a test
-          </Button>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <Button variant="secondary" onClick={onToggleForm}>
+              <FlaskConical size={14} /> Order a test
+            </Button>
+            <Button variant="secondary" onClick={() => { onField("test_name", "__VITALS_PANEL__"); onToggleForm(); }}>
+              <Activity size={14} /> Order vitals
+            </Button>
+          </div>
         )}
         {showForm && (
           <Button variant="secondary" onClick={onCancel}>
@@ -563,13 +602,38 @@ function LabOrdersCard({
           <div className="vit-form__grid lab-form__grid">
             <label className="rx-field lab-field--wide">
               <span>Test name</span>
-              <input
+              <select
                 className="field__input"
-                type="text"
                 value={form.test_name}
-                onChange={(e) => onField("test_name", e.target.value)}
-                placeholder="e.g. Complete blood count"
-              />
+                onChange={(e) => {
+                  const val = e.target.value;
+                  onField("test_name", val);
+                  const cat = LAB_TEST_CATALOG.find((t) => t.name === val);
+                  if (cat) { onField("unit", cat.unit); onField("reference_min", cat.reference_min == null ? "" : String(cat.reference_min)); onField("reference_max", cat.reference_max == null ? "" : String(cat.reference_max)); }
+                }}
+              >
+                <option value="">Select lab test...</option>
+                {(form.test_name === "__VITALS_PANEL__" || form.test_name === "__ALL_VITALS_PANEL__") && <option value="__ALL_VITALS_PANEL__">All Vitals Panel (send all vital tests to MLT)</option>}
+                {form.test_name === "__VITALS_PANEL__" && <option value="__VITALS_PANEL__">-- Select a vitals test --</option>}
+                <optgroup label="Vitals Panel (for MLT)">
+                  {LAB_TEST_CATALOG.filter(t=>t.group==="Vitals Panel").map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
+                </optgroup>
+                <optgroup label="Hematology">
+                  {LAB_TEST_CATALOG.filter(t=>t.group==="Hematology").map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
+                </optgroup>
+                <optgroup label="Biochemistry">
+                  {LAB_TEST_CATALOG.filter(t=>t.group==="Biochemistry").map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
+                </optgroup>
+                <optgroup label="Microbiology">
+                  {LAB_TEST_CATALOG.filter(t=>t.group==="Microbiology").map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
+                </optgroup>
+                <optgroup label="Serology">
+                  {LAB_TEST_CATALOG.filter(t=>t.group==="Serology").map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
+                </optgroup>
+                <optgroup label="Other">
+                  {LAB_TEST_CATALOG.filter(t=>!["Vitals Panel","Hematology","Biochemistry","Microbiology","Serology"].includes(t.group)).map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
+                </optgroup>
+              </select>
             </label>
             <label className="rx-field">
               <span>Results required by</span>
@@ -582,6 +646,13 @@ function LabOrdersCard({
               />
             </label>
           </div>
+          {form.test_name && form.test_name !== "__VITALS_PANEL__" && (
+            <div className="vit-form__grid lab-form__grid" style={{ marginTop: 8 }}>
+              <label className="rx-field"><span>Unit</span><input className="field__input" value={form.unit} onChange={(e)=>onField("unit", e.target.value)} placeholder="e.g. mg/dL" /></label>
+              <label className="rx-field"><span>Reference min</span><input className="field__input" value={form.reference_min} onChange={(e)=>onField("reference_min", e.target.value)} placeholder="min" /></label>
+              <label className="rx-field"><span>Reference max</span><input className="field__input" value={form.reference_max} onChange={(e)=>onField("reference_max", e.target.value)} placeholder="max" /></label>
+            </div>
+          )}
           <div className="treat-actions-row">
             <Button type="submit" variant="primary" loading={saving}>
               Place order
@@ -1519,8 +1590,8 @@ export function DoctorMedicalTreatmentScreen() {
       notify("error", "Select the active appointment before placing a lab order.");
       return;
     }
-    if (!labForm.test_name.trim()) {
-      notify("error", "Test name is required.");
+    if (!labForm.test_name.trim() || labForm.test_name === "__VITALS_PANEL__") {
+      notify("error", "Select a lab test.");
       return;
     }
     if (!labForm.result_due_date.trim()) {
@@ -1529,8 +1600,16 @@ export function DoctorMedicalTreatmentScreen() {
     }
     setLabSaving(true);
     try {
-      await createLabOrder(labPayload(selectedId, labForm, contextAppointmentId));
-      notify("success", "Lab order placed.");
+      if (labForm.test_name === "__ALL_VITALS_PANEL__") {
+        const tests = LAB_TEST_CATALOG.filter((t) => t.group === "Vitals Panel");
+        for (const t of tests) {
+          await createLabOrder(labPayload(selectedId, { ...labForm, test_name: t.name, unit: t.unit, reference_min: t.reference_min == null ? "" : String(t.reference_min), reference_max: t.reference_max == null ? "" : String(t.reference_max) }, contextAppointmentId));
+        }
+        notify("success", "Vitals panel lab orders placed for MLT.");
+      } else {
+        await createLabOrder(labPayload(selectedId, labForm, contextAppointmentId));
+        notify("success", "Lab order placed.");
+      }
       handleCancelLab();
       loadLabs(selectedId);
     } catch (e) {
