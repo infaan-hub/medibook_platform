@@ -211,7 +211,7 @@ export function ReceptionIpdScreen() {
                   <th>Doctor</th>
                   <th>Ward/Room/Bed</th>
                   <th>Status</th>
-                  {(canManage || user?.role === "doctor") ? <th /> : null}
+                  {(canManage || user?.role === "doctor" || user?.role === "nurse") ? <th /> : null}
                 </tr>
               </thead>
               <tbody>
@@ -229,9 +229,10 @@ export function ReceptionIpdScreen() {
                     <td>{r.referring_doctor_name || "-"}</td>
                     <td>{[r.room, r.bed].filter(Boolean).join(" / ") || "-"}</td>
                     <td><span className="admin-status-pill is-confirmed">{statusLabel(r.status)}</span></td>
-                    {(canManage || user?.role === "doctor") ? (
+                    {(canManage || user?.role === "doctor" || user?.role === "nurse") ? (
                       <td style={{ display: "flex", gap: 8, alignItems: "center" }}>
                         {user?.role === "doctor" ? <Link className="admin-outline-button" to={`/doctor/ipd/${r.id}`}>Open</Link> : null}
+                        {user?.role === "nurse" ? <Link className="admin-outline-button" to={`/nurse/ipd/${r.id}`}>Open</Link> : null}
                         {canManage ? (
                           <button
                             className="admin-outline-button"

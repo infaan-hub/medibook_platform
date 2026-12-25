@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Activity, ArrowLeft, ClipboardList, FlaskConical, HeartPulse, Pill, Stethoscope, CheckSquare } from "lucide-react";
+import { Activity, ArrowLeft, ClipboardList, FlaskConical, HeartPulse, Stethoscope, CheckSquare } from "lucide-react";
 import { useToast } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
-import { collectLabSample, createIpdAssessment, createIpdMar, createIpdNurseTask, createIpdNursingNote, getIpdAdmission, listIpdAssessments, listIpdMar, listIpdNurseTasks, listIpdNursingNotes, requestIpdDischarge, updateIpdMar, updateIpdNurseTask, type IpdAdmission, type IpdAssessment, type IpdMarEntry, type IpdNurseTask, type IpdNursingNote } from "../api/ipd";
+import { collectLabSample, createIpdAssessment, createIpdNurseTask, createIpdNursingNote, getIpdAdmission, listIpdAssessments, listIpdNurseTasks, listIpdNursingNotes, requestIpdDischarge, updateIpdNurseTask, type IpdAdmission, type IpdAssessment, type IpdNurseTask, type IpdNursingNote } from "../api/ipd";
 import { createVital, listVitals, type Vital } from "../api/vitals";
 import { listLabOrders, type LabOrder } from "../api/lab-orders";
 
@@ -19,7 +19,6 @@ export function IpdNursePatientDetailScreen() {
   const [vitals, setVitals] = useState<Vital[]>([]);
   const [labs, setLabs] = useState<LabOrder[]>([]);
   const [notes, setNotes] = useState<IpdNursingNote[]>([]);
-  const [mars, setMars] = useState<IpdMarEntry[]>([]);
   const [tasks, setTasks] = useState<IpdNurseTask[]>([]);
   const [assessments, setAssessments] = useState<IpdAssessment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -27,12 +26,10 @@ export function IpdNursePatientDetailScreen() {
   const [requestingDischarge, setRequestingDischarge] = useState(false);
   const [savingVital, setSavingVital] = useState(false);
   const [savingNote, setSavingNote] = useState(false);
-  const [savingMar, setSavingMar] = useState(false);
   const [savingTask, setSavingTask] = useState(false);
   const [savingAssessment, setSavingAssessment] = useState(false);
   const [vitalForm, setVitalForm] = useState({ systolic_bp: "", diastolic_bp: "", pulse_bpm: "", temperature_c: "", spo2_percent: "", weight_kg: "", height_cm: "", glucose_mg_dl: "", notes: "" });
   const [noteText, setNoteText] = useState(""); const [noteType, setNoteType] = useState("progress");
-  const [marForm, setMarForm] = useState({ medication_name:"", dose:"", route:"", frequency:"", scheduled_time:"", notes:"" });
   const [taskForm, setTaskForm] = useState({ title:"", task_type:"general", due_at:"", notes:"" });
   const [assessment, setAssessment] = useState({ chief_complaint:"", allergies:"", pain_score:"", fall_risk:"no", mobility:"independent", notes:"" });
 
@@ -44,16 +41,15 @@ export function IpdNursePatientDetailScreen() {
       const adm = (res.data as any) ?? null;
       setAdmission(adm);
       if (adm?.patient_id) {
-        const [vRes, lRes, nRes, mRes, tRes, aRes] = await Promise.all([
+        const [vRes, lRes, nRes, tRes, aRes] = await Promise.all([
           listVitals(adm.patient_id, adm.id).catch(() => ({ data: [] as any[] })),
           listLabOrders(adm.patient_id, adm.id).catch(() => ({ data: [] as any[] })),
           listIpdNursingNotes(adm.id).catch(() => ({ data: [] as any[] })),
-          listIpdMar(adm.id).catch(() => ({ data: [] as any[] })),
           listIpdNurseTasks(adm.id).catch(() => ({ data: [] as any[] })),
           listIpdAssessments(adm.id).catch(() => ({ data: [] as any[] })),
         ]);
         setVitals(((vRes as any).data ?? []) as any[]); setLabs(((lRes as any).data ?? []) as any[]); setNotes(((nRes as any).data ?? []) as any[]);
-        setMars(((mRes as any).data ?? []) as any[]); setTasks(((tRes as any).data ?? []) as any[]); setAssessments(((aRes as any).data ?? []) as any[]);
+        setTasks(((tRes as any).data ?? []) as any[]); setAssessments(((aRes as any).data ?? []) as any[]);
       }
       setError(null);
     } catch (e: any) { setError(e?.message ?? "Failed to load inpatient."); }
@@ -64,8 +60,6 @@ export function IpdNursePatientDetailScreen() {
   async function onRequestDischarge() { if (!admission) return; if (!window.confirm("Send a discharge request for this patient?")) return; setRequestingDischarge(true); try { await requestIpdDischarge(admission.id); notify("success", "Discharge request sent to doctor for approval."); await load(); } catch (e: any) { notify("error", e?.message ?? "Could not request discharge."); } finally { setRequestingDischarge(false); } }
   async function submitVital(e: React.FormEvent) { e.preventDefault(); if (!admission) return; setSavingVital(true); try { await createVital({ patient: admission.patient_id, ipd_admission: admission.id, systolic_bp: num(vitalForm.systolic_bp), diastolic_bp: num(vitalForm.diastolic_bp), pulse_bpm: num(vitalForm.pulse_bpm), temperature_c: num(vitalForm.temperature_c), spo2_percent: num(vitalForm.spo2_percent), weight_kg: num(vitalForm.weight_kg), height_cm: num(vitalForm.height_cm), glucose_mg_dl: num(vitalForm.glucose_mg_dl), notes: vitalForm.notes } as any); notify("success","Vitals recorded."); setVitalForm({ systolic_bp:"", diastolic_bp:"", pulse_bpm:"", temperature_c:"", spo2_percent:"", weight_kg:"", height_cm:"", glucose_mg_dl:"", notes:"" }); await load(); } catch (err:any) { notify("error", err?.message ?? "Could not save vitals."); } finally { setSavingVital(false); } }
   async function submitNote(e: React.FormEvent) { e.preventDefault(); if (!admission) return; if (!noteText.trim()) { notify("error", "Note content is required."); return; } setSavingNote(true); try { await createIpdNursingNote({ admission_id: admission.id, note_type: noteType, content: noteText.trim() }); notify("success","Nursing note added."); setNoteText(""); setNoteType("progress"); await load(); } catch (err:any) { notify("error", err?.message ?? "Could not save note."); } finally { setSavingNote(false); } }
-  async function submitMar(e: React.FormEvent) { e.preventDefault(); if (!admission) return; if (!marForm.medication_name.trim()) { notify("error","Medication name is required."); return; } setSavingMar(true); try { await createIpdMar({ admission_id: admission.id, ...marForm, scheduled_time: marForm.scheduled_time || undefined }); notify("success","Medication added to MAR."); setMarForm({ medication_name:"", dose:"", route:"", frequency:"", scheduled_time:"", notes:"" }); await load(); } catch (err:any) { notify("error", err?.message ?? "Could not save MAR entry."); } finally { setSavingMar(false); } }
-  async function setMarStatus(id:number, status:string) { try { await updateIpdMar(id,{ status }); notify("success","MAR updated."); await load(); } catch (err:any) { notify("error", err?.message ?? "Could not update MAR."); } }
   async function submitTask(e: React.FormEvent) { e.preventDefault(); if (!admission) return; if (!taskForm.title.trim()) { notify("error","Task title is required."); return; } setSavingTask(true); try { await createIpdNurseTask({ admission_id: admission.id, ...taskForm, due_at: taskForm.due_at || undefined }); notify("success","Task created."); setTaskForm({ title:"", task_type:"general", due_at:"", notes:"" }); await load(); } catch (err:any) { notify("error", err?.message ?? "Could not create task."); } finally { setSavingTask(false); } }
   async function markTask(id:number, status:string) { try { await updateIpdNurseTask(id,{ status }); notify("success","Task updated."); await load(); } catch (err:any) { notify("error", err?.message ?? "Could not update task."); } }
   async function submitAssessment(e: React.FormEvent) { e.preventDefault(); if (!admission) return; setSavingAssessment(true); try { await createIpdAssessment({ admission_id: admission.id, template_type: "admission", data: assessment }); notify("success","Assessment saved."); await load(); } catch (err:any) { notify("error", err?.message ?? "Could not save assessment."); } finally { setSavingAssessment(false); } }
@@ -144,21 +138,6 @@ export function IpdNursePatientDetailScreen() {
       </div>
 
       <div className="admin-dashboard-grid">
-        <Card className="admin-chart-card">
-          <div className="admin-card-heading"><div><h2>Medication Administration (MAR)</h2><p>Record and administer prescribed medications.</p></div><Pill size={19} /></div>
-          <form onSubmit={submitMar} style={{ marginBottom: 12 }}>
-            <div className="admin-form-grid">
-              <TextField id="med" label="Medication" value={marForm.medication_name} onChange={(e)=>setMarForm({...marForm, medication_name:e.target.value})} />
-              <TextField id="dose" label="Dose" value={marForm.dose} onChange={(e)=>setMarForm({...marForm, dose:e.target.value})} />
-              <TextField id="route" label="Route" value={marForm.route} onChange={(e)=>setMarForm({...marForm, route:e.target.value})} />
-              <TextField id="freq" label="Frequency" value={marForm.frequency} onChange={(e)=>setMarForm({...marForm, frequency:e.target.value})} />
-              <label className="admin-field"><span>Scheduled time</span><input type="datetime-local" value={marForm.scheduled_time} onChange={(e)=>setMarForm({...marForm, scheduled_time:e.target.value})} /></label>
-              <TextField id="mnote" label="Notes" value={marForm.notes} onChange={(e)=>setMarForm({...marForm, notes:e.target.value})} />
-            </div>
-            <div style={{ marginTop: 10 }}><button className="admin-primary-button" type="submit" disabled={savingMar || admission.status!=="admitted"}>{savingMar?"Saving...":"Add MAR entry"}</button></div>
-          </form>
-          {mars.length===0 ? <EmptyState title="No MAR entries" description="No medication administration records yet." /> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Medication</th><th>Dose/Route</th><th>Scheduled</th><th>Status</th><th>Action</th></tr></thead><tbody>{mars.map((m)=>(<tr key={m.id}><td>{m.medication_name}<div style={{fontSize:12,color:"#64748b"}}>{m.frequency||""}</div></td><td>{[m.dose,m.route].filter(Boolean).join(" / ")||"-"}</td><td>{fmtDateTime(m.scheduled_time||null)}</td><td>{m.status}</td><td style={{display:"flex",gap:6,flexWrap:"wrap"}}><button className="admin-outline-button" type="button" onClick={()=>void setMarStatus(m.id,"given")}>Given</button><button className="admin-outline-button" type="button" onClick={()=>void setMarStatus(m.id,"missed")}>Missed</button><button className="admin-outline-button" type="button" onClick={()=>void setMarStatus(m.id,"held")}>Held</button></td></tr>))}</tbody></table></div>}
-        </Card>
 
         <Card className="admin-chart-card">
           <div className="admin-card-heading"><div><h2>Nurse tasks / worklist</h2><p>Track nursing tasks for this admission.</p></div><CheckSquare size={19} /></div>

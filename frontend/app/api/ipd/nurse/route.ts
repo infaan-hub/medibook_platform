@@ -10,10 +10,6 @@ export const GET = handler(async ({ req, user }) => {
   const qs = new URL(req.url).searchParams;
   const scope = (qs.get("scope") || "").toLowerCase();
   const admissionId = qs.get("admission_id") ? intParam(qs.get("admission_id") as string) : null;
-  if (scope === "mar") {
-    if (admissionId === null) throw badRequest("admission_id is required.");
-    return ok(await ipd.listMarEntries(user, admissionId));
-  }
   if (scope === "tasks") {
     return ok(await ipd.listNurseTasks(user, admissionId ?? undefined));
   }
@@ -28,8 +24,6 @@ export const POST = handler(async ({ req, user }) => {
   assertAuth(user);
   const body = ((await readJson(req)) as any) ?? {};
   const action = String(body?.action ?? "").toLowerCase();
-  if (action === "create_mar") return created(await ipd.createMarEntry(user, body));
-  if (action === "update_mar") { const id = Number(body?.id); if (!id) throw badRequest("id required"); return ok(await ipd.updateMarStatus(user, id, body)); }
   if (action === "create_task") return created(await ipd.createNurseTask(user, body));
   if (action === "update_task") { const id = Number(body?.id); if (!id) throw badRequest("id required"); return ok(await ipd.updateNurseTask(user, id, body)); }
   if (action === "create_assessment") return created(await ipd.createAssessment(user, body));
