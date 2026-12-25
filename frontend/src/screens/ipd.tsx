@@ -127,7 +127,7 @@ export function ReceptionIpdScreen() {
                   <th>Doctor</th>
                   <th>Ward/Room/Bed</th>
                   <th>Status</th>
-                  {canManage ? <th /> : null}
+                  {(canManage || user?.role === "doctor") ? <th /> : null}
                 </tr>
               </thead>
               <tbody>
@@ -145,16 +145,19 @@ export function ReceptionIpdScreen() {
                     <td>{r.referring_doctor_name || "-"}</td>
                     <td>{[r.room, r.bed].filter(Boolean).join(" / ") || "-"}</td>
                     <td><span className="admin-status-pill is-confirmed">{statusLabel(r.status)}</span></td>
-                    {canManage ? (
-                      <td>
-                        <button
-                          className="admin-outline-button"
-                          type="button"
-                          disabled={busyId === r.id}
-                          onClick={() => void onDischarge(r.id)}
-                        >
-                          {busyId === r.id ? "Saving..." : "Discharge"}
-                        </button>
+                    {(canManage || user?.role === "doctor") ? (
+                      <td style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                        {user?.role === "doctor" ? <Link className="admin-outline-button" to={`/doctor/ipd/${r.id}`}>Open</Link> : null}
+                        {canManage ? (
+                          <button
+                            className="admin-outline-button"
+                            type="button"
+                            disabled={busyId === r.id}
+                            onClick={() => void onDischarge(r.id)}
+                          >
+                            {busyId === r.id ? "Saving..." : "Discharge"}
+                          </button>
+                        ) : null}
                       </td>
                     ) : null}
                   </tr>
