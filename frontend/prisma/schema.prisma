@@ -700,12 +700,15 @@ model Vital {
   patient_id     Int          @map("patient_id")
   appointment    Appointment? @relation(fields: [appointment_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
   appointment_id Int?         @map("appointment_id")
+  ipd_admission    IpdAdmission? @relation("IpdAdmissionVitals", fields: [ipd_admission_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  ipd_admission_id Int?          @map("ipd_admission_id")
 
   @@index([patient_id, recorded_at])
   @@index([doctor_id, patient_id])
   @@index([doctor_id])
   @@index([patient_id])
   @@index([appointment_id])
+  @@index([ipd_admission_id])
   @@index([created_at])
   @@map("vitals_vital")
 }
@@ -741,12 +744,15 @@ model LabOrder {
   patient_id      Int            @map("patient_id")
   appointment     Appointment?   @relation(fields: [appointment_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
   appointment_id  Int?           @map("appointment_id")
+  ipd_admission    IpdAdmission?  @relation("IpdAdmissionLabOrders", fields: [ipd_admission_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  ipd_admission_id Int?           @map("ipd_admission_id")
 
   @@index([patient_id, status])
   @@index([doctor_id, patient_id])
   @@index([doctor_id])
   @@index([patient_id])
   @@index([appointment_id])
+  @@index([ipd_admission_id])
   @@index([created_at])
   @@map("labs_laborder")
 }
@@ -1310,6 +1316,8 @@ model IpdAdmission {
   discharged_at       DateTime?
   created_at          DateTime  @default(now())
   updated_at          DateTime  @updatedAt
+  vitals              Vital[]     @relation("IpdAdmissionVitals")
+  lab_orders          LabOrder[]  @relation("IpdAdmissionLabOrders")
 
   @@index([patient_id, status])
   @@index([status, created_at])

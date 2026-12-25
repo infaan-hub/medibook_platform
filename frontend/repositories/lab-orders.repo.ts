@@ -82,6 +82,7 @@ export const createLabOrder = (
     doctor_id: number;
     patient_id: number;
     appointment_id?: number | null;
+    ipd_admission_id?: number | null;
     test_name: string;
     result_due_date?: Date | null;
     unit?: string;
@@ -97,6 +98,7 @@ export const createLabOrder = (
       doctor_id: data.doctor_id,
       patient_id: data.patient_id,
       appointment_id: data.appointment_id ?? null,
+      ipd_admission_id: data.ipd_admission_id ?? null,
       test_name: data.test_name,
       result_due_date: data.result_due_date ?? null,
       unit: data.unit ?? "",

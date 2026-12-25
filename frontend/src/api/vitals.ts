@@ -28,6 +28,7 @@ export interface Vital {
 export interface CreateVitalPayload {
   patient: number;
   appointment?: number | null;
+  ipd_admission?: number | null;
   systolic_bp?: number | null;
   diastolic_bp?: number | null;
   pulse_bpm?: number | null;
@@ -40,10 +41,13 @@ export interface CreateVitalPayload {
   recorded_at?: string;
 }
 
-/** GET /api/vitals/?patient=<id> - readings this doctor took. */
-export function listVitals(patientId?: number): Promise<Envelope<Vital[]>> {
-  const params = patientId ? `?patient=${patientId}` : "";
-  return apiGet<Vital[]>(`/vitals/${params}`);
+/** GET /api/vitals/?patient=<id>&ipd_admission=<id> - readings this doctor took. */
+export function listVitals(patientId?: number, ipdAdmissionId?: number): Promise<Envelope<Vital[]>> {
+  const qs = new URLSearchParams();
+  if (patientId) qs.set("patient", String(patientId));
+  if (ipdAdmissionId) qs.set("ipd_admission", String(ipdAdmissionId));
+  const params = qs.toString();
+  return apiGet<Vital[]>(`/vitals/${params ? `?${params}` : ""}`);
 }
 
 /** GET /api/vitals/mine/ - the signed-in patient's own readings. */

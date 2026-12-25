@@ -45,8 +45,8 @@ export function IpdDoctorPatientDetailScreen() {
       setAdmission(adm);
       if (adm?.patient_id) {
         const [vRes, lRes] = await Promise.all([
-          listVitals(adm.patient_id).catch(() => ({ data: [] as any[] })),
-          listLabOrders(adm.patient_id).catch(() => ({ data: [] as any[] })),
+          listVitals(adm.patient_id, adm.id).catch(() => ({ data: [] as any[] })),
+          listLabOrders(adm.patient_id, adm.id).catch(() => ({ data: [] as any[] })),
         ]);
         setVitals(((vRes as any).data ?? []) as any[]);
         setLabs(((lRes as any).data ?? []) as any[]);

@@ -5,8 +5,10 @@ import * as vitals from "@/services/vital.service";
 
 export const GET = handler(async (ctx) => {
   const user = await requireDoctor(ctx.req);
-  const patient = new URL(ctx.req.url).searchParams.get("patient") ?? undefined;
-  const result = await vitals.listVitals(user, patient);
+  const url = new URL(ctx.req.url);
+  const patient = url.searchParams.get("patient") ?? undefined;
+  const ipdAdmission = url.searchParams.get("ipd_admission") ?? undefined;
+  const result = await vitals.listVitals(user, patient, ipdAdmission);
   return ok(result.data, result.message);
 });
 

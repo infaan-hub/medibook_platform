@@ -106,16 +106,21 @@ export function lockedResultMessage(resultedAt?: Date | string | null): string {
 const ownDoctor = (user: AuthUser) => doctors.findDoctorByUserId(user.id);
 
 /** GET /api/lab-orders/ - orders this doctor placed (optionally one patient). */
-export async function listLabOrders(user: AuthUser, patientFilter?: string) {
+export async function listLabOrders(user: AuthUser, patientFilter?: string, ipdAdmissionFilter?: string) {
+  const ipdAdmissionId = ipdAdmissionFilter ? Number(ipdAdmissionFilter) : undefined;
+  const ipdFilter = Number.isInteger(ipdAdmissionId) && (ipdAdmissionId as number) > 0 ? (ipdAdmissionId as number) : undefined;
   if (user.role === "lab_technician" || user.role === "admin" || user.role === "coordinator") {
-    const where = patientFilter ? { patient_id: Number(patientFilter) } : {};
+    const where: any = {};
+    if (patientFilter) where.patient_id = Number(patientFilter);
+    if (ipdFilter) where.ipd_admission_id = ipdFilter;
     const rows = await labs.listLabOrders(where as any);
     return { data: rows.map(labOrderDto), message: "" };
   }
   if (user.role !== "doctor") throw forbidden();
   const doctor = await ownDoctor(user);
   if (!doctor) return { data: [] as unknown[], message: "Doctor profile not found." };
-  const where = labs.labOrderWhere("doctor", user.id, doctor.id, patientFilter);
+  const where = labs.labOrderWhere("doctor", user.id, doctor.id, patientFilter) as any;
+  if (ipdFilter) where.ipd_admission_id = ipdFilter;
   const rows = await labs.listLabOrders(where);
   return { data: rows.map(labOrderDto), message: "" };
 }
@@ -186,10 +191,17 @@ export async function createLabOrder(user: AuthUser, body: unknown) {
     appointmentId = appointment.id;
   }
 
+  let ipdAdmissionId: number | null = null;
+  if (input.ipd_admission !== undefined && input.ipd_admission !== null) {
+    const n = Number(input.ipd_admission);
+    ipdAdmissionId = Number.isInteger(n) && n > 0 ? n : null;
+  }
+
   const row = await labs.createLabOrder({
     doctor_id: doctor.id,
     patient_id: target.patientId,
     appointment_id: appointmentId,
+    ipd_admission_id: ipdAdmissionId,
     test_name: input.test_name,
     result_due_date: new Date(`${input.result_due_date}T00:00:00Z`),
     unit: input.unit ?? "",

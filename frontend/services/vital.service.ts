@@ -81,11 +81,12 @@ export function resolveVitalTarget(
 
 const ownDoctor = (user: AuthUser) => doctors.findDoctorByUserId(user.id);
 
-/** GET /api/vitals/ - readings this doctor took (optionally one patient). */
-export async function listVitals(user: AuthUser, patientFilter?: string) {
+/** GET /api/vitals/ - readings this doctor took (optionally one patient / admission). */
+export async function listVitals(user: AuthUser, patientFilter?: string, ipdAdmissionFilter?: string) {
   const doctor = await ownDoctor(user);
   if (!doctor) return { data: [] as unknown[], message: "Doctor profile not found." };
-  const where = vitals.vitalWhere("doctor", user.id, doctor.id, patientFilter);
+  const ipdAdmissionId = ipdAdmissionFilter ? Number(ipdAdmissionFilter) : undefined;
+  const where = vitals.vitalWhere("doctor", user.id, doctor.id, patientFilter, Number.isInteger(ipdAdmissionId) && (ipdAdmissionId as number) > 0 ? (ipdAdmissionId as number) : undefined);
   const rows = await vitals.listVitals(where);
   return { data: rows.map(vitalDto), message: "" };
 }
@@ -152,11 +153,18 @@ export async function createVital(user: AuthUser, body: unknown) {
     appointmentId = appointment.id;
   }
 
+  let ipdAdmissionId: number | null = null;
+  if (input.ipd_admission !== undefined && input.ipd_admission !== null) {
+    const n = Number(input.ipd_admission);
+    ipdAdmissionId = Number.isInteger(n) && n > 0 ? n : null;
+  }
+
   const recordedAt = parseRecordedAt(input.recorded_at);
   const row = await vitals.createVital({
     doctor_id: doctor.id,
     patient_id: target.patientId,
     appointment_id: appointmentId,
+    ipd_admission_id: ipdAdmissionId,
     ...(recordedAt ? { recorded_at: recordedAt } : {}),
     systolic_bp: input.systolic_bp ?? null,
     diastolic_bp: input.diastolic_bp ?? null,

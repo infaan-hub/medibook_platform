@@ -131,6 +131,7 @@ export const vitalsCreateSchema = z
   .object({
     patient: drfInteger().optional(),
     appointment: drfInteger().nullable().optional(),
+    ipd_admission: drfInteger().nullable().optional(),
     // Recorded as entered — no range check and no cross-field rule below.
     systolic_bp: recordedInt(),
     diastolic_bp: recordedInt(),
@@ -221,6 +222,7 @@ export const labOrderCreateSchema = z
   .object({
     patient: drfInteger(),
     appointment: drfInteger().nullable().optional(),
+    ipd_admission: drfInteger().nullable().optional(),
     test_name: z
       .string()
       .trim()

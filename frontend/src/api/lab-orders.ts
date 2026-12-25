@@ -40,6 +40,7 @@ export interface LabOrder {
 export interface CreateLabOrderPayload {
   patient: number;
   appointment?: number | null;
+  ipd_admission?: number | null;
   test_name: string;
   result_due_date: string;
   unit?: string;
@@ -57,9 +58,12 @@ export interface UpdateLabOrderPayload {
 }
 
 /** GET /api/lab-orders/?patient=<id> - orders this doctor placed. */
-export function listLabOrders(patientId?: number): Promise<Envelope<LabOrder[]>> {
-  const params = patientId ? `?patient=${patientId}` : "";
-  return apiGet<LabOrder[]>(`/lab-orders/${params}`);
+export function listLabOrders(patientId?: number, ipdAdmissionId?: number): Promise<Envelope<LabOrder[]>> {
+  const qs = new URLSearchParams();
+  if (patientId) qs.set("patient", String(patientId));
+  if (ipdAdmissionId) qs.set("ipd_admission", String(ipdAdmissionId));
+  const params = qs.toString();
+  return apiGet<LabOrder[]>(`/lab-orders/${params ? `?${params}` : ""}`);
 }
 
 /** GET /api/lab-orders/mine/ - the signed-in patient's orders and results. */

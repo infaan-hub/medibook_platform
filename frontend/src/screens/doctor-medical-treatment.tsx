@@ -232,10 +232,11 @@ function numOrNull(value: string): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function vitalFormPayload(patientId: number, form: VitalForm, appointmentId: number): CreateVitalPayload {
+function vitalFormPayload(patientId: number, form: VitalForm, appointmentId: number | null, ipdAdmissionId?: number): CreateVitalPayload {
   return {
     patient: patientId,
-    appointment: appointmentId,
+    appointment: appointmentId ?? undefined,
+    ...(ipdAdmissionId ? { ipd_admission: ipdAdmissionId } : {}),
     systolic_bp: numOrNull(form.systolic_bp),
     diastolic_bp: numOrNull(form.diastolic_bp),
     pulse_bpm: numOrNull(form.pulse_bpm),
@@ -519,11 +520,12 @@ const EMPTY_LAB: LabForm = {
   reference_max: "",
 };
 
-function labPayload(patientId: number, form: LabForm, appointmentId: number): CreateLabOrderPayload {
+function labPayload(patientId: number, form: LabForm, appointmentId: number | null, ipdAdmissionId?: number): CreateLabOrderPayload {
   const catalog = LAB_TEST_CATALOG.find((t) => t.name === form.test_name.trim());
   return {
     patient: patientId,
-    appointment: appointmentId,
+    appointment: appointmentId ?? undefined,
+    ...(ipdAdmissionId ? { ipd_admission: ipdAdmissionId } : {}),
     test_name: form.test_name.trim(),
     result_due_date: form.result_due_date.trim(),
     unit: form.unit || catalog?.unit || "",
@@ -1295,7 +1297,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
 
   const loadVitals = useCallback((id: number) => {
     setVitalsLoading(true);
-    listVitals(id)
+    listVitals(id, isIpd ? ipdAdmissionId : undefined)
       .then((r) => setVitals(r.data))
       .catch(() => setVitals([]))
       .finally(() => setVitalsLoading(false));
@@ -1303,7 +1305,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
 
   const loadLabs = useCallback((id: number) => {
     setLabsLoading(true);
-    listLabOrders(id)
+    listLabOrders(id, isIpd ? ipdAdmissionId : undefined)
       .then((r) => setLabOrders(r.data))
       .catch(() => setLabOrders([]))
       .finally(() => setLabsLoading(false));
@@ -1584,7 +1586,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
     }
     setVitalSaving(true);
     try {
-      await createVital(vitalFormPayload(selectedId, vitalForm, contextAppointmentId));
+      await createVital(vitalFormPayload(selectedId, vitalForm, isIpd ? null : contextAppointmentId, isIpd ? ipdAdmissionId : undefined));
       notify("success", "Vitals recorded.");
       handleCancelVital();
       loadVitals(selectedId);
@@ -1645,11 +1647,11 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
       if (labForm.test_name === "__ALL_VITALS_PANEL__") {
         const tests = LAB_TEST_CATALOG.filter((t) => t.group === "Vitals Panel");
         for (const t of tests) {
-          await createLabOrder(labPayload(selectedId, { ...labForm, test_name: t.name, unit: t.unit, reference_min: t.reference_min == null ? "" : String(t.reference_min), reference_max: t.reference_max == null ? "" : String(t.reference_max) }, contextAppointmentId));
+          await createLabOrder(labPayload(selectedId, { ...labForm, test_name: t.name, unit: t.unit, reference_min: t.reference_min == null ? "" : String(t.reference_min), reference_max: t.reference_max == null ? "" : String(t.reference_max) }, isIpd ? null : contextAppointmentId, isIpd ? ipdAdmissionId : undefined));
         }
         notify("success", "Vitals panel lab orders placed for MLT.");
       } else {
-        await createLabOrder(labPayload(selectedId, labForm, contextAppointmentId));
+        await createLabOrder(labPayload(selectedId, labForm, isIpd ? null : contextAppointmentId, isIpd ? ipdAdmissionId : undefined));
         notify("success", "Lab order placed.");
       }
       handleCancelLab();

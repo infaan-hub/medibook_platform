@@ -25,7 +25,8 @@ export const vitalWhere = (
   role: string,
   userId: number,
   doctorId: number | null,
-  patientFilter?: string
+  patientFilter?: string,
+  ipdAdmissionId?: number
 ): Prisma.VitalWhereInput => {
   if (role === "patient") return { patient_id: userId };
   if (role !== "doctor") return { id: -1 };
@@ -34,6 +35,9 @@ export const vitalWhere = (
   if (patientFilter !== undefined && patientFilter !== "") {
     const parsed = Number(patientFilter);
     where.patient_id = Number.isInteger(parsed) ? parsed : -1;
+  }
+  if (ipdAdmissionId !== undefined) {
+    where.ipd_admission_id = ipdAdmissionId;
   }
   return where;
 };
@@ -62,6 +66,7 @@ export const createVital = (
     doctor_id: number;
     patient_id: number;
     appointment_id?: number | null;
+    ipd_admission_id?: number | null;
     recorded_at?: Date;
     systolic_bp?: number | null;
     diastolic_bp?: number | null;
@@ -81,6 +86,7 @@ export const createVital = (
       doctor_id: data.doctor_id,
       patient_id: data.patient_id,
       appointment_id: data.appointment_id ?? null,
+      ipd_admission_id: data.ipd_admission_id ?? null,
       ...(data.recorded_at ? { recorded_at: data.recorded_at } : {}),
       systolic_bp: data.systolic_bp ?? null,
       diastolic_bp: data.diastolic_bp ?? null,
