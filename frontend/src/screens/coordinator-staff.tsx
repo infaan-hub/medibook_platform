@@ -9,12 +9,14 @@ const ROLE_OPTIONS = [
   { value: "reception", label: "Reception (Front Desk)" },
   { value: "nurse", label: "Nurse (Triage/Vitals)" },
   { value: "lab_technician", label: "Medical Laboratory Technician (MLT)" },
+  { value: "pharmacist", label: "Pharmacist" },
 ] as const;
 
 const ROLE_LABEL: Record<string, string> = {
   reception: "Reception",
   nurse: "Nurse",
   lab_technician: "Lab Technician (MLT)",
+  pharmacist: "Pharmacist",
 };
 
 export function CoordinatorStaffScreen() {
@@ -25,7 +27,7 @@ export function CoordinatorStaffScreen() {
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("");
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ username: "", email: "", password: "", first_name: "", last_name: "", phone: "", role: "reception" as "reception" | "nurse" | "lab_technician" });
+  const [form, setForm] = useState({ username: "", email: "", password: "", first_name: "", last_name: "", phone: "", role: "reception" as "reception" | "nurse" | "lab_technician" | "pharmacist" });
 
   const load = useCallback(async () => {
     setLoading(true);

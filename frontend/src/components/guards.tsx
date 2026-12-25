@@ -19,7 +19,7 @@ import { useSession, type SessionStatus } from "../state/app-context";
 
 export const LOGIN_PATH = "/login";
 
-export type Role = "patient" | "doctor" | "admin" | "coordinator" | "reception" | "nurse" | "lab_technician";
+export type Role = "patient" | "doctor" | "admin" | "coordinator" | "reception" | "nurse" | "lab_technician" | "pharmacist";
 
 export interface RoleUser {
   role: Role;
@@ -90,6 +90,7 @@ export function homeForRole(user: RoleUser): string {
   if ((user.role as string) === "reception") return "/reception/dashboard";
   if ((user.role as string) === "nurse") return "/nurse/dashboard";
   if ((user.role as string) === "lab_technician") return "/lab/dashboard";
+  if ((user.role as string) === "pharmacist") return "/pharmacy/dashboard";
   return "/dashboard";
 }
 

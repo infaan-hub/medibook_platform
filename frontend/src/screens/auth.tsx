@@ -81,7 +81,7 @@ function freshHomeForRole(): string {
     const raw = localStorage.getItem("mb.auth.user");
     if (raw) {
       const stored = JSON.parse(raw) as { role?: string; is_superuser?: boolean };
-      if (stored.role === "doctor" || stored.role === "admin" || stored.role === "patient" || stored.role === "coordinator" || stored.role === "reception" || stored.role === "nurse" || stored.role === "lab_technician") {
+      if (stored.role === "doctor" || stored.role === "admin" || stored.role === "patient" || stored.role === "coordinator" || stored.role === "reception" || stored.role === "nurse" || stored.role === "lab_technician" || stored.role === "pharmacist") {
         return homeForRole({
           role: stored.role as any,
           is_superuser: Boolean(stored.is_superuser),
@@ -101,7 +101,7 @@ function canReturnTo(path: string): boolean {
     const raw = localStorage.getItem("mb.auth.user");
     if (!raw) return false;
     const stored = JSON.parse(raw) as { role?: string; is_superuser?: boolean };
-    if (stored.role !== "doctor" && stored.role !== "admin" && stored.role !== "patient" && stored.role !== "coordinator" && stored.role !== "reception" && stored.role !== "nurse" && stored.role !== "lab_technician") {
+    if (stored.role !== "doctor" && stored.role !== "admin" && stored.role !== "patient" && stored.role !== "coordinator" && stored.role !== "reception" && stored.role !== "nurse" && stored.role !== "lab_technician" && stored.role !== "pharmacist") {
       return false;
     }
     return roleOwnsPath(path, {

@@ -11,7 +11,7 @@ export interface User {
   email: string;
   first_name: string;
   last_name: string;
-  role: "patient" | "doctor" | "admin" | "coordinator" | "reception" | "nurse" | "lab_technician";
+  role: "patient" | "doctor" | "admin" | "coordinator" | "reception" | "nurse" | "lab_technician" | "pharmacist";
   /** Preferred UI language - follows the account across devices. */
   language?: UserLanguage;
   phone: string;
@@ -67,7 +67,7 @@ export interface RegisterPayload {
   first_name: string;
   last_name: string;
   phone?: string;
-  role: "patient" | "doctor" | "admin" | "coordinator" | "reception" | "nurse" | "lab_technician";
+  role: "patient" | "doctor" | "admin" | "coordinator" | "reception" | "nurse" | "lab_technician" | "pharmacist";
   /** Guest UI language at registration time; becomes the account default. */
   language?: UserLanguage;
 }

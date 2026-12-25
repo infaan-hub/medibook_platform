@@ -1,0 +1,182 @@
+import { prisma } from "@/lib/db";
+import { badRequest, forbidden, notFound } from "@/lib/errors";
+import type { AuthUser } from "@/lib/auth";
+
+const PHARM_ROLES = ["pharmacist","admin","coordinator"];
+const VIEW_ROLES = ["pharmacist","admin","coordinator","doctor","nurse","reception","lab_technician"];
+function assertPharmacy(actor: AuthUser) { if (!PHARM_ROLES.includes(actor.role)) throw forbidden("Only pharmacy staff can perform this action."); }
+function assertView(actor: AuthUser) { if (!VIEW_ROLES.includes(actor.role)) throw forbidden(); }
+const n = (v:any) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
+const i = (v:any) => { const x = parseInt(String(v),10); return Number.isFinite(x) ? x : 0; };
+const s = (v:any, max=500) => v == null ? null : String(v).trim().slice(0,max) || null;
+
+async function audit(actor: AuthUser, action: string, entity_type: string, entity_id?: number|null, details?: any) {
+  await prisma.pharmacyAuditLog.create({ data: { actor_id: actor.id, action, entity_type, entity_id: entity_id ?? null, details: details ? JSON.stringify(details).slice(0,4000) : null } }).catch(()=>{});
+}
+
+export async function dashboard(actor: AuthUser) {
+  assertView(actor);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate()+1);
+  const in30 = new Date(today); in30.setDate(in30.getDate()+30);
+  const [medicines, lowStock, expired, expiringSoon, dispensesToday, pendingBills, revenue] = await Promise.all([
+    prisma.medicine.count({ where: { is_active: true } }),
+    prisma.$queryRawUnsafe<any[]>("SELECT COUNT(*)::int as count FROM pharmacy_medicine m WHERE m.is_active=true AND COALESCE((SELECT SUM(b.quantity) FROM pharmacy_batch b WHERE b.medicine_id=m.id),0) <= m.reorder_level"),
+    prisma.pharmacyBatch.count({ where: { quantity: { gt: 0 }, expiry_date: { lt: today } } }),
+    prisma.pharmacyBatch.count({ where: { quantity: { gt: 0 }, expiry_date: { gte: today, lte: in30 } } }),
+    prisma.pharmacyDispense.count({ where: { dispensed_at: { gte: today, lt: tomorrow } } }),
+    prisma.pharmacyBill.count({ where: { status: { in: ["unpaid","partial"] } } }),
+    prisma.pharmacyBill.aggregate({ _sum: { paid_amount: true }, where: { updated_at: { gte: today } } }),
+  ]);
+  return { medicines, low_stock: Number(lowStock?.[0]?.count ?? 0), expired_batches: expired, expiring_soon: expiringSoon, dispenses_today: dispensesToday, pending_bills: pendingBills, revenue_today: Number(revenue._sum.paid_amount ?? 0) };
+}
+
+export async function listMedicines(actor: AuthUser, q?: string) {
+  assertView(actor);
+  const where:any = {};
+  if (q && q.trim()) where.OR = [{ name: { contains: q.trim(), mode: "insensitive" } }, { generic_name: { contains: q.trim(), mode: "insensitive" } }, { category: { contains: q.trim(), mode: "insensitive" } }];
+  const rows = await prisma.medicine.findMany({ where, include: { batches: true }, orderBy: { name: "asc" }, take: 300 });
+  return rows.map((m:any) => ({ ...m, stock: m.batches.reduce((sum:number,b:any)=>sum + (b.quantity||0),0) }));
+}
+
+export async function saveMedicine(actor: AuthUser, body: any) {
+  assertPharmacy(actor);
+  const data:any = {
+    name: String(body?.name ?? "").trim(),
+    generic_name: s(body?.generic_name,200), category: s(body?.category,120), form: s(body?.form,80), strength: s(body?.strength,80),
+    unit: s(body?.unit,40), manufacturer: s(body?.manufacturer,200), reorder_level: Math.max(0, i(body?.reorder_level)), selling_price: Math.max(0, n(body?.selling_price)),
+    is_active: body?.is_active === false ? false : true,
+  };
+  if (!data.name) throw badRequest("Medicine name is required.");
+  let row;
+  if (body?.id) row = await prisma.medicine.update({ where: { id: Number(body.id) }, data });
+  else row = await prisma.medicine.create({ data });
+  await audit(actor, body?.id ? "medicine.updated" : "medicine.created", "medicine", row.id, { name: row.name });
+  return row;
+}
+
+export async function listInventory(actor: AuthUser) {
+  assertView(actor);
+  const rows = await prisma.pharmacyBatch.findMany({ include: { medicine: true }, orderBy: [{ expiry_date: "asc" }] , take: 500 });
+  return rows;
+}
+
+export async function saveBatch(actor: AuthUser, body: any) {
+  assertPharmacy(actor);
+  const medicineId = Number(body?.medicine_id);
+  const med = await prisma.medicine.findUnique({ where: { id: medicineId } });
+  if (!med) throw notFound("Medicine not found.");
+  const batchNumber = String(body?.batch_number ?? "").trim();
+  if (!batchNumber) throw badRequest("Batch number is required.");
+  const expiry = new Date(String(body?.expiry_date ?? ""));
+  if (Number.isNaN(expiry.getTime())) throw badRequest("Valid expiry date is required.");
+  const qty = Math.max(0, i(body?.quantity));
+  const data:any = { medicine_id: medicineId, batch_number: batchNumber.slice(0,80), expiry_date: expiry, quantity: qty, received_qty: Math.max(0, i(body?.received_qty ?? qty)), location: s(body?.location,120), supplier: s(body?.supplier,200), purchase_price: Math.max(0, n(body?.purchase_price)) };
+  const row = body?.id ? await prisma.pharmacyBatch.update({ where: { id: Number(body.id) }, data }) : await prisma.pharmacyBatch.create({ data });
+  await audit(actor, body?.id ? "batch.updated" : "batch.created", "batch", row.id, { medicine: med.name, batch_number: row.batch_number, quantity: row.quantity });
+  return row;
+}
+
+export async function listPrescriptions(actor: AuthUser) {
+  assertView(actor);
+  const rows = await prisma.prescription.findMany({
+    include: { items: true, patient: { select: { id:true, first_name:true, last_name:true, username:true } }, doctor: { include: { user: { select: { first_name:true, last_name:true } } } } },
+    orderBy: { created_at: "desc" }, take: 200,
+  });
+  return rows.map((p:any) => ({
+    id: p.id, patient_id: p.patient_id, patient_name: (p.patient?.first_name || "") + " " + (p.patient?.last_name || "").trim() || p.patient?.username || ("Patient #" + p.patient_id),
+    doctor_name: p.doctor?.user ? ("Dr. " + (p.doctor.user.first_name || "") + " " + (p.doctor.user.last_name || "")).trim() : null,
+    status: p.status, notes: p.notes, created_at: p.created_at,
+    items: p.items,
+  }));
+}
+
+export async function createDispense(actor: AuthUser, body: any) {
+  assertPharmacy(actor);
+  const type = String(body?.type ?? "OPD").toUpperCase() === "IPD" ? "IPD" : "OPD";
+  const patientId = body?.patient_id ? Number(body.patient_id) : null;
+  const items = Array.isArray(body?.items) ? body.items : [];
+  if (items.length === 0) throw badRequest("At least one medicine item is required.");
+  const created = await prisma.$transaction(async (tx) => {
+    let total = 0;
+    const prepared:any[] = [];
+    for (const item of items) {
+      const medicineId = Number(item?.medicine_id);
+      const qty = Math.max(1, i(item?.quantity));
+      const med = await tx.medicine.findUnique({ where: { id: medicineId } });
+      if (!med) throw badRequest("Medicine not found.");
+      const batch = item?.batch_id ? await tx.pharmacyBatch.findUnique({ where: { id: Number(item.batch_id) } }) : await tx.pharmacyBatch.findFirst({ where: { medicine_id: medicineId, quantity: { gte: qty } }, orderBy: { expiry_date: "asc" } });
+      if (!batch || batch.medicine_id !== medicineId) throw badRequest("No batch found for " + med.name + ".");
+      if (batch.quantity < qty) throw badRequest("Insufficient stock for " + med.name + " (batch " + batch.batch_number + ").");
+      const unitPrice = n(item?.unit_price ?? med.selling_price);
+      const lineTotal = unitPrice * qty;
+      total += lineTotal;
+      prepared.push({ medicine_id: medicineId, batch_id: batch.id, quantity: qty, unit_price: unitPrice, total_price: lineTotal });
+      await tx.pharmacyBatch.update({ where: { id: batch.id }, data: { quantity: { decrement: qty } } });
+    }
+    const dispense = await tx.pharmacyDispense.create({ data: {
+      type, status: "dispensed", patient_id: patientId, admission_id: body?.admission_id ? Number(body.admission_id) : null,
+      appointment_id: body?.appointment_id ? Number(body.appointment_id) : null, prescription_id: body?.prescription_id ? Number(body.prescription_id) : null,
+      dispensed_by: actor.id, notes: s(body?.notes,1000), items: { create: prepared },
+    }, include: { items: { include: { medicine: true } } } });
+    const bill = await tx.pharmacyBill.create({ data: { dispense_id: dispense.id, patient_id: patientId, total_amount: total, paid_amount: 0, status: "unpaid" } });
+    return { dispense, bill };
+  });
+  await audit(actor, "dispense.created", "dispense", created.dispense.id, { type, total: created.bill.total_amount });
+  return created;
+}
+
+export async function listDispenses(actor: AuthUser, type?: string) {
+  assertView(actor);
+  const where:any = {};
+  if (type) where.type = type.toUpperCase();
+  return prisma.pharmacyDispense.findMany({ where, include: { items: { include: { medicine: true } }, patient: { select: { id:true, first_name:true, last_name:true, username:true } }, bill: true }, orderBy: { dispensed_at: "desc" }, take: 200 });
+}
+
+export async function listBills(actor: AuthUser) {
+  assertView(actor);
+  return prisma.pharmacyBill.findMany({ include: { dispense: { include: { patient: { select: { id:true, first_name:true, last_name:true, username:true } } } } }, orderBy: { created_at: "desc" }, take: 200 });
+}
+
+export async function payBill(actor: AuthUser, body: any) {
+  assertPharmacy(actor);
+  const id = Number(body?.id);
+  const bill = await prisma.pharmacyBill.findUnique({ where: { id } });
+  if (!bill) throw notFound("Bill not found.");
+  const amount = Math.max(0, n(body?.amount));
+  const paid = Math.min(bill.total_amount, bill.paid_amount + amount);
+  const status = paid <= 0 ? "unpaid" : paid >= bill.total_amount ? "paid" : "partial";
+  const row = await prisma.pharmacyBill.update({ where: { id }, data: { paid_amount: paid, status, payment_method: s(body?.payment_method,40), paid_at: paid > 0 ? new Date() : null } });
+  await audit(actor, "bill.payment", "bill", id, { amount, paid_amount: paid, status });
+  return row;
+}
+
+export async function expiryReport(actor: AuthUser) {
+  assertView(actor);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const in30 = new Date(today); in30.setDate(in30.getDate()+30);
+  const [expired, expiringSoon] = await Promise.all([
+    prisma.pharmacyBatch.findMany({ where: { quantity: { gt: 0 }, expiry_date: { lt: today } }, include: { medicine: true }, orderBy: { expiry_date: "asc" } }),
+    prisma.pharmacyBatch.findMany({ where: { quantity: { gt: 0 }, expiry_date: { gte: today, lte: in30 } }, include: { medicine: true }, orderBy: { expiry_date: "asc" } }),
+  ]);
+  return { expired, expiring_soon: expiringSoon };
+}
+
+export async function reports(actor: AuthUser) {
+  assertView(actor);
+  const [stock, dispensed, billing] = await Promise.all([
+    prisma.medicine.findMany({ include: { batches: true }, orderBy: { name: "asc" } }),
+    prisma.pharmacyDispenseItem.groupBy({ by: ["medicine_id"], _sum: { quantity: true, total_price: true } }),
+    prisma.pharmacyBill.aggregate({ _sum: { total_amount: true, paid_amount: true }, _count: true }),
+  ]);
+  return {
+    stock: stock.map((m:any)=>({ id:m.id, name:m.name, category:m.category, stock:m.batches.reduce((a:number,b:any)=>a+(b.quantity||0),0), reorder_level:m.reorder_level })),
+    dispensed,
+    billing,
+  };
+}
+
+export async function auditLogs(actor: AuthUser) {
+  assertView(actor);
+  return prisma.pharmacyAuditLog.findMany({ orderBy: { created_at: "desc" }, take: 200 });
+}

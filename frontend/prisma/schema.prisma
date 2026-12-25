@@ -35,6 +35,7 @@ enum Role {
   reception
   nurse
   lab_technician
+  pharmacist
 }
 
 /// Appointment lifecycle:
@@ -150,6 +151,7 @@ model User {
   ipd_mar_patient            IpdMedicationAdmin[] @relation("IpdMarPatient")
   ipd_task_patient           IpdNurseTask[]     @relation("IpdTaskPatient")
   ipd_assessment_patient     IpdAssessment[]    @relation("IpdAssessmentPatient")
+  pharmacy_dispenses         PharmacyDispense[] @relation("PharmacyDispensePatient")
   treatments             MedicalTreatment[]
   health_records         HealthRecord[]
   prescriptions          Prescription[]
@@ -1421,4 +1423,117 @@ model IpdAssessment {
 
   @@index([admission_id, created_at])
   @@map("ipd_assessment")
+}
+
+
+model Medicine {
+  id              Int              @id @default(autoincrement())
+  name            String           @db.VarChar(200)
+  generic_name    String?          @db.VarChar(200)
+  category        String?          @db.VarChar(120)
+  form            String?          @db.VarChar(80)
+  strength        String?          @db.VarChar(80)
+  unit            String?          @db.VarChar(40)
+  manufacturer    String?          @db.VarChar(200)
+  reorder_level   Int              @default(0)
+  selling_price   Float            @default(0)
+  is_active       Boolean          @default(true)
+  created_at      DateTime         @default(now())
+  updated_at      DateTime         @updatedAt
+  batches         PharmacyBatch[]
+  dispense_items  PharmacyDispenseItem[]
+
+  @@index([name])
+  @@index([category])
+  @@map("pharmacy_medicine")
+}
+
+model PharmacyBatch {
+  id              Int       @id @default(autoincrement())
+  medicine_id     Int
+  medicine        Medicine  @relation(fields: [medicine_id], references: [id], onDelete: Cascade)
+  batch_number    String    @db.VarChar(80)
+  expiry_date     DateTime  @db.Date
+  quantity        Int       @default(0)
+  received_qty    Int       @default(0)
+  location        String?   @db.VarChar(120)
+  supplier        String?   @db.VarChar(200)
+  purchase_price  Float     @default(0)
+  received_at     DateTime  @default(now())
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
+
+  @@index([medicine_id])
+  @@index([expiry_date])
+  @@map("pharmacy_batch")
+}
+
+model PharmacyDispense {
+  id              Int       @id @default(autoincrement())
+  type            String    @db.VarChar(10) // OPD | IPD
+  status          String    @default("dispensed") @db.VarChar(20)
+  patient_id      Int?
+  patient         User?     @relation("PharmacyDispensePatient", fields: [patient_id], references: [id], onDelete: SetNull)
+  admission_id    Int?
+  appointment_id  Int?
+  prescription_id Int?
+  dispensed_by    Int
+  dispensed_at    DateTime  @default(now())
+  notes           String?
+  items           PharmacyDispenseItem[]
+  bill            PharmacyBill?
+  created_at      DateTime  @default(now())
+
+  @@index([patient_id])
+  @@index([admission_id])
+  @@index([type, dispensed_at])
+  @@map("pharmacy_dispense")
+}
+
+model PharmacyDispenseItem {
+  id            Int              @id @default(autoincrement())
+  dispense_id   Int
+  dispense      PharmacyDispense @relation(fields: [dispense_id], references: [id], onDelete: Cascade)
+  medicine_id   Int
+  medicine      Medicine         @relation(fields: [medicine_id], references: [id], onDelete: Restrict)
+  batch_id      Int?
+  quantity      Int
+  unit_price    Float            @default(0)
+  total_price   Float            @default(0)
+
+  @@index([dispense_id])
+  @@index([medicine_id])
+  @@map("pharmacy_dispense_item")
+}
+
+model PharmacyBill {
+  id            Int              @id @default(autoincrement())
+  dispense_id   Int              @unique
+  dispense      PharmacyDispense @relation(fields: [dispense_id], references: [id], onDelete: Cascade)
+  patient_id    Int?
+  total_amount  Float            @default(0)
+  paid_amount   Float            @default(0)
+  status        String           @default("unpaid") @db.VarChar(20) // unpaid|partial|paid
+  payment_method String?         @db.VarChar(40)
+  paid_at       DateTime?
+  created_at    DateTime         @default(now())
+  updated_at    DateTime         @updatedAt
+
+  @@index([patient_id])
+  @@index([status])
+  @@map("pharmacy_bill")
+}
+
+model PharmacyAuditLog {
+  id            Int      @id @default(autoincrement())
+  actor_id      Int?
+  action        String   @db.VarChar(80)
+  entity_type   String   @db.VarChar(60)
+  entity_id     Int?
+  details       String?
+  created_at    DateTime @default(now())
+
+  @@index([entity_type, entity_id])
+  @@index([created_at])
+  @@map("pharmacy_audit_log")
 }
