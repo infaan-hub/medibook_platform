@@ -2,14 +2,18 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNo
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
   Activity,
+  ArrowRight,
   CalendarDays,
   CheckCircle2,
   ChevronRight,
+  ClipboardList,
   Clock3,
   FileText,
   FlaskConical,
+  Hourglass,
   Printer,
   User as UserIcon,
+  XCircle,
 } from "lucide-react";
 import { listLabOrders, updateLabOrder, type LabOrder } from "../api/lab-orders";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
@@ -26,8 +30,82 @@ function flag(order: LabOrder) {
   return "unknown";
 }
 
-function MetricCard({ label, value, icon, tone, detail }: { label: string; value: number | string; icon: ReactNode; tone: string; detail: string }) {
-  return <Card className="admin-metric"><span className={`admin-metric__icon ${tone}`}>{icon}</span><span className="admin-metric__label">{label}</span><strong>{value}</strong><span className="admin-metric__detail">{detail}</span></Card>;
+/* ---- Dashboard chart helpers (/lab/dashboard only) ---- */
+
+const LAB_STATUS_META = {
+  pending: {
+    label: "Pending",
+    color: "#f3a629",
+    gradient: "linear-gradient(90deg, #f3a629, #ffc55c)",
+  },
+  resulted: {
+    label: "Resulted",
+    color: "#0a9f94",
+    gradient: "linear-gradient(90deg, #0a9f94, #45c8bd)",
+  },
+  cancelled: {
+    label: "Cancelled",
+    color: "#e05d5d",
+    gradient: "linear-gradient(90deg, #dc4c4c, #f08b8b)",
+  },
+} as const;
+
+function share(part: number, total: number): number {
+  return total > 0 ? Math.round((part / total) * 100) : 0;
+}
+
+function localDayKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function donutBackground(segments: Array<{ value: number; color: string }>): string {
+  const total = segments.reduce((sum, segment) => sum + segment.value, 0);
+  if (!total) return "conic-gradient(#e8eef1 0% 100%)";
+  let cursor = 0;
+  const stops = segments
+    .filter((segment) => segment.value > 0)
+    .map((segment) => {
+      const start = (cursor / total) * 100;
+      cursor += segment.value;
+      const end = (cursor / total) * 100;
+      return `${segment.color} ${start}% ${end}%`;
+    });
+  return `conic-gradient(${stops.join(", ")})`;
+}
+
+function MetricCard({
+  label,
+  value,
+  icon,
+  tone,
+  detail,
+  viz,
+}: {
+  label: string;
+  value: number | string;
+  icon: ReactNode;
+  tone: string;
+  detail: string;
+  viz?: ReactNode;
+}) {
+  return (
+    <Card className="admin-metric lab-metric">
+      <span className={`admin-metric__icon ${tone}`}>{icon}</span>
+      <span className="admin-metric__label">{label}</span>
+      <strong>{value}</strong>
+      <span className="admin-metric__detail">{detail}</span>
+      {viz ? <div className="lab-metric__viz">{viz}</div> : null}
+    </Card>
+  );
+}
+
+function MiniBar({ percent, gradient, label }: { percent: number; gradient: string; label: string }) {
+  const width = Math.max(0, Math.min(100, percent));
+  return (
+    <div className="lab-kpi-bar" role="img" aria-label={label}>
+      {width > 0 ? <i style={{ width: `${width}%`, background: gradient }} /> : null}
+    </div>
+  );
 }
 
 export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashboard" | "orders" | "results" }) {
@@ -58,12 +136,52 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
   }, [rows, params.id, sp]);
   useRealtimeSync({ refresh: () => { void load(); }, events: ["platform.data.updated", "appointment.updated"] });
 
-  const stats = useMemo(() => ({
-    total: rows.length,
-    pending: rows.filter((r) => r.status === "ordered" || r.status === "in_progress").length,
-    resulted: rows.filter((r) => r.status === "resulted").length,
-    cancelled: rows.filter((r) => r.status === "cancelled").length,
-  }), [rows]);
+  const stats = useMemo(() => {
+    const total = rows.length;
+    const ordered = rows.filter((r) => r.status === "ordered").length;
+    const inProgress = rows.filter((r) => r.status === "in_progress").length;
+    const pending = ordered + inProgress;
+    const resulted = rows.filter((r) => r.status === "resulted").length;
+    const cancelled = rows.filter((r) => r.status === "cancelled").length;
+    const today = localDayKey(new Date());
+    const overdue = rows.filter(
+      (r) =>
+        (r.status === "ordered" || r.status === "in_progress") &&
+        Boolean(r.result_due_date) &&
+        (r.result_due_date as string) < today
+    ).length;
+    const trend = Array.from({ length: 7 }, (_, index) => {
+      const day = new Date();
+      day.setHours(0, 0, 0, 0);
+      day.setDate(day.getDate() - (6 - index));
+      return {
+        key: localDayKey(day),
+        label: day.toLocaleDateString(undefined, { weekday: "short" }),
+        date: `${String(day.getMonth() + 1).padStart(2, "0")}/${String(day.getDate()).padStart(2, "0")}`,
+        isToday: index === 6,
+        count: 0,
+      };
+    });
+    const byDay = new Map(trend.map((day) => [day.key, day]));
+    for (const row of rows) {
+      const orderedAt = new Date(row.ordered_at);
+      if (Number.isNaN(orderedAt.getTime())) continue;
+      const match = byDay.get(localDayKey(orderedAt));
+      if (match) match.count += 1;
+    }
+    const trendTotal = trend.reduce((sum, day) => sum + day.count, 0);
+    const trendMax = Math.max(1, ...trend.map((day) => day.count));
+    return { total, ordered, inProgress, pending, resulted, cancelled, overdue, trend, trendTotal, trendMax };
+  }, [rows]);
+
+  const pendingShare = share(stats.pending, stats.total);
+  const resultedShare = share(stats.resulted, stats.total);
+  const cancelledShare = share(stats.cancelled, stats.total);
+  const statusSegments = [
+    { key: "pending", ...LAB_STATUS_META.pending, value: stats.pending, percent: pendingShare },
+    { key: "resulted", ...LAB_STATUS_META.resulted, value: stats.resulted, percent: resultedShare },
+    { key: "cancelled", ...LAB_STATUS_META.cancelled, value: stats.cancelled, percent: cancelledShare },
+  ];
 
   function pick(o: LabOrder) {
     setSelected(o);
@@ -92,6 +210,7 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
 
   const title = section === "orders" ? "Lab Orders" : section === "results" ? "Lab Results" : "Lab Dashboard";
   const subtitle = section === "orders" ? "Review incoming lab test orders." : section === "results" ? "Enter, verify, and print lab results." : "Lab workflow overview for orders, samples, and results.";
+  const showDashboardAnalytics = section === "dashboard" && !params.id;
 
   return <div className="admin-workspace">
     <div className="admin-page-header">
@@ -108,12 +227,212 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
 
     {error && <ErrorState message={error} onRetry={() => void load()} />}
     {loading ? <Skeleton lines={6} /> : <>
-      {section === "dashboard" && !params.id && <div className="admin-metrics">
-        <MetricCard label="Total orders" value={stats.total} detail="All lab orders" tone="admin-metric__icon--blue" icon={<FileText size={19} />} />
-        <MetricCard label="Pending" value={stats.pending} detail="Ordered / in progress" tone="admin-metric__icon--amber" icon={<Clock3 size={19} />} />
-        <MetricCard label="Resulted" value={stats.resulted} detail="Results entered/verified" tone="admin-metric__icon--teal" icon={<CheckCircle2 size={19} />} />
-        <MetricCard label="Cancelled" value={stats.cancelled} detail="Cancelled orders" tone="admin-metric__icon--violet" icon={<Activity size={19} />} />
-      </div>}
+      {showDashboardAnalytics && <>
+        <div className="admin-metrics">
+          <MetricCard
+            label="Total orders"
+            value={stats.total}
+            detail="All lab orders"
+            tone="admin-metric__icon--blue"
+            icon={<FileText size={19} />}
+            viz={<>
+              <div
+                className="lab-kpi-stack"
+                role="img"
+                aria-label={`Pending ${stats.pending}, resulted ${stats.resulted}, cancelled ${stats.cancelled}`}
+              >
+                {stats.pending > 0 ? <i style={{ width: `${(stats.pending / stats.total) * 100}%`, background: LAB_STATUS_META.pending.gradient }} /> : null}
+                {stats.resulted > 0 ? <i style={{ width: `${(stats.resulted / stats.total) * 100}%`, background: LAB_STATUS_META.resulted.gradient }} /> : null}
+                {stats.cancelled > 0 ? <i style={{ width: `${(stats.cancelled / stats.total) * 100}%`, background: LAB_STATUS_META.cancelled.gradient }} /> : null}
+              </div>
+              <span className="lab-kpi-caption">
+                {stats.total === 0
+                  ? "No orders yet"
+                  : `${stats.pending} pending · ${stats.resulted} resulted · ${stats.cancelled} cancelled`}
+              </span>
+            </>}
+          />
+          <MetricCard
+            label="Pending"
+            value={stats.pending}
+            detail="Ordered / in progress"
+            tone="admin-metric__icon--amber"
+            icon={<Clock3 size={19} />}
+            viz={<>
+              <MiniBar
+                percent={pendingShare}
+                gradient={LAB_STATUS_META.pending.gradient}
+                label={`${pendingShare}% of all orders pending`}
+              />
+              <span className="lab-kpi-caption">{pendingShare}% of all orders · awaiting result</span>
+            </>}
+          />
+          <MetricCard
+            label="Resulted"
+            value={stats.resulted}
+            detail="Results entered/verified"
+            tone="admin-metric__icon--teal"
+            icon={<CheckCircle2 size={19} />}
+            viz={<>
+              <MiniBar
+                percent={resultedShare}
+                gradient={LAB_STATUS_META.resulted.gradient}
+                label={`${resultedShare}% of all orders resulted`}
+              />
+              <span className="lab-kpi-caption">{resultedShare}% completion rate</span>
+            </>}
+          />
+          <MetricCard
+            label="Cancelled"
+            value={stats.cancelled}
+            detail="Cancelled orders"
+            tone="admin-metric__icon--rose"
+            icon={<XCircle size={19} />}
+            viz={<>
+              <MiniBar
+                percent={cancelledShare}
+                gradient={LAB_STATUS_META.cancelled.gradient}
+                label={`${cancelledShare}% of all orders cancelled`}
+              />
+              <span className="lab-kpi-caption">
+                {stats.cancelled > 0 ? `${cancelledShare}% of all orders` : "No cancellations"}
+              </span>
+            </>}
+          />
+        </div>
+
+        <div className="lab-analytics-grid">
+          <Card className="admin-chart-card lab-status-card">
+            <div className="admin-card-heading">
+              <div>
+                <h2>Order status breakdown</h2>
+                <p>Share of all lab orders at each stage of the workflow.</p>
+              </div>
+              <span className="lab-live-chip"><Activity size={13} /> Live</span>
+            </div>
+            <div className="lab-status-overview">
+              <div
+                className="lab-donut"
+                style={{ background: donutBackground(statusSegments) }}
+                role="img"
+                aria-label={`${stats.total} total orders: ${stats.pending} pending, ${stats.resulted} resulted, ${stats.cancelled} cancelled`}
+              >
+                <span className="lab-donut__center">
+                  <strong>{stats.total}</strong>
+                  <small>{stats.total === 1 ? "order" : "orders"}</small>
+                </span>
+              </div>
+              <div className="lab-status-legend">
+                {statusSegments.map((segment) => (
+                  <div className="lab-status-legend__item" key={segment.key}>
+                    <div className="lab-status-legend__top">
+                      <span className="lab-status-legend__name">
+                        <i style={{ background: segment.color }} />
+                        {segment.label}
+                      </span>
+                      <span className="lab-status-legend__value">
+                        <b>{segment.value}</b>
+                        <em>{segment.percent}%</em>
+                      </span>
+                    </div>
+                    <div className="lab-status-legend__track">
+                      {segment.value > 0 ? <i style={{ width: `${segment.percent}%`, background: segment.gradient }} /> : null}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="lab-analytics-foot">
+              <CheckCircle2 size={14} />
+              <span>
+                {stats.resulted} of {stats.total} orders resulted ({resultedShare}%)
+                {stats.overdue > 0 ? ` · ${stats.overdue} past due` : ""}
+              </span>
+            </div>
+          </Card>
+
+          <Card className="admin-chart-card lab-flow-card">
+            <div className="admin-card-heading">
+              <div>
+                <h2>Lab workflow</h2>
+                <p>How orders move from placement to confirmed result.</p>
+              </div>
+              <ClipboardList size={18} />
+            </div>
+            <div
+              className="lab-flow"
+              role="img"
+              aria-label={`Ordered ${stats.ordered}, in progress ${stats.inProgress}, resulted ${stats.resulted}`}
+            >
+              <div className="lab-flow__step">
+                <span className="lab-flow__dot lab-flow__dot--ordered"><FileText size={15} /></span>
+                <strong>{stats.ordered}</strong>
+                <span className="lab-flow__name">Ordered</span>
+              </div>
+              <span className="lab-flow__arrow" aria-hidden="true"><ArrowRight size={15} /></span>
+              <div className="lab-flow__step">
+                <span className="lab-flow__dot lab-flow__dot--in_progress"><Hourglass size={15} /></span>
+                <strong>{stats.inProgress}</strong>
+                <span className="lab-flow__name">In progress</span>
+              </div>
+              <span className="lab-flow__arrow" aria-hidden="true"><ArrowRight size={15} /></span>
+              <div className="lab-flow__step">
+                <span className="lab-flow__dot lab-flow__dot--resulted"><CheckCircle2 size={15} /></span>
+                <strong>{stats.resulted}</strong>
+                <span className="lab-flow__name">Resulted</span>
+              </div>
+            </div>
+            <div className="lab-flow__completion">
+              <div className="lab-flow__completion-top">
+                <span>Completion rate</span>
+                <b>{resultedShare}%</b>
+              </div>
+              <div
+                className="lab-flow__completion-track"
+                role="img"
+                aria-label={`${resultedShare}% completion rate`}
+              >
+                <i style={{ width: `${resultedShare}%` }} />
+              </div>
+              <p>
+                {stats.pending} awaiting result
+                {stats.cancelled > 0 ? ` · ${stats.cancelled} cancelled` : ""}
+                {stats.overdue > 0 ? ` · ${stats.overdue} past due` : ""}
+              </p>
+            </div>
+          </Card>
+
+          <Card className="admin-chart-card lab-trend-card">
+            <div className="admin-card-heading">
+              <div>
+                <h2>Orders received</h2>
+                <p>New lab orders placed over the last 7 days.</p>
+              </div>
+              <span className="lab-trend-total">{stats.trendTotal} in 7 days</span>
+            </div>
+            <div
+              className="lab-trend"
+              role="img"
+              aria-label={`Orders per day over the last 7 days: ${stats.trend.map((day) => `${day.label} ${day.count}`).join(", ")}`}
+            >
+              {stats.trend.map((day) => (
+                <div className={`lab-trend__col${day.isToday ? " lab-trend__col--today" : ""}`} key={day.key}>
+                  <span className="lab-trend__value">{day.count}</span>
+                  <div className="lab-trend__track">
+                    <i
+                      style={{
+                        height: `${day.count ? Math.max(10, Math.round((day.count / stats.trendMax) * 100)) : 3}%`,
+                      }}
+                    />
+                  </div>
+                  <span className="lab-trend__label">{day.label}</span>
+                  <small className="lab-trend__date">{day.date}</small>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+      </>}
 
       <div className={`admin-dashboard-grid${section === "orders" ? " admin-dashboard-grid--single" : ""}`}>
         {(section === "dashboard" || section === "orders") && <Card className="admin-chart-card">

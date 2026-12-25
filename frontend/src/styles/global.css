@@ -3901,6 +3901,90 @@ a { color: var(--color-primary); }
 .lab-field--wide { grid-column: span 2; }
 @media (max-width: 900px) { .lab-form__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
+/* ---- Lab dashboard analytics (/lab/dashboard) ---- */
+.admin-metric__icon--rose { color: #d9534f; background: #fdecec; }
+.lab-metric__viz { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.lab-kpi-bar, .lab-kpi-stack { display: flex; height: 8px; border-radius: 99px; background: #edf2f5; overflow: hidden; }
+.lab-kpi-bar > i, .lab-kpi-stack > i { display: block; height: 100%; border-radius: inherit; transition: width .35s ease; }
+.lab-kpi-stack > i + i { box-shadow: inset 2px 0 0 #fff; border-radius: 0; }
+.lab-kpi-stack > i:first-child { border-radius: 99px 0 0 99px; }
+.lab-kpi-stack > i:last-child { border-radius: 0 99px 99px 0; }
+.lab-kpi-stack > i:only-child { border-radius: 99px; }
+.lab-kpi-caption { color: #82909d; font-size: 11px; line-height: 1.35; }
+
+.lab-analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-4); }
+.lab-status-card, .lab-flow-card, .lab-trend-card { display: flex; flex-direction: column; padding: 20px !important; border: 1px solid #e3eaf0; border-radius: 14px; box-shadow: 0 4px 18px rgb(38 71 92 / .05); }
+.lab-status-card .admin-card-heading, .lab-flow-card .admin-card-heading, .lab-trend-card .admin-card-heading { margin-bottom: 18px; }
+.lab-live-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 99px; background: #e4f8f5; color: #087f79; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.lab-trend-total { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 99px; background: #eef4ff; color: #2563eb; font-size: 11px; font-weight: 700; white-space: nowrap; }
+
+/* Status donut + legend bars */
+.lab-status-overview { flex: 1; display: flex; align-items: center; gap: 20px; padding: 4px 0 6px; }
+.lab-donut { position: relative; flex: 0 0 auto; width: 136px; height: 136px; display: grid; place-items: center; border-radius: 50%; }
+.lab-donut::after { content: ""; position: absolute; inset: 21px; border-radius: 50%; background: #fff; box-shadow: 0 1px 10px rgb(38 71 92 / .10); }
+.lab-donut__center { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+.lab-donut__center strong { color: #17384a; font-size: 1.7rem; font-weight: 700; }
+.lab-donut__center small { margin-top: 3px; color: #82909d; font-size: 9.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.lab-status-legend { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 13px; }
+.lab-status-legend__item { display: flex; flex-direction: column; gap: 6px; }
+.lab-status-legend__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+.lab-status-legend__name { display: inline-flex; align-items: center; gap: 6px; color: #475569; font-weight: 600; }
+.lab-status-legend__name i { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+.lab-status-legend__value { display: inline-flex; align-items: baseline; gap: 6px; }
+.lab-status-legend__value b { color: #17384a; font-size: 13px; font-weight: 700; }
+.lab-status-legend__value em { color: #82909d; font-style: normal; font-size: 11px; min-width: 30px; text-align: right; }
+.lab-status-legend__track { height: 7px; border-radius: 99px; background: #edf2f5; overflow: hidden; }
+.lab-status-legend__track i { display: block; height: 100%; border-radius: inherit; transition: width .35s ease; }
+.lab-analytics-foot { display: flex; align-items: center; gap: 6px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #eef2f5; color: #64748b; font-size: 12px; line-height: 1.4; }
+.lab-analytics-foot svg { color: #0a9f94; flex: 0 0 auto; }
+
+/* Workflow flow diagram + completion bar */
+.lab-flow { display: grid; grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr) 18px minmax(0, 1fr); align-items: center; gap: 4px; margin: 2px 0 18px; }
+.lab-flow__step { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 6px; border: 1px solid #e8edf2; border-radius: 12px; background: #fbfdfe; text-align: center; min-width: 0; }
+.lab-flow__dot { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; margin-bottom: 2px; flex: 0 0 auto; }
+.lab-flow__dot--ordered { background: #eff6ff; color: #2563eb; }
+.lab-flow__dot--in_progress { background: #fff7ed; color: #d97706; }
+.lab-flow__dot--resulted { background: #e4f8f5; color: #0a9f94; }
+.lab-flow__step strong { color: #17384a; font-size: 1.35rem; line-height: 1.1; }
+.lab-flow__name { color: #64748b; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.lab-flow__arrow { display: grid; place-items: center; color: #b6c2cc; }
+.lab-flow__completion { margin-top: auto; padding: 14px; border: 1px solid #e8edf2; border-radius: 12px; background: #f8fafc; }
+.lab-flow__completion-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.lab-flow__completion-top span { color: #64748b; font-size: 12px; font-weight: 600; }
+.lab-flow__completion-top b { color: #0a9f94; font-size: 1.05rem; }
+.lab-flow__completion-track { height: 9px; border-radius: 99px; background: #e6edf0; overflow: hidden; }
+.lab-flow__completion-track i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #0a9f94, #45c8bd); transition: width .35s ease; }
+.lab-flow__completion p { margin: 8px 0 0; color: #82909d; font-size: 11px; line-height: 1.5; }
+
+/* 7-day orders received bars */
+.lab-trend { flex: 1; display: flex; align-items: flex-end; gap: 8px; padding-top: 4px; }
+.lab-trend__col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.lab-trend__value { color: #17384a; font-size: 11px; font-weight: 700; }
+.lab-trend__track { width: 100%; max-width: 34px; height: 124px; display: flex; align-items: flex-end; justify-content: center; padding: 4px; border-radius: 9px; background: #f4f7f9; }
+.lab-trend__track i { display: block; width: 100%; border-radius: 6px; background: linear-gradient(180deg, #45c8bd, #0a9f94); transition: height .35s ease; }
+.lab-trend__col--today .lab-trend__track { background: #e4f8f5; box-shadow: inset 0 0 0 1px #b6e9e3; }
+.lab-trend__col--today .lab-trend__track i { background: linear-gradient(180deg, #0a9f94, #087f79); }
+.lab-trend__label { color: #718294; font-size: 11px; font-weight: 600; }
+.lab-trend__col--today .lab-trend__label { color: #087f79; }
+.lab-trend__date { color: #a1adb6; font-size: 10px; }
+.lab-trend__col--today .lab-trend__date { color: #087f79; }
+
+@media (max-width: 700px) {
+  .lab-status-overview { flex-direction: column; align-items: stretch; gap: 16px; }
+  .lab-donut { margin: 0 auto; }
+  .lab-flow { grid-template-columns: 1fr; gap: 4px; }
+  .lab-flow__arrow { transform: rotate(90deg); height: 16px; }
+  .lab-flow__step { flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; padding: 10px 12px; text-align: left; }
+  .lab-flow__dot { margin-bottom: 0; order: 1; }
+  .lab-flow__name { order: 2; font-size: 12px; }
+  .lab-flow__step strong { order: 3; margin-left: auto; font-size: 1.15rem; }
+  .lab-analytics-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .lab-status-card, .lab-flow-card, .lab-trend-card { padding: 15px !important; }
+  .lab-trend__track { height: 104px; }
+}
+
 /* ---- Lab order list cards (/lab/orders) ---- */
 .lab-count-badge { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 99px; background: #e4f8f5; color: #087f79; font-size: 11px; font-weight: 700; white-space: nowrap; }
 .admin-dashboard-grid--single { grid-template-columns: minmax(0, 1fr); }
