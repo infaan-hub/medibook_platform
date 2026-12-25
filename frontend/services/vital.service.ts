@@ -16,6 +16,7 @@ import * as appointments from "@/repositories/appointments.repo";
 import * as doctors from "@/repositories/doctors.repo";
 import { getPatientProfile } from "@/repositories/users.repo";
 import type { AuthUser } from "@/lib/auth";
+import { prisma } from "@/lib/db";
 
 /* ------------------------------- Pure helpers ------------------------------ */
 
@@ -81,14 +82,23 @@ export function resolveVitalTarget(
 
 const ownDoctor = (user: AuthUser) => doctors.findDoctorByUserId(user.id);
 
-/** GET /api/vitals/ - readings this doctor took (optionally one patient / admission). */
+/** GET /api/vitals/ - readings for staff (doctor/nurse). */
 export async function listVitals(user: AuthUser, patientFilter?: string, ipdAdmissionFilter?: string) {
-  const doctor = await ownDoctor(user);
-  if (!doctor) return { data: [] as unknown[], message: "Doctor profile not found." };
   const ipdAdmissionId = ipdAdmissionFilter ? Number(ipdAdmissionFilter) : undefined;
-  const where = vitals.vitalWhere("doctor", user.id, doctor.id, patientFilter, Number.isInteger(ipdAdmissionId) && (ipdAdmissionId as number) > 0 ? (ipdAdmissionId as number) : undefined);
-  const rows = await vitals.listVitals(where);
-  return { data: rows.map(vitalDto), message: "" };
+  const ipdId = Number.isInteger(ipdAdmissionId) && (ipdAdmissionId as number) > 0 ? (ipdAdmissionId as number) : undefined;
+  if (user.role === "doctor") {
+    const doctor = await ownDoctor(user);
+    if (!doctor) return { data: [] as unknown[], message: "Doctor profile not found." };
+    const where = vitals.vitalWhere("doctor", user.id, doctor.id, patientFilter, ipdId);
+    const rows = await vitals.listVitals(where);
+    return { data: rows.map(vitalDto), message: "" };
+  }
+  if (user.role === "nurse" || user.role === "admin" || user.role === "coordinator" || user.role === "reception") {
+    const where = vitals.vitalWhere(user.role, user.id, null, patientFilter, ipdId);
+    const rows = await vitals.listVitals(where);
+    return { data: rows.map(vitalDto), message: "" };
+  }
+  throw forbidden();
 }
 
 /** GET /api/vitals/mine/ - the signed-in patient's own readings. */
@@ -120,10 +130,8 @@ async function loadReadable(user: AuthUser, id: number) {
 
 /* -------------------------------- Writes ---------------------------------- */
 
-/** POST /api/vitals/ - doctor records a reading (BMI derived here). */
+/** POST /api/vitals/ - doctor/nurse records a reading (BMI derived here). */
 export async function createVital(user: AuthUser, body: unknown) {
-  const doctor = await ownDoctor(user);
-  if (!doctor) throw notFound("Doctor profile not found.");
   const input = parse(vitalsCreateSchema, body);
   const target = resolveVitalTarget(user.role, input);
   if (!target.ok) {
@@ -138,19 +146,21 @@ export async function createVital(user: AuthUser, body: unknown) {
     });
   }
 
+  const doctor = user.role === "doctor" ? await ownDoctor(user) : null;
+  if (user.role === "doctor" && !doctor) throw notFound("Doctor profile not found.");
+
   let appointmentId: number | null = null;
+  let resolvedDoctorId: number | null = doctor?.id ?? null;
   if (input.appointment !== undefined && input.appointment !== null) {
     const appointment = await appointments.findAppointmentById(input.appointment);
-    if (
-      !appointment ||
-      appointment.doctor_id !== doctor.id ||
-      appointment.patient_id !== target.patientId
-    ) {
-      throw new ValidationError({
-        appointment: [`Invalid pk "${input.appointment}" - object does not exist.`],
-      });
+    if (!appointment || appointment.patient_id !== target.patientId) {
+      throw new ValidationError({ appointment: [`Invalid pk "${input.appointment}" - object does not exist.`] });
+    }
+    if (user.role === "doctor" && appointment.doctor_id !== doctor!.id) {
+      throw new ValidationError({ appointment: [`Invalid pk "${input.appointment}" - object does not exist.`] });
     }
     appointmentId = appointment.id;
+    resolvedDoctorId = appointment.doctor_id;
   }
 
   let ipdAdmissionId: number | null = null;
@@ -158,10 +168,19 @@ export async function createVital(user: AuthUser, body: unknown) {
     const n = Number(input.ipd_admission);
     ipdAdmissionId = Number.isInteger(n) && n > 0 ? n : null;
   }
+  if (!resolvedDoctorId && ipdAdmissionId) {
+    const adm = await prisma.ipdAdmission.findUnique({ where: { id: ipdAdmissionId }, select: { referring_doctor_id: true, patient_id: true } });
+    if (!adm || adm.patient_id !== target.patientId) throw new ValidationError({ ipd_admission: ["Invalid IPD admission for this patient."] });
+    if (adm.referring_doctor_id) resolvedDoctorId = adm.referring_doctor_id;
+  }
+  if (!resolvedDoctorId && user.role === "nurse") {
+    throw new ValidationError({ appointment: ["Nurse-recorded vitals need an appointment or an IPD admission with a referring doctor."] });
+  }
+  if (!resolvedDoctorId) throw notFound("Doctor profile not found.");
 
   const recordedAt = parseRecordedAt(input.recorded_at);
   const row = await vitals.createVital({
-    doctor_id: doctor.id,
+    doctor_id: resolvedDoctorId,
     patient_id: target.patientId,
     appointment_id: appointmentId,
     ipd_admission_id: ipdAdmissionId,

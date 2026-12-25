@@ -29,6 +29,15 @@ export const vitalWhere = (
   ipdAdmissionId?: number
 ): Prisma.VitalWhereInput => {
   if (role === "patient") return { patient_id: userId };
+  if (role === "nurse" || role === "admin" || role === "coordinator" || role === "reception") {
+    const where: Prisma.VitalWhereInput = {};
+    if (patientFilter !== undefined && patientFilter !== "") {
+      const parsed = Number(patientFilter);
+      where.patient_id = Number.isInteger(parsed) ? parsed : -1;
+    }
+    if (ipdAdmissionId !== undefined) where.ipd_admission_id = ipdAdmissionId;
+    return where;
+  }
   if (role !== "doctor") return { id: -1 };
 
   const where: Prisma.VitalWhereInput = { doctor_id: doctorId ?? -1 };
