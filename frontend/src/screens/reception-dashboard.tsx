@@ -158,7 +158,9 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
     if (!w) return;
     const patient = item.patient_name || (item.patient ? `${item.patient.first_name || ""} ${item.patient.last_name || ""}`.trim() : ((item.patient_first_name || item.patient_last_name) ? `${item.patient_first_name || ""} ${item.patient_last_name || ""}`.trim() : "Patient"));
     const doctor = item.doctor_name ? `Dr. ${item.doctor_name}` : (item.doctor?.user ? ((item.doctor.user.first_name || item.doctor.user.last_name) ? `Dr. ${item.doctor.user.first_name || ""} ${item.doctor.user.last_name || ""}`.trim() : `Dr. ${(item.doctor.user as any).username || (item.doctor as any).id || ""}`) : "Doctor");
-    w.document.write(`<html><body style="font-family:Arial;padding:24px"><h2>MediBook Walk-in Slip</h2><p><b>Queue number:</b> #${item.queue_number ?? "-"}</p><p><b>Patient ID:</b> ${item.patient?.id ?? item.patient ?? "-"}</p><p><b>Patient:</b> ${patient}</p><p><b>Doctor ID:</b> ${(item as any).doctor?.id ?? item.doctor ?? "-"}</p><p><b>Doctor:</b> ${doctor}</p><p><b>Appointment date:</b> ${item.appointment_date || (item as any).date || "-"}</p><p><b>Status:</b> ${item.status}</p><p><b>Payment:</b> ${item.payment_status ?? "-"}</p><hr/><p>Please wait for your turn.</p><script>window.print()</script></body></html>`);
+    const startConsult = item.consultation_started_at || item.checked_in_at;
+    const startLabel = startConsult ? new Date(startConsult).toLocaleString() : (item.appointment_date || (item as any).date || "-");
+    w.document.write(`<html><body style="font-family:Arial;padding:24px"><h2>MediBook Walk-in Slip</h2><p><b>Queue number:</b> #${item.queue_number ?? "-"}</p><p><b>Patient ID:</b> ${item.patient?.id ?? item.patient ?? "-"}</p><p><b>Patient:</b> ${patient}</p><p><b>Doctor ID:</b> ${(item as any).doctor?.id ?? item.doctor ?? "-"}</p><p><b>Doctor:</b> ${doctor}</p><p><b>Start consultation:</b> ${startLabel}</p><p><b>Status:</b> ${item.status}</p><p><b>Payment:</b> ${item.payment_status ?? "-"}</p><hr/><p>Please wait for your turn.</p><script>window.print()</script></body></html>`);
     w.document.close();
   }
 
@@ -328,7 +330,7 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
             <p><b>Patient:</b> {receipt.patient ? `${receipt.patient.first_name} ${receipt.patient.last_name}` : selectedPatient?.first_name}</p>
             <p><b>Doctor ID:</b> {(receipt as any).doctor?.id ?? selectedDoctor?.id ?? "-"}</p>
             <p><b>Doctor:</b> {receipt.doctor?.user ? ((receipt.doctor.user.first_name || receipt.doctor.user.last_name) ? `Dr. ${receipt.doctor.user.first_name || ""} ${receipt.doctor.user.last_name || ""}`.trim() : `Dr. ${(receipt.doctor.user as any).username || (receipt as any).doctor?.id}`) : (selectedDoctor ? ((selectedDoctor.user?.first_name || selectedDoctor.user?.last_name) ? `Dr. ${selectedDoctor.user?.first_name || ""} ${selectedDoctor.user?.last_name || ""}`.trim() : `Dr. ${selectedDoctor.user?.username || selectedDoctor.id}`) : "-")}</p>
-            <p><b>Appointment date:</b> {(receipt as any).date ?? visit.date}</p>
+            <p><b>Start consultation:</b> {(receipt as any).consultation_started_at || (receipt as any).checked_in_at ? new Date((receipt as any).consultation_started_at || (receipt as any).checked_in_at).toLocaleString() : new Date().toLocaleString()}</p>
             <p><b>Status:</b> {receipt.status}</p>
             <p><b>Payment:</b> {(receipt as any).payment_status ?? visit.payment_status}</p>
             <div style={{ marginTop: 10 }}><button className="admin-outline-button" type="button" onClick={() => printSlip(receipt)}><Printer size={14} /> Print queue receipt</button></div>
@@ -339,15 +341,17 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
       {(section === "dashboard" || section === "queue") && <Card className="admin-table-card" style={{ marginTop: 16 }}>
         <div className="admin-card-heading"><div><h2>Walk-in appointment queue</h2><p>All assigned walk-in patients.</p></div><Activity size={19} /></div>
         {queue.length === 0 ? <EmptyState title="No walk-ins yet" description="Assigned walk-ins will appear here." /> : (
-          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Queue</th><th>Patient</th><th>Doctor</th><th>Date</th><th>Status</th><th>Payment</th><th /></tr></thead><tbody>
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Queue</th><th>Patient</th><th>Doctor</th><th>Start consultation</th><th>Status</th><th>Payment</th><th /></tr></thead><tbody>
             {queue.map((item: any) => {
               const patientName = item.patient_name || ((item.patient?.first_name || item.patient?.last_name) ? `${item.patient?.first_name || ""} ${item.patient?.last_name || ""}`.trim() : (item.patient_first_name || item.patient_last_name ? `${item.patient_first_name || ""} ${item.patient_last_name || ""}`.trim() : "Patient"));
               const doctorName = item.doctor_name ? `Dr. ${item.doctor_name}` : (item.doctor?.user ? ((item.doctor.user.first_name || item.doctor.user.last_name) ? `Dr. ${item.doctor.user.first_name || ""} ${item.doctor.user.last_name || ""}`.trim() : "-") : "-");
+              const startConsult = item.consultation_started_at || item.checked_in_at;
+              const startLabel = startConsult ? new Date(startConsult).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : (item.appointment_date || (item as any).date || "-");
               return <tr key={item.id}>
               <td><b>#{item.queue_number ?? "-"}</b></td>
               <td>{patientName || "Patient"}</td>
               <td>{doctorName}</td>
-              <td>{item.appointment_date || (item as any).date || "-"}</td>
+              <td>{startLabel}</td>
               <td><span className={`admin-status ${item.status === "completed" ? "admin-status--good" : "admin-status--pending"}`}>{item.status}</span></td>
               <td>{item.payment_status || "-"}</td>
               <td><button className="admin-table-action" onClick={() => printSlip(item)}><Printer size={14} /> Slip</button></td>
