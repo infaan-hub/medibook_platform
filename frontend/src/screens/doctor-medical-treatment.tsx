@@ -313,8 +313,10 @@ function VitalsCard({
   onDelete,
   appointmentId,
   onAttach,
+  title = "Vitals",
 }: {
   vitals: Vital[];
+  title?: string;
   loading: boolean;
   showForm: boolean;
   form: VitalForm;
@@ -333,7 +335,7 @@ function VitalsCard({
     <Card className="visit-records-card">
       <div className="visit-card-header">
         <div>
-          <h3 style={{ margin: 0, fontSize: 15 }}>Vitals</h3>
+          <h3 style={{ margin: 0, fontSize: 15 }}>{title}</h3>
           <p className="page__subtitle" style={{ margin: "4px 0 0" }}>
             Blood pressure, pulse, temperature and other readings for this patient
           </p>
@@ -412,7 +414,7 @@ function VitalsCard({
       ) : vitals.length === 0 ? (
         <EmptyState
           icon={<Activity size={24} />}
-          title="No vitals recorded"
+          title={title === "Vitals" ? "No vitals recorded" : `No ${title.toLowerCase()} recorded`}
           description="Readings recorded during visits will appear here."
         />
       ) : (
@@ -545,8 +547,10 @@ function LabOrdersCard({
   onDelete,
   appointmentId,
   onAttach,
+  title = "Lab orders",
 }: {
   orders: LabOrder[];
+  title?: string;
   loading: boolean;
   showForm: boolean;
   form: LabForm;
@@ -574,7 +578,7 @@ function LabOrdersCard({
     <Card className="visit-records-card">
       <div className="visit-card-header">
         <div>
-          <h3 style={{ margin: 0, fontSize: 15 }}>Lab orders</h3>
+          <h3 style={{ margin: 0, fontSize: 15 }}>{title}</h3>
           <p className="page__subtitle" style={{ margin: "4px 0 0" }}>
             Tests ordered for this patient and their reported results
           </p>
@@ -674,7 +678,7 @@ function LabOrdersCard({
       ) : orders.length === 0 ? (
         <EmptyState
           icon={<FlaskConical size={24} />}
-          title="No lab orders"
+          title={title === "Lab orders" ? "No lab orders" : `No ${title.toLowerCase()}`}
           description="Tests you order for this patient will appear here."
         />
       ) : (
@@ -1437,7 +1441,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId }: 
     const q = new URLSearchParams();
     if (selectedId) q.set("patient", String(selectedId));
     if (visitId) q.set("appointment", String(visitId));
-    navigate(`/doctor/medical-treatment/new${q.toString() ? `?${q.toString()}` : ""}`);
+    navigate(isIpd ? `/doctor/ipd/${ipdAdmissionId}/new?${q.toString()}` : `/doctor/medical-treatment/new${q.toString() ? `?${q.toString()}` : ""}`);
   }
 
   function formFromRecord(record: MedicalTreatment): TForm {
@@ -1462,7 +1466,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId }: 
     const appointmentId = record.appointment ?? contextAppointmentId;
     if (appointmentId) q.set("appointment", String(appointmentId));
     q.set("edit", String(record.id));
-    navigate(`/doctor/medical-treatment/new?${q.toString()}`);
+    navigate(isIpd ? `/doctor/ipd/${ipdAdmissionId}/new?${q.toString()}` : `/doctor/medical-treatment/new?${q.toString()}`);
   }
 
   async function handleSave() {
@@ -2056,6 +2060,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId }: 
         <>
           {!isIpd && <PatientInfo profile={profile} onUpdated={setProfile} />}
 
+          {!isIpd && (
           <Card className="visit-records-card">
             <div className="treat-pf">
               <label htmlFor="clinical-visit-appointment">Appointment for clinical records</label>
@@ -2090,6 +2095,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId }: 
               )}
             </div>
           </Card>
+          )}
 
           {/* Vitals - readings taken for this patient (phase 2). */}
           <VitalsCard
@@ -2131,8 +2137,8 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId }: 
             onAttach={(id) => void handleAttachLab(id)}
           />
 
-          {/* Health records - documents/images the patient shared with this
-              doctor plus anything this doctor uploaded for them. */}
+{!isIpd && (
+          
           <Card className="visit-records-card">
             <div className="visit-card-header">
               <div>
@@ -2156,6 +2162,8 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId }: 
               </div>
             )}
           </Card>
+
+          )}
 
           {/* Full patient report - deliberately BELOW the health records, because
               the PDF summarises everything above it (profile, treatments,
