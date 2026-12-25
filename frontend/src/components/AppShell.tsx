@@ -42,6 +42,7 @@ import {
   Clock,
   FileText,
   FilePlus2,
+  FlaskConical,
   Users as UsersIcon,
   UserPlus,
   X,
@@ -94,6 +95,7 @@ export function navItemsFor(user: User | null): NavItem[] {
   if (user?.role === "coordinator") {
     return [
       { to: "/coordinator/dashboard", label: "Coordinator dashboard", labelKey: "nav.coordinatorDashboard", icon: <LayoutDashboard size={20} /> },
+      { to: "/coordinator/lab", label: "Lab", icon: <FlaskConical size={20} /> },
       { to: "/coordinator/doctors", label: "Doctors", labelKey: "nav.doctors", icon: <Stethoscope size={20} /> },
       { to: "/coordinator/staff", label: "Staff", labelKey: "nav.staff", icon: <UsersIcon size={20} /> },
       { to: "/coordinator/appointment", label: "Appointments", labelKey: "nav.appointments", icon: <Calendar size={20} /> },

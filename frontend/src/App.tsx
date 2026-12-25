@@ -418,7 +418,8 @@ export default function App() {
 <Route path="/coordinator/physiotherapy/:id/info" element={<RequireRole role="coordinator"><PhysiotherapyInfoScreen basePath="/coordinator/physiotherapy" /></RequireRole>} />
 <Route path="/coordinator/physiotherapy/:id/:kind" element={<RequireRole role="coordinator"><PhysiotherapySubScreen basePath="/coordinator/physiotherapy" /></RequireRole>} />
 <Route path="/coordinator/physiotherapy/:id" element={<RequireRole role="coordinator"><PhysiotherapyDetailScreen basePath="/coordinator/physiotherapy" /></RequireRole>} />
-                <Route path="/admin" element={<RequireRole role="admin"><AdminDashboardScreen /></RequireRole>} />
+                <Route path="/coordinator/lab" element={<RequireRole role="coordinator"><LabDashboardScreen section="all" /></RequireRole>} />
+<Route path="/admin" element={<RequireRole role="admin"><AdminDashboardScreen /></RequireRole>} />
                 <Route path="/admin/users" element={<RequireRole role="admin"><AdminUsersScreen /></RequireRole>} />
                 <Route path="/admin/doctors" element={<RequireRole role="admin"><AdminDoctorsScreen /></RequireRole>} />
                 <Route path="/admin/doctors/:id" element={<RequireRole role="admin"><AdminDoctorDetailScreen /></RequireRole>} />

@@ -131,7 +131,7 @@ function MiniBar({ percent, gradient, label }: { percent: number; gradient: stri
   );
 }
 
-export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashboard" | "orders" | "results" }) {
+export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashboard" | "orders" | "results" | "all" }) {
   const params = useParams();
   const [sp] = useSearchParams();
   const { notify } = useToast();
@@ -204,6 +204,7 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
 
   const pendingRows = rows.filter((r) => r.status !== "resulted");
   const resultRows = rows.filter((r) => r.status === "resulted");
+  const listRows = section === "all" ? rows : pendingRows;
   const isResultListView = section === "results" && !params.id;
   const isDoctorResultView = section === "results" && Boolean(params.id);
 
@@ -313,13 +314,13 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
     w.document.close();
   }
 
-  const title = section === "orders" ? "Lab Orders" : section === "results" ? "Lab Results" : "Lab Dashboard";
-  const subtitle = section === "orders"
-    ? "Open incoming lab orders to enter and confirm results."
+  const title = section === "orders" || section === "all" ? "Lab Orders" : section === "results" ? "Lab Results" : "Lab Dashboard";
+  const subtitle = section === "orders" || section === "all"
+    ? "All lab orders. Results are included. View only."
     : section === "results"
       ? "All confirmed lab results. Results can only be amended on the day they were confirmed."
       : "Lab workflow overview for orders, samples, and results.";
-  const showDashboardAnalytics = section === "dashboard" && !params.id;
+  const showDashboardAnalytics = (section === "dashboard" || section === "all") && !params.id;
   const selectedLocked = Boolean(
     selected && selected.status === "resulted" && !isResultEditableToday(selected)
   );
@@ -525,10 +526,10 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
       </>}
 
       <div className={`admin-dashboard-grid${section === "dashboard" ? "" : " admin-dashboard-grid--single"}`}>
-        {(section === "dashboard" || section === "orders") && <Card className="admin-chart-card">
+        {(section === "dashboard" || section === "orders" || section === "all") && <Card className="admin-chart-card">
           <div className="admin-card-heading">
             <div>
-              <h2>{section === "orders" ? "Lab orders" : "Lab order queue"}</h2>
+              <h2>{section === "orders" || section === "all" ? "Lab orders" : "Lab order queue"}</h2>
               <p>
                 {section === "orders"
                   ? "Open an order to review what was ordered, enter its result, and confirm it."
@@ -537,13 +538,13 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
             </div>
             {section === "orders" ? (
               <span className="lab-count-badge">
-                {pendingRows.length} order{pendingRows.length === 1 ? "" : "s"}
+                {listRows.length} order{listRows.length === 1 ? "" : "s"}
               </span>
             ) : (
               <FlaskConical size={19} />
             )}
           </div>
-          {pendingRows.length === 0 ? (
+          {listRows.length === 0 ? (
             <EmptyState
               title="No lab orders"
               description={
@@ -552,9 +553,9 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
                   : "New doctor-ordered tests waiting for lab action will appear here."
               }
             />
-          ) : section === "orders" ? (
+          ) : section === "orders" || section === "all" ? (
             <div className="lab-order-list">
-              {pendingRows.map((o) => {
+              {listRows.map((o) => {
                 const isVitals = isVitalsPanelTest(o.test_name);
                 const flagText = flagLabel(o);
                 return (
@@ -602,7 +603,7 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
             </div>
           ) : (
             <div style={{ display: "grid", gap: 8, maxHeight: 520, overflow: "auto" }}>
-              {pendingRows.map((o) => (
+              {listRows.map((o) => (
                 <button key={o.id} type="button" onClick={() => pick(o)} style={{ textAlign: "left", padding: 12, border: selected?.id === o.id ? "2px solid #2563eb" : "1px solid #e5e7eb", borderRadius: 10, background: "#fff" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                     <b>{o.test_name}</b>

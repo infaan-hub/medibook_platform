@@ -81,7 +81,7 @@ const rows: LabOrder[] = [
   }),
 ];
 
-function renderScreen(section: "dashboard" | "orders" | "results") {
+function renderScreen(section: "dashboard" | "orders" | "results" | "all") {
   return render(
     <MemoryRouter>
       <LabDashboardScreen section={section} />
@@ -122,6 +122,24 @@ describe("LabDashboardScreen dashboard diagrams", () => {
       screen.getByRole("img", { name: "Ordered 1, in progress 1, resulted 2" })
     ).toBeInTheDocument();
     expect(screen.getByText("4 in 7 days")).toBeInTheDocument();
+  });
+
+  it("shows all lab orders (pending and confirmed) in one list for section all", async () => {
+    renderScreen("all");
+
+    expect(await screen.findByText("Lab orders")).toBeInTheDocument();
+    expect(screen.getByText("Order status breakdown")).toBeInTheDocument();
+    expect(screen.getByText("Lab workflow")).toBeInTheDocument();
+    expect(screen.getByText("Orders received")).toBeInTheDocument();
+
+    expect(screen.getByText("Systolic (mmHg)")).toBeInTheDocument();
+    expect(screen.getByText("Pulse (bpm)")).toBeInTheDocument();
+    expect(screen.getByText("Fasting glucose")).toBeInTheDocument();
+    expect(screen.getByText("Haemoglobin")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Open lab order #24/ })).toHaveAttribute(
+      "href",
+      "/lab/orders/24"
+    );
   });
 
   it("keeps the KPI cards and diagrams off /lab/orders and lists only unconfirmed orders", async () => {
