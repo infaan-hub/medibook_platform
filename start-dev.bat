@@ -9,8 +9,9 @@ for /f "tokens=5" %%a in ('netstat -ano ^| findstr :3000 ^| findstr LISTENING') 
 
 timeout /t 2 /nobreak >nul
 
-REM One process serves UI + API + WebSocket + SSE (frontend/server.js)
-start "MediBook" cmd /k "cd /d E:\Medibook\frontend && npm run dev"
+REM One process serves UI + API + WebSocket + SSE (frontend/server.js).
+REM Use this script's own folder so it never launches a stale copy elsewhere.
+start "MediBook" cmd /k "cd /d "%~dp0frontend" && npm run dev"
 
 timeout /t 5 /nobreak >nul
 start chrome "http://localhost:3000"
