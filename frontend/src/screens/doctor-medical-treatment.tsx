@@ -1575,7 +1575,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
 
   async function handleSaveVital() {
     if (!selectedId) return;
-    if (!contextAppointmentId) {
+    if (!isIpd && !contextAppointmentId) {
       notify("error", "Select the active appointment before recording vitals.");
       return;
     }
@@ -1630,7 +1630,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
 
   async function handleSaveLab() {
     if (!selectedId) return;
-    if (!contextAppointmentId) {
+    if (!isIpd && !contextAppointmentId) {
       notify("error", "Select the active appointment before placing a lab order.");
       return;
     }
