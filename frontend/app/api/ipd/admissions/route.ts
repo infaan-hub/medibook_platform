@@ -57,6 +57,16 @@ export const POST = handler(async ({ req, user }) => {
     if (id === null) throw badRequest("Missing admission id.");
     return ok(await ipd.requestDischarge(user, id, body?.note), "Discharge request submitted.");
   }
+  if (action === "doctor_approve_discharge") {
+    const id = parseId(body?.id ?? body?.admission_id);
+    if (id === null) throw badRequest("Missing admission id.");
+    return ok(await ipd.doctorApproveDischargeRequest(user, id, body?.note), "Discharge request approved by doctor.");
+  }
+  if (action === "doctor_reject_discharge") {
+    const id = parseId(body?.id ?? body?.admission_id);
+    if (id === null) throw badRequest("Missing admission id.");
+    return ok(await ipd.doctorRejectDischargeRequest(user, id, body?.note), "Discharge request rejected by doctor.");
+  }
 
   if (!ipd.canManageIpd(user)) throw forbidden("Only reception, coordinators and administrators can manage IPD admissions.");
 

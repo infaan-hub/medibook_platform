@@ -137,10 +137,10 @@ export function ReceptionIpdScreen() {
               <h2>Discharge requests</h2>
               <p>Doctor/nurse discharge requests waiting for reception decision.</p>
             </div>
-            <span className="admin-chart-caption">{requests.filter((r) => r.discharge_request_status === "pending").length} pending</span>
+            <span className="admin-chart-caption">{requests.filter((r) => r.discharge_request_status === "pending" || r.discharge_request_status === "pending_reception").length} pending</span>
           </div>
-          {loading ? <Skeleton lines={4} /> : requests.filter((r) => r.discharge_request_status === "pending").length === 0 ? (
-            <EmptyState title="No pending discharge requests" description="New discharge requests from doctors will appear here." />
+          {loading ? <Skeleton lines={4} /> : requests.filter((r) => r.discharge_request_status === "pending" || r.discharge_request_status === "pending_reception").length === 0 ? (
+            <EmptyState title="No pending discharge requests" description="Discharge requests approved by doctor will appear here for final approval." />
           ) : (
             <div className="admin-table-wrap">
               <table className="admin-table">
@@ -155,13 +155,13 @@ export function ReceptionIpdScreen() {
                   </tr>
                 </thead>
                 <tbody>
-                  {requests.filter((r) => r.discharge_request_status === "pending").map((r) => (
+                  {requests.filter((r) => r.discharge_request_status === "pending" || r.discharge_request_status === "pending_reception").map((r) => (
                     <tr key={r.id}>
                       <td>{r.patient_name}<div style={{ color: "#64748b", fontSize: 12 }}>{r.patient_mrn}</div></td>
                       <td>{r.admission_number}</td>
                       <td>{[r.room, r.bed].filter(Boolean).join(" / ") || "-"}</td>
                       <td>{fmtDate(r.discharge_requested_at || r.updated_at)}</td>
-                      <td><span className="admin-status-pill is-pending">Pending</span></td>
+                      <td><span className="admin-status-pill is-pending">Waiting reception</span></td>
                       <td>
                         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                           <button className="admin-primary-button" type="button" disabled={requestBusyId === r.id} onClick={() => void onApproveDischarge(r.id)}>Accept</button>

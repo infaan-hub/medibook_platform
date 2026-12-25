@@ -390,11 +390,13 @@ export async function requestDischarge(actor: AuthUser, id: number, note?: unkno
   const existing = await prisma.ipdAdmission.findUnique({ where: { id }, include: includeFull });
   if (!existing) throw notFound("Admission not found.");
   if (existing.status !== "admitted") throw badRequest("Only admitted patients can be requested for discharge.");
-  if (existing.discharge_request_status === "pending") throw conflict("A discharge request is already pending for this patient.");
+  if (["pending", "pending_doctor", "pending_reception"].includes(String(existing.discharge_request_status))) throw conflict("A discharge request is already in progress for this patient.");
+  // Nurse requests go to doctor first; doctor requests go to reception.
+  const nextStatus = actor.role === "nurse" ? "pending_doctor" : "pending_reception";
   const row = await prisma.ipdAdmission.update({
     where: { id },
     data: {
-      discharge_request_status: "pending",
+      discharge_request_status: nextStatus,
       discharge_requested_at: new Date(),
       discharge_requested_by: actor.id,
       discharge_decided_at: null,
@@ -403,7 +405,41 @@ export async function requestDischarge(actor: AuthUser, id: number, note?: unkno
     },
     include: includeFull,
   });
+  if (nextStatus === "pending_doctor") {
+    // notify referring doctor if available
+    if (row.referring_doctor?.user?.id) await notify(row.referring_doctor.user.id, `Nurse requested discharge for ${(row as any).admission_number || "an IPD patient"}. Please review.`, "IPD discharge request").catch(() => {});
+  }
   await notify(row.patient_id, "A discharge request has been submitted for your IPD admission.", "IPD discharge request").catch(() => {});
+  broadcastPlatformDataUpdated("ipd");
+  return serializeAdmission(row);
+}
+
+export async function doctorApproveDischargeRequest(actor: AuthUser, id: number, note?: unknown) {
+  if (actor.role !== "doctor" && actor.role !== "admin") throw forbidden("Only doctors can approve nurse discharge requests.");
+  const existing = await prisma.ipdAdmission.findUnique({ where: { id }, include: includeFull });
+  if (!existing) throw notFound("Admission not found.");
+  if (existing.status !== "admitted") throw badRequest("This admission is not active.");
+  if (existing.discharge_request_status !== "pending_doctor") throw badRequest("There is no nurse discharge request waiting for doctor approval.");
+  const row = await prisma.ipdAdmission.update({
+    where: { id },
+    data: { discharge_request_status: "pending_reception", discharge_decided_at: new Date(), discharge_decided_by: actor.id, discharge_decision_note: optText(note, 500) },
+    include: includeFull,
+  });
+  broadcastPlatformDataUpdated("ipd");
+  return serializeAdmission(row);
+}
+
+export async function doctorRejectDischargeRequest(actor: AuthUser, id: number, note?: unknown) {
+  if (actor.role !== "doctor" && actor.role !== "admin") throw forbidden("Only doctors can reject nurse discharge requests.");
+  const existing = await prisma.ipdAdmission.findUnique({ where: { id }, include: includeFull });
+  if (!existing) throw notFound("Admission not found.");
+  if (existing.status !== "admitted") throw badRequest("This admission is not active.");
+  if (existing.discharge_request_status !== "pending_doctor") throw badRequest("There is no nurse discharge request waiting for doctor approval.");
+  const row = await prisma.ipdAdmission.update({
+    where: { id },
+    data: { discharge_request_status: "rejected_by_doctor", discharge_decided_at: new Date(), discharge_decided_by: actor.id, discharge_decision_note: optText(note, 500) },
+    include: includeFull,
+  });
   broadcastPlatformDataUpdated("ipd");
   return serializeAdmission(row);
 }
@@ -413,7 +449,7 @@ export async function approveDischargeRequest(actor: AuthUser, id: number, note?
   const existing = await prisma.ipdAdmission.findUnique({ where: { id }, include: includeFull });
   if (!existing) throw notFound("Admission not found.");
   if (existing.status !== "admitted") throw badRequest("This admission is not active.");
-  if (existing.discharge_request_status !== "pending") throw badRequest("There is no pending discharge request for this admission.");
+  if (!["pending", "pending_reception"].includes(String(existing.discharge_request_status))) throw badRequest("There is no discharge request waiting for reception approval.");
   const row = await prisma.ipdAdmission.update({
     where: { id },
     data: {
@@ -436,15 +472,10 @@ export async function rejectDischargeRequest(actor: AuthUser, id: number, note?:
   const existing = await prisma.ipdAdmission.findUnique({ where: { id }, include: includeFull });
   if (!existing) throw notFound("Admission not found.");
   if (existing.status !== "admitted") throw badRequest("This admission is not active.");
-  if (existing.discharge_request_status !== "pending") throw badRequest("There is no pending discharge request for this admission.");
+  if (!["pending", "pending_reception"].includes(String(existing.discharge_request_status))) throw badRequest("There is no discharge request waiting for reception approval.");
   const row = await prisma.ipdAdmission.update({
     where: { id },
-    data: {
-      discharge_request_status: "rejected",
-      discharge_decided_at: new Date(),
-      discharge_decided_by: actor.id,
-      discharge_decision_note: optText(note, 500),
-    },
+    data: { discharge_request_status: "rejected_by_reception", discharge_decided_at: new Date(), discharge_decided_by: actor.id, discharge_decision_note: optText(note, 500) },
     include: includeFull,
   });
   await notify(row.patient_id, "Your IPD discharge request was rejected. You remain admitted.", "IPD discharge rejected").catch(() => {});
@@ -455,10 +486,132 @@ export async function rejectDischargeRequest(actor: AuthUser, id: number, note?:
 export async function listDischargeRequests(actor: AuthUser) {
   assertManager(actor);
   const rows = await prisma.ipdAdmission.findMany({
-    where: { discharge_request_status: { in: ["pending", "rejected", "approved"] } },
+    where: { discharge_request_status: { in: ["pending", "pending_doctor", "pending_reception", "rejected", "rejected_by_doctor", "rejected_by_reception", "approved"] } },
     include: includeFull,
-    orderBy: [{ discharge_request_status: "asc" }, { discharge_requested_at: "desc" }, { created_at: "desc" }],
+    orderBy: [{ updated_at: "desc" }],
     take: 200,
   });
   return rows.map(serializeAdmission);
+}
+
+export async function listNursingNotes(actor: AuthUser, admissionId: number) {
+  assertStaff(actor);
+  const admission = await prisma.ipdAdmission.findUnique({ where: { id: admissionId }, select: { id: true } });
+  if (!admission) throw notFound("Admission not found.");
+  const rows = await prisma.ipdNursingNote.findMany({
+    where: { admission_id: admissionId },
+    include: { author: { select: { id: true, first_name: true, last_name: true, username: true, role: true } } },
+    orderBy: { created_at: "desc" },
+    take: 200,
+  });
+  return rows.map((r: any) => ({
+    id: r.id, admission_id: r.admission_id, patient_id: r.patient_id, author_id: r.author_id,
+    author_name: `${r.author?.first_name ?? ""} ${r.author?.last_name ?? ""}`.trim() || r.author?.username || "Staff",
+    author_role: r.author?.role ?? null, note_type: r.note_type, content: r.content, created_at: r.created_at,
+  }));
+}
+
+export async function createNursingNote(actor: AuthUser, admissionId: number, body: any) {
+  assertStaff(actor);
+  if (!["nurse","doctor","admin","coordinator"].includes(actor.role)) throw forbidden("Only clinical staff can add nursing notes.");
+  const admission = await prisma.ipdAdmission.findUnique({ where: { id: admissionId }, select: { id: true, patient_id: true, status: true } });
+  if (!admission) throw notFound("Admission not found.");
+  const content = String(body?.content ?? "").trim();
+  if (!content) throw badRequest("Note content is required.");
+  const noteType = String(body?.note_type ?? "progress").trim().toLowerCase() || "progress";
+  const row = await prisma.ipdNursingNote.create({
+    data: { admission_id: admissionId, patient_id: admission.patient_id, author_id: actor.id, note_type: noteType.slice(0, 40), content },
+    include: { author: { select: { id: true, first_name: true, last_name: true, username: true, role: true } } },
+  });
+  broadcastPlatformDataUpdated("ipd");
+  return {
+    id: row.id, admission_id: row.admission_id, patient_id: row.patient_id, author_id: row.author_id,
+    author_name: `${row.author?.first_name ?? ""} ${row.author?.last_name ?? ""}`.trim() || row.author?.username || "Staff",
+    author_role: row.author?.role ?? null, note_type: row.note_type, content: row.content, created_at: row.created_at,
+  };
+}
+
+
+export async function listMarEntries(actor: AuthUser, admissionId: number) {
+  assertStaff(actor);
+  const rows = await prisma.ipdMedicationAdmin.findMany({ where: { admission_id: admissionId }, orderBy: [{ scheduled_time: "asc" }, { created_at: "desc" }] });
+  return rows;
+}
+export async function createMarEntry(actor: AuthUser, body: any) {
+  assertStaff(actor);
+  const admissionId = Number(body?.admission_id);
+  const adm = await prisma.ipdAdmission.findUnique({ where: { id: admissionId }, select: { id: true, patient_id: true, status: true } });
+  if (!adm) throw notFound("Admission not found.");
+  const medication = String(body?.medication_name ?? "").trim();
+  if (!medication) throw badRequest("Medication name is required.");
+  const scheduled = body?.scheduled_time ? new Date(body.scheduled_time) : null;
+  return prisma.ipdMedicationAdmin.create({ data: {
+    admission_id: adm.id, patient_id: adm.patient_id, medication_name: medication.slice(0,200),
+    dose: optText(body?.dose,100), route: optText(body?.route,60), frequency: optText(body?.frequency,100),
+    scheduled_time: scheduled && !Number.isNaN(scheduled.getTime()) ? scheduled : null,
+    status: "due", notes: optText(body?.notes,1000), created_by: actor.id,
+  } });
+}
+export async function updateMarStatus(actor: AuthUser, id: number, body: any) {
+  assertStaff(actor);
+  const row = await prisma.ipdMedicationAdmin.findUnique({ where: { id } });
+  if (!row) throw notFound("MAR entry not found.");
+  const status = String(body?.status ?? "").trim().toLowerCase();
+  if (!["due","given","missed","held"].includes(status)) throw badRequest("Invalid MAR status.");
+  return prisma.ipdMedicationAdmin.update({ where: { id }, data: { status, administered_by: actor.id, administered_at: status === "given" ? new Date() : (status === "due" ? null : new Date()), notes: body?.notes !== undefined ? optText(body?.notes,1000) : row.notes } });
+}
+
+export async function listNurseTasks(actor: AuthUser, admissionId?: number) {
+  assertStaff(actor);
+  const where: any = {};
+  if (admissionId) where.admission_id = admissionId;
+  if (actor.role === "nurse" && !admissionId) {
+    // show pending/all recent
+  }
+  const rows = await prisma.ipdNurseTask.findMany({ where, orderBy: [{ status: "asc" }, { due_at: "asc" }, { created_at: "desc" }], take: 200 });
+  return rows;
+}
+export async function createNurseTask(actor: AuthUser, body: any) {
+  assertStaff(actor);
+  const title = String(body?.title ?? "").trim();
+  if (!title) throw badRequest("Task title is required.");
+  const admissionId = body?.admission_id ? Number(body.admission_id) : null;
+  let patientId: number | null = body?.patient_id ? Number(body.patient_id) : null;
+  if (admissionId) {
+    const adm = await prisma.ipdAdmission.findUnique({ where: { id: admissionId }, select: { patient_id: true } });
+    if (!adm) throw notFound("Admission not found.");
+    patientId = adm.patient_id;
+  }
+  const dueAt = body?.due_at ? new Date(body.due_at) : null;
+  return prisma.ipdNurseTask.create({ data: { admission_id: admissionId, patient_id: patientId, title: title.slice(0,200), task_type: String(body?.task_type ?? "general").slice(0,40), due_at: dueAt && !Number.isNaN(dueAt.getTime()) ? dueAt : null, status: "pending", notes: optText(body?.notes,1000), created_by: actor.id } });
+}
+export async function updateNurseTask(actor: AuthUser, id: number, body: any) {
+  assertStaff(actor);
+  const row = await prisma.ipdNurseTask.findUnique({ where: { id } });
+  if (!row) throw notFound("Task not found.");
+  const status = String(body?.status ?? row.status).trim().toLowerCase();
+  if (!["pending","done","cancelled"].includes(status)) throw badRequest("Invalid task status.");
+  return prisma.ipdNurseTask.update({ where: { id }, data: { status, notes: body?.notes !== undefined ? optText(body?.notes,1000) : row.notes, completed_by: status === "done" ? actor.id : null, completed_at: status === "done" ? new Date() : null } });
+}
+
+export async function listAssessments(actor: AuthUser, admissionId: number) {
+  assertStaff(actor);
+  return prisma.ipdAssessment.findMany({ where: { admission_id: admissionId }, include: { patient: { select: { id: true, first_name: true, last_name: true } } }, orderBy: { created_at: "desc" }, take: 100 });
+}
+export async function createAssessment(actor: AuthUser, body: any) {
+  assertStaff(actor);
+  const admissionId = Number(body?.admission_id);
+  const adm = await prisma.ipdAdmission.findUnique({ where: { id: admissionId }, select: { id: true, patient_id: true } });
+  if (!adm) throw notFound("Admission not found.");
+  const data = body?.data && typeof body.data === "object" ? body.data : body;
+  return prisma.ipdAssessment.create({ data: { admission_id: adm.id, patient_id: adm.patient_id, author_id: actor.id, template_type: String(body?.template_type ?? "admission").slice(0,60), data } });
+}
+
+export async function markLabSampleCollected(actor: AuthUser, labOrderId: number, status: string) {
+  assertStaff(actor);
+  const row = await prisma.labOrder.findUnique({ where: { id: labOrderId } });
+  if (!row) throw notFound("Lab order not found.");
+  const s = String(status || "collected").toLowerCase();
+  if (!["pending","collected","not_collected"].includes(s)) throw badRequest("Invalid sample status.");
+  return prisma.labOrder.update({ where: { id: labOrderId }, data: { sample_status: s, sample_collected_at: s === "collected" ? new Date() : null, sample_collected_by: s === "collected" ? actor.id : null } as any });
 }

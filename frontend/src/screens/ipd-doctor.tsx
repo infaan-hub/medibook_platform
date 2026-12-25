@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { Activity, ArrowLeft, FileText, FlaskConical, History, Plus, Stethoscope } from "lucide-react";
 import { useToast } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
-import { getIpdAdmission, requestIpdDischarge, type IpdAdmission } from "../api/ipd";
+import { doctorApproveIpdDischarge, doctorRejectIpdDischarge, getIpdAdmission, requestIpdDischarge, type IpdAdmission } from "../api/ipd";
 import { listVitals, type Vital } from "../api/vitals";
 import { listLabOrders, type LabOrder } from "../api/lab-orders";
 import { DoctorMedicalTreatmentScreen } from "./doctor-medical-treatment";
@@ -33,6 +33,7 @@ export function IpdDoctorPatientDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [requestingDischarge, setRequestingDischarge] = useState(false);
+  const [decisionBusy, setDecisionBusy] = useState(false);
 
   const load = useCallback(async () => {
     if (!Number.isInteger(admissionId) || admissionId <= 0) {
@@ -77,6 +78,20 @@ export function IpdDoctorPatientDetailScreen() {
       setRequestingDischarge(false);
     }
   }
+  async function onDoctorApprove() {
+    if (!admission) return;
+    setDecisionBusy(true);
+    try { await doctorApproveIpdDischarge(admission.id); notify("success", "Discharge request approved and sent to reception."); await load(); }
+    catch (e: any) { notify("error", e?.message ?? "Could not approve request."); }
+    finally { setDecisionBusy(false); }
+  }
+  async function onDoctorReject() {
+    if (!admission) return;
+    setDecisionBusy(true);
+    try { await doctorRejectIpdDischarge(admission.id); notify("success", "Discharge request rejected."); await load(); }
+    catch (e: any) { notify("error", e?.message ?? "Could not reject request."); }
+    finally { setDecisionBusy(false); }
+  }
 
   if (loading) return <div className="admin-workspace"><Skeleton lines={8} /></div>;
   if (error) return <div className="admin-workspace"><ErrorState message={error} onRetry={() => void load()} /></div>;
@@ -108,9 +123,11 @@ export function IpdDoctorPatientDetailScreen() {
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <span className={`admin-status-pill ${admission.status === "admitted" ? "is-confirmed" : "is-cancelled"}`}>{admission.status === "admitted" ? "Admitted" : "Discharged / Gone"}</span>
-            {admission.status === "admitted" && admission.discharge_request_status === "pending" ? <span className="admin-status-pill is-pending">Discharge requested</span> : null}
-            {admission.status === "admitted" && admission.discharge_request_status === "rejected" ? <span className="admin-status-pill is-cancelled">Discharge rejected</span> : null}
-            {admission.status === "admitted" && admission.discharge_request_status !== "pending" ? <button className="admin-outline-button" type="button" disabled={requestingDischarge} onClick={() => void onRequestDischarge()}>{requestingDischarge ? "Requesting..." : "Request discharge"}</button> : null}
+            {admission.status === "admitted" && (admission.discharge_request_status === "pending" || admission.discharge_request_status === "pending_reception") ? <span className="admin-status-pill is-pending">Waiting reception approval</span> : null}
+            {admission.status === "admitted" && admission.discharge_request_status === "pending_doctor" ? <span className="admin-status-pill is-pending">Nurse requested discharge</span> : null}
+            {admission.status === "admitted" && (admission.discharge_request_status === "rejected" || admission.discharge_request_status === "rejected_by_reception" || admission.discharge_request_status === "rejected_by_doctor") ? <span className="admin-status-pill is-cancelled">Discharge rejected</span> : null}
+            {admission.status === "admitted" && admission.discharge_request_status === "pending_doctor" ? (<><button className="admin-primary-button" type="button" disabled={decisionBusy} onClick={() => void onDoctorApprove()}>Accept discharge request</button><button className="admin-outline-button" type="button" disabled={decisionBusy} onClick={() => void onDoctorReject()}>Reject</button></>) : null}
+            {admission.status === "admitted" && !["pending","pending_doctor","pending_reception"].includes(String(admission.discharge_request_status ?? "")) ? <button className="admin-outline-button" type="button" disabled={requestingDischarge} onClick={() => void onRequestDischarge()}>{requestingDischarge ? "Requesting..." : "Request discharge"}</button> : null}
           </div>
         </div>
         <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>

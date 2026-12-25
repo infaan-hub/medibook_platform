@@ -145,6 +145,11 @@ model User {
   rch_requests           RchRequest[]           @relation("RchRequests")
   physiotherapy_requests PhysiotherapyRequest[] @relation("PhysiotherapyRequests")
   ipd_admissions         IpdAdmission[]         @relation("IpdAdmissions")
+  ipd_nursing_notes_authored IpdNursingNote[]   @relation("IpdNursingNoteAuthor")
+  ipd_nursing_notes_patient  IpdNursingNote[]   @relation("IpdNursingNotePatient")
+  ipd_mar_patient            IpdMedicationAdmin[] @relation("IpdMarPatient")
+  ipd_task_patient           IpdNurseTask[]     @relation("IpdTaskPatient")
+  ipd_assessment_patient     IpdAssessment[]    @relation("IpdAssessmentPatient")
   treatments             MedicalTreatment[]
   health_records         HealthRecord[]
   prescriptions          Prescription[]
@@ -732,6 +737,9 @@ model LabOrder {
   /// Free-form result as the lab reports it ("13.8 g/dL").
   result_value    String         @default("")
   result_notes    String         @default("")
+  sample_status       String?        @db.VarChar(30)
+  sample_collected_at DateTime?
+  sample_collected_by Int?
   /// Order notes shown to the patient ("Fasting 12 hours").
   notes           String         @default("")
   resulted_at     DateTime?
@@ -1328,5 +1336,89 @@ model IpdAdmission {
   @@index([patient_id, status])
   @@index([status, created_at])
   @@index([referring_doctor_id])
+  nursing_notes       IpdNursingNote[] @relation("IpdAdmissionNursingNotes")
+  medication_admins   IpdMedicationAdmin[] @relation("IpdAdmissionMar")
+  nurse_tasks         IpdNurseTask[] @relation("IpdAdmissionTasks")
+  assessments         IpdAssessment[] @relation("IpdAdmissionAssessments")
+
   @@map("ipd_admission")
+}
+
+model IpdNursingNote {
+  id            Int          @id @default(autoincrement())
+  admission_id  Int
+  admission     IpdAdmission @relation("IpdAdmissionNursingNotes", fields: [admission_id], references: [id], onDelete: Cascade)
+  patient_id    Int
+  patient       User         @relation("IpdNursingNotePatient", fields: [patient_id], references: [id], onDelete: Cascade)
+  author_id     Int
+  author        User         @relation("IpdNursingNoteAuthor", fields: [author_id], references: [id], onDelete: Cascade)
+  note_type     String       @default("progress") @db.VarChar(40)
+  content       String
+  created_at    DateTime     @default(now())
+
+  @@index([admission_id, created_at])
+  @@index([patient_id])
+  @@map("ipd_nursing_note")
+}
+
+
+model IpdMedicationAdmin {
+  id              Int          @id @default(autoincrement())
+  admission_id    Int
+  admission       IpdAdmission @relation("IpdAdmissionMar", fields: [admission_id], references: [id], onDelete: Cascade)
+  patient_id      Int
+  patient         User         @relation("IpdMarPatient", fields: [patient_id], references: [id], onDelete: Cascade)
+  medication_name String       @db.VarChar(200)
+  dose            String?      @db.VarChar(100)
+  route           String?      @db.VarChar(60)
+  frequency       String?      @db.VarChar(100)
+  scheduled_time  DateTime?
+  status          String       @default("due") @db.VarChar(20) // due|given|missed|held
+  administered_by Int?
+  administered_at DateTime?
+  notes           String?
+  created_by      Int
+  created_at      DateTime     @default(now())
+  updated_at      DateTime     @updatedAt
+
+  @@index([admission_id, status])
+  @@index([patient_id])
+  @@map("ipd_medication_admin")
+}
+
+model IpdNurseTask {
+  id           Int          @id @default(autoincrement())
+  admission_id Int?
+  admission    IpdAdmission? @relation("IpdAdmissionTasks", fields: [admission_id], references: [id], onDelete: Cascade)
+  patient_id   Int?
+  patient      User?        @relation("IpdTaskPatient", fields: [patient_id], references: [id], onDelete: SetNull)
+  title        String       @db.VarChar(200)
+  task_type    String       @default("general") @db.VarChar(40)
+  due_at       DateTime?
+  status       String       @default("pending") @db.VarChar(20) // pending|done|cancelled
+  notes        String?
+  created_by   Int
+  completed_by Int?
+  completed_at DateTime?
+  created_at   DateTime     @default(now())
+  updated_at   DateTime     @updatedAt
+
+  @@index([admission_id, status])
+  @@index([status, due_at])
+  @@map("ipd_nurse_task")
+}
+
+model IpdAssessment {
+  id            Int          @id @default(autoincrement())
+  admission_id  Int
+  admission     IpdAdmission @relation("IpdAdmissionAssessments", fields: [admission_id], references: [id], onDelete: Cascade)
+  patient_id    Int
+  patient       User         @relation("IpdAssessmentPatient", fields: [patient_id], references: [id], onDelete: Cascade)
+  author_id     Int
+  template_type String       @default("admission") @db.VarChar(60)
+  data          Json
+  created_at    DateTime     @default(now())
+
+  @@index([admission_id, created_at])
+  @@map("ipd_assessment")
 }
