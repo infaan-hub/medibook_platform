@@ -1397,14 +1397,10 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
 
   function handleNew() {
     const visitId = contextAppointmentId ?? patientHistory.find((row) => row.status === "in_progress" && !row.deleted_at)?.appointment_id;
-    if (!visitId) {
-      notify("error", "Choose an appointment from Patient History before adding treatment.");
-      return;
-    }
     const q = new URLSearchParams();
     if (selectedId) q.set("patient", String(selectedId));
-    q.set("appointment", String(visitId));
-    navigate(`/doctor/medical-treatment/new?${q.toString()}`);
+    if (visitId) q.set("appointment", String(visitId));
+    navigate(`/doctor/medical-treatment/new${q.toString() ? `?${q.toString()}` : ""}`);
   }
 
   function handleEdit(record: MedicalTreatment) {
