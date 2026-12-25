@@ -33,6 +33,9 @@ export const GET = handler(async ({ req, user }) => {
     const patientId = qs.get("patient_id") ? intParam(qs.get("patient_id") as string) : null;
     return ok(await ipd.listAdmissiblePatients(user, q, patientId ?? undefined));
   }
+  if (scope === "discharge_requests") {
+    return ok(await ipd.listDischargeRequests(user));
+  }
 
   const status = qs.get("status") ?? undefined;
   const patient = qs.get("patient");
@@ -44,11 +47,18 @@ export const GET = handler(async ({ req, user }) => {
 
 export const POST = handler(async ({ req, user }) => {
   assertAuth(user);
-  if (!ipd.canManageIpd(user)) throw forbidden("Only reception, coordinators and administrators can manage IPD admissions.");
-
   const body = ((await readJson(req)) as any) ?? {};
   const queryAction = new URL(req.url).searchParams.get("action");
   const action = String(body?.action ?? queryAction ?? "create");
+
+  if (action === "request_discharge") {
+    if (!ipd.isIpdStaff(user)) throw forbidden("Only hospital staff can request discharge.");
+    const id = parseId(body?.id ?? body?.admission_id);
+    if (id === null) throw badRequest("Missing admission id.");
+    return ok(await ipd.requestDischarge(user, id, body?.note), "Discharge request submitted.");
+  }
+
+  if (!ipd.canManageIpd(user)) throw forbidden("Only reception, coordinators and administrators can manage IPD admissions.");
 
   if (action === "create" || action === "admit") {
     return created(await ipd.createAdmission(user, body), "Patient admitted to IPD.");
@@ -65,6 +75,16 @@ export const POST = handler(async ({ req, user }) => {
     const id = parseId(body?.id ?? body?.admission_id);
     if (id === null) throw badRequest("Missing admission id.");
     return ok(await ipd.dischargeAdmission(user, id), "Patient discharged.");
+  }
+  if (action === "approve_discharge" || action === "approve_discharge_request") {
+    const id = parseId(body?.id ?? body?.admission_id);
+    if (id === null) throw badRequest("Missing admission id.");
+    return ok(await ipd.approveDischargeRequest(user, id, body?.note), "Discharge request approved.");
+  }
+  if (action === "reject_discharge" || action === "reject_discharge_request") {
+    const id = parseId(body?.id ?? body?.admission_id);
+    if (id === null) throw badRequest("Missing admission id.");
+    return ok(await ipd.rejectDischargeRequest(user, id, body?.note), "Discharge request rejected.");
   }
 
   throw badRequest("Unknown action.");

@@ -3,6 +3,8 @@
 export type IpdStatus = "admitted" | "discharged";
 export type AdmissionType = "emergency" | "walk_in";
 
+export type DischargeRequestStatus = "pending" | "approved" | "rejected" | null;
+
 export interface IpdAdmission {
   id: number;
   admission_number: string;
@@ -21,6 +23,12 @@ export interface IpdAdmission {
   notes: string | null;
   admitted_by_id: number | null;
   discharged_at: string | null;
+  discharge_request_status?: DischargeRequestStatus;
+  discharge_requested_at?: string | null;
+  discharge_requested_by?: number | null;
+  discharge_decided_at?: string | null;
+  discharge_decided_by?: number | null;
+  discharge_decision_note?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -73,4 +81,20 @@ export function updateIpdAdmission(id: number, payload: any) {
 
 export function dischargeIpdAdmission(id: number) {
   return apiPost<IpdAdmission>("/ipd/admissions/", { action: "discharge", id });
+}
+
+export function requestIpdDischarge(id: number, note?: string) {
+  return apiPost<IpdAdmission>("/ipd/admissions/", { action: "request_discharge", id, note });
+}
+
+export function approveIpdDischarge(id: number, note?: string) {
+  return apiPost<IpdAdmission>("/ipd/admissions/", { action: "approve_discharge", id, note });
+}
+
+export function rejectIpdDischarge(id: number, note?: string) {
+  return apiPost<IpdAdmission>("/ipd/admissions/", { action: "reject_discharge", id, note });
+}
+
+export function listIpdDischargeRequests() {
+  return apiGet<IpdAdmission[]>("/ipd/admissions/?scope=discharge_requests");
 }

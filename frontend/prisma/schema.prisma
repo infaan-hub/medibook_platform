@@ -1314,6 +1314,12 @@ model IpdAdmission {
   notes               String?
   admitted_by_id      Int?
   discharged_at       DateTime?
+  discharge_request_status String?   @db.VarChar(20) // pending | approved | rejected
+  discharge_requested_at   DateTime?
+  discharge_requested_by   Int?
+  discharge_decided_at     DateTime?
+  discharge_decided_by     Int?
+  discharge_decision_note  String?
   created_at          DateTime  @default(now())
   updated_at          DateTime  @updatedAt
   vitals              Vital[]     @relation("IpdAdmissionVitals")

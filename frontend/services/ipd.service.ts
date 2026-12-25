@@ -130,6 +130,12 @@ function serializeAdmission(row: any) {
     notes: row.notes ?? null,
     admitted_by_id: row.admitted_by_id ?? null,
     discharged_at: row.discharged_at ?? null,
+    discharge_request_status: row.discharge_request_status ?? null,
+    discharge_requested_at: row.discharge_requested_at ?? null,
+    discharge_requested_by: row.discharge_requested_by ?? null,
+    discharge_decided_at: row.discharge_decided_at ?? null,
+    discharge_decided_by: row.discharge_decided_by ?? null,
+    discharge_decision_note: row.discharge_decision_note ?? null,
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
@@ -377,4 +383,82 @@ export async function updateAdmission(actor: AuthUser, id: number, body: any) {
 
 export async function dischargeAdmission(actor: AuthUser, id: number) {
   return updateAdmission(actor, id, { status: "discharged" });
+}
+
+export async function requestDischarge(actor: AuthUser, id: number, note?: unknown) {
+  assertStaff(actor);
+  const existing = await prisma.ipdAdmission.findUnique({ where: { id }, include: includeFull });
+  if (!existing) throw notFound("Admission not found.");
+  if (existing.status !== "admitted") throw badRequest("Only admitted patients can be requested for discharge.");
+  if (existing.discharge_request_status === "pending") throw conflict("A discharge request is already pending for this patient.");
+  const row = await prisma.ipdAdmission.update({
+    where: { id },
+    data: {
+      discharge_request_status: "pending",
+      discharge_requested_at: new Date(),
+      discharge_requested_by: actor.id,
+      discharge_decided_at: null,
+      discharge_decided_by: null,
+      discharge_decision_note: optText(note, 500),
+    },
+    include: includeFull,
+  });
+  await notify(row.patient_id, "A discharge request has been submitted for your IPD admission.", "IPD discharge request").catch(() => {});
+  broadcastPlatformDataUpdated("ipd");
+  return serializeAdmission(row);
+}
+
+export async function approveDischargeRequest(actor: AuthUser, id: number, note?: unknown) {
+  assertManager(actor);
+  const existing = await prisma.ipdAdmission.findUnique({ where: { id }, include: includeFull });
+  if (!existing) throw notFound("Admission not found.");
+  if (existing.status !== "admitted") throw badRequest("This admission is not active.");
+  if (existing.discharge_request_status !== "pending") throw badRequest("There is no pending discharge request for this admission.");
+  const row = await prisma.ipdAdmission.update({
+    where: { id },
+    data: {
+      status: "discharged",
+      discharged_at: existing.discharged_at ?? new Date(),
+      discharge_request_status: "approved",
+      discharge_decided_at: new Date(),
+      discharge_decided_by: actor.id,
+      discharge_decision_note: optText(note, 500),
+    },
+    include: includeFull,
+  });
+  await notify(row.patient_id, "Your IPD discharge request has been approved. You have been discharged.", "IPD discharge approved").catch(() => {});
+  broadcastPlatformDataUpdated("ipd");
+  return serializeAdmission(row);
+}
+
+export async function rejectDischargeRequest(actor: AuthUser, id: number, note?: unknown) {
+  assertManager(actor);
+  const existing = await prisma.ipdAdmission.findUnique({ where: { id }, include: includeFull });
+  if (!existing) throw notFound("Admission not found.");
+  if (existing.status !== "admitted") throw badRequest("This admission is not active.");
+  if (existing.discharge_request_status !== "pending") throw badRequest("There is no pending discharge request for this admission.");
+  const row = await prisma.ipdAdmission.update({
+    where: { id },
+    data: {
+      discharge_request_status: "rejected",
+      discharge_decided_at: new Date(),
+      discharge_decided_by: actor.id,
+      discharge_decision_note: optText(note, 500),
+    },
+    include: includeFull,
+  });
+  await notify(row.patient_id, "Your IPD discharge request was rejected. You remain admitted.", "IPD discharge rejected").catch(() => {});
+  broadcastPlatformDataUpdated("ipd");
+  return serializeAdmission(row);
+}
+
+export async function listDischargeRequests(actor: AuthUser) {
+  assertManager(actor);
+  const rows = await prisma.ipdAdmission.findMany({
+    where: { discharge_request_status: { in: ["pending", "rejected", "approved"] } },
+    include: includeFull,
+    orderBy: [{ discharge_request_status: "asc" }, { discharge_requested_at: "desc" }, { created_at: "desc" }],
+    take: 200,
+  });
+  return rows.map(serializeAdmission);
 }

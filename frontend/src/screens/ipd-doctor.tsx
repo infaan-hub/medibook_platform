@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { Activity, ArrowLeft, FileText, FlaskConical, History, Plus, Stethoscope } from "lucide-react";
 import { useToast } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
-import { dischargeIpdAdmission, getIpdAdmission, type IpdAdmission } from "../api/ipd";
+import { getIpdAdmission, requestIpdDischarge, type IpdAdmission } from "../api/ipd";
 import { listVitals, type Vital } from "../api/vitals";
 import { listLabOrders, type LabOrder } from "../api/lab-orders";
 import { DoctorMedicalTreatmentScreen } from "./doctor-medical-treatment";
@@ -32,7 +32,7 @@ export function IpdDoctorPatientDetailScreen() {
   const [labs, setLabs] = useState<LabOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [discharging, setDischarging] = useState(false);
+  const [requestingDischarge, setRequestingDischarge] = useState(false);
 
   const load = useCallback(async () => {
     if (!Number.isInteger(admissionId) || admissionId <= 0) {
@@ -63,18 +63,18 @@ export function IpdDoctorPatientDetailScreen() {
 
   useEffect(() => { void load(); }, [load]);
 
-  async function onDischarge() {
+  async function onRequestDischarge() {
     if (!admission) return;
-    if (!window.confirm("Discharge this patient from IPD?")) return;
-    setDischarging(true);
+    if (!window.confirm("Send a discharge request for this patient to reception?")) return;
+    setRequestingDischarge(true);
     try {
-      await dischargeIpdAdmission(admission.id);
-      notify("success", "Patient discharged from IPD.");
+      await requestIpdDischarge(admission.id);
+      notify("success", "Discharge request sent to reception.");
       await load();
     } catch (e: any) {
-      notify("error", e?.message ?? "Could not discharge patient.");
+      notify("error", e?.message ?? "Could not request discharge.");
     } finally {
-      setDischarging(false);
+      setRequestingDischarge(false);
     }
   }
 
@@ -108,7 +108,9 @@ export function IpdDoctorPatientDetailScreen() {
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <span className={`admin-status-pill ${admission.status === "admitted" ? "is-confirmed" : "is-cancelled"}`}>{admission.status === "admitted" ? "Admitted" : "Discharged / Gone"}</span>
-            {admission.status === "admitted" ? <button className="admin-outline-button" type="button" disabled={discharging} onClick={() => void onDischarge()}>{discharging ? "Discharging..." : "Discharge"}</button> : null}
+            {admission.status === "admitted" && admission.discharge_request_status === "pending" ? <span className="admin-status-pill is-pending">Discharge requested</span> : null}
+            {admission.status === "admitted" && admission.discharge_request_status === "rejected" ? <span className="admin-status-pill is-cancelled">Discharge rejected</span> : null}
+            {admission.status === "admitted" && admission.discharge_request_status !== "pending" ? <button className="admin-outline-button" type="button" disabled={requestingDischarge} onClick={() => void onRequestDischarge()}>{requestingDischarge ? "Requesting..." : "Request discharge"}</button> : null}
           </div>
         </div>
         <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>

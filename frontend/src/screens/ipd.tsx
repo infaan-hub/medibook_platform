@@ -5,11 +5,14 @@ import { useSession, useToast } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
 import { listDoctors } from "../api/doctors";
 import {
+  approveIpdDischarge,
   createIpdAdmission,
   dischargeIpdAdmission,
   listAdmissiblePatients,
   listIpdAdmissions,
+  listIpdDischargeRequests,
   registerAndAdmitIpdPatient,
+  rejectIpdDischarge,
   type AdmissiblePatient,
   type IpdAdmission,
 } from "../api/ipd";
@@ -46,23 +49,29 @@ export function ReceptionIpdScreen() {
   const { user } = useSession();
   const canManage = ["reception", "coordinator", "admin"].includes(String(user?.role ?? ""));
   const [rows, setRows] = useState<IpdAdmission[]>([]);
+  const [requests, setRequests] = useState<IpdAdmission[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [requestBusyId, setRequestBusyId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await listIpdAdmissions({ status: "admitted", q: q.trim() || undefined });
+      const [res, reqRes] = await Promise.all([
+        listIpdAdmissions({ status: "admitted", q: q.trim() || undefined }),
+        canManage ? listIpdDischargeRequests().catch(() => ({ data: [] as any[] })) : Promise.resolve({ data: [] as any[] }),
+      ]);
       setRows((res.data ?? []) as any);
+      setRequests(((reqRes as any).data ?? []) as any);
       setError(null);
     } catch (e: any) {
       setError(e?.message ?? "Failed to load IPD admissions.");
     } finally {
       setLoading(false);
     }
-  }, [q]);
+  }, [q, canManage]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -80,6 +89,34 @@ export function ReceptionIpdScreen() {
     }
   }
 
+  async function onApproveDischarge(id: number) {
+    if (!window.confirm("Approve this discharge request and discharge the patient?")) return;
+    setRequestBusyId(id);
+    try {
+      await approveIpdDischarge(id);
+      notify("success", "Discharge request approved. Patient discharged.");
+      await load();
+    } catch (e: any) {
+      notify("error", e?.message ?? "Could not approve discharge request.");
+    } finally {
+      setRequestBusyId(null);
+    }
+  }
+
+  async function onRejectDischarge(id: number) {
+    if (!window.confirm("Reject this discharge request? The patient will remain admitted.")) return;
+    setRequestBusyId(id);
+    try {
+      await rejectIpdDischarge(id);
+      notify("success", "Discharge request rejected.");
+      await load();
+    } catch (e: any) {
+      notify("error", e?.message ?? "Could not reject discharge request.");
+    } finally {
+      setRequestBusyId(null);
+    }
+  }
+
   return (
     <div className="admin-workspace">
       <div className="admin-page-header">
@@ -92,6 +129,53 @@ export function ReceptionIpdScreen() {
       </div>
 
       {error && <ErrorState message={error} onRetry={() => void load()} />}
+
+      {canManage ? (
+        <Card className="admin-table-card" style={{ marginBottom: 16 }}>
+          <div className="admin-card-heading">
+            <div>
+              <h2>Discharge requests</h2>
+              <p>Doctor/nurse discharge requests waiting for reception decision.</p>
+            </div>
+            <span className="admin-chart-caption">{requests.filter((r) => r.discharge_request_status === "pending").length} pending</span>
+          </div>
+          {loading ? <Skeleton lines={4} /> : requests.filter((r) => r.discharge_request_status === "pending").length === 0 ? (
+            <EmptyState title="No pending discharge requests" description="New discharge requests from doctors will appear here." />
+          ) : (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Patient</th>
+                    <th>Admission no.</th>
+                    <th>Room/Bed</th>
+                    <th>Requested</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {requests.filter((r) => r.discharge_request_status === "pending").map((r) => (
+                    <tr key={r.id}>
+                      <td>{r.patient_name}<div style={{ color: "#64748b", fontSize: 12 }}>{r.patient_mrn}</div></td>
+                      <td>{r.admission_number}</td>
+                      <td>{[r.room, r.bed].filter(Boolean).join(" / ") || "-"}</td>
+                      <td>{fmtDate(r.discharge_requested_at || r.updated_at)}</td>
+                      <td><span className="admin-status-pill is-pending">Pending</span></td>
+                      <td>
+                        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                          <button className="admin-primary-button" type="button" disabled={requestBusyId === r.id} onClick={() => void onApproveDischarge(r.id)}>Accept</button>
+                          <button className="admin-outline-button" type="button" disabled={requestBusyId === r.id} onClick={() => void onRejectDischarge(r.id)}>Reject</button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      ) : null}
 
       <Card className="admin-table-card">
         <div className="admin-card-heading">
