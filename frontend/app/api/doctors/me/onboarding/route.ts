@@ -6,7 +6,7 @@ import {
 } from "@/services/onboarding.service";
 
 /**
- * GET/POST /api/doctors/me/onboarding/ — first-login setup state.
+ * GET/POST /api/doctors/me/onboarding/ - first-login setup state.
  *
  * GET  reports the server-evaluated per-step requirements plus the persistent
  *      completion flag, so the client can resume at the first incomplete step

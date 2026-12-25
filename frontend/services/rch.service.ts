@@ -7,9 +7,9 @@
  *
  * A patient requests the MCH Clinic. Staff (doctor, coordinator or admin)
  * accept the request; accepting creates the linked RCH4 antenatal record
- * (sections A–I). Only after acceptance can the patient read her information
+ * (sections A-I). Only after acceptance can the patient read her information
  * and download the auto-filled RCH4 card. Staff can maintain the record and
- * ANC 1–6+ visits, complete the request and download the card at any time.
+ * ANC 1-6+ visits, complete the request and download the card at any time.
  */
 import { prisma } from "@/lib/db";
 import { badRequest, notFound, conflict, forbidden } from "@/lib/errors";
@@ -555,7 +555,7 @@ export async function getRchRequest(actor: AuthUser, id: number) {
 /* ------------------------------ staff patient list ----------------------- */
 
 /**
- * Patient directory for staff (doctors, coordinators, administrators) — the
+ * Patient directory for staff (doctors, coordinators, administrators) - the
  * picker behind the register form on the MCH Clinic request screen.
  * Mirrors coordinator.service.listPatients.
  */

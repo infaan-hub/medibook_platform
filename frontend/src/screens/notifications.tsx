@@ -1,5 +1,5 @@
 /**
- * PHASE 13 — Notifications: in-app inbox with mark-read, delete, and unread filter.
+ * PHASE 13 - Notifications: in-app inbox with mark-read, delete, and unread filter.
  */
 
 import { useCallback, useEffect, useState } from "react";

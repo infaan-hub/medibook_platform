@@ -157,7 +157,7 @@ export function PsychotherapyScreen() {
                         <strong>{t("psychotherapy.session")} {s.session_number}</strong>
                         <span className={`psych-case-status psych-case-status--${s.status}`}>{t(ss)}</span>
                       </div>
-                      <p className="psych-session-card__time">{String(s.scheduled_date).slice(0, 10)} · {s.start_time?.slice(0, 5)}–{s.end_time?.slice(0, 5)} · {s.duration_minutes} min</p>
+                      <p className="psych-session-card__time">{String(s.scheduled_date).slice(0, 10)} · {s.start_time?.slice(0, 5)}-{s.end_time?.slice(0, 5)} · {s.duration_minutes} min</p>
                     </Card>
                   );
                 })}

@@ -1,12 +1,12 @@
 /**
- * PWA install prompt (§69 — A2HS).
+ * PWA install prompt (§69 - A2HS).
  *
  * Chrome/Edge fire `beforeinstallprompt` once per page load, and only once the
  * installability criteria are met (HTTPS, manifest with PNG 192px + 512px
  * icons, a service worker with a fetch handler) plus a short engagement
  * heuristic. The SPA is client-only, so the event is captured twice:
  *
- *   1. the inline script in `app/layout.tsx` (earliest possible — works even
+ *   1. the inline script in `app/layout.tsx` (earliest possible - works even
  *      while the React bundle is still downloading), and
  *   2. the module-level listener below (fallback for the Vite/preview build,
  *      where the layout script does not exist).
@@ -49,7 +49,7 @@ function adoptEarlyPrompt(): BeforeInstallPromptEvent | null {
 if (typeof window !== "undefined") {
   window.addEventListener("beforeinstallprompt", (event) => receive(event));
   // The layout script may have captured (and re-broadcast) the event before
-  // this module was evaluated — adopt it instead of losing it.
+  // this module was evaluated - adopt it instead of losing it.
   window.addEventListener("medibook:install-available", () => {
     if (adoptEarlyPrompt()) notify();
   });
@@ -93,7 +93,7 @@ export async function promptInstall(): Promise<boolean> {
  * Resolve with the deferred prompt once it exists, or `null` after
  * `timeoutMs`. Chrome/Edge often fire `beforeinstallprompt` a moment after
  * load (manifest + service-worker checks), so the Download app button waits
- * for it instead of failing the tap — one tap then installs the app and drops
+ * for it instead of failing the tap - one tap then installs the app and drops
  * its shortcut (desktop icon / home screen) automatically.
  */
 export function whenInstallPromptAvailable(
@@ -123,7 +123,7 @@ export function isStandalone(): boolean {
 /**
  * iOS / iPadOS: WebKit never fires `beforeinstallprompt`, so the only install
  * path is Share → Add to Home Screen (§22.1). The UA sniff itself lives in
- * `lib/platform.ts` — the single place allowed to branch on the user agent.
+ * `lib/platform.ts` - the single place allowed to branch on the user agent.
  */
 export function isIOSDevice(): boolean {
   return isIOS();
@@ -133,13 +133,13 @@ export interface InstallAvailability {
   /** Not installed yet AND this browser can install the app. */
   available: boolean;
   /**
-   * Not installed yet AND the browser fires `beforeinstallprompt` — i.e. the
+   * Not installed yet AND the browser fires `beforeinstallprompt` - i.e. the
    * native install path exists (Chrome / Edge / Android). Excludes iOS (Share →
    * Add to Home Screen only).
    */
   installable: boolean;
   /**
-   * Running as an installed app (standalone display mode — the installed PWA
+   * Running as an installed app (standalone display mode - the installed PWA
    * that has a desktop/home-screen shortcut). The shell retires the
    * Download app CTA (barge + sidebar button) in this state.
    */
@@ -173,7 +173,7 @@ export function useInstallAvailability(): InstallAvailability {
       setCanPrompt(false);
       setInstalled(true);
     };
-    // Older browsers (and jsdom) may not implement matchMedia — degrade to the
+    // Older browsers (and jsdom) may not implement matchMedia - degrade to the
     // one-shot isStandalone() probe above.
     const media =
       typeof window.matchMedia === "function"
@@ -194,7 +194,7 @@ export function useInstallAvailability(): InstallAvailability {
     if (typeof window === "undefined") return false;
     // Chromium usually has the deferred prompt ready. If installability is
     // still being evaluated (the event often lands just after load), catch it
-    // when it fires instead of failing the tap — the accepted install then
+    // when it fires instead of failing the tap - the accepted install then
     // places the MediBook shortcut automatically. Browsers with no install
     // path (and iOS's WebKit) simply time out to `false`, no messages.
     if (!canInstall()) {

@@ -3,7 +3,7 @@ import { userPayload } from "@/lib/serializers";
 import { login } from "@/services/auth.service";
 
 /**
- * POST /api/auth/login/ — username + password → JWT pair + user.
+ * POST /api/auth/login/ - username + password → JWT pair + user.
  * All roles (admin, coordinator, doctor, patient) authenticate directly.
  */
 export const POST = handler(

@@ -1,4 +1,4 @@
-/** GET /api/lab-orders/mine/ — the signed-in patient's own orders (phase 3). */
+/** GET /api/lab-orders/mine/ - the signed-in patient's own orders (phase 3). */
 import { handler, ok } from "@/lib/route";
 import { requirePatient } from "@/lib/auth";
 import * as labs from "@/services/lab-order.service";

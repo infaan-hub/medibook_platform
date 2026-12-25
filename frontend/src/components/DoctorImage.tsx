@@ -1,5 +1,5 @@
 /**
- * Doctor photo — one place that decides whether a picture may be shown at all.
+ * Doctor photo - one place that decides whether a picture may be shown at all.
  *
  * A doctor card/detail may only ever render a picture that belongs to THIS
  * doctor: the uploaded media file (`User.profile_image_id` → `/media/{id}/`).
@@ -7,7 +7,7 @@
  *
  *   - no value / empty string / whitespace,
  *   - an external or placeholder URL (someone else's photo is not this
- *     doctor's photo — and a hot-linked CDN can rot or be blocked),
+ *     doctor's photo - and a hot-linked CDN can rot or be blocked),
  *   - a same-origin path that is not our media storage,
  *   - an image whose bytes fail to load (404 on a deleted media object, a
  *     blocked optimizer request, a dead tab) → `onError` swaps it for the
@@ -31,7 +31,7 @@ const OWN_MEDIA_PATH = /^\/media\/.+/;
  * Accept only this app's own media URLs; anything else returns `null`.
  *
  * Relative `/media/…` values (what `mediaUrl()` emits) are accepted as-is.
- * Absolute `http(s)` values must point back at the running origin — an
+ * Absolute `http(s)` values must point back at the running origin - an
  * `images.unsplash.com` or any other host is never a doctor's photo.
  */
 export function resolveDoctorImage(value: string | null | undefined): string | null {
@@ -53,7 +53,7 @@ export function resolveDoctorImage(value: string | null | undefined): string | n
 }
 
 export interface DoctorImageProps {
-  /** `profile_image` straight from the API — never a pre-picked fallback. */
+  /** `profile_image` straight from the API - never a pre-picked fallback. */
   src: string | null | undefined;
   alt: string;
   width: number;

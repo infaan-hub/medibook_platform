@@ -1,14 +1,14 @@
 
 /**
- * PHASE 5 — Authentication screens (§54).
+ * PHASE 5 - Authentication screens (§54).
  *
- * LoginScreen          — username + password → session (lock banner with a
+ * LoginScreen          - username + password → session (lock banner with a
  *                        live countdown + attempts remaining when the server
  *                        reports them).
- * RegisterScreen       — patient/doctor self-registration (§54 role-based).
- * ForgotPasswordScreen — email only; hands the reset handle straight to the
+ * RegisterScreen       - patient/doctor self-registration (§54 role-based).
+ * ForgotPasswordScreen - email only; hands the reset handle straight to the
  *                        new-password screen (no visible code step).
- * ResetPasswordScreen  — new-password form (handle from navigation state or
+ * ResetPasswordScreen  - new-password form (handle from navigation state or
  *                        ?token= prefill; never a field to type).
  */
 
@@ -43,7 +43,7 @@ import {
  * `non_field_errors` is deliberately excluded: it has no input to render
  * under (wrong credentials, deactivated account, …). Keeping it in this map
  * used to suppress the top-level banner (the caller only shows it when the
- * map is empty) while nothing rendered the key — the message was silently
+ * map is empty) while nothing rendered the key - the message was silently
  * dropped. Callers therefore see it via `errorMessage(error)` in the banner.
  */
 function fieldErrors(error: unknown): Record<string, string> {
@@ -66,7 +66,7 @@ function errorMessage(error: unknown): string {
     : "Something went wrong. Please try again.";
 }
 
-/** Redirects the login screen may honour — same-app, role-owned paths only. */
+/** Redirects the login screen may honour - same-app, role-owned paths only. */
 function isSafeRedirect(target: string): boolean {
   if (!target.startsWith("/") || target.startsWith("//")) return false;
   if (target.startsWith(LOGIN_PATH) || target.startsWith("/signin")) return false;
@@ -169,7 +169,7 @@ function AbLogo({ large }: { large?: boolean }) {
   );
 }
 
-/* /onboarding — a 4-slide setup tutorial for first-time visitors. First-visit
+/* /onboarding - a 4-slide setup tutorial for first-time visitors. First-visit
    flow stays /splash → /onboarding → /welcome; nothing else changes.
    Slide 1 "Welcome to MediBook" says what the guide will set up. Slides 2 and
    3 teach the real permission flow (what MediBook shows first, what the
@@ -177,9 +177,9 @@ function AbLogo({ large }: { large?: boolean }) {
    walks installing on Android, iPhone/iPad and desktop.
    Every teaching image is either a REAL MediBook screenshot
    (public/images/onboarding/*.png) or a clearly captioned browser mockup
-   (public/images/tutorial-*.svg) — mockups always carry the "Example …"
+   (public/images/tutorial-*.svg) - mockups always carry the "Example …"
    caption so nobody expects pixel-identical UI. The logo is always the real
-   logo.jpeg (36px brand row, 96px welcome hero) — never text or an emoji.
+   logo.jpeg (36px brand row, 96px welcome hero) - never text or an emoji.
    Platform tabs are pre-selected from the device but all three remain one tap
    away; detection is a convenience, never a requirement. */
 
@@ -188,7 +188,7 @@ type PlatformKey = "android" | "iphone" | "desktop";
 type OnboardingVisual = {
   readonly src: string;
   readonly alt: string;
-  /** Line under the image — what it shows, or the "Example …" label. */
+  /** Line under the image - what it shows, or the "Example …" label. */
   readonly caption?: string;
   /** Real MediBook screenshot (captions render as the teal label style). */
   readonly real?: boolean;
@@ -209,7 +209,7 @@ type OnboardingPlatformPanel = {
 type OnboardingSlide = {
   readonly title: string;
   readonly description?: string;
-  /** Why this step matters (slides 2–3). */
+  /** Why this step matters (slides 2-3). */
   readonly why?: string;
   /** Real MediBook screenshot shown above the title. */
   readonly hero?: OnboardingVisual;
@@ -217,7 +217,7 @@ type OnboardingSlide = {
   readonly flow?: readonly string[];
   /** Agenda bullets (slide 1). */
   readonly steps?: readonly string[];
-  /** Tabbed per-platform procedures (slides 2–4). */
+  /** Tabbed per-platform procedures (slides 2-4). */
   readonly platforms?: readonly OnboardingPlatformPanel[];
   /** Real logo hero (slide 1). */
   readonly logo?: boolean;
@@ -244,7 +244,7 @@ function translatedList(t: TFunction, key: string): string[] {
  * Builds the deck in the active language. Every visible string (titles,
  * descriptions, alt text, captions, steps and notes) comes from
  * `onboarding.slides.*`, so changing language re-renders the whole carousel
- * instantly — the images and layout stay the same.
+ * instantly - the images and layout stay the same.
  */
 function buildOnboardingSlides(t: TFunction): readonly OnboardingSlide[] {
   const exampleCaption = t("onboarding.exampleCaption");
@@ -387,7 +387,7 @@ function buildOnboardingSlides(t: TFunction): readonly OnboardingSlide[] {
 export function OnboardingScreen() {
   const { t } = useTranslation();
   const [slide, setSlide] = useState(0);
-  // Tab selection — starts on the safe default and snaps to the real device
+  // Tab selection - starts on the safe default and snaps to the real device
   // after mount (never blocks rendering or hydration on detection).
   const [platform, setPlatform] = useState<PlatformKey>("desktop");
   const suggested = useRef<PlatformKey>("desktop");
@@ -418,7 +418,7 @@ export function OnboardingScreen() {
     setPlatform(detected);
   }, []);
 
-  // Left/Right arrows page through the slides like the Back/Next buttons —
+  // Left/Right arrows page through the slides like the Back/Next buttons -
   // but not while the first-visit language gate is open.
   useEffect(() => {
     if (languageGateOpen) return;
@@ -756,7 +756,7 @@ export function WelcomeScreen() {
   const googleLogin = useGoogleLogin();
   return (
     <main className="ab-welcome">
-      {/* First-run CTA (§69) — sits above the brand, opposite the Skip button
+      {/* First-run CTA (§69) - sits above the brand, opposite the Skip button
           of the onboarding carousel. */}
       <InstallAppButton variant="floating" />
       <div className="ab-welcome__language">
@@ -939,7 +939,7 @@ export function LoginScreen() {
     setFormErrors({});
     setSubmitting(true);
     try {
-      // Direct username/password login — the JWT pair arrives with the
+      // Direct username/password login - the JWT pair arrives with the
       // response; no OTP challenge is issued for any role.
       await login(username.trim(), password);
       notify("success", t("auth.welcomeBackToast"));
@@ -1269,7 +1269,7 @@ export function ResetPasswordScreen() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   // Single-use handle: ?token= from the emailed link, or the state the forgot-
-  // password screen carried — never a field the user is asked to type.
+  // password screen carried - never a field the user is asked to type.
   const token =
     searchParams.get("token") ??
     (location.state as { reset_handle?: string } | null)?.reset_handle ??

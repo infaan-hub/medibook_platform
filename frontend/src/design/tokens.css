@@ -1,4 +1,4 @@
-/* MediBook design tokens (§21) — single source of truth for the design system.
+/* MediBook design tokens (§21) - single source of truth for the design system.
    Screens must never hardcode visual values; consume these variables instead. */
 
 :root {
@@ -95,7 +95,7 @@
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
 
-  /* Breakpoints (§22.5) — reference in CSS via media queries below */
+  /* Breakpoints (§22.5) - reference in CSS via media queries below */
   --bp-phone: 600px;
   --bp-tablet: 1024px;
   --bp-desktop: 1440px;

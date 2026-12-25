@@ -1,5 +1,5 @@
 /**
- * Social login (Google) — port of accounts/views.py SocialLoginView.
+ * Social login (Google) - port of accounts/views.py SocialLoginView.
  * Tokens are verified server-side against the provider; the account is looked
  * up case-insensitively by email and created on first sign-in.
  */
@@ -33,7 +33,7 @@ async function verifyGoogle(token: string): Promise<ProviderIdentity> {
   const data = (await response.json()) as Record<string, string>;
 
   // `tokeninfo` signature-checks the JWT but hands back whatever token it was
-  // given — including one minted for a *different* Google OAuth client. Pin the
+  // given - including one minted for a *different* Google OAuth client. Pin the
   // issuer always, and the audience once our client id is configured, so a token
   // issued to an attacker's own Google app is rejected. (No client secret is
   // involved: this public endpoint needs none.)
@@ -77,11 +77,11 @@ async function saveProfileImage(userId: number, url: string): Promise<void> {
       if (previousId && previousId !== media.id) await deleteMediaIfUnreferenced(previousId, tx);
     });
   } catch {
-    // Django logged and continued — a missing avatar must not break login.
+    // Django logged and continued - a missing avatar must not break login.
   }
 }
 
-/** POST /api/auth/social/ — { provider, token } → JWT pair + user. */
+/** POST /api/auth/social/ - { provider, token } → JWT pair + user. */
 export async function socialLogin(
   body: unknown
 ): Promise<{ user: AuthUser; pair: { access: string; refresh: string } }> {

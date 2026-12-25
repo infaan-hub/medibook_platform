@@ -1,5 +1,5 @@
 /**
- * GET /ws/notifications/sse/ — Server-Sent Events realtime fallback.
+ * GET /ws/notifications/sse/ - Server-Sent Events realtime fallback.
  *
  * The browser client (src/realtime/socket.ts) falls back to EventSource when a
  * WebSocket upgrade is impossible (Vercel/serverless, a proxy that blocks
@@ -22,7 +22,7 @@ export const maxDuration = 60;
 
 type RouteContext = { params: Promise<{ path?: string[] }> };
 
-/** Best-effort audit row — never throws, never blocks the stream. */
+/** Best-effort audit row - never throws, never blocks the stream. */
 function audit(actorId: number | null, detail: string): void {
   try {
     void prisma.auditEvent

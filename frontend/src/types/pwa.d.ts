@@ -1,7 +1,7 @@
 // PWA event types used by the A2HS install prompt (§22.1, §69).
 //
 // These events are not part of TypeScript's lib.dom, so the frontend declares
-// them here. Implemented in PHASE 4 — React Foundation.
+// them here. Implemented in PHASE 4 - React Foundation.
 
 /**
  * Fired by Chromium-based browsers when the app is installable.
@@ -18,7 +18,7 @@ export interface BeforeInstallPromptEvent extends Event {
 
 declare global {
   interface WindowEventMap {
-    /** Safari has no install event — only Chromium browsers fire this (§22.1). */
+    /** Safari has no install event - only Chromium browsers fire this (§22.1). */
     beforeinstallprompt: BeforeInstallPromptEvent;
     /** Fired after the user installs the app. */
     appinstalled: Event;
@@ -28,7 +28,7 @@ declare global {
 
   interface Window {
     /**
-     * Set by the inline capture script in `app/layout.tsx` — the SPA is
+     * Set by the inline capture script in `app/layout.tsx` - the SPA is
      * client-only, so `beforeinstallprompt` can fire before React evaluates.
      */
     __mbDeferredInstallPrompt?: BeforeInstallPromptEvent | undefined;

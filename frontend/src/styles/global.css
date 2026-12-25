@@ -265,7 +265,7 @@ a { color: var(--color-primary); }
   .splash { transition: none; }
 }
 
-/* ---- Forms (PHASE 5 — auth screens) ---- */
+/* ---- Forms (PHASE 5 - auth screens) ---- */
 .form { display: flex; flex-direction: column; gap: var(--space-4); }
 .form__row {
   display: grid;
@@ -422,7 +422,7 @@ a { color: var(--color-primary); }
 .role-pill--admin { background: var(--color-status-cancelled-soft, rgba(218, 30, 40, 0.1)); color: var(--color-error); }
 .role-pill--doctor { background: var(--color-status-done-soft, rgba(21, 122, 61, 0.1)); color: var(--color-success, #157a3d); }
 
-/* ---- PHASE 8 — Specialty & Hospital catalog ---- */
+/* ---- PHASE 8 - Specialty & Hospital catalog ---- */
 
 /* Specialties grid */
 .specialties-grid {
@@ -590,7 +590,7 @@ a { color: var(--color-primary); }
   line-height: 1.45;
 }
 
-/* Specialty picker on /doctor/personal — all specialties with meanings */
+/* Specialty picker on /doctor/personal - all specialties with meanings */
 .specialty-picker {
   margin-top: var(--space-2);
 }
@@ -897,7 +897,7 @@ a { color: var(--color-primary); }
 @media (max-width: 359px) {
 }
 
-/* ---- PHASE 10 — Appointment Engine ---- */
+/* ---- PHASE 10 - Appointment Engine ---- */
 
 /* Slot picker grid */
 .slot-grid {
@@ -927,7 +927,7 @@ a { color: var(--color-primary); }
   font-weight: var(--weight-semibold);
 }
 
-/* Emergency merged grid — distance + Zanzibar area under each free time. */
+/* Emergency merged grid - distance + Zanzibar area under each free time. */
 .slot-btn small {
   display: block;
   font-size: var(--text-xs);
@@ -1161,7 +1161,7 @@ a { color: var(--color-primary); }
   .coordinator-appointment-card__when { gap: 6px 10px; }
 }
 
-/* Coordinator training cards — same shell as coordinator appointment cards */
+/* Coordinator training cards - same shell as coordinator appointment cards */
 .coordinator-psychotherapy-card__person small {
   overflow: hidden;
   color: #82909d;
@@ -1516,7 +1516,7 @@ a { color: var(--color-primary); }
   text-decoration: none;
 }
 
-/* Doctor-side training cards — same shell, typography and spacing as .appt-card */
+/* Doctor-side training cards - same shell, typography and spacing as .appt-card */
 .training-card__facts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1809,7 +1809,7 @@ a { color: var(--color-primary); }
 }
 
 /* ------------------------------------------------------------------
-   My reviews (patient) — 1-in-row feed of the patient's own reviews.
+   My reviews (patient) - 1-in-row feed of the patient's own reviews.
    Uses .card--fit: full width up to the standard readable cap (centered),
    so rows never stretch across a desktop browser.
    ------------------------------------------------------------------ */
@@ -2501,7 +2501,7 @@ a { color: var(--color-primary); }
   .ab-onboarding__art { width: min(65vw, 240px); height: auto; }
 }
 
-/* Raster illustration paths — show actual images. */
+/* Raster illustration paths - show actual images. */
 .ab-onboarding__art > img { display: block; }
 
 /* Reference onboarding: clean white canvas, compact medical illustrations and
@@ -2618,7 +2618,7 @@ a { color: var(--color-primary); }
   margin-inline: -24px;
   min-height: 0;
   touch-action: pan-y;
-  /* NOTE: no overflow:hidden here — the clip must stay on .ab-onboarding,
+  /* NOTE: no overflow:hidden here - the clip must stay on .ab-onboarding,
      otherwise the clip box translates with the track and hides slides 2+. */
   transition: transform 0.3s ease;
 }
@@ -3130,7 +3130,7 @@ a { color: var(--color-primary); }
   padding: 0;
   overflow: hidden;
 }
-/* Doctor personal card preview — stylish */
+/* Doctor personal card preview - stylish */
 .doc-preview-card { position: relative; }
 .doc-preview-card__photo-wrap {
   position: relative;
@@ -3224,7 +3224,7 @@ a { color: var(--color-primary); }
 }
 .doctor-profile__location svg { flex: 0 0 auto; color: var(--color-primary); }
 
-/* Admin-managed service fees — shown on the doctor's own card and the
+/* Admin-managed service fees - shown on the doctor's own card and the
    patient-facing profile. Read-only for doctors. */
 .doc-preview-card__fees,
 .doctor-profile__fees {
@@ -3270,7 +3270,7 @@ a { color: var(--color-primary); }
   .doctor-profile__fees { grid-template-columns: 1fr; }
 }
 
-/* Admin doctor detail — read-only profile summary + editable fee card. */
+/* Admin doctor detail - read-only profile summary + editable fee card. */
 .admin-doctor-detail {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
@@ -3308,7 +3308,7 @@ a { color: var(--color-primary); }
   .admin-detail-grid__wide { grid-column: auto; }
 }
 
-/* Location picker — the typed-area method. Input and Find button read as one
+/* Location picker - the typed-area method. Input and Find button read as one
    control; the ward matches drop down beneath it. */
 .location-search { display: flex; align-items: center; gap: var(--space-3, 8px); margin-top: 4px; }
 .location-search .field__input { flex: 1 1 auto; min-width: 0; }
@@ -3356,7 +3356,7 @@ a { color: var(--color-primary); }
   margin: 0 auto var(--space-4);
   display: block;
 }
-/* "No image" — the state shown when a doctor has no uploaded photo (or the
+/* "No image" - the state shown when a doctor has no uploaded photo (or the
    file failed to load). Same footprint as the picture it stands in for, honest
    text instead of a borrowed/random face. Placed after the photo rules so its
    display/background win at equal specificity. */
@@ -3374,13 +3374,13 @@ a { color: var(--color-primary); }
   text-transform: uppercase;
   text-align: center;
 }
-/* Card grid footprint — mirrors .home__doctor-card > img. */
+/* Card grid footprint - mirrors .home__doctor-card > img. */
 .home__doctor-card > .doctor-photo-empty { height: 126px; }
-/* Profile box footprint — pairs with .doctor-profile__photo's auto margins. */
+/* Profile box footprint - pairs with .doctor-profile__photo's auto margins. */
 .doctor-photo-empty--profile {
   background: var(--color-surface-2, rgba(15, 34, 44, 0.06));
 }
-/* Card preview footprint — mirrors .doc-preview-card__photo inside its wrap. */
+/* Card preview footprint - mirrors .doc-preview-card__photo inside its wrap. */
 .doc-preview-card__photo-empty {
   background: var(--color-surface-2, rgba(15, 34, 44, 0.06));
 }
@@ -3414,7 +3414,7 @@ a { color: var(--color-primary); }
   -webkit-tap-highlight-color: rgba(9, 169, 158, 0.14);
 }
 .onboarding__step-btn:disabled { cursor: default; opacity: 0.7; }
-/* Press feedback — a tap has to look like it did something on touch. */
+/* Press feedback - a tap has to look like it did something on touch. */
 .onboarding__step-btn:active:not(:disabled) {
   background: var(--color-primary-soft, rgba(9, 169, 158, 0.1));
   transform: translateY(1px);
@@ -3557,7 +3557,7 @@ a { color: var(--color-primary); }
   .home__doctor-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* Health Tips card on the home dashboard — the markup is structurally the
+/* Health Tips card on the home dashboard - the markup is structurally the
    same as .home__doctor-card (image + info + chevron), so it reuses that
    card system: 2-in-row grid, surface/border/shadow shell, clipped image,
    matching responsive behaviour on phones. */
@@ -4436,7 +4436,7 @@ button.treat-rec-link:disabled { opacity: 0.55; cursor: not-allowed; }
   flex-shrink: 0;
 }
 .modal__close:hover { background: var(--color-border); color: var(--color-text); }
-/* The header and footer never scroll away — only the body does, so the
+/* The header and footer never scroll away - only the body does, so the
    primary action (Allow / Use my location / Save) is always on screen. */
 .modal__body {
   flex: 1 1 auto;
@@ -4461,8 +4461,8 @@ button.treat-rec-link:disabled { opacity: 0.55; cursor: not-allowed; }
 
 /* ---- Prompt content (location + notifications) ---- */
 .prompt { display: flex; flex-direction: column; gap: var(--space-3); }
-/* shell.css ALSO ships a bare `.prompt` — the fixed bottom toast used by the
-   splash screen and `.prompt-stack` — and it loads after this file. Unchecked
+/* shell.css ALSO ships a bare `.prompt` - the fixed bottom toast used by the
+   splash screen and `.prompt-stack` - and it loads after this file. Unchecked
    it turns a modal's content wrapper into a viewport-anchored bar (left/right
    16px, 380px wide at >=1200px) that floats over the modal's action buttons,
    which is what hid "Allow" / "Use my current location" on a phone.
@@ -4511,7 +4511,7 @@ button.treat-rec-link:disabled { opacity: 0.55; cursor: not-allowed; }
 }
 .prompt__actions-row { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 /* Phone: never let a search field + button (or the location action pair) get
-   squeezed into an unreadable row — stack them into full-width tap targets. */
+   squeezed into an unreadable row - stack them into full-width tap targets. */
 @media (max-width: 480px) {
   .location-search { flex-wrap: wrap; }
   .location-search .field__input { flex: 1 1 160px; }
@@ -4556,7 +4556,7 @@ button.treat-rec-link:disabled { opacity: 0.55; cursor: not-allowed; }
 }
 
 
-/* Health Tips (blog) cards — same card system as .home__doctor-card */
+/* Health Tips (blog) cards - same card system as .home__doctor-card */
 .blog__categories { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 var(--space-3); }
 .blog__grid {
   display: grid;
@@ -4624,7 +4624,7 @@ button.treat-rec-link:disabled { opacity: 0.55; cursor: not-allowed; }
   .blog__card { flex: none; }
 }
 .blog-article__meta { display: flex; align-items: center; gap: 12px; margin: 6px 0 14px; color: #536b7a; font-size: 13px; }
-/* Medium-sized image inside a health tip — centered, not a full-width banner. */
+/* Medium-sized image inside a health tip - centered, not a full-width banner. */
 .blog-article__image {
   display: block;
   width: 100%;
@@ -4668,7 +4668,7 @@ button.treat-rec-link:disabled { opacity: 0.55; cursor: not-allowed; }
 .blog__card { position: relative; }
 /* Stretched link: the title's invisible overlay makes the whole card open
    the tip, while the like button (z-indexed above) stays its own tap
-   target — a <button> inside the old <a class="blog__card"> was invalid
+   target - a <button> inside the old <a class="blog__card"> was invalid
    HTML and swallowed the like tap into a navigation. */
 .blog__card-title-link { color: inherit; text-decoration: none; }
 .blog__card-title-link::after { content: ""; position: absolute; inset: 0; z-index: 1; }

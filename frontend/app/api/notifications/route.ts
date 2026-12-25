@@ -1,4 +1,4 @@
-/** GET/POST /api/notifications/ — paginated notification inbox. */
+/** GET/POST /api/notifications/ - paginated notification inbox. */
 import { handler, ok, created, readJson, requireAuth } from "@/lib/route";
 import { notificationDto } from "@/lib/serializers";
 import { paginate } from "@/lib/pagination";

@@ -69,7 +69,7 @@ function localDayKey(date: Date): string {
 }
 
 function fmtDateTime(value?: string | null): string {
-  if (!value) return "—";
+  if (!value) return "-";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleString(undefined, {
@@ -847,7 +847,7 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
             </div>
           ) : (
             <form onSubmit={submit}>
-              <p><b>{selected.test_name}</b> — {(selected as any).patient_name || `Patient #${selected.patient}`}</p>
+              <p><b>{selected.test_name}</b> - {(selected as any).patient_name || `Patient #${selected.patient}`}</p>
               <p style={{ fontSize: 13, opacity: .75, marginBottom: 10 }}>Reference: {selected.reference_min ?? "-"} to {selected.reference_max ?? "-"} {selected.unit || ""}</p>
               <div className="admin-form-grid">
                 <label className="admin-field"><span>Status</span>

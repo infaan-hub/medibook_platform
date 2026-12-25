@@ -1,5 +1,5 @@
 /**
- * GET/PATCH/DELETE /api/prescriptions/{id}/ — the issuing doctor owns the
+ * GET/PATCH/DELETE /api/prescriptions/{id}/ - the issuing doctor owns the
  * write side; the patient it belongs to can read it.
  */
 import { handler, ok, noContent, readJson, intParam, notFound } from "@/lib/route";

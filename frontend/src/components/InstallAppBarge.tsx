@@ -3,11 +3,11 @@
  *
  * The install CTA no longer lives in the app header. Instead the shell shows:
  *
- *   - `InstallAppBarge` — a small badge glued to the right edge, middle of
+ *   - `InstallAppBarge` - a small badge glued to the right edge, middle of
  *     the viewport, while MediBook is not installed. One tap opens the
  *     installation instructions below. Once the user taps the action (or installs
  *     the app) the barge never appears again.
- *   - `InstallInfoDialog` — the popup with Chrome and Safari installation
+ *   - `InstallInfoDialog` - the popup with Chrome and Safari installation
  *     instructions and a single button that installs when a native prompt is
  *     available, or dismisses the instructions otherwise.
  *   - The sidebar keeps a "Download app" button below the nav links (never in
@@ -32,7 +32,7 @@ function readDismissed(): boolean {
   try {
     return localStorage.getItem(DISMISSED_KEY) === "1";
   } catch {
-    // Storage unavailable (private mode) — keep showing the barge.
+    // Storage unavailable (private mode) - keep showing the barge.
     return false;
   }
 }
@@ -50,14 +50,14 @@ export function useInstallCta() {
     try {
       localStorage.setItem(DISMISSED_KEY, "1");
     } catch {
-      // Storage unavailable — still hide it for this session.
+      // Storage unavailable - still hide it for this session.
     }
     setDismissed(true);
     setOpen(false);
   }, []);
 
   return {
-    /** Not installed yet — the sidebar "Download app" button may show. */
+    /** Not installed yet - the sidebar "Download app" button may show. */
     ctaVisible: !installed,
     /** The right-edge barge: hidden once installed or once "Got it" was tapped. */
     bargeVisible: !installed && !dismissed,
@@ -72,7 +72,7 @@ export function useInstallCta() {
 }
 
 /**
- * The barge itself — a badge glued to the right edge at the middle of the
+ * The barge itself - a badge glued to the right edge at the middle of the
  * viewport (not a button in the header). Tapping it opens the popup.
  */
 export function InstallAppBarge({
@@ -100,9 +100,9 @@ export function InstallAppBarge({
 
 export interface InstallInfoDialogProps {
   open: boolean;
-  /** X / backdrop / ESC — closes the popup; the barge stays. */
+  /** X / backdrop / ESC - closes the popup; the barge stays. */
   onClose: () => void;
-  /** "Got it" — closes the popup AND hides the barge for good. */
+  /** "Got it" - closes the popup AND hides the barge for good. */
   onGotIt: () => void;
   /** A native install prompt exists (Chrome / Edge / Android). */
   installable: boolean;

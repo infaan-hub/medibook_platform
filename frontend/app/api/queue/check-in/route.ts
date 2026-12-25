@@ -1,4 +1,4 @@
-/** POST /api/queue/check-in/ — join today's waiting line (phase 11). */
+/** POST /api/queue/check-in/ - join today's waiting line (phase 11). */
 import { handler, ok, readJson } from "@/lib/route";
 import { requireAuth } from "@/lib/auth";
 import * as queue from "@/services/queue.service";

@@ -133,7 +133,7 @@
 }
 
 /* ================================================================
-   SIDEBAR â€” shared base styles (shadcn-inspired)
+   SIDEBAR - shared base styles (shadcn-inspired)
    ================================================================ */
 .shell__nav--side {
   display: none;
@@ -318,7 +318,7 @@
 }
 
 /* ================================================================
-   SIDEBAR â€” mobile drawer (< 600px)
+   SIDEBAR - mobile drawer (< 600px)
    Modern slide-out panel: 74vw wide, left accent bar on active,
    generous touch targets, close button, polished user section.
    ================================================================ */
@@ -384,7 +384,7 @@
     margin: var(--space-1) var(--space-5);
   }
 
-  /* Nav items â€” modern mobile drawer style */
+  /* Nav items - modern mobile drawer style */
   .shell__nav--side .nav-item--side {
     color: rgba(255, 255, 255, 0.8);
     min-height: 52px;
@@ -437,7 +437,7 @@
     display: none;
   }
 
-  /* User section â€” polished bottom card */
+  /* User section - polished bottom card */
   .shell__nav--side .sidebar__user {
     gap: var(--space-3);
     margin: 0 var(--space-3) var(--space-2);
@@ -470,7 +470,7 @@
     color: rgba(255, 255, 255, 0.3);
   }
 
-  /* Sign out â€” generous touch target */
+  /* Sign out - generous touch target */
   .shell__nav--side .sidebar__signout {
     min-height: 48px;
     margin: var(--space-1) var(--space-3) var(--space-3);
@@ -502,7 +502,7 @@
 }
 
 /* ================================================================
-   SIDEBAR â€” tablet drawer (600â€“1199px)
+   SIDEBAR - tablet drawer (600-1199px)
    Same modern style as mobile, slightly narrower max-width.
    ================================================================ */
 @media (min-width: 600px) and (max-width: 1199px) {
@@ -568,7 +568,7 @@
 }
 
 /* ================================================================
-   SIDEBAR â€” desktop persistent (1200px+)
+   SIDEBAR - desktop persistent (1200px+)
    ================================================================ */
 @media (min-width: 1200px) {
   .shell__nav--side {
@@ -776,7 +776,7 @@
   }
 }
 
-/* ---- Tablet (600â€“1199px) header adjustments ---- */
+/* ---- Tablet (600-1199px) header adjustments ---- */
 @media (min-width: 600px) and (max-width: 1199px) {
   .shell__content {
     padding: var(--space-6) var(--space-6)
@@ -854,7 +854,7 @@ body:not(:has(.shell__nav--bottom)) .prompt-stack {
 
 /* ---- "Download app" (A2HS) button (Â§22.1, Â§69) ----
    Guest screens only (welcome / onboarding): the shell header no longer
-   carries an install button — inside the app the CTA is the right-edge
+   carries an install button - inside the app the CTA is the right-edge
    barge + the sidebar button (see .install-barge / .sidebar__install). */
 .install-btn {
   display: inline-flex;
@@ -889,7 +889,7 @@ body:not(:has(.shell__nav--bottom)) .prompt-stack {
 }
 
 /* Floating variant: top-left corner of the guest screens (onboarding /
-   welcome). Absolute â€” not fixed â€” so it stays inside the centred
+   welcome). Absolute - not fixed - so it stays inside the centred
    phone-width card on tablet/desktop instead of hugging the window edge. */
 .install-btn--floating {
   position: absolute;
@@ -960,7 +960,7 @@ body:not(:has(.shell__nav--bottom)) .prompt-stack {
   color: var(--color-text);
 }
 
-/* Sidebar CTA — the header slot is gone; the button sits below the nav. */
+/* Sidebar CTA - the header slot is gone; the button sits below the nav. */
 .sidebar__install {
   display: flex;
   align-items: center;
@@ -1051,13 +1051,13 @@ body:not(:has(.shell__nav--bottom)) .prompt-stack {
   .splash__footer { padding: 0 6vw calc(4vh + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); }
   .splash__progress-track { max-width: 180px; }
 }
-/* Phone (360â€“430px â€” most Android + iOS) */
+/* Phone (360-430px - most Android + iOS) */
 @media (min-width: 360px) and (max-width: 599px) {
   .splash__image-wrap { padding: 5vh 5vw 0; }
   .splash__footer { padding: 0 8vw calc(5vh + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); }
   .splash__progress-track { max-width: 220px; }
 }
-/* Tablet (600â€“1023px) */
+/* Tablet (600-1023px) */
 @media (min-width: 600px) and (max-width: 1023px) {
   .splash__image-wrap { padding: 6vh 8vw 0; }
   .splash__footer { padding: 0 12vw calc(8vh + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); }
@@ -1097,7 +1097,7 @@ body:not(:has(.shell__nav--bottom)) .prompt-stack {
   .shell--admin .sidebar__user-role { color: rgba(255,255,255,.6); }
   .shell--admin .sidebar__signout { color: rgba(255,255,255,.7); }
   .shell--admin .sidebar__signout:hover { color: #fff; background: rgba(255,255,255,.15); }
-  /* The admin rail is already brand teal — the install CTA inverts to white. */
+  /* The admin rail is already brand teal - the install CTA inverts to white. */
   .shell--admin .sidebar__install { background: rgba(255,255,255,.16); color: #fff; }
   .shell--admin .sidebar__install:hover { background: rgba(255,255,255,.26); }
 }

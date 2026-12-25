@@ -44,7 +44,7 @@ interface Origin {
 
 /**
  * Photo shown on every doctor card: the doctor's own uploaded picture, or
- * `null` — which renders the "No image" state. There is no stock/random
+ * `null` - which renders the "No image" state. There is no stock/random
  * fallback: a picture that is not this doctor's must never be shown as them.
  */
 export function doctorCardImage(doctor: Pick<DoctorProfile, "profile_image">): string | null {
@@ -75,7 +75,7 @@ function formatDoctorName(doctor: DoctorProfile): string {
 }
 
 /**
- * Availability chip on every doctor card — replaces the old rating stars.
+ * Availability chip on every doctor card - replaces the old rating stars.
  * Read straight off the card so a patient knows whether they can book before
  * they open the profile.
  */
@@ -95,7 +95,7 @@ const AvailabilityChip = memo(function AvailabilityChip({ doctor }: { doctor: Do
 
 /**
  * The signed-in person's photo in the greeting. Deterministic either way:
- * a photo that loads, the first initial when there is none — and when the
+ * a photo that loads, the first initial when there is none - and when the
  * bytes fail, the initial too, never a broken-image icon.
  */
 function GreetingAvatar({ user }: { user: User }) {
@@ -203,7 +203,7 @@ function PatientHome({ user }: { user: User | null }) {
 
       {error && <ErrorState message={error} />}
 
-      {/* Push notification prompt — one finite state machine, one banner:
+      {/* Push notification prompt - one finite state machine, one banner:
           iOS Safari tab → Add-to-Home-Screen instructions (no Allow button,
           because iOS ignores a request from a plain tab), ready → Allow,
           granted → finish setup, denied → settings guidance (never a re-ask
@@ -329,8 +329,8 @@ export function HomeScreen() {
 }
 
 /**
- * Directory. The free-text "Location / area" box is gone — `Doctor.city` and
- * `Doctor.office_address` were dropped — and in its place is a real
+ * Directory. The free-text "Location / area" box is gone - `Doctor.city` and
+ * `Doctor.office_address` were dropped - and in its place is a real
  * **Near me** toggle: send the viewer's coordinates and the API returns only
  * doctors with a fix inside the circle, nearest first, each with `distance_km`.
  */
@@ -411,7 +411,7 @@ export function DoctorsPage() {
     return () => {
       cancelled = true;
     };
-    // Only on mount — later changes ride the explicit Search/toggle handlers.
+    // Only on mount - later changes ride the explicit Search/toggle handlers.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -590,7 +590,7 @@ export function ListDoctorsPage() {
   // user explicitly asks for it (no automatic location-based filtering).
   useEffect(() => {
     load();
-    // Only on mount — later changes ride the explicit Search/toggle handlers.
+    // Only on mount - later changes ride the explicit Search/toggle handlers.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

@@ -1,5 +1,5 @@
 /**
- * GET /api/emergency/eligibility/ — server-authoritative answer to "may this
+ * GET /api/emergency/eligibility/ - server-authoritative answer to "may this
  * patient file another emergency right now?" (§7, §27).
  *
  *   { canCreateEmergency, reason, availableAt, status, activeEmergencyId, message }

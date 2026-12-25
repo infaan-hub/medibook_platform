@@ -2,9 +2,9 @@
  * Subscription ↔ server self-healing.
  *
  * Why this exists: a PushSubscription is NOT durable. iOS (Home Screen web
- * app) rotates or silently drops endpoints — widely reported after a few
+ * app) rotates or silently drops endpoints - widely reported after a few
  * hundred pushes, after the app is re-installed, or after notifications are
- * toggled in Settings — and Chrome does the same when site data is cleared or
+ * toggled in Settings - and Chrome does the same when site data is cleared or
  * the endpoint is rotated. The browser keeps working with the new endpoint
  * while the server row still points at the dead one: sends then fail with 410,
  * the row is deactivated, and notifications simply stop reaching the device
@@ -17,7 +17,7 @@
  *     is safe on iOS where a permission request must come from a real tap;
  *   - it never runs in a plain iOS Safari tab (`iosNeedsHomeScreen`), where
  *     Web Push does not exist at all;
- *   - it never throws — a failure is just retried on the next open.
+ *   - it never throws - a failure is just retried on the next open.
  */
 import { listPushSubscriptions, registerPushSubscription } from "../api/notifications";
 import { getNotificationCapability } from "../lib/platform";
@@ -41,7 +41,7 @@ export type SyncOutcome =
   /** The server rotated its VAPID key: the old subscription can never deliver
    *  again, so it was destroyed and recreated with the current key + stored. */
   | "rekeyed"
-  /** Network/API failure — retried on the next open. */
+  /** Network/API failure - retried on the next open. */
   | "failed";
 
 /** Coalesce concurrent calls (mount + focus can overlap) into one request. */
@@ -60,7 +60,7 @@ export function __resetSyncState(): void {
 
 async function run(): Promise<SyncOutcome> {
   const capability = getNotificationCapability();
-  // Plain iOS/iPadOS Safari tab: Web Push does not exist there — only the
+  // Plain iOS/iPadOS Safari tab: Web Push does not exist there - only the
   // installed Home Screen app can subscribe, and we must never ask in a tab.
   if (capability.iosNeedsHomeScreen) return "skipped";
   if (!capability.webPushSupported) return "skipped";
@@ -73,7 +73,7 @@ async function run(): Promise<SyncOutcome> {
 
     // The server may have rotated its VAPID keypair since this device
     // subscribed. The old subscription is then permanently undeliverable, yet
-    // getSubscription() still returns it and it still matches the server row —
+    // getSubscription() still returns it and it still matches the server row -
     // so nothing else here would notice. Destroy it and build a fresh one bound
     // to the current key. Only unsubscribe() can break that binding.
     if (sub) {
@@ -92,7 +92,7 @@ async function run(): Promise<SyncOutcome> {
 
     // Permission is granted but the subscription is gone (rotated/expired
     // endpoint, cleared storage, iOS re-grant). `subscribeToPush()` reuses the
-    // granted permission, so this is silent — no OS prompt can appear.
+    // granted permission, so this is silent - no OS prompt can appear.
     if (!sub) {
       const created = await subscribeToPush();
       if (!created.ok) return "failed";

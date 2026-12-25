@@ -1,9 +1,9 @@
 /**
- * Maternal and Child Health (MCH) Clinic — patient screen.
+ * Maternal and Child Health (MCH) Clinic - patient screen.
  *
  * Patients no longer request the clinic themselves: a doctor or coordinator
  * registers them at the clinic. Here she sees her antenatal record (sections
- * A–I and ANC visits) once registered and can view or download her auto-filled
+ * A-I and ANC visits) once registered and can view or download her auto-filled
  * Zanzibar Ministry of Health RCH4 card.
  */
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from "react";
@@ -107,7 +107,7 @@ function MchAncRecords({ request }: { request: any }) {
       <RecordRow
         icon={<ClipboardCheck size={18} />}
         title={t("rch.initialAntenatal")}
-        detail={`${t("rch.requestedOn")}: ${rchDay(request.created_at) || "—"}`}
+        detail={`${t("rch.requestedOn")}: ${rchDay(request.created_at) || "-"}`}
         closed={initialClosed}
         open={selected === "initial"}
         onClick={() => toggle("initial")}
@@ -126,7 +126,7 @@ function MchAncRecords({ request }: { request: any }) {
               icon={<CalendarClock size={18} />}
               title={rchVisitLabel(visit.visit_number, t)}
               detail={
-                `${t("rch.fields.visit_date")}: ${rchDay(visit.visit_date) || "—"}` +
+                `${t("rch.fields.visit_date")}: ${rchDay(visit.visit_date) || "-"}` +
                 (visit.next_appointment_date
                   ? ` · ${t("rch.fields.next_appointment_date")}: ${rchDay(visit.next_appointment_date)}`
                   : "")

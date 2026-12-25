@@ -1,4 +1,4 @@
-/** GET/PATCH /api/doctors/me/ — alias of /doctors/me/profile/ (dashboard refresh). */
+/** GET/PATCH /api/doctors/me/ - alias of /doctors/me/profile/ (dashboard refresh). */
 import { handler, ok, readJson } from "@/lib/route";
 import { requireDoctor, doctorProfileOrCreate } from "@/lib/auth";
 import { doctorDto } from "@/lib/serializers";

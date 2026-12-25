@@ -5,7 +5,7 @@ import { noContentResponse } from "@/lib/responses";
 import { breakDto } from "@/lib/serializers";
 import { updateOwnBreak, deleteOwnBreak } from "@/services/schedule.service";
 
-/** PATCH/DELETE /api/doctors/me/schedule/breaks/{id}/ — own break edit. */
+/** PATCH/DELETE /api/doctors/me/schedule/breaks/{id}/ - own break edit. */
 export const PATCH = handler(async ({ req, params }) => {
   const user = await requireDoctor(req);
   const id = intParam(params.id);

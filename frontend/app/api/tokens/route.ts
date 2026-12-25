@@ -1,4 +1,4 @@
-/** POST /api/tokens/ — alias for refresh (some clients post here). */
+/** POST /api/tokens/ - alias for refresh (some clients post here). */
 import { handler, ok, readJson } from "@/lib/route";
 import { refresh } from "@/services/auth.service";
 

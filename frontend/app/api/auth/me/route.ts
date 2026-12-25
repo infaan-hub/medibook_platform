@@ -1,4 +1,4 @@
-/** GET/PATCH/PUT /api/auth/me/ — current user profile. */
+/** GET/PATCH/PUT /api/auth/me/ - current user profile. */
 import { handler, ok, readJson, requireAuth, readMultipart } from "@/lib/route";
 import { userPayload } from "@/lib/serializers";
 import { updateMe } from "@/services/auth.service";

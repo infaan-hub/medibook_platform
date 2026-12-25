@@ -1,5 +1,5 @@
 /**
- * Browser geolocation helpers (Phase 1 — real coordinates replace the old
+ * Browser geolocation helpers (Phase 1 - real coordinates replace the old
  * free-text city / address fields).
  *
  * Everything here is deliberately free of map SDKs and API keys: a fix is
@@ -25,7 +25,7 @@ export interface GeoPoint {
 
 /** Options passed straight through to `navigator.geolocation`. */
 export interface FixOptions {
-  /** Allow coarse (IP/Wi-Fi) fixes. Default true — better than no location. */
+  /** Allow coarse (IP/Wi-Fi) fixes. Default true - better than no location. */
   enableHighAccuracy?: boolean;
   /** Give up after this many milliseconds. Default 10s. */
   timeoutMs?: number;
@@ -55,10 +55,10 @@ const DEFAULT_OPTIONS: FixOptions = {
 function describePositionError(error: GeolocationPositionError): LocationError {
   switch (error.code) {
     case error.PERMISSION_DENIED:
-      // No dead-end "open your browser settings" — every surface that shows
+      // No dead-end "open your browser settings" - every surface that shows
       // this message sits next to the button that retries the permission.
       return new LocationError(
-        "Location permission is off — tap the location button again to allow it.",
+        "Location permission is off - tap the location button again to allow it.",
         "PERMISSION_DENIED"
       );
     case error.TIMEOUT:
@@ -168,7 +168,7 @@ export function haversineKm(
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
-/** "1.2 km" / "850 m" — used for the `distance_km` badge on doctor cards. */
+/** "1.2 km" / "850 m" - used for the `distance_km` badge on doctor cards. */
 export function formatDistance(km: number | null | undefined): string | null {
   if (typeof km !== "number" || !isFinite(km)) return null;
   if (km < 1) return `${Math.round(km * 1000)} m`;
@@ -176,7 +176,7 @@ export function formatDistance(km: number | null | undefined): string | null {
   return `${Math.round(km)} km`;
 }
 
-/** Plain link — no SDK, no key, no CSP change (navigation is not `connect-src`). */
+/** Plain link - no SDK, no key, no CSP change (navigation is not `connect-src`). */
 export function directionsUrl(
   point: GeoPoint
 ): string | null {
@@ -193,7 +193,7 @@ export function formatCoords(
   return `${point.latitude.toFixed(decimals)}, ${point.longitude.toFixed(decimals)}`;
 }
 
-/** "±45 m" — surfaces how trustworthy a stored fix is. */
+/** "±45 m" - surfaces how trustworthy a stored fix is. */
 export function formatAccuracy(metres: number | null | undefined): string | null {
   if (typeof metres !== "number" || !isFinite(metres) || metres < 0) return null;
   if (metres >= 1000) return `±${(metres / 1000).toFixed(1)} km`;

@@ -1,4 +1,4 @@
-/** GET/PATCH/DELETE /api/treatments/{id}/ — single treatment record. */
+/** GET/PATCH/DELETE /api/treatments/{id}/ - single treatment record. */
 import { handler, ok, noContent, readJson, intParam, notFound } from "@/lib/route";
 import { requireDoctor } from "@/lib/auth";
 import * as treatments from "@/services/treatment.service";

@@ -1,5 +1,5 @@
 /**
- * Queue service — waiting-room positions (phase 11).
+ * Queue service - waiting-room positions (phase 11).
  *
  * A patient checks in on the day of their appointment and joins the waiting
  * line for that doctor; the doctor sees the line, starts the first
@@ -25,7 +25,7 @@ export const QUEUE_STATUSES = ["accepted"] as const;
 
 export const canCheckInAppointment = (status: string): boolean => status === "accepted";
 
-/** The fields `buildQueue` needs — a plain projection of an Appointment row. */
+/** The fields `buildQueue` needs - a plain projection of an Appointment row. */
 export interface QueueRow {
   id: number;
   status: string;
@@ -113,7 +113,7 @@ function todayUtc(): string {
 /* --------------------------------- Reads ---------------------------------- */
 
 /**
- * GET /api/queue/?date=YYYY-MM-DD — the waiting room for one day:
+ * GET /api/queue/?date=YYYY-MM-DD - the waiting room for one day:
  * doctors see their whole line, patients see their own appointments with
  * their place in it.
  */
@@ -149,7 +149,7 @@ export async function getQueue(user: AuthUser, dateParam?: string) {
 /* -------------------------------- Writes ---------------------------------- */
 
 /**
- * POST /api/queue/check-in/ — the patient joins today's line (a doctor at the
+ * POST /api/queue/check-in/ - the patient joins today's line (a doctor at the
  * desk can check them in too). Re-checking in is a no-op, not an error.
  */
 export async function checkIn(user: AuthUser, body: unknown) {
@@ -174,7 +174,7 @@ export async function checkIn(user: AuthUser, body: unknown) {
     return { data: appointmentDto(appointment), message: "Already checked in." };
   }
 
-  // Check-in opens on the patient's own day — a booking made for next week
+  // Check-in opens on the patient's own day - a booking made for next week
   // cannot jump the line today.
   const profile = await getPatientProfile(appointment.patient_id).catch(() => null);
   const today = localDateString(new Date(), profile?.timezone || "UTC");
@@ -194,7 +194,7 @@ export async function checkIn(user: AuthUser, body: unknown) {
 }
 
 /**
- * POST /api/queue/{id}/start/ — the ordering doctor calls the next patient.
+ * POST /api/queue/{id}/start/ - the ordering doctor calls the next patient.
  * The patient must be checked in, and only one consultation may run at a time.
  */
 export async function startConsultation(user: AuthUser, id: number) {

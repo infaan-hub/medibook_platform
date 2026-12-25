@@ -1,25 +1,25 @@
 /**
- * /profile — "Notifications" section: status, enable/repair, delivery test.
+ * /profile - "Notifications" section: status, enable/repair, delivery test.
  *
  * "My browser stopped receiving notifications" has three distinct causes and
  * each needs a different fix; this card makes all three self-service:
  *
- *  1. Permission never granted / re-askable — the "Allow"/"Enable" tap runs
+ *  1. Permission never granted / re-askable - the "Allow"/"Enable" tap runs
  *     the SAME `subscribe()` flow as the first-load gate (permission request
  *     from the gesture → PushManager.subscribe → server registration), which
  *     is what re-registers a device after site data was cleared.
- *  2. Safari — an iOS Safari tab or macOS Safari tab cannot present Web Push
+ *  2. Safari - an iOS Safari tab or macOS Safari tab cannot present Web Push
  *     at all, so this section shows the Add-to-Home-Screen / Add-to-Dock
  *     steps from the shared push state machine and NEVER a button the OS
  *     would silently ignore (the exact cause of "I tapped Allow and nothing
  *     happened").
- *  3. Blocked permission — guidance only; JavaScript cannot override a
+ *  3. Blocked permission - guidance only; JavaScript cannot override a
  *     system-level denial, so there is deliberately no request loop.
  *
  * "Send test notification" is ADMIN-ONLY and platform-wide: it fans the real
  * delivery path (inbox → realtime → web push) out to every ACTIVE device
  * registration on the platform and reports the reach. Doctors and patients
- * never see it — their section only offers turn-on/turn-off for their own
+ * never see it - their section only offers turn-on/turn-off for their own
  * device (the server enforces the same rule with a 403).
  */
 import { useState } from "react";
@@ -30,7 +30,7 @@ import { usePushNotifications } from "../push/usePushNotifications";
 import { useSession, useToast } from "../state/app-context";
 import { Button, Card } from "./ui";
 
-/** Translation key for the OS permission — the raw enum means nothing to users. */
+/** Translation key for the OS permission - the raw enum means nothing to users. */
 const PERMISSION_KEY: Record<string, string> = {
   granted: "push.permission.granted",
   denied: "push.permission.denied",
@@ -67,7 +67,7 @@ export function NotificationSettings({ userId }: { userId: number | null }) {
   const installMode = isInstallState(state);
   const blocked = state === "DENIED";
 
-  /** Status copy — always something readable, never an empty card. */
+  /** Status copy - always something readable, never an empty card. */
   const status = !probed
     ? t("push.checking")
     : state === "SUBSCRIBED"

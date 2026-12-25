@@ -4,7 +4,7 @@
  *
  * Covers the whole feature without a database:
  *  - the request → accepted → completed lifecycle, role gates, auto-filled
- *    RCH4 record, section A–I editing and ANC 1–6+ visit management;
+ *    RCH4 record, section A-I editing and ANC 1-6+ visit management;
  *  - `collectRchReport` authorization (patients only after acceptance, staff
  *    never on a pending request) and the auto-filled card view model;
  *  - the rendered Zanzibar Ministry of Health RCH4 card PDF content.
@@ -288,7 +288,7 @@ async function expectStatus(promise: Promise<unknown>, status: number): Promise<
 
 /* ============================ request creation ============================ */
 
-describe("createRchRequest — staff-only MCH Clinic request", () => {
+describe("createRchRequest - staff-only MCH Clinic request", () => {
   it("creates a pending request with trimmed details and broadcasts", async () => {
     db.user.findUnique.mockResolvedValue({ id: 7, role: "patient" });
     db.tx.rchRequest.findFirst.mockResolvedValue(null);
@@ -397,7 +397,7 @@ describe("createRchRequest — staff-only MCH Clinic request", () => {
 
 /* ======================== ANC-RCH4 registration ========================== */
 
-describe("registerRchPatient — the /rch/new wizard", () => {
+describe("registerRchPatient - the /rch/new wizard", () => {
   const REGISTRATION = {
     patient_id: 7,
     anc_number: "ANC-2026-00042",
@@ -550,7 +550,7 @@ describe("registerRchPatient — the /rch/new wizard", () => {
 
 /* ============================ staff patient list ======================= */
 
-describe("listPatients — staff patient directory", () => {
+describe("listPatients - staff patient directory", () => {
   const PATIENT_DIRECTORY_ROW = {
     id: 7,
     username: "salma",
@@ -605,7 +605,7 @@ describe("listPatients — staff patient directory", () => {
 
 /* ========================== listing and reading =========================== */
 
-describe("listRchRequests / getRchRequest — scoping and record visibility", () => {
+describe("listRchRequests / getRchRequest - scoping and record visibility", () => {
   it("scopes a patient to her own requests and hides the record while pending", async () => {
     const acceptedRecord = recordRow({
       id: 32,
@@ -683,7 +683,7 @@ describe("listRchRequests / getRchRequest — scoping and record visibility", ()
 
 /* ============================== acceptance ================================ */
 
-describe("acceptRchRequest — staff acceptance and RCH4 record auto-fill", () => {
+describe("acceptRchRequest - staff acceptance and RCH4 record auto-fill", () => {
   const YEAR = new Date().getUTCFullYear();
 
   function setupAccept(updated?: Record<string, unknown>) {
@@ -888,7 +888,7 @@ describe("acceptRchRequest — staff acceptance and RCH4 record auto-fill", () =
 
 /* ============================ record editing ============================== */
 
-describe("updateRchRecord — sections A–I editing, validation and auto BMI", () => {
+describe("updateRchRecord - sections A-I editing, validation and auto BMI", () => {
   const YEAR = new Date().getUTCFullYear();
 
   function setupUpdate(req?: Record<string, unknown>) {
@@ -1070,7 +1070,7 @@ describe("updateRchRecord — sections A–I editing, validation and auto BMI", 
 
 /* ============================== ANC visits ================================ */
 
-describe("addRchVisit — ANC 1–6+ auto-numbering and validation", () => {
+describe("addRchVisit - ANC 1-6+ auto-numbering and validation", () => {
   const YEAR = new Date().getUTCFullYear();
 
   function setupVisit(req?: Record<string, unknown>) {
@@ -1236,7 +1236,7 @@ describe("addRchVisit — ANC 1–6+ auto-numbering and validation", () => {
   });
 });
 
-describe("updateRchVisit / deleteRchVisit — ANC visit editing by id or number", () => {
+describe("updateRchVisit / deleteRchVisit - ANC visit editing by id or number", () => {
   function setupVisitEdit(req?: Record<string, unknown>) {
     const row = req ?? requestRow({
       status: "accepted",
@@ -1507,7 +1507,7 @@ describe("updateRchVisit / deleteRchVisit — ANC visit editing by id or number"
 
 /* ========================= complete and delete ============================ */
 
-describe("completeRchRequest / deleteRchRequest — closing the case", () => {
+describe("completeRchRequest / deleteRchRequest - closing the case", () => {
   it("completes an accepted request, notifies the patient and broadcasts", async () => {
     const completedAt = new Date("2026-12-10T09:00:00.000Z");
     db.rchRequest.findUnique.mockResolvedValue(requestRow({ status: "accepted", record: recordRow() }));
@@ -1633,7 +1633,7 @@ function reportRow(overrides: Record<string, unknown> = {}) {
   });
 }
 
-describe("collectRchReport — authorization and auto-filled RCH4 card", () => {
+describe("collectRchReport - authorization and auto-filled RCH4 card", () => {
   it("404s a missing request", async () => {
     db.rchRequest.findUnique.mockResolvedValue(null);
     await expectStatus(collectRchReport(PATIENT_ACTOR, 999), 404);
@@ -1670,7 +1670,7 @@ describe("collectRchReport — authorization and auto-filled RCH4 card", () => {
     db.rchRequest.findUnique.mockResolvedValue(reportRow());
     for (const staff of [DOCTOR_ACTOR, COORDINATOR_ACTOR, ADMIN_ACTOR]) {
       const data = await collectRchReport(staff, 7);
-      expect(data.preparedFor).toBe("MCH Clinic — Zanzibar");
+      expect(data.preparedFor).toBe("MCH Clinic - Zanzibar");
     }
   });
 
@@ -2096,7 +2096,7 @@ function pdfFixture(visitCount: number): RchReportData {
       h: {
         edd: "2027-06-27",
         preferredDeliveryFacility: "Kivunge MCH Clinic",
-        plannedTransport: "Neighbour's car — 0777 000 333",
+        plannedTransport: "Neighbour's car - 0777 000 333",
         emergencyContact: "Juma Ali · +255777000222",
         accompanyingPerson: "Mother-in-law (Mariam Ali)",
         essentialDeliverySupplies: "Kitenge, baby clothes, pads, towel, drinking water",
@@ -2157,8 +2157,8 @@ function expectPdfText(copy: string, needles: string[]): void {
   }
 }
 
-describe("renderRch4Card — Zanzibar Ministry of Health RCH4 PDF", () => {
-  it("prints the official masthead, sections A–K and auto-filled record values", async () => {
+describe("renderRch4Card - Zanzibar Ministry of Health RCH4 PDF", () => {
+  it("prints the official masthead, sections A-K and auto-filled record values", async () => {
     const { text: copy, pages } = await extractPdf(await renderRch4Card(pdfFixture(2), PDF_GENERATED_AT));
 
     expect(pages).toBe(3);
@@ -2166,24 +2166,24 @@ describe("renderRch4Card — Zanzibar Ministry of Health RCH4 PDF", () => {
       RCH4_CARD_TITLE,
       "JAMHURI YA MUUNGANO WA TANZANIA",
       "SERIKALI YA MAPINDUZI YA ZANZIBAR",
-      "WIZARA YA AFYA NA USTAWI WA JAMII — ZANZIBAR",
+      "WIZARA YA AFYA NA USTAWI WA JAMII - ZANZIBAR",
       "Toleo 2015",
       "KADI HAIUZWI",
       "RCH 4",
       "Kliniki / Clinic: Kivunge MCH Clinic",
       "ANC No: ANC-2026-00007",
       "RCH-00007",
-      // Section A–I headings.
+      // Section A-I headings.
       "TAARIFA BINAFSI ZA MAMA",
       "HABARI KUHUSU UZAZI ULIOTANGULIA",
       "MIMBA YA SASA",
       "UCHUNGU WA MWILI",
       "VIPIMO VYA MAABARA NA UCHUNGUZI",
       "DAWA NA HUDUMA ZA KINGA",
-      "MAHUDHURIO YA KLINIKI YA WAJA WAZITO (ANC 1–6+)",
+      "MAHUDHURIO YA KLINIKI YA WAJA WAZITO (ANC 1-6+)",
       "MAANDALIZI YA KUJIFUNGUA NA MPANGO WA KUJIFUNGUA",
       "ELIMU YA AFYA NA DALILI ZA HATARI",
-      // Section A–F auto-filled values.
+      // Section A-F auto-filled values.
       "ANC-2026-00007",
       "Salma Juma",
       "Kaskazini Unguja",
@@ -2236,7 +2236,7 @@ describe("renderRch4Card — Zanzibar Ministry of Health RCH4 PDF", () => {
     ]);
   });
 
-  it("fits ANC 1–6 on the main grid without a continuation page", async () => {
+  it("fits ANC 1-6 on the main grid without a continuation page", async () => {
     const { text: copy, pages } = await extractPdf(await renderRch4Card(pdfFixture(6), PDF_GENERATED_AT));
 
     expect(pages).toBe(3);
@@ -2251,7 +2251,7 @@ describe("renderRch4Card — Zanzibar Ministry of Health RCH4 PDF", () => {
     expect(pages).toBe(4);
     expectPdfText(copy, [
       "ANC 6+ (7)",
-      "MAHUDHURIO YA KLINIKI (ENDELEA 1) — ANC 6+",
+      "MAHUDHURIO YA KLINIKI (ENDELEA 1) - ANC 6+",
       "MUHURI WA KLINIKI / FACILITY STAMP",
       "SAINI NA CHEO CHA MHUDUMU / PROVIDER SIGNATURE & DESIGNATION",
       "First pregnancy, referred from Unguja Ukuu health post.",

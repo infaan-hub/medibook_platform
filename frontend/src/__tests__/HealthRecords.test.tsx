@@ -1,11 +1,11 @@
 /**
- * Health records — every place a document is listed:
+ * Health records - every place a document is listed:
  *
  *  1. Patient: "Medical Details → Health Records" can upload a document/image
  *     and pick the specific doctor it is shared with, then View/Download it.
  *  2. Doctor: "/doctor/medical-treatment" shows that patient's records with
  *     full details (type, title, description, date, file, doctor) and renders
- *     real dates instead of "Invalid Date" — View/Download included.
+ *     real dates instead of "Invalid Date" - View/Download included.
  *  3. Doctor: "/doctor/visit-history/:patientId" lists the same records with
  *     View/Download/Delete.
  *
@@ -163,7 +163,7 @@ function healthRecord(overrides: Partial<HealthRecord> = {}): HealthRecord {
     appointment: null,
     file: "/media/42/",
     record_type: "lab_report",
-    title: "CBC panel — March 2026",
+    title: "CBC panel - March 2026",
     description: "Fasting sample",
     created_at: "2026-09-01T10:00:00Z",
     ...overrides,
@@ -185,7 +185,7 @@ function renderPatient() {
   );
 }
 
-describe("patient Medical Details — health records", () => {
+describe("patient Medical Details - health records", () => {
   it("lists the patient's records with the doctor they belong to", async () => {
     getPatientProfile.mockResolvedValue(envelope(patientProfile()));
     getLinkedDoctors.mockResolvedValue(
@@ -195,7 +195,7 @@ describe("patient Medical Details — health records", () => {
 
     renderPatient();
 
-    expect(await screen.findByText("CBC panel — March 2026")).toBeInTheDocument();
+    expect(await screen.findByText("CBC panel - March 2026")).toBeInTheDocument();
     expect(screen.getByText(/dr\. ada lovelace/i)).toBeInTheDocument();
     expect(screen.getByText("Fasting sample")).toBeInTheDocument();
     const open = screen.getByTitle("View");
@@ -213,7 +213,7 @@ describe("patient Medical Details — health records", () => {
 
     renderPatient();
 
-    expect(await screen.findByText("CBC panel — March 2026")).toBeInTheDocument();
+    expect(await screen.findByText("CBC panel - March 2026")).toBeInTheDocument();
     // The actions stay on screen (discoverable) and switch on as soon as the
     // record has a document attached.
     expect(screen.getByTitle("View")).toBeDisabled();
@@ -256,7 +256,7 @@ describe("patient Medical Details — health records", () => {
     // The list reloads so the new record shows up immediately.
     await waitFor(() => expect(getHealthRecords).toHaveBeenCalledTimes(2));
     // Typing-driven interactions are slow while the whole suite runs in
-    // parallel — this test needs more than vitest's default 5s budget.
+    // parallel - this test needs more than vitest's default 5s budget.
   }, 15_000);
 
   it("refuses to upload until a doctor is chosen", async () => {
@@ -291,7 +291,7 @@ describe("patient Medical Details — health records", () => {
   });
 });
 
-describe("doctor /doctor/medical-treatment — health records", () => {
+describe("doctor /doctor/medical-treatment - health records", () => {
   function renderDoctor() {
     return render(
       <MemoryRouter>
@@ -377,7 +377,7 @@ describe("doctor /doctor/medical-treatment — health records", () => {
   });
 });
 
-describe("doctor /doctor/visit-history/:patientId — health records", () => {
+describe("doctor /doctor/visit-history/:patientId - health records", () => {
   const visit: VisitHistoryEntry = {
     appointment_id: 9,
     appointment_date: "2026-08-12",
@@ -425,7 +425,7 @@ describe("doctor /doctor/visit-history/:patientId — health records", () => {
 
     renderHistory();
 
-    expect(await screen.findByText("CBC panel — March 2026")).toBeInTheDocument();
+    expect(await screen.findByText("CBC panel - March 2026")).toBeInTheDocument();
     expect(screen.getByText("Health records")).toBeInTheDocument();
     expect(screen.getByText("Bronchitis resolved with rest and fluids.")).toBeInTheDocument();
     expect(getHealthRecords).toHaveBeenCalledWith(7);
@@ -458,7 +458,7 @@ describe("doctor /doctor/visit-history/:patientId — health records", () => {
     renderHistory();
 
     expect(await screen.findByText("Blood pressure log")).toBeInTheDocument();
-    // Still shown, so the affordance is discoverable — disabled until the
+    // Still shown, so the affordance is discoverable - disabled until the
     // record actually has a document.
     expect(screen.getByTitle("View")).toBeDisabled();
     expect(screen.getByTitle("Download")).toBeDisabled();

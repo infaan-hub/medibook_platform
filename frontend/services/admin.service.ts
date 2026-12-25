@@ -1,5 +1,5 @@
 /**
- * Admin service — stats, user/doctor management and the audit trail
+ * Admin service - stats, user/doctor management and the audit trail
  * (port of reports/views.py; every mutating call writes an AuditEvent).
  */
 import { ValidationError, notFound, badRequest } from "@/lib/errors";
@@ -33,10 +33,10 @@ function auditRowDto(event: AuditRow) {
   };
 }
 
-/** GET /api/admin/audit/ — paginated, filterable platform activity trail. */
+/** GET /api/admin/audit/ - paginated, filterable platform activity trail. */
 export async function listAudit(req: Request, scope?: { actorId: number }) {
   // 72h retention is enforced on every read so the page never lists a row
-  // that is already out of window (forced — no once-a-minute throttle here).
+  // that is already out of window (forced - no once-a-minute throttle here).
   await purgeExpiredAuditEvents();
   const url = new URL(req.url);
   const param = (key: string) => url.searchParams.get(key);
@@ -57,13 +57,13 @@ export async function listAudit(req: Request, scope?: { actorId: number }) {
   });
 }
 
-/** DELETE /api/admin/audit/ — wipe the whole trail; returns rows removed. */
+/** DELETE /api/admin/audit/ - wipe the whole trail; returns rows removed. */
 export async function clearAudit(): Promise<number> {
   const { count } = await admin.deleteAllAuditEvents();
   return count;
 }
 
-/** POST /api/admin/users/create/ — patient/doctor accounts. */
+/** POST /api/admin/users/create/ - patient/doctor accounts. */
 export async function createUser(req: Request, actor: AuthUser, body: unknown) {
   const input = parse(adminUserCreateSchema, body);
   if (await users.usernameExistsIexact(input.username)) {
@@ -86,7 +86,7 @@ export async function createUser(req: Request, actor: AuthUser, body: unknown) {
   return userPayload(user, req);
 }
 
-/** POST /api/admin/doctors/create/ — user + linked doctor profile. */
+/** POST /api/admin/doctors/create/ - user + linked doctor profile. */
 export async function createDoctor(req: Request, actor: AuthUser, body: unknown) {
   const input = parse(adminDoctorCreateSchema, body);
   if (await users.usernameExistsIexact(input.username)) {
@@ -117,7 +117,7 @@ export async function createDoctor(req: Request, actor: AuthUser, body: unknown)
     home_service_fee_usd: input.home_service_fee_usd ?? 0,
     psychotherapy_fee_usd: input.psychotherapy_fee_usd ?? 0,
     bio: input.bio,
-    // Real coordinates — the admin form may leave these blank, in which case
+    // Real coordinates - the admin form may leave these blank, in which case
     // the doctor is prompted for their location on first sign-in.
     latitude: input.latitude ?? null,
     longitude: input.longitude ?? null,
@@ -134,7 +134,7 @@ export async function createDoctor(req: Request, actor: AuthUser, body: unknown)
   return doctorDto(refreshed!, req);
 }
 
-/** DELETE /api/admin/users/{id}/ — never self, never admin/superuser. */
+/** DELETE /api/admin/users/{id}/ - never self, never admin/superuser. */
 export async function deleteUser(actor: AuthUser, targetId: number) {
   if (actor.id === targetId) {
     throw badRequest("You cannot delete your own account.");
@@ -153,7 +153,7 @@ export async function deleteUser(actor: AuthUser, targetId: number) {
   return { id: targetId };
 }
 
-/** DELETE /api/admin/doctors/{id}/ — removes profile + linked account. */
+/** DELETE /api/admin/doctors/{id}/ - removes profile + linked account. */
 export async function deleteDoctor(actor: AuthUser, doctorId: number) {
   const doctor = await doctors.findDoctorById(doctorId);
   if (!doctor) throw notFound("Doctor not found.");

@@ -1,8 +1,8 @@
 /**
  * Locale-aware formatting.
  *
- * Dates and numbers always follow the UI language that is currently active —
- * not the browser's own locale — so a user who switched MediBook to Français
+ * Dates and numbers always follow the UI language that is currently active -
+ * not the browser's own locale - so a user who switched MediBook to Français
  * sees French dates even on an English-configured device. User-entered content
  * (names, notes, article text) is never translated; only presentation changes.
  */
@@ -44,7 +44,7 @@ export function formatDate(
   options: Intl.DateTimeFormatOptions = DEFAULT_DATE
 ): string {
   const date = asDate(value);
-  if (!date) return "—";
+  if (!date) return "-";
   try {
     return new Intl.DateTimeFormat(intlLocale(), options).format(date);
   } catch {
@@ -58,7 +58,7 @@ export function formatTime(
   options: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit" }
 ): string {
   const date = asDate(value);
-  if (!date) return "—";
+  if (!date) return "-";
   try {
     return new Intl.DateTimeFormat(intlLocale(), options).format(date);
   } catch {
@@ -78,7 +78,7 @@ export function formatDateTime(
   }
 ): string {
   const date = asDate(value);
-  if (!date) return "—";
+  if (!date) return "-";
   try {
     return new Intl.DateTimeFormat(intlLocale(), options).format(date);
   } catch {
@@ -91,7 +91,7 @@ export function formatNumber(
   value: number | bigint | null | undefined,
   options?: Intl.NumberFormatOptions
 ): string {
-  if (value === null || value === undefined) return "—";
+  if (value === null || value === undefined) return "-";
   try {
     return new Intl.NumberFormat(intlLocale(), options).format(value);
   } catch {

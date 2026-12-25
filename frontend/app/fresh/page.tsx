@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * /fresh — one-shot "make this site first-time again" reset.
+ * /fresh - one-shot "make this site first-time again" reset.
  *
  * Clears ONLY this origin's state: localStorage (session, VAPID binding,
  * onboarding/prompt flags), sessionStorage, Cache Storage, IndexedDB and any
- * non-HttpOnly cookies, unregisters the service worker — then sends the
+ * non-HttpOnly cookies, unregisters the service worker - then sends the
  * browser to /, where the SPA, the v8 service worker and everything else
  * install clean. Browser-level state a page cannot reach (the notifications
  * permission) is reset separately in the browser profile.
@@ -48,10 +48,10 @@ export default function FreshResetPage() {
           );
         }
       } catch {
-        // Best effort — anything that fails simply persists.
+        // Best effort - anything that fails simply persists.
       }
       if (done) return;
-      setStatus("Cleared — loading the app fresh…");
+      setStatus("Cleared - loading the app fresh…");
       window.setTimeout(() => window.location.replace("/"), 350);
     })();
     return () => {

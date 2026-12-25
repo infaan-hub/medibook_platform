@@ -4,7 +4,7 @@
  * Locks down the "notifications silently stop reaching this device" fix:
  * iOS/Home Screen PWAs rotate or drop their push endpoint, so on every open
  * the live browser subscription is compared with the server's rows and the
- * difference is repaired — without ever prompting (the pass only runs once the
+ * difference is repaired - without ever prompting (the pass only runs once the
  * OS has already said "granted") and without ever running in a plain iOS
  * Safari tab, where Web Push does not exist.
  */
@@ -75,7 +75,7 @@ function setDisplayMode(standalone: boolean): void {
   });
 }
 
-/** jsdom has no Push API — install the minimum capability surface. */
+/** jsdom has no Push API - install the minimum capability surface. */
 function setWebPushSurface(permission: NotificationPermission): void {
   Object.defineProperty(window.navigator, "serviceWorker", {
     value: {},
@@ -133,7 +133,7 @@ beforeEach(() => {
   api.registerPushSubscription.mockResolvedValue({ success: true, message: "", data: {} });
 });
 
-describe("ensureServerSubscription — iOS/Android/desktop delivery self-heal", () => {
+describe("ensureServerSubscription - iOS/Android/desktop delivery self-heal", () => {
   it("is a no-op in a plain iOS Safari tab (Web Push does not exist there)", async () => {
     setUA(IPHONE_SAFARI);
     setStandalone(undefined);
@@ -145,7 +145,7 @@ describe("ensureServerSubscription — iOS/Android/desktop delivery self-heal", 
     expect(browser.subscribeToPush).not.toHaveBeenCalled();
   });
 
-  it("is a no-op while permission is still default — never a hidden prompt", async () => {
+  it("is a no-op while permission is still default - never a hidden prompt", async () => {
     setUA(ANDROID_CHROME);
     setWebPushSurface("default");
     browser.readNotificationPermission.mockReturnValue("default");
@@ -188,7 +188,7 @@ describe("ensureServerSubscription — iOS/Android/desktop delivery self-heal", 
     );
 
     await expect(ensureServerSubscription()).resolves.toBe("rekeyed");
-    // The old subscription must be destroyed — only unsubscribe() breaks the
+    // The old subscription must be destroyed - only unsubscribe() breaks the
     // binding to the previous applicationServerKey.
     expect(stale.unsubscribe).toHaveBeenCalledTimes(1);
     expect(browser.subscribeToPush).toHaveBeenCalledTimes(1);

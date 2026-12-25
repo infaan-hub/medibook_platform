@@ -110,7 +110,7 @@ describe("LoginScreen lock banner", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /stays locked until an administrator unlocks it/i
     );
-    // No deadline to wait out — the form stays usable so a fresh server state
+    // No deadline to wait out - the form stays usable so a fresh server state
     // (admin unlocked meanwhile) can be picked up on the next attempt.
     expect(screen.getByRole("button", { name: /^sign in$/i })).toBeEnabled();
   });

@@ -1,5 +1,5 @@
 /**
- * Doctor photo gate — `resolveDoctorImage` + the "No image" state.
+ * Doctor photo gate - `resolveDoctorImage` + the "No image" state.
  *
  * A doctor's picture is either their own uploaded media file or nothing. This
  * pins the three cases the cards must never get wrong: an external URL (a
@@ -54,7 +54,7 @@ describe("DoctorImage", () => {
     expect(img).toHaveAttribute("sizes", "25vw");
   });
 
-  it("shows No image — with no <img> at all — when the doctor has no photo", () => {
+  it("shows No image - with no <img> at all - when the doctor has no photo", () => {
     const { container } = render(
       <DoctorImage src={null} alt="Dr. John Mrema" width={500} height={333} sizes="40vw" />
     );

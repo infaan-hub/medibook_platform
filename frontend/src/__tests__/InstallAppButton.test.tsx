@@ -1,8 +1,8 @@
 /**
  * "Download app" (A2HS) button tests (§22.1, §69).
  *
- * The deferred prompt lives in module scope — one capture per page load, just
- * like the browser — so the cases are ordered deliberately: the first expects a
+ * The deferred prompt lives in module scope - one capture per page load, just
+ * like the browser - so the cases are ordered deliberately: the first expects a
  * pristine module, and later cases re-capture or consume the prompt through the
  * public API (`promptInstall`).
  */
@@ -19,7 +19,7 @@ const DEFAULT_UA = window.navigator.userAgent;
 const IOS_UA =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
 
-/** Minimal MediaQueryList stub — jsdom ships no matchMedia. */
+/** Minimal MediaQueryList stub - jsdom ships no matchMedia. */
 function stubMatchMedia(standalone: boolean) {
   const list = {
     matches: standalone,
@@ -172,7 +172,7 @@ describe("InstallAppButton", () => {
 
     expect(await screen.findByText(/add to home screen/i)).toBeInTheDocument();
     // The manual steps must stay readable well past the 4s default toast
-    // lifetime — 20 seconds, long enough to actually follow them.
+    // lifetime - 20 seconds, long enough to actually follow them.
     expect(setTimeoutSpy).toHaveBeenCalledWith(expect.any(Function), 20_000);
   });
 });

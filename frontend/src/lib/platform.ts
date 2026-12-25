@@ -8,10 +8,10 @@
  * auditable place.
  *
  * Detection preference:
- *   1. feature detection — Notification / PushManager / serviceWorker / HTTPS
- *   2. display mode      — `navigator.standalone` (iOS Home Screen web app) and
+ *   1. feature detection - Notification / PushManager / serviceWorker / HTTPS
+ *   2. display mode      - `navigator.standalone` (iOS Home Screen web app) and
  *                          `matchMedia("(display-mode: standalone)")` (installed PWA)
- *   3. user agent        — only to tell iOS apart from Android/desktop
+ *   3. user agent        - only to tell iOS apart from Android/desktop
  *
  * Having a manifest.json does NOT mean the app is installed: iOS only offers
  * Web Push to a site opened from the Home Screen, and that is exactly what
@@ -38,7 +38,7 @@ export function isAndroid(): boolean {
 }
 
 /**
- * Desktop/macOS Safari — NOT Chrome/Edge/Opera/Samsung/Firefox.
+ * Desktop/macOS Safari - NOT Chrome/Edge/Opera/Samsung/Firefox.
  *
  * Safari is the only browser we target that refuses Web Push from a normal tab
  * even on a desktop OS: it only exposes PushManager's subscribe path to a site
@@ -74,7 +74,7 @@ export function getPushPlatform(): PushPlatform {
 /**
  * True when MediBook is running as an installed app: an iOS/iPadOS Home
  * Screen web app (`navigator.standalone`) or any browser's standalone display
- * mode. This is the gate for iOS Web Push — plain Safari tabs cannot subscribe.
+ * mode. This is the gate for iOS Web Push - plain Safari tabs cannot subscribe.
  */
 export function isStandalonePWA(): boolean {
   if (typeof window === "undefined") return false;
@@ -90,7 +90,7 @@ export interface NotificationCapability {
   platform: PushPlatform;
   /** Running as an installed Home Screen / standalone PWA. */
   standalone: boolean;
-  /** HTTPS (or localhost) — service workers and Push API require it. */
+  /** HTTPS (or localhost) - service workers and Push API require it. */
   secureContext: boolean;
   notificationApi: boolean;
   serviceWorker: boolean;

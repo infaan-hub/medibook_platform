@@ -44,7 +44,7 @@ function message(error: unknown): string {
   return error instanceof Error ? error.message : i18n.t("common.tryAgainError");
 }
 
-// 1 Jan 2024 was a Monday — format a stable week with the active locale.
+// 1 Jan 2024 was a Monday - format a stable week with the active locale.
 function weekdayName(index: number): string {
   return formatDate(new Date(2024, 0, 1 + index), { weekday: "long" });
 }
@@ -91,7 +91,7 @@ export function DoctorProfileScreen() {
           <p>
             <strong>{specialties[0].name}</strong>
             {specialties[0].patient_friendly_name
-              ? ` — ${specialties[0].patient_friendly_name}`
+              ? ` - ${specialties[0].patient_friendly_name}`
               : ""}
           </p>
         ) : (
@@ -176,7 +176,7 @@ function DoctorCardPreview({ profile }: { profile: DoctorProfile }) {
       <div className="doc-preview-card__body">
         <h2 className="doc-preview-card__name">Dr. {profile.first_name} {profile.last_name}</h2>
 
-        {/* Front of card: top (first) specialty — never qualifications */}
+        {/* Front of card: top (first) specialty - never qualifications */}
         <p className="doc-preview-card__qual">
           {specialties.length > 0
             ? specialties[0].name
@@ -186,7 +186,7 @@ function DoctorCardPreview({ profile }: { profile: DoctorProfile }) {
           <p className="doc-preview-card__specialty-meaning">
             {[specialties[0].patient_friendly_name, specialties[0].description]
               .filter(Boolean)
-              .join(" — ")}
+              .join(" - ")}
           </p>
         )}
 
@@ -229,7 +229,7 @@ function DoctorCardPreview({ profile }: { profile: DoctorProfile }) {
 }
 
 /**
- * /doctor/personal — the doctor sees the same card patients see,
+ * /doctor/personal - the doctor sees the same card patients see,
  * plus editing for name, experience, fee and card photo.
  */
 export function DoctorPersonalScreen() {
@@ -239,7 +239,7 @@ export function DoctorPersonalScreen() {
   const [profile, setProfile] = useState<DoctorProfile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({ first_name: "", last_name: "", experience_years: "", phone: "" });
-  /** Real practice coordinates — the city/office-address text fields are gone. */
+  /** Real practice coordinates - the city/office-address text fields are gone. */
   const [geo, setGeo] = useState<GeoInput>({ latitude: null, longitude: null, location_accuracy: null });
   const [geoBusy, setGeoBusy] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
@@ -295,7 +295,7 @@ export function DoctorPersonalScreen() {
     setForm((current) => ({ ...current, [name]: value }));
   }
 
-  /** Method 1 — match the typed text against the bundled ward list. */
+  /** Method 1 - match the typed text against the bundled ward list. */
   function updatePlace(value: string) {
     setPlaceQuery(value);
     const trimmed = value.trim();
@@ -303,7 +303,7 @@ export function DoctorPersonalScreen() {
     setPlaceSearched(trimmed.length >= 2);
   }
 
-  /** A chosen ward replaces whatever fix was there — text and GPS are equal. */
+  /** A chosen ward replaces whatever fix was there - text and GPS are equal. */
   function pickPlace(area: ZanzibarArea) {
     setGeo({ latitude: area.latitude, longitude: area.longitude, location_accuracy: null });
     setGeoError(null);
@@ -343,8 +343,8 @@ export function DoctorPersonalScreen() {
   async function onSave(event: FormEvent) {
     event.preventDefault();
     setFieldErrors({});
-    // A card without coordinates can never be booked — assertBookingLocation
-    // refuses it — so say so here instead of letting the API discover it.
+    // A card without coordinates can never be booked - assertBookingLocation
+    // refuses it - so say so here instead of letting the API discover it.
     if (geo.latitude === null || geo.longitude === null) {
       setFieldErrors({ latitude: t("doctor.setLocationBeforeSaving") });
       return;
@@ -407,7 +407,7 @@ export function DoctorPersonalScreen() {
       <Link to="/doctor/dashboard"><ArrowLeft size={16} /> {t("nav.dashboard")}</Link>
       <h1 className="page__title">{t("doctor.myCard")}</h1>
       <p className="page__subtitle">{t("doctor.cardSubtitle")}</p>
-      {/* First-login setup routed this doctor here to complete step 4 — hand
+      {/* First-login setup routed this doctor here to complete step 4 - hand
           control back when the card is saved (and never leave them stranded:
           the guard only allows this page until setup is finished). */}
       {user && doctorOnboardingIncomplete(user) && (
@@ -431,7 +431,7 @@ export function DoctorPersonalScreen() {
           <p className="field__hint">
             {t("doctor.feesSetByAdmin", { defaultValue: "Service fees are set by an administrator and appear on your card automatically." })}
           </p>
-          {/* Real practice location — patients use it for "near me" and for
+          {/* Real practice location - patients use it for "near me" and for
               directions, and the booking gate refuses without it. Two ways in:
               type an area, or take a fresh GPS fix. */}
           <div className="field">
@@ -440,7 +440,7 @@ export function DoctorPersonalScreen() {
               {t("doctor.practiceLocationDesc")}
             </p>
 
-            {/* Method 1 — typed text, matched against the bundled ward list, so
+            {/* Method 1 - typed text, matched against the bundled ward list, so
                 nothing is sent anywhere and the answer is a real coordinate
                 pair rather than free text. */}
             <label className="field__label" htmlFor="doc-place">{t("doctor.searchArea")}</label>
@@ -488,7 +488,7 @@ export function DoctorPersonalScreen() {
               </ul>
             )}
 
-            {/* Method 2 — the device's own position. */}
+            {/* Method 2 - the device's own position. */}
             <p className="doctor-profile__location">
               <LocationLine
                 point={geo}
@@ -524,7 +524,7 @@ export function DoctorPersonalScreen() {
             <TextField id="doc-phone" label={t("doctor.phoneOnCard")} value={form.phone} error={fieldErrors.phone} onChange={(e) => update("phone", e.target.value)} />
           </div>
 
-          {/* Specialty picker — list of all specialties with their meanings */}
+          {/* Specialty picker - list of all specialties with their meanings */}
           <div className="specialty-picker" role="group" aria-label={t("doctor.yourSpecialties")}>
             <p className="field__label">{t("doctor.yourSpecialties")}</p>
             <p className="page__subtitle">
@@ -826,7 +826,7 @@ export function DoctorAvailabilityScreen() {
               >
                 <span className="avail-day-card__name">{day}</span>
                 <span className="avail-day-card__time">
-                  {item ? `${hhmm(item.start_time)} – ${hhmm(item.end_time)}` : `${newStart} – ${newEnd}`}
+                  {item ? `${hhmm(item.start_time)} - ${hhmm(item.end_time)}` : `${newStart} - ${newEnd}`}
                 </span>
                 {isActive && <span className="avail-day-card__badge">{t("doctor.active")}</span>}
                 {isLoading && <span className="avail-day-card__loading">{t("doctor.saving")}</span>}
@@ -861,7 +861,7 @@ export function DoctorAvailabilityScreen() {
                           setEditTimes((prev) => ({ ...prev, [item.id]: { ...draft, start: e.target.value } }))
                         }
                       />
-                      <span>–</span>
+                      <span>-</span>
                       <input
                         className="field__input avail-time-input"
                         type="time"
@@ -894,7 +894,7 @@ export function DoctorAvailabilityScreen() {
                   ) : (
                     <>
                       <span className="avail-schedule-item__time">
-                        {hhmm(item.start_time)} – {hhmm(item.end_time)}
+                        {hhmm(item.start_time)} - {hhmm(item.end_time)}
                       </span>
                       <Button
                         variant="ghost"
@@ -929,7 +929,7 @@ export function DoctorAvailabilityScreen() {
                         <ul className="avail-break-list">
                           {breaks.map((b) => (
                             <li key={b.id}>
-                              {hhmm(b.start_time)} – {hhmm(b.end_time)}
+                              {hhmm(b.start_time)} - {hhmm(b.end_time)}
                               <Button variant="ghost" onClick={() => removeBreak(b.id)}>
                                 <Trash2 size={13} />
                               </Button>
@@ -945,7 +945,7 @@ export function DoctorAvailabilityScreen() {
                           value={breakForm.start_time}
                           onChange={(e) => setBreakForm((f) => ({ ...f, start_time: e.target.value }))}
                         />
-                        <span>–</span>
+                        <span>-</span>
                         <input
                           className="field__input avail-time-input"
                           type="time"
@@ -1013,7 +1013,7 @@ export function DoctorAvailabilityScreen() {
               <li key={ex.id}>
                 <span className="avail-exception-date">{ex.date}</span>
                 <span className="avail-exception-times">
-                  {ex.start_time && ex.end_time ? `${hhmm(ex.start_time)} – ${hhmm(ex.end_time)}` : t("doctor.fullDay")}
+                  {ex.start_time && ex.end_time ? `${hhmm(ex.start_time)} - ${hhmm(ex.end_time)}` : t("doctor.fullDay")}
                 </span>
                 <span className="avail-exception-reason">{ex.reason}</span>
                 <Button variant="ghost" onClick={() => removeException(ex.id)}>

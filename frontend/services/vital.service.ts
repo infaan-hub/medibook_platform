@@ -1,5 +1,5 @@
 /**
- * Vital service — vitals tracking (phase 2).
+ * Vital service - vitals tracking (phase 2).
  *
  * Doctors record readings (blood pressure, pulse, temperature, glucose,
  * weight/height → derived BMI, SpO₂) for a patient, optionally tied to the
@@ -21,7 +21,7 @@ import type { AuthUser } from "@/lib/auth";
 
 /**
  * BMI = kg / m², rounded to one decimal. Returns null unless BOTH measurements
- * exist and the height is usable — a missing half never invents a number.
+ * exist and the height is usable - a missing half never invents a number.
  */
 export function computeBmi(
   weightKg: number | null | undefined,
@@ -35,7 +35,7 @@ export function computeBmi(
 }
 
 /**
- * DRF DateTimeField accepts "YYYY-MM-DD", "YYYY-MM-DDTHH:mm" and full ISO —
+ * DRF DateTimeField accepts "YYYY-MM-DD", "YYYY-MM-DDTHH:mm" and full ISO -
  * normalise all three into a real Date, or undefined when absent/blank.
  */
 export function parseRecordedAt(value?: string | null): Date | undefined {
@@ -81,7 +81,7 @@ export function resolveVitalTarget(
 
 const ownDoctor = (user: AuthUser) => doctors.findDoctorByUserId(user.id);
 
-/** GET /api/vitals/ — readings this doctor took (optionally one patient). */
+/** GET /api/vitals/ - readings this doctor took (optionally one patient). */
 export async function listVitals(user: AuthUser, patientFilter?: string) {
   const doctor = await ownDoctor(user);
   if (!doctor) return { data: [] as unknown[], message: "Doctor profile not found." };
@@ -90,14 +90,14 @@ export async function listVitals(user: AuthUser, patientFilter?: string) {
   return { data: rows.map(vitalDto), message: "" };
 }
 
-/** GET /api/vitals/mine/ — the signed-in patient's own readings. */
+/** GET /api/vitals/mine/ - the signed-in patient's own readings. */
 export async function myVitals(user: AuthUser) {
   const where = vitals.vitalWhere("patient", user.id, null);
   const rows = await vitals.listVitals(where);
   return { data: rows.map(vitalDto), message: "" };
 }
 
-/** GET /api/vitals/{id}/ — the doctor who recorded it or the patient it is for. */
+/** GET /api/vitals/{id}/ - the doctor who recorded it or the patient it is for. */
 export async function retrieveVital(user: AuthUser, id: number) {
   const row = await loadReadable(user, id);
   if (!row) return { data: null, message: "Vital reading not found." };
@@ -119,7 +119,7 @@ async function loadReadable(user: AuthUser, id: number) {
 
 /* -------------------------------- Writes ---------------------------------- */
 
-/** POST /api/vitals/ — doctor records a reading (BMI derived here). */
+/** POST /api/vitals/ - doctor records a reading (BMI derived here). */
 export async function createVital(user: AuthUser, body: unknown) {
   const doctor = await ownDoctor(user);
   if (!doctor) throw notFound("Doctor profile not found.");
@@ -189,7 +189,7 @@ export async function attachVitalToAppointment(user: AuthUser, id: number, body:
   return { data: vitalDto(updated), message: "Vital reading attached to appointment." };
 }
 
-/** DELETE /api/vitals/{id}/ — the doctor who took it (204). */
+/** DELETE /api/vitals/{id}/ - the doctor who took it (204). */
 export async function destroyVital(user: AuthUser, id: number) {
   const doctor = await ownDoctor(user);
   const row = doctor ? await vitals.findVitalOwned(id, doctor.id) : null;

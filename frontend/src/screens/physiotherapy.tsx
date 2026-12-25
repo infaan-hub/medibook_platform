@@ -197,7 +197,7 @@ const RECORD_FIELDS: FormField[] = [
     kind: "select",
     options: ["normal", "abnormal", "unable"],
   },
-  { key: "pain_score", label: "Pain score (0–10)", kind: "number" },
+  { key: "pain_score", label: "Pain score (0-10)", kind: "number" },
   { key: "functional_ability", label: "Functional ability", kind: "textarea", wide: true },
   { key: "clinical_findings", label: "Clinical findings", kind: "textarea", wide: true },
 ];
@@ -239,8 +239,8 @@ const SUB_FIELDS: Record<string, FormField[]> = {
     { key: "treatment_performed", label: "Treatment performed", kind: "textarea", wide: true },
     { key: "duration_minutes", label: "Session duration (minutes)", kind: "number" },
     { key: "child_response", label: "Child's response", kind: "select", options: ["good", "fair", "poor"] },
-    { key: "pain_before", label: "Pain before (0–10)", kind: "number" },
-    { key: "pain_after", label: "Pain after (0–10)", kind: "number" },
+    { key: "pain_before", label: "Pain before (0-10)", kind: "number" },
+    { key: "pain_after", label: "Pain after (0-10)", kind: "number" },
     { key: "therapist_notes", label: "Therapist notes", kind: "textarea", wide: true },
     { key: "next_appointment", label: "Next appointment", kind: "date" },
     {

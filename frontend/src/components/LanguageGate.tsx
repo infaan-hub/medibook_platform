@@ -3,7 +3,7 @@
  *
  * Shown once on /onboarding so a brand-new visitor can pick the app language
  * before reading the setup guide. Tapping an option calls `changeAppLanguage`
- * immediately — every onboarding/welcome string re-renders in that language
+ * immediately - every onboarding/welcome string re-renders in that language
  * without a reload. Dismissing the dialog (Continue, close button, Escape or
  * backdrop) records a separate localStorage flag, so later visits are not
  * interrupted while the inline switcher stays available for changes.
@@ -39,7 +39,7 @@ export function markLanguagePromptSeen(): void {
   try {
     window.localStorage.setItem(LANGUAGE_PROMPT_SEEN_KEY, "1");
   } catch {
-    /* Private mode with storage disabled — the gate simply shows again. */
+    /* Private mode with storage disabled - the gate simply shows again. */
   }
 }
 
@@ -118,7 +118,7 @@ export function LanguageGate({
     // This is a deliberate choice: carry it into the account after sign-in so
     // every other page (not just onboarding) keeps the same language.
     rememberLanguageChoice(language);
-    // Instant switch — no reload, no confirmation step.
+    // Instant switch - no reload, no confirmation step.
     void changeAppLanguage(language);
   }, []);
 

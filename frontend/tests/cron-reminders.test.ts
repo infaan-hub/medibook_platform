@@ -1,5 +1,5 @@
 /**
- * POST /api/cron/reminders/ — the external scheduler entry point now runs the
+ * POST /api/cron/reminders/ - the external scheduler entry point now runs the
  * 24-hour expired-appointment purge alongside the reminder dispatch:
  *
  *  • without CRON_SECRET (or with a mismatched header) the run is refused
@@ -24,7 +24,7 @@ vi.mock("@/lib/reminders", () => ({ sendDueReminders: jobs.sendDueReminders }));
 vi.mock("@/services/emergency.service", () => ({
   purgeExpiredAppointments: jobs.purgeExpiredAppointments,
 }));
-// handler() still runs the request audit — a minimal stand-in is enough.
+// handler() still runs the request audit - a minimal stand-in is enough.
 vi.mock("@/lib/db", () => ({
   withDatabaseIdentity: (_identity: unknown, fn: () => Promise<unknown>) => fn(),
   prisma: {

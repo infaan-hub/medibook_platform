@@ -29,7 +29,7 @@ function doctorAppointmentFeeUsd(doctor: DoctorProfile): string {
 }
 function formatDate(value: string): string { return formatIntlDate(value, { month: "short", day: "numeric", year: "numeric" }); }
 function formatTime(value: string): string { return formatIntlDate(value, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); }
-/** Compact rows carry an `HTTP …` detail line — show the target path instead. */
+/** Compact rows carry an `HTTP …` detail line - show the target path instead. */
 function activityLine(event: AuditEvent): string {
   return event.detail && !event.detail.startsWith("HTTP ") ? event.detail : event.target;
 }
@@ -85,7 +85,7 @@ export function AdminUsersScreen() {
     try { const response = await unlockAdminUser(user.id); notify("success", "Account unlocked."); setUsers((current) => current.map((item) => (item.id === user.id ? { ...item, ...response.data } : item))); } catch (reason) { notify("error", message(reason)); } finally { setUnlockingId(null); }
   }
   const filtered = users.filter((user) => `${user.first_name} ${user.last_name} ${user.email} ${user.username}`.toLowerCase().includes(query.toLowerCase()));
-  return <div className="admin-workspace"><AdminHeader title="Users" description="Manage every account across the platform." action={<Link to="/admin/users/new" className="admin-primary-button"><UserPlus size={16} /> Add user</Link>} /><Card className="admin-table-card"><div className="admin-table-toolbar"><div className="admin-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search users..." /></div><div className="admin-filter-tabs">{[["", "All"], ["patient", "Patients"], ["doctor", "Doctors"], ["coordinator", "Coordinators"], ["reception", "Reception"], ["nurse", "Nurses"], ["lab_technician", "Lab Techs"], ["admin", "Admins"]].map(([key, label]) => <button key={key} className={role === key ? "active" : ""} onClick={() => setRole(key)}>{label}</button>)}</div></div>{error && <ErrorState message={error} onRetry={load} />}{loading ? <Skeleton lines={5} /> : filtered.length === 0 ? <EmptyState title="No users found" description="Try a different search or filter." /> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>User</th><th>Role</th><th>Joined</th><th /></tr></thead><tbody>{filtered.map((user) => <tr key={user.id}><td><span className="admin-table-user"><span>{(user.first_name[0] || user.username[0] || "U").toUpperCase()}</span><b>{user.first_name || user.username} {user.last_name}</b><small>{user.email}</small>{user.account_locked && <span className="admin-status admin-status--pending"><Lock size={12} /> Locked{user.lock_reason === "ADMIN_REQUIRED" ? " (admin unlock)" : ""}</span>}{!user.account_locked && (user.failed_login_attempts ?? 0) > 0 && <small>{user.failed_login_attempts} failed attempt{(user.failed_login_attempts ?? 0) === 1 ? "" : "s"}</small>}</span></td><td><span className={`admin-role admin-role--${user.role}`}>{user.role === "coordinator" ? "System coordinator" : user.role === "lab_technician" ? "Lab Technician (MLT)" : user.role === "reception" ? "Reception" : user.role === "nurse" ? "Nurse" : user.role}</span></td><td>{user.date_joined ? formatDate(user.date_joined) : "â€”"}</td><td>{user.account_locked && <button className="admin-table-action" disabled={unlockingId === user.id} onClick={() => handleUnlock(user)}><Lock size={14} /> {unlockingId === user.id ? "Unlocking..." : "Unlock"}</button>}{user.role !== "admin" && <button className="admin-table-action" style={{ color: "var(--color-danger, #dc2626)", marginLeft: 8 }} disabled={deletingId === user.id} onClick={() => handleDelete(user)}><Trash2 size={14} /> {deletingId === user.id ? "Deleting..." : "Delete"}</button>}<ChevronRight size={17} /></td></tr>)}</tbody></table></div>}</Card></div>;
+  return <div className="admin-workspace"><AdminHeader title="Users" description="Manage every account across the platform." action={<Link to="/admin/users/new" className="admin-primary-button"><UserPlus size={16} /> Add user</Link>} /><Card className="admin-table-card"><div className="admin-table-toolbar"><div className="admin-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search users..." /></div><div className="admin-filter-tabs">{[["", "All"], ["patient", "Patients"], ["doctor", "Doctors"], ["coordinator", "Coordinators"], ["reception", "Reception"], ["nurse", "Nurses"], ["lab_technician", "Lab Techs"], ["admin", "Admins"]].map(([key, label]) => <button key={key} className={role === key ? "active" : ""} onClick={() => setRole(key)}>{label}</button>)}</div></div>{error && <ErrorState message={error} onRetry={load} />}{loading ? <Skeleton lines={5} /> : filtered.length === 0 ? <EmptyState title="No users found" description="Try a different search or filter." /> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>User</th><th>Role</th><th>Joined</th><th /></tr></thead><tbody>{filtered.map((user) => <tr key={user.id}><td><span className="admin-table-user"><span>{(user.first_name[0] || user.username[0] || "U").toUpperCase()}</span><b>{user.first_name || user.username} {user.last_name}</b><small>{user.email}</small>{user.account_locked && <span className="admin-status admin-status--pending"><Lock size={12} /> Locked{user.lock_reason === "ADMIN_REQUIRED" ? " (admin unlock)" : ""}</span>}{!user.account_locked && (user.failed_login_attempts ?? 0) > 0 && <small>{user.failed_login_attempts} failed attempt{(user.failed_login_attempts ?? 0) === 1 ? "" : "s"}</small>}</span></td><td><span className={`admin-role admin-role--${user.role}`}>{user.role === "coordinator" ? "System coordinator" : user.role === "lab_technician" ? "Lab Technician (MLT)" : user.role === "reception" ? "Reception" : user.role === "nurse" ? "Nurse" : user.role}</span></td><td>{user.date_joined ? formatDate(user.date_joined) : "-"}</td><td>{user.account_locked && <button className="admin-table-action" disabled={unlockingId === user.id} onClick={() => handleUnlock(user)}><Lock size={14} /> {unlockingId === user.id ? "Unlocking..." : "Unlock"}</button>}{user.role !== "admin" && <button className="admin-table-action" style={{ color: "var(--color-danger, #dc2626)", marginLeft: 8 }} disabled={deletingId === user.id} onClick={() => handleDelete(user)}><Trash2 size={14} /> {deletingId === user.id ? "Deleting..." : "Delete"}</button>}<ChevronRight size={17} /></td></tr>)}</tbody></table></div>}</Card></div>;
 }
 
 export function AdminDoctorsScreen() {
@@ -220,16 +220,16 @@ export function AdminDoctorDetailScreen() {
           <div><strong>Dr. {doctor.first_name} {doctor.last_name}</strong><small>{specialties || "Profile details pending"}</small></div>
         </div>
         <dl className="admin-detail-grid">
-          <div><dt>Email</dt><dd>{doctor.email || "—"}</dd></div>
-          <div><dt>Primary phone</dt><dd>{doctor.phone || "—"}</dd></div>
-          <div><dt>Secondary phone</dt><dd>{doctor.phone_secondary || "—"}</dd></div>
+          <div><dt>Email</dt><dd>{doctor.email || "-"}</dd></div>
+          <div><dt>Primary phone</dt><dd>{doctor.phone || "-"}</dd></div>
+          <div><dt>Secondary phone</dt><dd>{doctor.phone_secondary || "-"}</dd></div>
           <div><dt>Experience</dt><dd>{doctor.experience_years ?? 0} years</dd></div>
           <div><dt>Rating</dt><dd>{formatRating(doctor.average_rating)}{doctor.total_reviews ? ` (${doctor.total_reviews} reviews)` : ""}</dd></div>
           <div><dt>Status</dt><dd>{doctor.is_available ? "Active" : "Suspended"}</dd></div>
-          <div><dt>Qualifications</dt><dd>{doctor.qualifications || "—"}</dd></div>
+          <div><dt>Qualifications</dt><dd>{doctor.qualifications || "-"}</dd></div>
           <div><dt>Location</dt><dd>{doctor.has_location ? "Location shared" : "Not shared"}</dd></div>
-          <div className="admin-detail-grid__wide"><dt>Specialties</dt><dd>{specialties || "—"}</dd></div>
-          <div className="admin-detail-grid__wide"><dt>Professional bio</dt><dd>{doctor.bio || "—"}</dd></div>
+          <div className="admin-detail-grid__wide"><dt>Specialties</dt><dd>{specialties || "-"}</dd></div>
+          <div className="admin-detail-grid__wide"><dt>Professional bio</dt><dd>{doctor.bio || "-"}</dd></div>
         </dl>
       </Card>
       <Card className="admin-form-card">
@@ -357,7 +357,7 @@ export function AdminAuditScreen() {
   }, [page, search, actionPrefix]);
   useEffect(() => { load(); }, [load]);
 
-  // Debounced search — typing resets to the first page.
+  // Debounced search - typing resets to the first page.
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setSearch(query.trim());
@@ -366,7 +366,7 @@ export function AdminAuditScreen() {
     return () => window.clearTimeout(timer);
   }, [query]);
 
-  // Destructive but reversible only by waiting — confirm first (same pattern
+  // Destructive but reversible only by waiting - confirm first (same pattern
   // as the user/doctor delete actions on the other admin tables).
   async function handleClear() {
     if (!window.confirm("Clear the entire audit log? This cannot be undone.")) return;
@@ -391,7 +391,7 @@ export function AdminAuditScreen() {
     <div className="admin-workspace">
       <AdminHeader
         title="Audit log"
-        description="Every login, booking and change — kept for the last 72 hours."
+        description="Every login, booking and change - kept for the last 72 hours."
         action={
           <div className="admin-header-actions">
             <button type="button" className="admin-outline-button" onClick={handleClear} disabled={clearing || (events !== null && events.length === 0)}>
@@ -447,7 +447,7 @@ export function AdminAuditScreen() {
               ))}
             </div>
             <div className="admin-audit-pager">
-              <span>{from}–{to} of {formatNumber(count)} events</span>
+              <span>{from}-{to} of {formatNumber(count)} events</span>
               <span>
                 <button className="admin-table-action" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>← Previous</button>
                 <button className="admin-table-action" disabled={page >= totalPages} onClick={() => setPage((current) => current + 1)}>Next →</button>
@@ -593,7 +593,7 @@ export function AdminAppointmentsScreen() {
                     <td>
                       {formatDate(a.appointment_date)}
                       <br />
-                      <small>{a.start_time?.slice(0, 5)} – {a.end_time?.slice(0, 5)}</small>
+                      <small>{a.start_time?.slice(0, 5)} - {a.end_time?.slice(0, 5)}</small>
                     </td>
                     {isHomeVisitPage && <td>
                       {a.home_service_latitude != null && a.home_service_longitude != null ? (
@@ -603,7 +603,7 @@ export function AdminAppointmentsScreen() {
                       ) : "Location unavailable"}
                     </td>}
                     <td><span className={`admin-role admin-role--${a.status === "pending" ? "patient" : a.status === "accepted" ? "doctor" : a.status === "done" ? "admin" : "patient"}`}>{a.status}</span></td>
-                    <td><small>{a.reason || "—"}</small></td>
+                    <td><small>{a.reason || "-"}</small></td>
                     <td>
                       <button
                         className="admin-table-action"

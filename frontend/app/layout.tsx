@@ -26,7 +26,7 @@ export const metadata: Metadata = {
         url: "/og/medibook-share.png",
         width: 1200,
         height: 630,
-        alt: "MediBook — healthcare, made easier. Find doctors, book appointments, and manage care in one place.",
+        alt: "MediBook - healthcare, made easier. Find doctors, book appointments, and manage care in one place.",
       },
     ],
   },
@@ -38,8 +38,8 @@ export const metadata: Metadata = {
     images: ["/og/medibook-share.png"],
   },
   // NOTE: `/manifest.json` is linked explicitly in RootLayout below, not here.
-  // Next resolves this metadata export asynchronously and — on the streamed
-  // dynamic route — emits it after `</head>`. Chrome only reads
+  // Next resolves this metadata export asynchronously and - on the streamed
+  // dynamic route - emits it after `</head>`. Chrome only reads
   // `<link rel="manifest">` from `<head>`, so a late link yields
   // `no-manifest` and `beforeinstallprompt` never fires.
   icons: {

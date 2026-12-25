@@ -1,4 +1,4 @@
-/** POST /api/cron/follow-ups/ — retry queued or interrupted follow-up bookings. */
+/** POST /api/cron/follow-ups/ - retry queued or interrupted follow-up bookings. */
 import { handler, ok, forbidden } from "@/lib/route";
 import { processPendingFollowUpBookings } from "@/services/treatment.service";
 

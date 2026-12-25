@@ -1,4 +1,4 @@
-/** GET /api/doctor/appointments/ — doctor's own schedule (unpaginated). */
+/** GET /api/doctor/appointments/ - doctor's own schedule (unpaginated). */
 import { handler, ok } from "@/lib/route";
 import { requireDoctor } from "@/lib/auth";
 import { appointmentDto } from "@/lib/serializers";
@@ -13,7 +13,7 @@ export const GET = handler(async (ctx) => {
   if (!doctor) throw notFound("Create your doctor profile first.");
 
   // This list mixes normal bookings with EMERGENCY rows, so it must run the
-  // 30-minute sweep first — otherwise a request the doctor never started keeps
+  // 30-minute sweep first - otherwise a request the doctor never started keeps
   // showing here as `accepted` long after the patient was released and their
   // slot was re-dispatched to someone else.
   await sweepTimedOutEmergencies(doctor.id);

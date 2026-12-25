@@ -7,7 +7,7 @@
  * `fieldErrors()` used to map `non_field_errors` into `formErrors`, which
  *   a) suppressed the top-level banner (it only renders when the map ends up
  *      empty), and
- *   b) left the message with no input to render under —
+ *   b) left the message with no input to render under -
  * so a bad password silently returned the form to its idle state with no
  * status at all.
  *

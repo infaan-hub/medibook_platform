@@ -1,8 +1,8 @@
-﻿/** PHASE 8 — Hospital catalog pages (React).
+﻿/** PHASE 8 - Hospital catalog pages (React).
 
 Public screens:
- - HospitalListPage  : /hospitals — paginated hospital directory with city filter
- - HospitalDetailPage: /hospitals/:id — single hospital detail
+ - HospitalListPage  : /hospitals - paginated hospital directory with city filter
+ - HospitalDetailPage: /hospitals/:id - single hospital detail
 */
 
 import { useCallback, useEffect, useState } from "react";

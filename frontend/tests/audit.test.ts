@@ -1,5 +1,5 @@
 /**
- * Audit trail — every request persists one compact row (logins, logouts,
+ * Audit trail - every request persists one compact row (logins, logouts,
  * account creation, appointments, any API call …), the write never breaks
  * the request it describes, failed auth attempts record the attempted
  * identity, and reading/clearing the audit list does not feed it (stable
@@ -61,7 +61,7 @@ describe("deriveAction", () => {
 });
 
 describe("handler audit capture", () => {
-  // NOTE: block body — a concise arrow would return the mock and vitest would
+  // NOTE: block body - a concise arrow would return the mock and vitest would
   // treat it as a cleanup callback, invoking create() with no arguments.
   beforeEach(() => {
     state.create.mockClear();
@@ -110,7 +110,7 @@ describe("handler audit capture", () => {
     expect(state.create).not.toHaveBeenCalled();
   });
 
-  it("audits failures too — thrown route errors still produce a row", async () => {
+  it("audits failures too - thrown route errors still produce a row", async () => {
     const failing = handler(async () => {
       throw new Error("boom");
     });

@@ -1,7 +1,7 @@
 /**
  * Service worker push handlers (public/service-worker.js).
  *
- * The delivery contract for every platform — iPhone Home Screen app, Android
+ * The delivery contract for every platform - iPhone Home Screen app, Android
  * Chrome, desktop Chrome/Firefox/Safari:
  *  - a `push` event always produces a visible notification (Safari revokes the
  *    subscription after silent pushes), always inside `event.waitUntil`, even
@@ -137,7 +137,7 @@ function brokenData(text: string) {
   };
 }
 
-describe("service worker — push", () => {
+describe("service worker - push", () => {
   it("shows the payload's title/body and opens the target URL", async () => {
     const sw = loadServiceWorker();
     await dispatch(sw.listeners, "push", {
@@ -188,7 +188,7 @@ describe("service worker — push", () => {
   });
 });
 
-describe("service worker — notificationclick", () => {
+describe("service worker - notificationclick", () => {
   function notification(url?: string) {
     return { close: vi.fn(), data: url ? { url } : undefined };
   }
@@ -252,7 +252,7 @@ describe("service worker — notificationclick", () => {
   });
 });
 
-describe("service worker — pushsubscriptionchange", () => {
+describe("service worker - pushsubscriptionchange", () => {
   function freshSubscription() {
     return {
       toJSON: () => ({
@@ -295,7 +295,7 @@ describe("service worker — pushsubscriptionchange", () => {
       oldEndpoint: string;
       newSubscription: { endpoint: string; keys: Record<string, string>; device_info: { source: string } };
     };
-    // The backend swaps by matching the OLD endpoint — both must travel together.
+    // The backend swaps by matching the OLD endpoint - both must travel together.
     expect(payload.oldEndpoint).toBe("https://fcm.googleapis.com/fcm/send/OLD");
     expect(payload.newSubscription.endpoint).toBe("https://fcm.googleapis.com/fcm/send/FRESH");
     expect(payload.newSubscription.keys).toEqual({ p256dh: "fresh-p256dh", auth: "fresh-auth" });

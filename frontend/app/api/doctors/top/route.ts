@@ -3,7 +3,7 @@ import { listDoctors } from "@/repositories/doctors.repo";
 import { doctorDto } from "@/lib/serializers";
 import { withAvailableToday } from "@/services/doctor.service";
 
-/** GET /api/doctors/top/ — the four doctors with the most appointments. */
+/** GET /api/doctors/top/ - the four doctors with the most appointments. */
 export const GET = handler(async ({ req }) => {
   const rows = await listDoctors({}, 0, Number.MAX_SAFE_INTEGER);
   const ranked = [...rows].sort(

@@ -1,5 +1,5 @@
 /**
- * Lab order service — lab orders and results (phase 3).
+ * Lab order service - lab orders and results (phase 3).
  *
  * A doctor orders a test (with the reference range the lab uses), the lab
  * runs it, and the doctor records the result. Patients read their own orders
@@ -47,7 +47,7 @@ export function resolveLabOrderTarget(
 }
 
 /**
- * When to keep/set/clear `resulted_at` for a status change (pure — the clock
+ * When to keep/set/clear `resulted_at` for a status change (pure - the clock
  * is injected so tests do not depend on wall time):
  *
  *   → resulted   stamp it, unless it was already stamped by an earlier save
@@ -105,7 +105,7 @@ export function lockedResultMessage(resultedAt?: Date | string | null): string {
 
 const ownDoctor = (user: AuthUser) => doctors.findDoctorByUserId(user.id);
 
-/** GET /api/lab-orders/ — orders this doctor placed (optionally one patient). */
+/** GET /api/lab-orders/ - orders this doctor placed (optionally one patient). */
 export async function listLabOrders(user: AuthUser, patientFilter?: string) {
   if (user.role === "lab_technician" || user.role === "admin" || user.role === "coordinator") {
     const where = patientFilter ? { patient_id: Number(patientFilter) } : {};
@@ -120,14 +120,14 @@ export async function listLabOrders(user: AuthUser, patientFilter?: string) {
   return { data: rows.map(labOrderDto), message: "" };
 }
 
-/** GET /api/lab-orders/mine/ — the signed-in patient's own orders + results. */
+/** GET /api/lab-orders/mine/ - the signed-in patient's own orders + results. */
 export async function myLabOrders(user: AuthUser) {
   const where = labs.labOrderWhere("patient", user.id, null);
   const rows = await labs.listLabOrders(where);
   return { data: rows.map(labOrderDto), message: "" };
 }
 
-/** GET /api/lab-orders/{id}/ — the ordering doctor or the patient it is for. */
+/** GET /api/lab-orders/{id}/ - the ordering doctor or the patient it is for. */
 export async function retrieveLabOrder(user: AuthUser, id: number) {
   const row = await loadReadable(user, id);
   if (!row) return { data: null, message: "Lab order not found." };
@@ -153,7 +153,7 @@ async function loadReadable(user: AuthUser, id: number) {
 
 /* -------------------------------- Writes ---------------------------------- */
 
-/** POST /api/lab-orders/ — doctor orders a test. */
+/** POST /api/lab-orders/ - doctor orders a test. */
 export async function createLabOrder(user: AuthUser, body: unknown) {
   const doctor = await ownDoctor(user);
   if (!doctor) throw notFound("Doctor profile not found.");
@@ -202,7 +202,7 @@ export async function createLabOrder(user: AuthUser, body: unknown) {
 }
 
 /**
- * PATCH /api/lab-orders/{id}/ — ordering doctor only: move it through the
+ * PATCH /api/lab-orders/{id}/ - ordering doctor only: move it through the
  * workflow (ordered → in_progress → resulted / cancelled) and record the
  * result when the lab reports back.
  */
@@ -251,7 +251,7 @@ export async function patchLabOrder(user: AuthUser, id: number, body: unknown) {
   return { data: labOrderDto(updated), message: "Lab order updated." };
 }
 
-/** DELETE /api/lab-orders/{id}/ — ordering doctor only (204). */
+/** DELETE /api/lab-orders/{id}/ - ordering doctor only (204). */
 export async function destroyLabOrder(user: AuthUser, id: number) {
   const doctor = await ownDoctor(user);
   const row = doctor ? await labs.findLabOrderOwned(id, doctor.id) : null;

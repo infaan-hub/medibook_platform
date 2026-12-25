@@ -1,4 +1,4 @@
-/** GET/PATCH/DELETE /api/appointments/{id}/ — appointment detail. */
+/** GET/PATCH/DELETE /api/appointments/{id}/ - appointment detail. */
 import { handler, ok, noContent, readJson, intParam, notFound } from "@/lib/route";
 import { requireAuth } from "@/lib/auth";
 import { appointmentDto } from "@/lib/serializers";

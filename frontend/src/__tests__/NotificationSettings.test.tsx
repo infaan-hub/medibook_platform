@@ -1,15 +1,15 @@
 /**
- * /profile — the "Notifications" section.
+ * /profile - the "Notifications" section.
  *
  * Pins the three jobs of the card:
  *  1. Safari: a context where the OS cannot present Web Push (iOS Safari tab /
  *     macOS Safari tab) shows the install steps and NEVER an Allow/Enable
- *     button — the shared push state machine owns that decision, and a button
+ *     button - the shared push state machine owns that decision, and a button
  *     the OS would ignore is exactly what made "tap Allow, nothing happens"
  *     unfixable;
  *  2. the enable action runs the same subscribe() flow as the first-load gate;
  *  3. role split: "Send test notification" is ADMIN-ONLY (platform-wide
- *     fan-out) — doctors and patients never see it, while their own-device
+ *     fan-out) - doctors and patients never see it, while their own-device
  *     turn-on/turn-off controls stay available to every role.
  */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -88,7 +88,7 @@ function renderSection() {
   return render(<NotificationSettings userId={7} />);
 }
 
-describe("NotificationSettings — Safari / install contexts", () => {
+describe("NotificationSettings - Safari / install contexts", () => {
   it("shows install steps and NO Allow/Enable button when the OS cannot present Web Push", () => {
     setPush({
       state: "IOS_NOT_INSTALLED",
@@ -107,7 +107,7 @@ describe("NotificationSettings — Safari / install contexts", () => {
   });
 });
 
-describe("NotificationSettings — own-device controls (all roles)", () => {
+describe("NotificationSettings - own-device controls (all roles)", () => {
   it("runs the permission + subscribe flow from the Allow tap", () => {
     renderSection();
 
@@ -141,7 +141,7 @@ describe("NotificationSettings — own-device controls (all roles)", () => {
   });
 });
 
-describe("NotificationSettings — platform test (admin only)", () => {
+describe("NotificationSettings - platform test (admin only)", () => {
   it("hides the test button for patients and doctors (turn on/off stays)", () => {
     for (const role of ["patient", "doctor"] as const) {
       setUser(role);

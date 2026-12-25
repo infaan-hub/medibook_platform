@@ -51,7 +51,7 @@ export function rememberLanguageChoice(language: AppLanguage): void {
   try {
     window.localStorage.setItem(LANGUAGE_CHOICE_STORAGE_KEY, language);
   } catch {
-    /* Private mode with storage disabled — the current visit still switches. */
+    /* Private mode with storage disabled - the current visit still switches. */
   }
 }
 
@@ -106,7 +106,7 @@ i18n.on("languageChanged", (language) => {
     try {
       window.localStorage.setItem(LANGUAGE_STORAGE_KEY, normalized);
     } catch {
-      /* Storage unavailable — the current visit still switches. */
+      /* Storage unavailable - the current visit still switches. */
     }
   }
 });
@@ -120,7 +120,7 @@ export async function changeAppLanguage(language: AppLanguage): Promise<void> {
     try {
       window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
     } catch {
-      /* Storage unavailable — the current visit still switches. */
+      /* Storage unavailable - the current visit still switches. */
     }
   }
   syncDocumentLanguage(language);

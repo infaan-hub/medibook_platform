@@ -1,5 +1,5 @@
 /**
- * PHASE 12 — Doctor Dashboard (§61): dashboard stats, appointment management
+ * PHASE 12 - Doctor Dashboard (§61): dashboard stats, appointment management
  * with accept/reject/complete/cancel actions, pending/accepted/done tabs.
  */
 
@@ -292,7 +292,7 @@ function AppointmentRow({
           <CalendarClock size={14} />
           <span>{formatDate(appointment.appointment_date)}</span>
           <span className="appt-card__time-sep">·</span>
-          <span>{formatTime(appointment.start_time)} – {formatTime(appointment.end_time)}</span>
+          <span>{formatTime(appointment.start_time)} - {formatTime(appointment.end_time)}</span>
         </div>
       </div>
 
@@ -593,7 +593,7 @@ export function DoctorDashboardScreen() {
   const [summaryError, setSummaryError] = useState<string | null>(null);
 
   /**
-   * Generate the doctor's own practice summary — patient, appointment and
+   * Generate the doctor's own practice summary - patient, appointment and
    * emergency counts. The scope is always the signed-in doctor: the request
    * carries no doctor id, so nobody can read another doctor's numbers.
    */
@@ -609,8 +609,8 @@ export function DoctorDashboardScreen() {
       notify(
         "success",
         action === "view"
-          ? `Practice report opened — ${result.filename}`
-          : `Practice report downloaded — ${result.filename}`
+          ? `Practice report opened - ${result.filename}`
+          : `Practice report downloaded - ${result.filename}`
       );
     } catch (e) {
       const text = message(e);

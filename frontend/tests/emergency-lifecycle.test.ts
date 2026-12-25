@@ -1,5 +1,5 @@
 /**
- * Emergency lifecycle (§27) — the re-request rules the whole feature hangs on:
+ * Emergency lifecycle (§27) - the re-request rules the whole feature hangs on:
  *
  *  1. Eligibility is a pure, server-time decision table: PENDING/ACCEPTED
  *     release the patient exactly 30 minutes after the request, IN_PROGRESS
@@ -12,7 +12,7 @@
  *  4. An `expired` row is archived from live queues after 24 hours while its
  *     appointment and clinical history remain stored.
  *
- * Pure tests (no database) — same style as tests/emergency.test.ts.
+ * Pure tests (no database) - same style as tests/emergency.test.ts.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -64,7 +64,7 @@ vi.mock("@/repositories/doctors.repo", () => doctorsRepo);
 
 vi.mock("@/lib/notify", () => ({ notify, broadcastAppointmentEvent, pushRaw }));
 
-// Never touched by these tests, but the service lazily imports it — stub it so
+// Never touched by these tests, but the service lazily imports it - stub it so
 // no Prisma client is ever constructed in a unit test.
 vi.mock("@/lib/db", () => ({
   withDatabaseIdentity: (_identity: unknown, fn: () => Promise<unknown>) => fn(),
@@ -134,7 +134,7 @@ beforeEach(() => {
 
 /* =========================== 1. the decision table ========================= */
 
-describe("evaluateEmergencyEligibility — the 30-minute rule", () => {
+describe("evaluateEmergencyEligibility - the 30-minute rule", () => {
   const facts = (status: AppointmentStatus, requestedAt: Date = T) => ({
     id: 9,
     status,
@@ -175,7 +175,7 @@ describe("evaluateEmergencyEligibility — the 30-minute rule", () => {
     ).toBe(true);
   });
 
-  it("blocks IN_PROGRESS with no deadline — 10, 30 and 60 minutes later", () => {
+  it("blocks IN_PROGRESS with no deadline - 10, 30 and 60 minutes later", () => {
     for (const offset of [10, 30, 60]) {
       const result = evaluateEmergencyEligibility(
         facts("in_progress"),
@@ -383,7 +383,7 @@ describe("completeEmergencyAppointment", () => {
     expect(repo.updateAppointment).not.toHaveBeenCalled();
   });
 
-  it("refuses the second Done tap — done is terminal", async () => {
+  it("refuses the second Done tap - done is terminal", async () => {
     repo.findAppointmentById.mockResolvedValue(emergencyRow("done"));
 
     await expect(
@@ -444,7 +444,7 @@ describe("getEmergencyEligibility", () => {
       availableAt: null,
       status: "in_progress",
     });
-    // The sweep only touches pending/accepted — IN_PROGRESS must survive it.
+    // The sweep only touches pending/accepted - IN_PROGRESS must survive it.
     expect(repo.expireTimedOutEmergencies.mock.calls[0][0]).toBeInstanceOf(Date);
   });
 
@@ -564,7 +564,7 @@ describe("cancelEmergencyAppointment", () => {
     ).resolves.toMatchObject({ appointment: expect.objectContaining({ status: "cancelled" }) });
   });
 
-  it("refuses once in progress — the visit may only end as done", async () => {
+  it("refuses once in progress - the visit may only end as done", async () => {
     repo.findAppointmentById.mockResolvedValue(emergencyRow("in_progress"));
 
     await expect(
@@ -664,7 +664,7 @@ describe("emergencyNotificationType", () => {
 
 /* ==================== 4. the 24-hour auto-delete =========================== */
 
-describe("purgeExpiredAppointments — 24h retention", () => {
+describe("purgeExpiredAppointments - 24h retention", () => {
   it("keeps the retention window at 24 hours", () => {
     expect(EXPIRED_RETENTION_MS).toBe(24 * 60 * 60 * 1000);
   });

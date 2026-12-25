@@ -1,12 +1,12 @@
 /**
- * Push Notification Manager — request permission, subscribe/unsubscribe
+ * Push Notification Manager - request permission, subscribe/unsubscribe
  * to browser push via the Service Worker Push API.
  *
  * VAPID public key is ALWAYS loaded from the backend
  * (`GET /api/push/vapid-public-key/`). There is deliberately no
  * `NEXT_PUBLIC_VAPID_PUBLIC_KEY` build-time override: a key baked into a
  * bundle cannot follow a server rotation, and that is exactly how every
- * subscription once ended up bound to a rotated-out key — each send was
+ * subscription once ended up bound to a rotated-out key - each send was
  * rejected while nothing on screen explained why. The server is the single
  * source of truth; this fetch is cheap and always current.
  *
@@ -23,7 +23,7 @@ import { ensureServiceWorker, isSecureContextForSw } from "../lib/pwa";
 import { getNotificationCapability } from "../lib/platform";
 import type { PushFailureReason } from "./prompt";
 
-// In-flight request coalescing only — deliberately NO long-lived result cache.
+// In-flight request coalescing only - deliberately NO long-lived result cache.
 // A page that lives across a server VAPID rotation must see the NEW key: a
 // value cached at first use would keep every later subscribe/rekey decision
 // on the rotated-out key, and every send would then be rejected (403/VapidPk
@@ -66,7 +66,7 @@ export function readNotificationPermission(): NotificationPermission | "unsuppor
 
 /**
  * Ask the OS for notification permission. MUST be called from inside a user
- * gesture (button tap) — browsers, and iOS in particular, only associate the
+ * gesture (button tap) - browsers, and iOS in particular, only associate the
  * prompt with the request when it originates from one.
  *
  * Never loops: a recorded "denied" is returned as-is (the OS will not show its
@@ -117,7 +117,7 @@ type RegResult =
 /**
  * Get a registration with an ACTIVE worker, or a typed failure reason.
  * Registers the worker immediately instead of awaiting `serviceWorker.ready`
- * unconditionally — on insecure origins `ready` never settles, which used to
+ * unconditionally - on insecure origins `ready` never settles, which used to
  * hang `subscribeToPush()` forever and left the server with zero subscriptions.
  */
 async function activeRegistration(): Promise<RegResult> {
@@ -131,7 +131,7 @@ async function activeRegistration(): Promise<RegResult> {
   try {
     // First launch on a slow phone: the worker still has to fetch + cache the
     // app shell before it activates. 8s cut that short on iOS and the tap
-    // failed with `timeout` even though the registration was fine — 15s covers
+    // failed with `timeout` even though the registration was fine - 15s covers
     // a cold install without hanging the button.
     return { ok: true, reg: await withTimeout(navigator.serviceWorker.ready, 15_000) };
   } catch {
@@ -157,7 +157,7 @@ function permissionFailure(
  * silently pretending the subscription succeeded.
  *
  * The permission request happens FIRST, synchronously from the caller's tap
- * handler — service-worker/VAPID work follows only after the OS answered, so
+ * handler - service-worker/VAPID work follows only after the OS answered, so
  * no await can steal the user gesture iOS requires for Web Push.
  *
  * When permission is already granted this performs no prompt at all, which is
@@ -183,7 +183,7 @@ export async function subscribeToPush(): Promise<SubscribeResult> {
 
   // An existing subscription is only reusable if it is bound to the server's
   // CURRENT key. One that spans a VAPID rotation can never deliver again, yet
-  // getSubscription() keeps returning it happily — so verify before trusting.
+  // getSubscription() keeps returning it happily - so verify before trusting.
   // The browser's own options are authoritative; the localStorage binding is
   // the fallback for engines that do not expose applicationServerKey.
   const serverKey = await getVapidPublicKey();
@@ -267,7 +267,7 @@ function subscriptionBoundKey(sub: PushSubscription): string | null {
  * A PushSubscription is cryptographically bound to the applicationServerKey it
  * was created with. When the server rotates its VAPID keypair, every existing
  * subscription becomes permanently undeliverable (Google 403, Apple
- * VapidPkHashMismatch) — but `pushManager.getSubscription()` still hands back the
+ * VapidPkHashMismatch) - but `pushManager.getSubscription()` still hands back the
  * old, useless subscription, and it compares equal to the server row, so the
  * ordinary sync sees "in sync" and repairs nothing. The user then has to clear
  * site data by hand.
@@ -308,7 +308,7 @@ export function writeVapidBinding(publicKey: string): void {
   try {
     safeStorage()?.setItem(BINDING_STORAGE_KEY, publicKey);
   } catch {
-    /* non-persistent is acceptable — we simply re-check next open */
+    /* non-persistent is acceptable - we simply re-check next open */
   }
 }
 

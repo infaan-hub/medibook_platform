@@ -1,5 +1,5 @@
 /**
- * GET/DELETE /api/vitals/{id}/ — the doctor who took the reading may read and
+ * GET/DELETE /api/vitals/{id}/ - the doctor who took the reading may read and
  * delete it; the patient it belongs to may read it.
  */
 import { handler, ok, noContent, intParam, notFound, readJson, requireDoctor } from "@/lib/route";

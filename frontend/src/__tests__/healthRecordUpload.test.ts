@@ -3,7 +3,7 @@
  *
  * The shared axios client (`api/client.ts`) defaults to
  * `Content-Type: application/json`, and axios 1.x then JSON-stringifies any
- * FormData payload sent under that content type — a File serialises to `{}`.
+ * FormData payload sent under that content type - a File serialises to `{}`.
  * The document was silently dropped: the API stored records with
  * `file_id = null`, no record ever reported a `file`, and the View/Download
  * buttons could never become active. This test pins the multipart request that
@@ -69,7 +69,7 @@ describe("uploadHealthRecord", () => {
     const body = config.data as FormData;
     expect(body.get("title")).toBe("Lab report");
     expect(body.get("doctor")).toBe("3");
-    // The uploaded File survives to the wire — this is what used to break.
+    // The uploaded File survives to the wire - this is what used to break.
     expect(body.get("file")).toBe(file);
   });
 });

@@ -1,5 +1,5 @@
 /**
- * Language switcher — one component, three placements:
+ * Language switcher - one component, three placements:
  *
  *  - `card`    : full "Language" card on the shared /profile screen (every role)
  *  - `inline`  : compact globe + native select for guests on auth/onboarding
@@ -8,7 +8,7 @@
  * Switching is instant (`i18n.changeLanguage`, no reload). Guests persist the
  * choice in localStorage; signed-in users also PATCH /auth/me so the account
  * language follows them to another device. A failed server sync never undoes
- * the local switch — it only warns that the account could not keep it.
+ * the local switch - it only warns that the account could not keep it.
  */
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -83,7 +83,7 @@ export function LanguageSwitcher({
     if (user) clearRememberedLanguageChoice();
     else rememberLanguageChoice(language);
 
-    // Instant UI switch first — no reload, every t() re-renders.
+    // Instant UI switch first - no reload, every t() re-renders.
     await changeAppLanguage(language);
 
     if (user) {

@@ -1,5 +1,5 @@
 /**
- * Prescription service — structured e-prescriptions (phase 1).
+ * Prescription service - structured e-prescriptions (phase 1).
  *
  * A prescription is an ordered list of medication lines owned by the issuing
  * doctor and readable by the patient it belongs to. The legacy free-text
@@ -54,9 +54,9 @@ export function normalizePrescriptionItems(
 /**
  * Plain-text rendering stored in `MedicalTreatment.prescription`:
  *
- *   Amoxicillin 500 mg — 3 times daily, oral, 7 days
+ *   Amoxicillin 500 mg - 3 times daily, oral, 7 days
  *     Take with food.
- *   Paracetamol 500 mg — as needed, 3 days
+ *   Paracetamol 500 mg - as needed, 3 days
  *
  *   Notes…
  */
@@ -72,7 +72,7 @@ export function prescriptionText(
       item.duration_days ? `${item.duration_days} days` : "",
       item.refills ? `${item.refills} refill${item.refills === 1 ? "" : "s"}` : "",
     ].filter(Boolean);
-    const head = tail.length > 0 ? `${drug} — ${tail.join(", ")}` : drug;
+    const head = tail.length > 0 ? `${drug} - ${tail.join(", ")}` : drug;
     return item.instructions ? `${head}\n  ${item.instructions}` : head;
   });
   const body = lines.join("\n");
@@ -81,7 +81,7 @@ export function prescriptionText(
 }
 
 /**
- * Whom a prescription belongs to / whom it is readable by (pure — the POST
+ * Whom a prescription belongs to / whom it is readable by (pure - the POST
  * gate for /api/prescriptions/, mirroring resolveHealthRecordTarget):
  *
  *   doctor  → may issue one FOR a named patient (`patient` required)
@@ -112,7 +112,7 @@ export function resolvePrescriptionTarget(
 
 const ownDoctor = (user: AuthUser) => doctors.findDoctorByUserId(user.id);
 
-/** GET /api/prescriptions/ — a doctor's issued prescriptions. */
+/** GET /api/prescriptions/ - a doctor's issued prescriptions. */
 export async function listPrescriptions(user: AuthUser, patientFilter?: string) {
   const doctor = await ownDoctor(user);
   if (!doctor) return { data: [] as unknown[], message: "Doctor profile not found." };
@@ -121,14 +121,14 @@ export async function listPrescriptions(user: AuthUser, patientFilter?: string) 
   return { data: rows.map(prescriptionDto), message: "" };
 }
 
-/** GET /api/prescriptions/mine/ — the signed-in patient's own prescriptions. */
+/** GET /api/prescriptions/mine/ - the signed-in patient's own prescriptions. */
 export async function myPrescriptions(user: AuthUser) {
   const where = clinical.prescriptionWhere("patient", user.id, null);
   const rows = await clinical.listPrescriptions(where);
   return { data: rows.map(prescriptionDto), message: "" };
 }
 
-/** GET /api/prescriptions/{id}/ — issuing doctor or the patient it belongs to. */
+/** GET /api/prescriptions/{id}/ - issuing doctor or the patient it belongs to. */
 export async function retrievePrescription(user: AuthUser, id: number) {
   const row = await loadReadable(user, id);
   if (!row) return { data: null, message: "Prescription not found." };
@@ -150,7 +150,7 @@ async function loadReadable(user: AuthUser, id: number) {
 
 /* -------------------------------- Writes ---------------------------------- */
 
-/** POST /api/prescriptions/ — doctor issues a structured prescription. */
+/** POST /api/prescriptions/ - doctor issues a structured prescription. */
 export async function createPrescription(user: AuthUser, body: unknown) {
   const doctor = await ownDoctor(user);
   if (!doctor) throw notFound("Doctor profile not found.");
@@ -206,7 +206,7 @@ export async function createPrescription(user: AuthUser, body: unknown) {
   return { data: prescriptionDto(row), message: "Prescription issued." };
 }
 
-/** PATCH /api/prescriptions/{id}/ — issuing doctor only. */
+/** PATCH /api/prescriptions/{id}/ - issuing doctor only. */
 export async function patchPrescription(user: AuthUser, id: number, body: unknown) {
   const doctor = await ownDoctor(user);
   const row = doctor ? await clinical.findPrescriptionOwned(id, doctor.id) : null;
@@ -219,7 +219,7 @@ export async function patchPrescription(user: AuthUser, id: number, body: unknow
   return { data: prescriptionDto(updated), message: "Prescription updated." };
 }
 
-/** DELETE /api/prescriptions/{id}/ — issuing doctor only (204). */
+/** DELETE /api/prescriptions/{id}/ - issuing doctor only (204). */
 export async function destroyPrescription(user: AuthUser, id: number) {
   const doctor = await ownDoctor(user);
   const row = doctor ? await clinical.findPrescriptionOwned(id, doctor.id) : null;

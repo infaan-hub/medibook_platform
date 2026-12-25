@@ -1,16 +1,16 @@
 /**
- * Doctor photo guards — a card may only show a picture the doctor uploaded.
+ * Doctor photo guards - a card may only show a picture the doctor uploaded.
  *
  * Regression: cards fell back to a rotating list of stock portraits (and, for
  * the doctor's own preview, the splash artwork) whenever `profile_image` was
- * empty — so two different doctors could wear the same face, and a doctor who
+ * empty - so two different doctors could wear the same face, and a doctor who
  * had never uploaded a photo still looked "complete". Every photo now goes
  * through `DoctorImage`, which accepts only this app's own `/media/{id}` URLs
  * and renders a "No image" state for everything else (missing value, external
  * host, failed load).
  *
  * `/media/{id}` must stay trailing-slash canonical: the API answers a 308
- * without the slash, a browser follows that hop but the optimizer does not —
+ * without the slash, a browser follows that hop but the optimizer does not -
  * it would get no image bytes and answer 400.
  */
 import { readFileSync } from "node:fs";
@@ -70,7 +70,7 @@ describe("the DoctorImage gate", () => {
  * icon, home greeting, profile hero) rather than DoctorImage, so each one
  * carries its own load-failure guard: a deleted media row or an unreachable
  * optimizer must degrade to initials / the nav icon, never a broken-image
- * glyph. Bundled asset paths (`/images/…`) are exempt — they cannot 404.
+ * glyph. Bundled asset paths (`/images/…`) are exempt - they cannot 404.
  */
 const avatarHosts = [
   ["components/AppShell.tsx", "../components/AppShell.tsx"],
@@ -96,7 +96,7 @@ describe("avatar photo fallbacks", () => {
 });
 
 describe("image optimizer configuration", () => {
-  it("allowlists no external image host — only same-origin media exists", () => {
+  it("allowlists no external image host - only same-origin media exists", () => {
     expect(nextConfig).not.toMatch(/images\.unsplash\.com/);
     // No `images:` block at all: no remotePatterns, no loader, nothing that
     // would let the optimizer fetch a third-party host.

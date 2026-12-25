@@ -7,7 +7,7 @@
  * required before asking for the permission, so the browser's permission
  * bubble is not the first thing the user hears about it.
  *
- * The component never talks to the API itself — it hands the fix to
+ * The component never talks to the API itself - it hands the fix to
  * `onCaptured`, so the caller decides whether it is a patient profile update,
  * a doctor profile update, or a retry of the appointment.
  */
@@ -31,7 +31,7 @@ export interface LocationPromptProps {
   description?: string;
   /** Label of the primary action. */
   actionLabel?: string;
-  /** Small print shown under the buttons — how the location is used. */
+  /** Small print shown under the buttons - how the location is used. */
   privacyNote?: string;
 }
 
@@ -59,7 +59,7 @@ export function LocationPrompt({
   const [error, setError] = useState<string | null>(null);
   const [lastFix, setLastFix] = useState<CapturedFix | null>(null);
   const working = busy || saving;
-  // The fix is confirmed by the ward it landed in — the raw coordinates and the
+  // The fix is confirmed by the ward it landed in - the raw coordinates and the
   // accuracy reading are deliberately kept out of the UI.
   const capturedArea = lastFix ? nearestAreaName(lastFix) : null;
 

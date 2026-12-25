@@ -1,4 +1,4 @@
-/** GET /api/patients/linked-doctors/ — doctors the signed-in patient may share health records with. */
+/** GET /api/patients/linked-doctors/ - doctors the signed-in patient may share health records with. */
 import { handler, ok, requirePatient } from "@/lib/route";
 import { listLinkedDoctors } from "@/services/treatment.service";
 

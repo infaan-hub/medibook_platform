@@ -1,5 +1,5 @@
 /**
- * MediBook root (PHASE 5 â€” React Authentication).
+ * MediBook root (PHASE 5 - React Authentication).
  * Providers â†’ routes. Guest-only screens render without the app shell;
  * every app screen sits behind RequireSession (+ RequireRole/RequirePatient
  * for finer role slices). Guests never reach the shell without a login.
@@ -183,7 +183,7 @@ function hasOnboarded(): boolean {
   try {
     return localStorage.getItem(ONBOARDED_KEY) === "1";
   } catch {
-    // Storage unavailable (private mode) â€” never block the sign-in screen.
+    // Storage unavailable (private mode) - never block the sign-in screen.
     return true;
   }
 }
@@ -311,7 +311,7 @@ export default function App() {
               />
               {/* Authenticated app screens (inside the shell).
                   RequireSession: must be signed in AND allowed on this path
-                  prefix â€” roles stay independent on refresh and deep links. */}
+                  prefix - roles stay independent on refresh and deep links. */}
               <Route
                 element={
                   <RequireSession>

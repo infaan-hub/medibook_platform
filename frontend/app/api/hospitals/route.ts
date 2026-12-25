@@ -1,4 +1,4 @@
-/** GET/POST /api/hospitals/ — paginated hospital catalog (+ city filter). */
+/** GET/POST /api/hospitals/ - paginated hospital catalog (+ city filter). */
 import { handler, ok, created, readJson, requireAdmin } from "@/lib/route";
 import { paginate } from "@/lib/pagination";
 import * as content from "@/services/content.service";

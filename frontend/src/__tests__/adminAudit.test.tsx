@@ -1,5 +1,5 @@
 /**
- * Admin audit screen — the 72h retention notice, and the destructive
+ * Admin audit screen - the 72h retention notice, and the destructive
  * "Clear log" action:
  *
  *   • the header states the trail is kept for the last 72 hours,
@@ -115,7 +115,7 @@ describe("AdminAuditScreen", () => {
 
     renderScreen();
 
-    // Wait for the load to land first — while `events` is still null the
+    // Wait for the load to land first - while `events` is still null the
     // button renders enabled, and racing that window made this flaky.
     expect(await screen.findByText("No audit events")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /clear log/i })).toBeDisabled();

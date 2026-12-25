@@ -1,6 +1,6 @@
 /**
- * Patient medical detail — read-only view with edit toggle.
- * /settings — patient can view and edit their medical information.
+ * Patient medical detail - read-only view with edit toggle.
+ * /settings - patient can view and edit their medical information.
  */
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -48,7 +48,7 @@ import {
   File,
   Upload,
   // This lucide-react build ships no `Report` glyph, so the "Report" action uses
-  // FileChartColumn — the document-with-chart icon — instead of an undefined one.
+  // FileChartColumn - the document-with-chart icon - instead of an undefined one.
   FileChartColumn,
   Eye,
 } from "lucide-react";
@@ -239,13 +239,13 @@ function MedicalEditForm({
           <label className="field__label" htmlFor="med-blood">Blood group</label>
           <input id="med-blood" className="field__input" placeholder="e.g. O+" value={form.blood_group} onChange={(e) => update("blood_group", e.target.value)} />
         </div>
-        {/* Real position — the address/city text boxes were dropped because
+        {/* Real position - the address/city text boxes were dropped because
             free text cannot power "near me", directions or emergencies. */}
         <div className="field">
           <span className="field__label" id="med-location-label">Location</span>
           <p className="page__subtitle">
             Captured with your device's GPS. Used to find doctors near you and to route emergency
-            requests — appointments cannot be booked without it.
+            requests - appointments cannot be booked without it.
           </p>
           <p className="doctor-profile__location">
             <LocationLine point={geo} accuracy={geo.location_accuracy} />
@@ -284,7 +284,7 @@ function MedicalEditForm({
         </div>
         <div className="field">
           <label className="field__label" htmlFor="med-history">Medical history</label>
-          <textarea id="med-history" className="field__input" rows={4} placeholder="Conditions, surgeries, medication — anything a doctor should know." value={form.medical_history} onChange={(e) => update("medical_history", e.target.value)} />
+          <textarea id="med-history" className="field__input" rows={4} placeholder="Conditions, surgeries, medication - anything a doctor should know." value={form.medical_history} onChange={(e) => update("medical_history", e.target.value)} />
         </div>
         <div className="med-edit-actions">
           <Button onClick={onSave} loading={saving}><Save size={14} /> Save</Button>
@@ -334,7 +334,7 @@ export function SettingsScreen() {
    *
    * These helpers send NO period parameter, and the server reads an absent period
    * as "full record" (`fullRecordPeriod()`), so the PDF holds everything since the
-   * patient registered — never just the current calendar month.
+   * patient registered - never just the current calendar month.
    */
   const runPatientReport = async (action: "generate" | "view") => {
     setReportBusy(action);
@@ -345,8 +345,8 @@ export function SettingsScreen() {
       notify(
         "success",
         action === "view"
-          ? `Full report opened in a new tab — ${result.filename}`
-          : `Full report downloaded — ${result.filename}`
+          ? `Full report opened in a new tab - ${result.filename}`
+          : `Full report downloaded - ${result.filename}`
       );
     } catch (reason_) {
       const text =
@@ -828,7 +828,7 @@ export function SettingsScreen() {
             <div>
               <h2 className="med-detail__title">{t("settings.healthRecords")}</h2>
               <p className="med-detail__subtitle">
-                Lab reports, prescriptions, and X-rays — upload your own and share them with your doctor
+                Lab reports, prescriptions, and X-rays - upload your own and share them with your doctor
               </p>
             </div>
           </div>
@@ -858,7 +858,7 @@ export function SettingsScreen() {
                     {doctor.first_name || doctor.last_name
                       ? `Dr. ${[doctor.first_name, doctor.last_name].filter(Boolean).join(" ")}`
                       : doctor.email}
-                    {doctor.specialties.length > 0 ? ` — ${doctor.specialties.join(", ")}` : ""}
+                    {doctor.specialties.length > 0 ? ` - ${doctor.specialties.join(", ")}` : ""}
                   </option>
                 ))}
               </select>
@@ -877,7 +877,7 @@ export function SettingsScreen() {
                   type="text"
                   value={recordForm.title}
                   onChange={(e) => setRecordForm({ ...recordForm, title: e.target.value })}
-                  placeholder="e.g. CBC panel — March 2026"
+                  placeholder="e.g. CBC panel - March 2026"
                   required
                 />
               </div>
@@ -907,7 +907,7 @@ export function SettingsScreen() {
               />
             </div>
             <div className="field">
-              <label className="field__label" htmlFor="hr-file">Document or image (PDF, JPG, PNG — max 15 MB)</label>
+              <label className="field__label" htmlFor="hr-file">Document or image (PDF, JPG, PNG - max 15 MB)</label>
               <input
                 id="hr-file"
                 className="field__input"
@@ -999,7 +999,7 @@ export function SettingsScreen() {
         )}
       </Card>
 
-      {/* Full medical report — sits below the health records, because it is a
+      {/* Full medical report - sits below the health records, because it is a
           summary of everything above it (profile, prescriptions, vitals, labs
           and the records in this list). */}
       <Card className="card--fit">
@@ -1009,8 +1009,8 @@ export function SettingsScreen() {
             <div>
               <h2 className="med-detail__title">Your medical report</h2>
               <p className="med-detail__subtitle">
-                Everything MediBook holds for you — appointments, treatments,
-                prescriptions, vitals, lab results and health records — as one PDF
+                Everything MediBook holds for you - appointments, treatments,
+                prescriptions, vitals, lab results and health records - as one PDF
               </p>
             </div>
           </div>
@@ -1039,7 +1039,7 @@ export function SettingsScreen() {
           </Button>
         </div>
         <p className="form-note">
-          Your complete history since registration — not just the current month.
+          Your complete history since registration - not just the current month.
           Only you can generate this report.
         </p>
       </Card>

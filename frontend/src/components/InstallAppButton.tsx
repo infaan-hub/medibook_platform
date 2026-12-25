@@ -1,19 +1,19 @@
 /**
- * "Download app" — the A2HS install call to action (§22.1, §69).
+ * "Download app" - the A2HS install call to action (§22.1, §69).
  *
  * Placed where the install CTA belongs:
- *  - `header`   — legacy slot (the shell header used to swap the bell for
+ *  - `header`   - legacy slot (the shell header used to swap the bell for
  *                 this button while MediBook was not installed; the shell now
  *                 uses the right-edge barge + sidebar button from
  *                 `InstallAppBarge` instead, so this variant only backs
  *                 tests),
- *  - `floating` — top corner of the welcome screen so a first-time visitor
+ *  - `floating` - top corner of the welcome screen so a first-time visitor
  *                 can install before signing up,
- *  - `inline`   — flows inside a screen's own header row (the onboarding
+ *  - `inline`   - flows inside a screen's own header row (the onboarding
  *                 carousel, next to Skip),
- *  - `block`    — full-width variant for settings-style usage.
+ *  - `block`    - full-width variant for settings-style usage.
  *
- * One tap runs the browser's install flow — on desktop Windows that puts a
+ * One tap runs the browser's install flow - on desktop Windows that puts a
  * MediBook shortcut on the desktop (and in the Start menu) showing the
  * MediBook app icon, opening the web app in its own window; on Android it
  * installs the app to the home screen. Nothing extra to read or click: if the
@@ -43,7 +43,7 @@ export function InstallAppButton({
   const { notify } = useToast();
 
   const handleClick = useCallback(() => {
-    // WebKit never fires `beforeinstallprompt` — the only iOS path is manual.
+    // WebKit never fires `beforeinstallprompt` - the only iOS path is manual.
     if (isIOS) {
       // Share → Add to Home Screen takes several taps of reading; keep the
       // steps up for 20s instead of the 4s default toast lifetime.

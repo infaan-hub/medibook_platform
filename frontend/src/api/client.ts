@@ -27,7 +27,7 @@ export class ApiError extends Error {
   readonly status: number;
   readonly errors: Record<string, string[]>;
   /**
-   * Structured `data` the server attached to the failure — the §28 envelope
+   * Structured `data` the server attached to the failure - the §28 envelope
    * carries it on conflicts (e.g. the emergency eligibility that is blocking a
    * re-request), so screens can reconcile instead of only showing a message.
    */
@@ -119,7 +119,7 @@ http.interceptors.response.use(
     const message =
       firstFieldError ??
       (payload && typeof payload === "object" ? payload.message : undefined) ??
-      (status ? `Request failed (${status})` : "Network error — check your connection");
+      (status ? `Request failed (${status})` : "Network error - check your connection");
     const data =
       payload && typeof payload === "object" && payload.data !== null && typeof payload.data === "object"
         ? (payload.data as Record<string, unknown>)
@@ -142,7 +142,7 @@ export function envelope<T>(body: unknown, url: string, status: number): Envelop
     typeof (body as { success?: unknown }).success === "boolean";
   if (!valid) {
     throw new ApiError(
-      `Unexpected response from ${url} — expected the API JSON envelope.`,
+      `Unexpected response from ${url} - expected the API JSON envelope.`,
       status
     );
   }

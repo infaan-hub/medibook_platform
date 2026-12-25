@@ -1,4 +1,4 @@
-/** POST /api/cron/reminders/ — idempotent reminder + purge run for external schedulers. */
+/** POST /api/cron/reminders/ - idempotent reminder + purge run for external schedulers. */
 import { handler, ok, forbidden } from "@/lib/route";
 import { sendDueReminders } from "@/lib/reminders";
 import { purgeExpiredAppointments } from "@/services/emergency.service";

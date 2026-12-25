@@ -1,5 +1,5 @@
 /**
- * PHASE 10–11 — Appointment Engine: booking flow, list, detail, cancel, reschedule, success.
+ * PHASE 10-11 - Appointment Engine: booking flow, list, detail, cancel, reschedule, success.
  * Patient books from doctor profile → selects slot → confirms → views list/detail/cancel/reschedule.
  */
 
@@ -66,8 +66,8 @@ function locationGateFromError(error: unknown): "patient" | "doctor" | null {
 
 /**
  * The exact sentence the API's booking gate sends with its 409
- * (activeAppointmentMessage) — one open appointment per patient until the
- * doctor marks it done — so the proactive gate below and a refused booking
+ * (activeAppointmentMessage) - one open appointment per patient until the
+ * doctor marks it done - so the proactive gate below and a refused booking
  * read identically.
  */
 function openAppointmentMessage(
@@ -145,7 +145,7 @@ function DoctorPhone({ doctorId, appointmentId }: { doctorId: number | null; app
 }
 
 /* ======================================
-   BOOKING FLOW — from doctor profile page
+   BOOKING FLOW - from doctor profile page
    ====================================== */
 
 type VisitMode = "centre" | "home";
@@ -222,7 +222,7 @@ export function BookingScreen() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [slotsLoading, setSlotsLoading] = useState(false);
-  /** Set when the API answered 403 `errors.location` — the proactive gate
+  /** Set when the API answered 403 `errors.location` - the proactive gate
    *  (below) covers the first visit, this catches a stale/changed profile. */
   const [gateOverride, setGateOverride] = useState<"patient" | "doctor" | null>(null);
   const [savingLocation, setSavingLocation] = useState(false);
@@ -301,7 +301,7 @@ export function BookingScreen() {
 
   // One open appointment per patient: name the appointment being held before a
   // slot is picked, so the API's 409 never lands as a surprise. A failed lookup
-  // stays silent — the booking POST enforces the rule either way.
+  // stays silent - the booking POST enforces the rule either way.
   const loadOpenAppointment = useCallback(() => {
     if (!patientProfile) return; // doctors and admins are not gated
     Promise.all([
@@ -322,7 +322,7 @@ export function BookingScreen() {
 
   useEffect(() => { loadOpenAppointment(); }, [loadOpenAppointment]);
 
-  // Another client booked a slot on this doctor/date — refresh open slots live.
+  // Another client booked a slot on this doctor/date - refresh open slots live.
   useRealtimeEvent((event, payload) => {
     if (event !== "doctor.availability.updated") return;
     if (!id || !selectedDate) return;
@@ -438,7 +438,7 @@ export function BookingScreen() {
       // Reconcile with server (another client may have taken it while we failed).
       loadSlots(true);
       // 409 = the slot went, or an open appointment still holds this patient's
-      // slot — re-check the gate so the screen explains it instead of re-failing.
+      // slot - re-check the gate so the screen explains it instead of re-failing.
       if (e instanceof ApiError && e.status === 409) loadOpenAppointment();
     } finally {
       setSubmitting(false);
@@ -522,7 +522,7 @@ export function BookingScreen() {
   const firstDayOfWeek = (new Date(calYear, calMonth - 1, 1).getDay() + 6) % 7;
   const daySet = new Set(availableDays?.available_days ?? []);
   const monthName = formatIntlDate(new Date(calYear, calMonth - 1), { month: "long", year: "numeric" });
-  // 1 Jan 2024 was a Monday — format a stable week with the active locale.
+  // 1 Jan 2024 was a Monday - format a stable week with the active locale.
   const weekdayLabels = Array.from({ length: 7 }, (_, index) =>
     formatIntlDate(new Date(2024, 0, 1 + index), { weekday: "short" })
   );
@@ -536,7 +536,7 @@ export function BookingScreen() {
         <p className="page__subtitle">
           Dr. {doctor.first_name} {doctor.last_name}
           {doctor.specialties && doctor.specialties.length > 0
-            ? ` — ${doctor.specialties.map((s) => specialtyLabel(s, i18n.language)).join(", ")}`
+            ? ` - ${doctor.specialties.map((s) => specialtyLabel(s, i18n.language)).join(", ")}`
             : ""}
         </p>
       </Card>
@@ -661,7 +661,7 @@ export function BookingScreen() {
             <>
               <p className="page__subtitle">
                 {t("booking.availableWindows", {
-                  windows: availability.windows.map((w) => ` ${w.start_time}–${w.end_time}`).join(""),
+                  windows: availability.windows.map((w) => ` ${w.start_time}-${w.end_time}`).join(""),
                 })}
               </p>
               <div className="field">
@@ -759,7 +759,7 @@ export function BookingScreen() {
                     >
                       {hospitals.map((hospital) => (
                         <option key={hospital.id} value={hospital.id}>
-                          {hospital.name} — {hospital.city}
+                          {hospital.name} - {hospital.city}
                         </option>
                       ))}
                     </select>
@@ -829,7 +829,7 @@ export function BookingScreen() {
         </Card>
       )}
 
-      {/* Location gate — patient side. Blocking: no appointment is created
+      {/* Location gate - patient side. Blocking: no appointment is created
           without a real position, so the prompt has to be answered first. */}
       <LocationPrompt
         open={locationGate === "patient"}
@@ -843,7 +843,7 @@ export function BookingScreen() {
         privacyNote={visitMode === "home" ? t("booking.homeLocationPrivacy") : t("booking.locationPrivacy")}
       />
 
-      {/* Location gate — doctor side. Nothing the patient can fix, so the only
+      {/* Location gate - doctor side. Nothing the patient can fix, so the only
           way forward is back to the directory. */}
       <Modal
         open={locationGate === "doctor"}
@@ -885,7 +885,7 @@ export function BookingSuccessScreen() {
   const push = usePushNotifications(userId);
   // Re-prompt at the exact moment a notification will matter: the doctor's
   // reply. Uses the same key as the first-load gate so a user who already
-  // answered is not nagged twice — but a state that still has something to
+  // answered is not nagged twice - but a state that still has something to
   // offer (first ask, iOS install steps, finish setup, blocked, failed) is
   // worth surfacing here, where the payoff is immediate.
   const [asked, setAsked] = useState(() => {
@@ -1140,7 +1140,7 @@ export function RescheduleScreen() {
               <option value="">{t("appointments.selectFreeTime")}</option>
               {availability.slots.map((slot) => (
                 <option key={slot.start_time} value={slot.start_time.slice(0, 5)}>
-                  {slot.start_time.slice(0, 5)} – {slot.end_time.slice(0, 5)}
+                  {slot.start_time.slice(0, 5)} - {slot.end_time.slice(0, 5)}
                 </option>
               ))}
             </select>
@@ -1289,7 +1289,7 @@ export function AppointmentsListScreen() {
                         {a.appointment_type === "HOME_SERVICE" ? t("appointments.homeServiceWith") : ""}<DoctorName doctorId={a.doctor} />
                       </div>
                       <div className="patient-appt-card__time">
-                        {formatTime(a.start_time)} – {formatTime(a.end_time)}
+                        {formatTime(a.start_time)} - {formatTime(a.end_time)}
                       </div>
                       {a.appointment_type === "NORMAL" && a.hospital_name && (
                         <div className="patient-appt-card__centre">
@@ -1348,7 +1348,7 @@ export function AppointmentDetailScreen() {
   const [medicalNote, setMedicalNote] = useState<string | null>(null);
   const [medicalLoading, setMedicalLoading] = useState(false);
   const [showMedical, setShowMedical] = useState(false);
-  /** Waiting room (phase 11) — this appointment's place in the day's line. */
+  /** Waiting room (phase 11) - this appointment's place in the day's line. */
   const [queueSlot, setQueueSlot] = useState<QueueSlot | null>(null);
   const [queueBusy, setQueueBusy] = useState(false);
   const [queueTick, setQueueTick] = useState(0);
@@ -1518,7 +1518,7 @@ export function AppointmentDetailScreen() {
           </div>
           <div className="appt-detail__field">
             <span className="appt-detail__label">{t("appointments.time")}</span>
-            {formatTime(appointment.start_time)} – {formatTime(appointment.end_time)}
+            {formatTime(appointment.start_time)} - {formatTime(appointment.end_time)}
           </div>
           {isHomeService ? (
             appointment.home_service_latitude != null && appointment.home_service_longitude != null && (
@@ -1609,7 +1609,7 @@ export function AppointmentDetailScreen() {
         </Card>
       )}
 
-      {/* Waiting room (phase 11) — live position for a today's appointment. */}
+      {/* Waiting room (phase 11) - live position for a today's appointment. */}
       {appointment.appointment_type === "NORMAL" && queueSlot !== null && (
         <Card className="queue-card">
           <div className="queue-card__head">
@@ -1635,7 +1635,7 @@ export function AppointmentDetailScreen() {
                   ? t("appointments.patientPosition", { position: queueSlot.position })
                   : t("appointments.yourPosition", { position: queueSlot.position })}
                 {queueSlot.position > 1 && !isDoctor
-                  ? ` — ${t("appointments.aheadOfYou", { count: queueSlot.position - 1 })}`
+                  ? ` - ${t("appointments.aheadOfYou", { count: queueSlot.position - 1 })}`
                   : ""}
               </p>
               <p className="queue-card__meta">

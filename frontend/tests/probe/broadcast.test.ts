@@ -1,5 +1,5 @@
 /**
- * LIVE broadcast — `npm run probe:broadcast`.
+ * LIVE broadcast - `npm run probe:broadcast`.
  *
  * Creates a `system` inbox notification for every ACTIVE user that has at
  * least one push subscription row, then sends a real OS push to each of them
@@ -7,7 +7,7 @@
  * excluded from the normal suites (vitest.probe.config.ts).
  *
  * A device only ACCEPTS the push if its subscription was created under the
- * CURRENT VAPID key — i.e. the browser has opened the app since the key
+ * CURRENT VAPID key - i.e. the browser has opened the app since the key
  * rotation and re-subscribed. Everything else is reported per user:
  *   sent=1           accepted by FCM/APNs (the device shows it)
  *   deactivated=1    stale key (deactivated) or endpoint gone (PURGED)
@@ -39,7 +39,7 @@ function loadEnvFile(): void {
 
 const TITLE = "MediBook";
 const MESSAGE =
-  "Push notification test — if this arrived as a system notification on your device, Web Push delivery is working.";
+  "Push notification test - if this arrived as a system notification on your device, Web Push delivery is working.";
 
 describe("broadcast push", () => {
   it("notifies every subscribed user (inbox row + real OS push)", async () => {
@@ -141,7 +141,7 @@ describe("broadcast push", () => {
       console.log(
         "DELIVERY NOTE: no browser has re-subscribed under the current VAPID key yet.\n" +
           "               Open the app once on each device (notifications enabled),\n" +
-          "               then re-run — the page self-heal re-keys the subscription.\n"
+          "               then re-run - the page self-heal re-keys the subscription.\n"
       );
     }
     console.log(`${line}\n`);

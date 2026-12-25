@@ -137,14 +137,14 @@ function labelStatus(status?: string | null) {
 }
 
 function formatDate(value?: string | null) {
-  if (!value) return "—";
+  if (!value) return "-";
   const date = new Date(`${value.slice(0, 10)}T00:00:00`);
   if (Number.isNaN(date.getTime())) return value;
   return intlDate(date, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 }
 
 function formatShortDate(value?: string | null) {
-  if (!value) return "—";
+  if (!value) return "-";
   const date = new Date(`${value.slice(0, 10)}T00:00:00`);
   if (Number.isNaN(date.getTime())) return value;
   return intlDate(date, { month: "short", day: "numeric", year: "numeric" });
@@ -158,7 +158,7 @@ function formatDateTime(value?: string | null) {
 }
 
 function formatTime(value?: string | null) {
-  return value ? value.slice(0, 5) : "—";
+  return value ? value.slice(0, 5) : "-";
 }
 
 function patientName(patient: Pick<CoordinatorPatient, "first_name" | "last_name" | "username" | "email">) {
@@ -328,7 +328,7 @@ function VisitCard({ visit }: { visit: VisitRecord }) {
 
       <div className="coordinator-visit-card__when">
         <span><CalendarDays size={14} /> {formatDate(visit.appointment_date)}</span>
-        <span><Clock3 size={14} /> {formatTime(visit.start_time)}–{formatTime(visit.end_time)}</span>
+        <span><Clock3 size={14} /> {formatTime(visit.start_time)}-{formatTime(visit.end_time)}</span>
         {visit.hospital_name && <span><MapPin size={14} /> {visit.hospital_name}</span>}
       </div>
 
@@ -719,7 +719,7 @@ function PatientHistoryView({
             <Card className="doctor-metric">
               <span className="doctor-metric__icon doctor-metric__icon--amber"><Clock3 size={19} /></span>
               <span>Last visit</span>
-              <strong>{latest ? formatShortDate(latest.appointment_date) : "—"}</strong>
+              <strong>{latest ? formatShortDate(latest.appointment_date) : "-"}</strong>
               <small>{latest ? formatDate(latest.appointment_date) : "No visits recorded"}</small>
             </Card>
           </div>

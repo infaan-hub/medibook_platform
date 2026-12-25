@@ -1,5 +1,5 @@
 /**
- * Doctor service — public directory (list/retrieve with Django filters),
+ * Doctor service - public directory (list/retrieve with Django filters),
  * owner/admin writes, my-profile PATCH and admin approval
  * (port of doctors/views.py).
  */
@@ -63,7 +63,7 @@ async function validateRelationIds(input: DoctorWriteInput) {
  * Applies DoctorWriteSerializer fields (including M2M replacement).
  *
  * Service fees are admin-only. The schema accepts them so the admin PATCH can
- * transport them, but `allowFees` must be explicitly set by an admin route —
+ * transport them, but `allowFees` must be explicitly set by an admin route -
  * owner/doctor writes silently ignore the fee keys.
  */
 export async function applyDoctorWrite(
@@ -94,7 +94,7 @@ export async function applyDoctorWrite(
   }
   if (input.phone !== undefined) data.phone = input.phone;
   if (input.phone_secondary !== undefined) data.phone_secondary = input.phone_secondary;
-  // Real practice coordinates — replaces the dropped `city`/`office_address`
+  // Real practice coordinates - replaces the dropped `city`/`office_address`
   // text fields. The schema guarantees the pair arrives together, so a write
   // here always means "this doctor has a location"; stamp the capture time so
   // the UI can show how fresh the fix is.
@@ -105,7 +105,7 @@ export async function applyDoctorWrite(
     data.location_captured_at =
       input.latitude === null || input.longitude === null ? null : new Date();
   }
-  // Explicit join models (compound PK) — replace the set: clear then recreate.
+  // Explicit join models (compound PK) - replace the set: clear then recreate.
   if (input.specialties !== undefined) {
     data.specialties = {
       deleteMany: {},
@@ -125,10 +125,10 @@ export async function applyDoctorWrite(
 }
 
 /**
- * GET /api/doctors/{id}/ — a suspended doctor's page still opens: the
+ * GET /api/doctors/{id}/ - a suspended doctor's page still opens: the
  * directory now lists them behind a "Not available" badge, so 404-ing here
  * would turn every one of those cards into a dead link. Booking stays closed
- * regardless — `availableSlots()` returns [] whenever `is_available` is false.
+ * regardless - `availableSlots()` returns [] whenever `is_available` is false.
  * The account itself must still be active.
  */
 export async function retrieveDoctor(req: Request, id: number) {
@@ -160,7 +160,7 @@ export async function retrieveDoctor(req: Request, id: number) {
   };
 }
 
-/** PUT/PATCH /api/doctors/{id}/ — owner or admin only. */
+/** PUT/PATCH /api/doctors/{id}/ - owner or admin only. */
 export async function updateDoctor(req: Request, user: AuthUser, id: number, body: unknown) {
   const doctor = await doctors.findDoctorById(id);
   if (!doctor) throw notFound();
@@ -170,7 +170,7 @@ export async function updateDoctor(req: Request, user: AuthUser, id: number, bod
   return doctorDto(refreshed!, req);
 }
 
-/** DELETE /api/doctors/{id}/ — profile row only (user account survives). */
+/** DELETE /api/doctors/{id}/ - profile row only (user account survives). */
 export async function destroyDoctor(user: AuthUser, id: number): Promise<void> {
   const doctor = await doctors.findDoctorById(id);
   if (!doctor) throw notFound();
@@ -179,7 +179,7 @@ export async function destroyDoctor(user: AuthUser, id: number): Promise<void> {
   await prisma.doctor.delete({ where: { id } });
 }
 
-/** POST /api/doctors/ — create own profile (Django's route crashed; documented). */
+/** POST /api/doctors/ - create own profile (Django's route crashed; documented). */
 export async function createOwnDoctorProfile(user: AuthUser, body: unknown) {
   const existing = await doctors.findDoctorByUserId(user.id);
   if (existing) {
@@ -191,7 +191,7 @@ export async function createOwnDoctorProfile(user: AuthUser, body: unknown) {
 }
 
 /**
- * PATCH /api/doctors/me/profile/ — display name lives on User, professional
+ * PATCH /api/doctors/me/profile/ - display name lives on User, professional
  * fields on Doctor (MyDoctorProfileView).
  */
 export async function updateMyProfile(req: Request, user: AuthUser, body: unknown) {
@@ -221,7 +221,7 @@ export async function updateMyProfile(req: Request, user: AuthUser, body: unknow
   return doctorDto(doctor!, req);
 }
 
-/** POST /api/admin/doctors/{id}/approve/ — availability toggle + recalc. */
+/** POST /api/admin/doctors/{id}/approve/ - availability toggle + recalc. */
 export async function adminApprove(req: Request, actor: AuthUser, doctorId: number, isAvailable: boolean) {
   const doctor = await doctors.findDoctorById(doctorId);
   if (!doctor) throw notFound();
@@ -236,7 +236,7 @@ export async function adminApprove(req: Request, actor: AuthUser, doctorId: numb
   return doctorDto(refreshed!, req);
 }
 
-/** POST /api/admin/doctors/{id}/delete/ — remove doctor profile + user account (admin only). */
+/** POST /api/admin/doctors/{id}/delete/ - remove doctor profile + user account (admin only). */
 export async function adminDeleteDoctor(user: AuthUser, id: number): Promise<void> {
   const actor = user;
   const doctor = await doctors.findDoctorById(id);

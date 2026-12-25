@@ -1,7 +1,7 @@
 /**
  * 24-hour archival for expired emergency appointments (repo layer):
  *
- *  • only `expired` EMERGENCY rows are ever considered — every other status
+ *  • only `expired` EMERGENCY rows are ever considered - every other status
  *    is untouched no matter how old it is,
  *  • a row is archived when its expiry moment (`emergency_expired_at`, falling
  *    back to its scheduled end) is at or before the cutoff,

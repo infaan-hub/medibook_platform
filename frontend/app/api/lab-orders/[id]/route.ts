@@ -1,5 +1,5 @@
 /**
- * GET/PATCH/DELETE /api/lab-orders/{id}/ — the ordering doctor owns the whole
+ * GET/PATCH/DELETE /api/lab-orders/{id}/ - the ordering doctor owns the whole
  * row; the patient it belongs to can read it (results are their health data).
  */
 import { handler, ok, noContent, readJson, intParam, notFound } from "@/lib/route";

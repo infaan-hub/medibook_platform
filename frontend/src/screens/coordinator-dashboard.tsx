@@ -318,7 +318,7 @@ export function CoordinatorDashboard({
                 <div className="coordinator-recent-row__main">
                   <b>#{appointment.id} · {labelType(appointment.appointment_type, t)}</b>
                   <span>
-                    {formatDate(appointment.appointment_date)} · {appointment.start_time.slice(0, 5)}–{appointment.end_time.slice(0, 5)}
+                    {formatDate(appointment.appointment_date)} · {appointment.start_time.slice(0, 5)}-{appointment.end_time.slice(0, 5)}
                     {appointment.patient_email ? ` · ${appointment.patient_email}` : ""}
                   </span>
                 </div>
@@ -378,7 +378,7 @@ export function CoordinatorDashboard({
           <ul style={{ listStyle: "none", padding: 0 }}>
             {psycho.flatMap((p) => (p.sessions ?? []).filter((s: any) => s.status === "scheduled").map((s: any) => ({ p, s }))).slice(0, 8).map(({ p, s }) => (
               <li key={s.id} style={{ padding: 6, borderBottom: "1px solid #eee" }}>
-                {p.patient?.first_name} {p.patient?.last_name} — Session #{s.session_number} on {String(s.scheduled_date).slice(0, 10)} {s.start_time?.slice(0, 5)}
+                {p.patient?.first_name} {p.patient?.last_name} - Session #{s.session_number} on {String(s.scheduled_date).slice(0, 10)} {s.start_time?.slice(0, 5)}
               </li>
             ))}
           </ul>

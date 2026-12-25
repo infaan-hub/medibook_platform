@@ -1,5 +1,5 @@
 /**
- * Patient service — own profile GET/PATCH (patients/views.py) and the
+ * Patient service - own profile GET/PATCH (patients/views.py) and the
  * doctor-facing patient detail view (treatments.views.PatientDetailView,
  * which only exposes patients the doctor has appointments with).
  */
@@ -11,7 +11,7 @@ import { patientDto } from "@/lib/serializers";
 import { broadcastPlatformDataUpdated } from "@/lib/notify";
 import type { AuthUser } from "@/lib/auth";
 
-/** GET /api/patients/profile/ — creates the profile row on first access. */
+/** GET /api/patients/profile/ - creates the profile row on first access. */
 export async function getProfile(user: AuthUser) {
   const profile = await getOrCreatePatient(user.id);
   if (!profile) {
@@ -21,7 +21,7 @@ export async function getProfile(user: AuthUser) {
   return patientDto(profile);
 }
 
-/** PATCH/PUT /api/patients/profile/ — partial update of clinical details. */
+/** PATCH/PUT /api/patients/profile/ - partial update of clinical details. */
 export async function updateProfile(user: AuthUser, body: unknown) {
   const input = parse(patientProfileSchema, body);
   await getOrCreatePatient(user.id); // get_or_create before saving
@@ -56,7 +56,7 @@ async function updateProfileRow(userId: number, data: Record<string, unknown>) {
 }
 
 /**
- * GET /api/patients/{user_id}/ — doctor view of a patient's profile.
+ * GET /api/patients/{user_id}/ - doctor view of a patient's profile.
  * Returns data:null with an explanatory message unless the doctor has at
  * least one appointment with that patient (Django parity).
  */

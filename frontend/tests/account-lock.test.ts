@@ -1,8 +1,8 @@
 /**
- * Account locking — the brute-force policy end to end against a stateful
+ * Account locking - the brute-force policy end to end against a stateful
  * stand-in for the User / RefreshToken / PasswordResetToken tables:
  *
- *   • 3 failures lock the account per role — patient = 2-minute auto-unlock,
+ *   • 3 failures lock the account per role - patient = 2-minute auto-unlock,
  *     doctor = administrator-only, admin = bounded 15-minute window,
  *   • a locked account answers HTTP 423 with machine-readable `data` on login
  *     AND on refresh (an already-issued token cannot bypass the lock),
@@ -155,7 +155,7 @@ const harness = vi.hoisted(() => {
     pushSubscription: { findMany: async () => [] },
     $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma),
     /**
-     * Only one raw statement exists in this code path — the atomic
+     * Only one raw statement exists in this code path - the atomic
      * failed-attempt UPDATE (increment + threshold lock + RETURNING). Its
      * parameters appear in template order; the fake replays the same logic
      * against the in-memory row so concurrent-shape assertions hold.
@@ -520,7 +520,7 @@ describe("password reset handle + shared counter", () => {
     }).catch((e) => e as ApiError);
 
     expect((error as ApiError).status).toBe(423);
-    // Lock untouched AND the token not consumed — nothing moved.
+    // Lock untouched AND the token not consumed - nothing moved.
     expect(harness.user(user.id)).toMatchObject({
       account_locked: true,
       lock_reason: "TEMPORARY",

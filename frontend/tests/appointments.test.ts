@@ -1,5 +1,5 @@
 /**
- * Appointment lifecycle — the accepted/done statuses the doctor works with and
+ * Appointment lifecycle - the accepted/done statuses the doctor works with and
  * the "one open appointment per patient" booking rule. Pure helpers only, the
  * same way vitals.test.ts / lab-orders.test.ts are written.
  */
@@ -32,7 +32,7 @@ describe("appointment actions", () => {
     expect(canCompleteNormalAppointment(stamp, stamp)).toBe(true);
   });
 
-  it("turns an accepted request into `accepted` — not `confirmed`", () => {
+  it("turns an accepted request into `accepted` - not `confirmed`", () => {
     expect(actionTargetStatus("accept")).toBe("accepted");
     expect(actionTargetStatus("confirm")).toBe("accepted");
     expect(actionTargetStatus("confirm")).not.toBe("confirmed");

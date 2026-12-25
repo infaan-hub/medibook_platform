@@ -1,5 +1,5 @@
 /**
- * Push notification hook — subscription lifecycle as a finite state machine.
+ * Push notification hook - subscription lifecycle as a finite state machine.
  * POST body matches backend pushSubscriptionSchema: {endpoint, p256dh_key, auth_key, device_info}.
  * Unsubscribe looks up the server row by endpoint (numeric id), then clears browser sub.
  *
@@ -57,7 +57,7 @@ export function usePushNotifications(userId: number | null) {
   const [probed, setProbed] = useState(false);
 
   // Standalone can flip while the app is open (installed from the browser
-  // menu / display-mode change) — re-probe so the iOS branch never goes stale.
+  // menu / display-mode change) - re-probe so the iOS branch never goes stale.
   useEffect(() => {
     const update = () => setCapability(getNotificationCapability());
     window.addEventListener("appinstalled", update);
@@ -73,7 +73,7 @@ export function usePushNotifications(userId: number | null) {
   }, []);
 
   // Read-only re-check when the user comes back: permission can change while
-  // the app is in the background (device Settings). Purely a read — it never
+  // the app is in the background (device Settings). Purely a read - it never
   // triggers a prompt, so returning from Settings can only update the state,
   // never nag. It also re-runs the subscription self-heal pass: iOS rotates or
   // drops endpoints while the app is closed, which is exactly when the server
@@ -94,7 +94,7 @@ export function usePushNotifications(userId: number | null) {
   }, [userId]);
 
   // Read-only probe: reports the current answer and an existing subscription.
-  // It never requests permission — the OS prompt only ever comes from a tap.
+  // It never requests permission - the OS prompt only ever comes from a tap.
   // While it runs, the server copy of the subscription is compared and
   // repaired (throttled, never prompting), so `subscribed` reflects what is
   // actually deliverable rather than a browser state the server never saw.
@@ -137,7 +137,7 @@ export function usePushNotifications(userId: number | null) {
   });
 
   /**
-   * Enable notifications. Called ONLY from a button's click handler — the
+   * Enable notifications. Called ONLY from a button's click handler - the
    * permission request inside runs synchronously from this tap, which is what
    * iOS requires before it will show its system prompt.
    *
@@ -176,7 +176,7 @@ export function usePushNotifications(userId: number | null) {
       } catch {
         // Server did not store the subscription (401/expired session/network).
         // Roll back THIS device's browser subscription so `subscribed` never
-        // lies — other devices keep their own rows (endpoint-unique, so an
+        // lies - other devices keep their own rows (endpoint-unique, so an
         // iPhone/Android/desktop set never overwrites each other).
         await unsubscribeFromPush().catch(() => undefined);
         setSubscribed(false);
@@ -205,7 +205,7 @@ export function usePushNotifications(userId: number | null) {
             await deletePushSubscription(match.id).catch(() => undefined);
           }
         } catch {
-          // list failed — still clear the browser subscription
+          // list failed - still clear the browser subscription
         }
         await unsubscribeFromPush();
       }
@@ -225,7 +225,7 @@ export function usePushNotifications(userId: number | null) {
   }, [subscribed, actionLabel, subscribe, unsubscribe]);
 
   return {
-    /** Current finite-state-machine state — the single source of UI truth. */
+    /** Current finite-state-machine state - the single source of UI truth. */
     state,
     /** False until the initial (read-only) subscription probe has settled. */
     probed,

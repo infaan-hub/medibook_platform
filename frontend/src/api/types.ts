@@ -12,7 +12,7 @@ export interface User {
   first_name: string;
   last_name: string;
   role: "patient" | "doctor" | "admin" | "coordinator" | "reception" | "nurse" | "lab_technician";
-  /** Preferred UI language — follows the account across devices. */
+  /** Preferred UI language - follows the account across devices. */
   language?: UserLanguage;
   phone: string;
   is_superuser: boolean;
@@ -21,12 +21,12 @@ export interface User {
   /**
    * Doctor accounts only. False until the SERVER verified every required
    * first-login step (notifications, location, profile picture, My Doctor
-   * information) — never written by the client, so it survives refresh,
+   * information) - never written by the client, so it survives refresh,
    * logout/login and browser restarts.
    */
   doctor_onboarding_completed?: boolean;
   /**
-   * Brute-force state (admin users directory only — never part of the session
+   * Brute-force state (admin users directory only - never part of the session
    * payload). `account_locked` drives the lock badge + Unlock button,
    * `failed_login_attempts` the "N failed attempts" hint, `lock_reason` the
    * admin-only vs auto-unlock distinction.
@@ -55,7 +55,7 @@ export interface AuthPayload extends AuthPair {
   user: User;
 }
 
-/** POST /api/auth/login/ — direct username + password → JWT pair. */
+/** POST /api/auth/login/ - direct username + password → JWT pair. */
 
 /* ---- Request payloads (Â§27 contracts, PHASE 5) ---- */
 
@@ -84,7 +84,7 @@ export interface ResetConfirmPayload {
   new_password_confirm: string;
 }
 
-/* ---- PHASE 6 â€” Patient module ---- */
+/* ---- PHASE 6 - Patient module ---- */
 
 export type Gender = "" | "male" | "female" | "other";
 
@@ -102,7 +102,7 @@ export interface GeoFields {
   longitude: number | null;
   /** Browser-reported accuracy in metres (null when unknown). */
   location_accuracy: number | null;
-  /** ISO timestamp of the last capture â€” lets the UI show how fresh a fix is. */
+  /** ISO timestamp of the last capture - lets the UI show how fresh a fix is. */
   location_captured_at: string | null;
   /** False â†’ the client must prompt for a location before booking an appointment. */
   has_location: boolean;
@@ -140,7 +140,7 @@ export type UpdatePatientProfilePayload = Partial<
   timezone?: string;
 };
 
-/** GET /api/patients/linked-doctors/ â€” doctors a patient may share records with. */
+/** GET /api/patients/linked-doctors/ - doctors a patient may share records with. */
 export interface LinkedDoctor {
   id: number;
   first_name: string;
@@ -200,7 +200,7 @@ export interface Appointment {
   emergency_longitude?: number;
   emergency_location_accuracy?: number;
   emergency_requested_at?: string | null;
-  /** Waiting-room state (phase 11) â€” null until the patient checks in. */
+  /** Waiting-room state (phase 11) - null until the patient checks in. */
   checked_in_at?: string | null;
   consultation_started_at?: string | null;
 }
@@ -217,7 +217,7 @@ export interface EmergencyAppointment extends Appointment {
   doctor_latitude?: number | null;
   doctor_longitude?: number | null;
   /**
-   * Emergency lifecycle stamps (§27) — each one is written exactly once by the
+   * Emergency lifecycle stamps (§27) - each one is written exactly once by the
    * server when the request passes that stage, and stays null until then.
    */
   emergency_accepted_at?: string | null;
@@ -230,7 +230,7 @@ export interface EmergencyAppointment extends Appointment {
 export type EmergencyBlockReason = "EMERGENCY_ACTIVE" | "EMERGENCY_IN_PROGRESS";
 
 /**
- * GET /api/emergency/eligibility/ — the server's own answer to "may this
+ * GET /api/emergency/eligibility/ - the server's own answer to "may this
  * patient file an emergency right now?" (§7, §30). Read it before showing the
  * request form; POST /api/emergency/ re-checks the same rules anyway.
  */
@@ -261,14 +261,14 @@ export interface Paginated<T> {
   results: T[];
 }
 
-/* ---- PHASE 7 â€” Doctor module ---- */
+/* ---- PHASE 7 - Doctor module ---- */
 
 export interface DoctorProfile extends GeoFields {
   id: number;
   email: string;
   first_name: string;
   last_name: string;
-  /** Contact number on the account â€” shown on the doctor card and to patients. */
+  /** Contact number on the account - shown on the doctor card and to patients. */
   phone: string;
   /** Optional second contact number stored on the doctor profile row. */
   phone_secondary?: string;
@@ -279,7 +279,7 @@ export interface DoctorProfile extends GeoFields {
   experience_years: number | null;
   /** Legacy alias of `appointment_fee`, kept for older payloads. */
   consultation_fee: string;
-  /** Admin-managed fees — doctors can view but never edit them. */
+  /** Admin-managed fees - doctors can view but never edit them. */
   appointment_fee?: string;
   home_service_fee?: string;
   psychotherapy_fee?: string;
@@ -305,7 +305,7 @@ export type DoctorOnboardingStep =
   | "profile_image"
   | "doctor_profile";
 
-/** GET/POST /api/doctors/me/onboarding/ — every requirement re-read from the DB. */
+/** GET/POST /api/doctors/me/onboarding/ - every requirement re-read from the DB. */
 export interface DoctorOnboardingStatus {
   /** Server-verified flag; false means the doctor may not enter normal routes. */
   completed: boolean;
@@ -362,7 +362,7 @@ export interface ScheduleException {
   reason: string;
 }
 
-/* ---- PHASE 8 â€” Specialty & Hospital module ---- */
+/* ---- PHASE 8 - Specialty & Hospital module ---- */
 
 export interface Specialty {
   id: number;
@@ -383,7 +383,7 @@ export interface Hospital {
   location_details: Record<string, unknown>;
 }
 
-/* ---- PHASE 13 â€” Notifications ---- */
+/* ---- PHASE 13 - Notifications ---- */
 
 export type NotificationType =
   | "appointment_request"

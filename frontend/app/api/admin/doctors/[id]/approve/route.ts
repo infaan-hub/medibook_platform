@@ -1,5 +1,5 @@
 import { broadcastPlatformDataUpdated } from "@/lib/notify";
-/** POST /api/admin/doctors/{id}/approve/ — toggle doctor approval + availability. */
+/** POST /api/admin/doctors/{id}/approve/ - toggle doctor approval + availability. */
 import { handler, ok, intParam, notFound, readJson, requireAdmin } from "@/lib/route";
 import { adminApprove } from "@/services/doctor.service";
 import { badRequest } from "@/lib/errors";

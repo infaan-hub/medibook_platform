@@ -1,5 +1,5 @@
 /**
- * Doctor directory filtering — the availability badge on /doctors.
+ * Doctor directory filtering - the availability badge on /doctors.
  *
  * The list used to hard-code `is_available: true`, which meant:
  *   - every card could only ever read "Available", so the badge was meaningless;

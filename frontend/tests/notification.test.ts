@@ -1,9 +1,9 @@
 /**
- * sendTestNotificationToAllDevices — the ADMIN-ONLY platform fan-out behind
+ * sendTestNotificationToAllDevices - the ADMIN-ONLY platform fan-out behind
  * /profile's "Send test notification" (POST /api/notifications/test/).
  *
  * Pins the contract the UI depends on:
- *  1. non-admins (doctors, patients) are refused with a 403 — the gate lives
+ *  1. non-admins (doctors, patients) are refused with a 403 - the gate lives
  *     in the service, not just in the UI, so a hand-crafted request cannot
  *     fan out to every device;
  *  2. each user with an ACTIVE registration is notified through the same
@@ -35,7 +35,7 @@ vi.mock("@/lib/notify", () => ({
   appointmentPayload: vi.fn(),
 }));
 
-// Never touched — stubbed so no Prisma client is constructed in a unit test.
+// Never touched - stubbed so no Prisma client is constructed in a unit test.
 vi.mock("@/lib/db", () => ({
   withDatabaseIdentity: (_identity: unknown, fn: () => Promise<unknown>) => fn(),
   prisma: {},

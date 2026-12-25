@@ -3,12 +3,12 @@
  * through the REAL route handlers against a stateful stand-in for the
  * AuditEvent / User tables:
  *
- *   • the trail is a rolling 72-hour window — purging deletes exactly the
+ *   • the trail is a rolling 72-hour window - purging deletes exactly the
  *     rows created before the cutoff; opportunistic purges are spaced to one
  *     per minute while forced purges always run,
  *   • GET /api/admin/audit/ purges first, so an expired row is never listed,
  *   • DELETE /api/admin/audit/ needs a superuser, wipes every row and records
- *     exactly one fresh `audit.cleared` row — the generic request audit skips
+ *     exactly one fresh `audit.cleared` row - the generic request audit skips
  *     this path, so reading/clearing never feeds the trail.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -81,7 +81,7 @@ const harness = vi.hoisted(() => {
     audits,
     users,
     deleteCalls,
-    /** A row outside/inside the window — insertion order doubles as order. */
+    /** A row outside/inside the window - insertion order doubles as order. */
     seedAudit(createdAt: Date, action = "some.action", actorId: number | null = null) {
       const row: Row = {
         id: seq++,
@@ -174,7 +174,7 @@ describe("72h retention", () => {
     await purgeExpiredAuditEvents({ throttle: true }); // inside the window
     expect(harness.deleteCalls.length).toBe(before + 1);
 
-    await purgeExpiredAuditEvents(); // forced — ignores the throttle
+    await purgeExpiredAuditEvents(); // forced - ignores the throttle
     expect(harness.deleteCalls.length).toBe(before + 2);
   });
 });

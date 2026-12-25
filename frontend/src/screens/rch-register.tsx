@@ -101,7 +101,7 @@ const STEP_FIELDS: Record<number, WizardField[]> = {
 };
 
 /**
- * Required fields per step (the user's * markers). Steps 3–4 are optional
+ * Required fields per step (the user's * markers). Steps 3-4 are optional
  * and use the Continue button.
  */
 const REQUIRED_BY_STEP: Record<number, string[]> = {

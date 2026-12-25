@@ -1,4 +1,4 @@
-/** GET/POST /api/vitals/ — vitals readings (doctor only, phase 2). */
+/** GET/POST /api/vitals/ - vitals readings (doctor only, phase 2). */
 import { handler, ok, created, readJson } from "@/lib/route";
 import { requireDoctor } from "@/lib/auth";
 import * as vitals from "@/services/vital.service";

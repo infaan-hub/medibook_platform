@@ -1,4 +1,4 @@
-/** POST /api/cron/session-expiry/ — expire unstarted training & psychotherapy sessions. */
+/** POST /api/cron/session-expiry/ - expire unstarted training & psychotherapy sessions. */
 import { handler, ok, forbidden } from "@/lib/route";
 import { expireStaleSessions } from "@/services/session-expiry.service";
 

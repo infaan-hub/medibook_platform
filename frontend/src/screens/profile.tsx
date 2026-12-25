@@ -1,7 +1,7 @@
 ﻿/**
- * PHASE 5 — Profile screens (§54).
+ * PHASE 5 - Profile screens (§54).
  *
- * ProfileScreen — account details, edit name/phone, change password, sign out.
+ * ProfileScreen - account details, edit name/phone, change password, sign out.
  */
 
 import { useCallback, useEffect, useState, useRef, type FormEvent } from "react";
@@ -48,11 +48,11 @@ export function ProfileScreen() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   // A stored photo whose bytes fail to load (deleted media, offline) must
-  // degrade to initials — a broken-image icon is never the fallback.
+  // degrade to initials - a broken-image icon is never the fallback.
   const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   // Local blob preview: tracked in a ref as well so the object URL is always
-  // released (new selection, success, failure, removal, unmount) — a leaked
+  // released (new selection, success, failure, removal, unmount) - a leaked
   // blob URL keeps the file bytes alive for the lifetime of the document.
   const previewUrlRef = useRef<string | null>(null);
   const setPreview = (url: string | null) => {

@@ -1,6 +1,6 @@
 /**
- * Media pipeline tests — magic-byte sniffing, size/type validation, safe
- * storage names, legacy content-type fallback (Phases 3–7, 18).
+ * Media pipeline tests - magic-byte sniffing, size/type validation, safe
+ * storage names, legacy content-type fallback (Phases 3-7, 18).
  * Pure functions only: no database, no server.
  */
 import { describe, expect, it } from "vitest";
@@ -57,7 +57,7 @@ describe("sniffMime", () => {
   });
 });
 
-describe("validate — image uploads", () => {
+describe("validate - image uploads", () => {
   it("accepts real image bytes and derives type from magic, not filename", () => {
     const payload = validate(PNG, "image", 42, "avatar.png");
     expect(payload.contentType).toBe("image/png");
@@ -88,14 +88,14 @@ describe("validate — image uploads", () => {
     expect(error.status).toBe(415);
   });
 
-  it("rejects SVG/script payloads — SVG is deliberately not whitelisted", () => {
+  it("rejects SVG/script payloads - SVG is deliberately not whitelisted", () => {
     const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script/></svg>');
     const error = caught(() => validate(svg, "image", 1, "evil.svg"));
     expect(error.status).toBe(415);
   });
 });
 
-describe("validate — health-record documents", () => {
+describe("validate - health-record documents", () => {
   it("accepts real PDFs under the document cap", () => {
     const payload = validate(PDF, "file", 9, "lab results.pdf");
     expect(payload.contentType).toBe("application/pdf");
@@ -140,7 +140,7 @@ describe("generateStorageName", () => {
   });
 });
 
-describe("contentTypeForPath — legacy path links", () => {
+describe("contentTypeForPath - legacy path links", () => {
   it("maps known extensions and defaults safely", () => {
     expect(contentTypeForPath("profile_images/a.png")).toBe("image/png");
     expect(contentTypeForPath("articles/COVER.JPG")).toBe("image/jpeg");

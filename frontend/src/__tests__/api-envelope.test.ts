@@ -1,5 +1,5 @@
 /**
- * §28 envelope guard (client.ts) — a response that is not the API envelope
+ * §28 envelope guard (client.ts) - a response that is not the API envelope
  * (e.g. an HTML page from a misdeployed backend) must surface as a readable
  * ApiError instead of crashing a screen with "… is not iterable".
  */

@@ -1,21 +1,21 @@
 /**
- * Zanzibar reference geography — the bundled gazetteer behind every area
+ * Zanzibar reference geography - the bundled gazetteer behind every area
  * label, the typed location picker and the 5 km "Near me" filter.
  *
  * Why this exists: Patient/Doctor rows store raw lat/lng, which is exact but
  * meaningless to a human ("-5.73100, 39.30100"). Reverse-geocoding each card
  * against a map SDK would need an API key and a CSP change, so the nearest
  * area is resolved locally with the same Haversine formula that powers the
- * 5 km "Near me" filter. A doctor card can therefore say "1.2 km — Nungwi".
+ * 5 km "Near me" filter. A doctor card can therefore say "1.2 km - Nungwi".
  *
  * Three layers, all reachable through `searchZanzibarAreas`:
- * - settlements — every ward (Kata) of the five Zanzibar regions (331), plus
+ * - settlements - every ward (Kata) of the five Zanzibar regions (331), plus
  *   well-known villages and towns the ward table has no row for (Makunduchi,
  *   Kendwa, Jozani, Pingwe, …) and Stone Town itself;
- * - admin areas — Unguja's six districts and three regions at their real
+ * - admin areas - Unguja's six districts and three regions at their real
  *   centroids, so "Kaskazini A" or "Mjini Magharibi" resolve to a coordinate
  *   pair of their own;
- * - streets — the named streets mapped across Unguja, so a typed "Darajani"
+ * - streets - the named streets mapped across Unguja, so a typed "Darajani"
  *   lands on Darajani Street.
  *
  * Reverse labels (`nearestAreaName`) only draw from settlements and admin
@@ -23,14 +23,14 @@
  * point is always within a few kilometres of a ward. The 15 km cap keeps
  * Dar es Salaam and the open ocean unlabelled.
  *
- * Coordinates are WGS84 decimal degrees — the datum Google Maps uses — so a
+ * Coordinates are WGS84 decimal degrees - the datum Google Maps uses - so a
  * stored fix, a computed distance and `https://www.google.com/maps?q=lat,lng`
  * all land on exactly the same spot.
  *
  * Sources:
  * - wards, districts and regions: Tanzania Administrative Divisions Dataset
  *   (https://github.com/open-admin-data/tanzania-administrative-divisions)
- *   © Open Admin Data, CC-BY-4.0 — attribution kept here as the licence requires.
+ *   © Open Admin Data, CC-BY-4.0 - attribution kept here as the licence requires.
  * - streets and village coordinates: © OpenStreetMap contributors (ODbL),
  *   fetched through the Overpass and Nominatim APIs.
  */
@@ -41,7 +41,7 @@ type PlaceRow = [name: string, district: string, region: string, latitude: numbe
 
 /** An area somebody can actually point at on a map. */
 export interface ZanzibarArea {
-  /** Place name — what people say out loud ("Nungwi", "Darajani Street"). */
+  /** Place name - what people say out loud ("Nungwi", "Darajani Street"). */
   name: string;
   /** District it sits in, e.g. "Kaskazini A"; district rows carry their own name. */
   district: string;
@@ -387,7 +387,7 @@ const WARD_ROWS: PlaceRow[] = [
 ];
 
 /**
- * Villages and towns that are not wards of their own — real settlements
+ * Villages and towns that are not wards of their own - real settlements
  * people name out loud, geocoded from OpenStreetMap. Stone Town closes the
  * list: it is the old city, not a ward, and used to be fudged through the
  * alias table.
@@ -542,11 +542,11 @@ const toArea = ([name, district, region, latitude, longitude]: PlaceRow): Zanzib
 /**
  * Everything a point may be labelled with: wards first (so the dataset's
  * first row stays stable), then villages, the city and the admin areas.
- * Streets deliberately stay out — see `nearestZanzibarArea`.
+ * Streets deliberately stay out - see `nearestZanzibarArea`.
  */
 const LABELLED_AREAS: ZanzibarArea[] = [...WARD_ROWS, ...PLACE_ROWS, ...ADMIN_ROWS].map(toArea);
 
-/** Every bundled area — `LABELLED_AREAS` plus the searchable street rows. */
+/** Every bundled area - `LABELLED_AREAS` plus the searchable street rows. */
 export const ZANZIBAR_AREAS: readonly ZanzibarArea[] = [
   ...LABELLED_AREAS,
   ...STREET_ROWS.map(toArea),
@@ -568,8 +568,8 @@ export interface Point {
 
 /**
  * Closest settlement or admin area to a point, with the great-circle
- * distance that was used to pick it. Streets are skipped — street coverage
- * is too patchy for a stable label. `null` when the point is unusable —
+ * distance that was used to pick it. Streets are skipped - street coverage
+ * is too patchy for a stable label. `null` when the point is unusable -
  * never throws, so it is safe to call straight from a render.
  */
 export function nearestZanzibarArea(point: Point): NearestZanzibarArea | null {
@@ -595,7 +595,7 @@ export function nearestZanzibarArea(point: Point): NearestZanzibarArea | null {
  * "Nungwi" for a point inside Zanzibar, `null` outside it.
  *
  * The 15 km cap is what keeps Dar es Salaam or the open Indian Ocean from
- * being labelled as a Zanzibar area — settlement centroids are dense enough
+ * being labelled as a Zanzibar area - settlement centroids are dense enough
  * that any land point on Unguja or Pemba is well inside it.
  */
 export function nearestAreaName(point: Point, withinKm: number = MAX_AREA_RADIUS_KM): string | null {
@@ -604,7 +604,7 @@ export function nearestAreaName(point: Point, withinKm: number = MAX_AREA_RADIUS
   return nearest.area.name;
 }
 
-/** Google Maps link for an area — same URL shape as the Directions button. */
+/** Google Maps link for an area - same URL shape as the Directions button. */
 export function areaMapsUrl(area: ZanzibarArea): string {
   return (
     directionsUrl({ latitude: area.latitude, longitude: area.longitude }) ??
@@ -614,7 +614,7 @@ export function areaMapsUrl(area: ZanzibarArea): string {
 
 /**
  * Alternate names the row table has no exact row for. Stone Town now carries
- * its own row, so the aliases only bridge the city's other spellings —
+ * its own row, so the aliases only bridge the city's other spellings -
  * "Zanzibar City" shares no token with "Stone Town" and would otherwise
  * return nothing.
  */
@@ -627,8 +627,8 @@ const AREA_ALIASES: Record<string, string> = {
  * Forward lookup behind the "type an area" half of the location picker.
  *
  * Purely local: the typed string is matched against the bundled place,
- * district and region names — wards, villages, admin areas and streets —
- * so nothing leaves the browser — no geocoding key, no CSP
+ * district and region names - wards, villages, admin areas and streets -
+ * so nothing leaves the browser - no geocoding key, no CSP
  * change, no network round-trip. A hit always carries that row's real WGS84
  * pair, which is what makes a typed answer exactly as trustworthy as a fix
  * the doctor captured with the GPS button.
@@ -682,7 +682,7 @@ export function searchZanzibarAreas(query: string, limit: number = 8): ZanzibarA
   return hits.slice(0, limit).map((hit) => hit.area);
 }
 
-/** Lower-case, apostrophe-free, single-spaced — the shape both sides match on. */
+/** Lower-case, apostrophe-free, single-spaced - the shape both sides match on. */
 function normalizeAreaQuery(value: string): string {
   return value
     .toLowerCase()

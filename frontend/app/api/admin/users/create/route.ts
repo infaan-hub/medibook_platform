@@ -1,4 +1,4 @@
-/** POST /api/admin/users/create/ — explicit create path used by frontend. */
+/** POST /api/admin/users/create/ - explicit create path used by frontend. */
 import { handler, created, readJson } from "@/lib/route";
 import { requireAdmin } from "@/lib/auth";
 import * as admin from "@/services/admin.service";

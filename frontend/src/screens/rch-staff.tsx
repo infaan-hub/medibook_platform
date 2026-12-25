@@ -1,13 +1,13 @@
 /**
- * Reproductive and Child Health (RCH) Service — staff workspace shared by
+ * Reproductive and Child Health (RCH) Service - staff workspace shared by
  * doctors, coordinators and administrators.
  *
  *  - doctors accept pending MCH Clinic requests (assigned to themselves);
  *  - coordinators accept requests and may assign an available doctor;
  *  - administrators accept requests, search/filter and delete requests.
  *
- * Accepting a request creates the RCH4 antenatal record (sections A–I), which
- * staff maintain here together with ANC 1–6+ visits, complete the request and
+ * Accepting a request creates the RCH4 antenatal record (sections A-I), which
+ * staff maintain here together with ANC 1-6+ visits, complete the request and
  * view/download the auto-filled RCH4 card.
  */
 import { useCallback, useEffect, useState } from "react";
@@ -269,7 +269,7 @@ export function RchRecordDetails({ r }: { r: any }) {
         <div>
           <h3>{t("rch.requestDetails")}</h3>
           <p>
-            {t("rch.requestedOn")}: {rchDay(r.created_at) || "—"}
+            {t("rch.requestedOn")}: {rchDay(r.created_at) || "-"}
           </p>
         </div>
       </div>
@@ -329,7 +329,7 @@ export function RchRequestCard({
   onChanged: () => void;
   /** When set, "Record details" is minimized into a link to the full details page. */
   detailsHref?: string;
-  /** When set, the RCH4 record section shows the A–I list linking under this base path. */
+  /** When set, the RCH4 record section shows the A-I list linking under this base path. */
   sectionsBase?: string;
 }) {
   const { t } = useTranslation();
@@ -469,7 +469,7 @@ export function RchRequestCard({
           <div className="rch-clinic-row__main">
             <strong>{t("rch.requestDetails")}</strong>
             <small>
-              {t("rch.requestedOn")}: {rchDay(r.created_at) || "—"}
+              {t("rch.requestedOn")}: {rchDay(r.created_at) || "-"}
             </small>
           </div>
           <span className="rch-hint">{t("rch.viewDetails")}</span>
@@ -543,7 +543,7 @@ export function RchRequestCard({
                   <div className="rch-clinic-row__main">
                     <strong>{rchSectionLabel(INITIAL_SECTION, t)}</strong>
                     <small>
-                      {t("rch.requestedOn")}: {rchDay(r.created_at) || "—"}
+                      {t("rch.requestedOn")}: {rchDay(r.created_at) || "-"}
                     </small>
                   </div>
                   {initialClosed && <span className="rch-closed-badge">{t("rch.closed")}</span>}
@@ -561,7 +561,7 @@ export function RchRequestCard({
                   <div className="rch-clinic-row__main">
                     <strong>{rchVisitLabel(visit.visit_number, t)}</strong>
                     <small>
-                      {t("rch.fields.visit_date")}: {rchDay(visit.visit_date) || "—"}
+                      {t("rch.fields.visit_date")}: {rchDay(visit.visit_date) || "-"}
                       {visit.next_appointment_date
                         ? ` · ${t("rch.fields.next_appointment_date")}: ${rchDay(visit.next_appointment_date)}`
                         : ""}

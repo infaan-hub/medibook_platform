@@ -1,11 +1,11 @@
 /**
- * GET /api/reports/doctor/summary/?preset=… — the doctor's PRACTICE summary PDF.
+ * GET /api/reports/doctor/summary/?preset=… - the doctor's PRACTICE summary PDF.
  *
  * The practice-level companion to /api/reports/doctor/ (which reports on ONE
  * patient): patient, appointment and emergency counts, the two lifecycle
  * breakdowns, and the busiest patients.
  *
- * The scope is the signed-in doctor — there is no doctor parameter, so a doctor
+ * The scope is the signed-in doctor - there is no doctor parameter, so a doctor
  * can never read another doctor's numbers.
  */
 import { requireDoctor } from "@/lib/auth";

@@ -1,15 +1,15 @@
 /**
- * Emergency section (§27 / §29) — one file, two role screens:
+ * Emergency section (§27 / §29) - one file, two role screens:
  *
- *   PatientEmergencyScreen (/emergency)      — SOS form (reason + location).
+ *   PatientEmergencyScreen (/emergency)      - SOS form (reason + location).
  *     No date picker and no slot grid: the emergency is stamped with the
  *     current moment, and auto-dispatch hands it to a doctor who is available
- *     right now — falling back to the nearest nearby doctor when nobody is, so
+ *     right now - falling back to the nearest nearby doctor when nobody is, so
  *     the request is always sent and notified. Plus the live status card, which
  *     tracks the server's 30-minute re-request window with a countdown and
- *     silently re-reads the queue the moment it runs out (§30) — the browser
+ *     silently re-reads the queue the moment it runs out (§30) - the browser
  *     never reloads, and never decides on its own that the request expired.
- *   DoctorEmergencyScreen  (/doctor/emergency) — live requests assigned to them
+ *   DoctorEmergencyScreen  (/doctor/emergency) - live requests assigned to them
  *     (auto-accepted ones included) driven by the server's state machine:
  *       pending → [Accept] | [Reject]
  *       accepted → [Emergency In Progress] | [Reject]
@@ -80,7 +80,7 @@ function formatDate(d: string): string {
  * Today in the browser's own calendar, `YYYY-MM-DD`.
  *
  * Deliberately not `toISOString().slice(0, 10)`: that is the UTC day, which in
- * Dar es Salaam (UTC+3) is still *yesterday* between 00:00 and 02:59 — an
+ * Dar es Salaam (UTC+3) is still *yesterday* between 00:00 and 02:59 - an
  * emergency raised then would be booked on the wrong date.
  */
 export function todayStr(now: Date = new Date()): string {
@@ -135,7 +135,7 @@ export function statusLabel(status: AppointmentStatus): string {
   return i18n.t(STATUS_KEYS[status] ?? "appointments.status.pending");
 }
 
-/** The server's re-request window — mirrored ONLY to render the countdown. */
+/** The server's re-request window - mirrored ONLY to render the countdown. */
 const EMERGENCY_WINDOW_MS = 30 * 60 * 1000;
 
 /** mm:ss left, clamped at zero. */
@@ -188,7 +188,7 @@ function useRemainingMs(iso: string | null): number | null {
 
 /**
  * Where the patient is: the Zanzibar ward name plus a one-tap maps link. The
- * raw coordinates stay internal — the ward is what a doctor can act on.
+ * raw coordinates stay internal - the ward is what a doctor can act on.
  */
 function emergencyLocationRow(request: EmergencyAppointment) {
   if (
@@ -260,7 +260,7 @@ function eligibilityFromError(error: unknown): EmergencyEligibility | null {
 }
 
 /* =====================================================
-   PATIENT — request emergency help + active status
+   PATIENT - request emergency help + active status
    ===================================================== */
 
 export function PatientEmergencyScreen() {
@@ -393,7 +393,7 @@ export function PatientEmergencyScreen() {
       setGeo(null);
       refresh();
     } catch (reason_) {
-      // A 409 carries the blocking eligibility (§28) — reconcile instead of
+      // A 409 carries the blocking eligibility (§28) - reconcile instead of
       // only printing the message.
       const blocked = eligibilityFromError(reason_);
       if (blocked) {
@@ -413,7 +413,7 @@ export function PatientEmergencyScreen() {
   // Ward label for the live fix, so "Location shared" reads like a place name.
   const patientAreaFromFix = geo ? nearestAreaName(geo) : null;
 
-  // Zanzibar area labels for the live status card — coordinates alone mean
+  // Zanzibar area labels for the live status card - coordinates alone mean
   // nothing to a patient reading them under stress.
   const patientPoint =
     active &&
@@ -435,7 +435,7 @@ export function PatientEmergencyScreen() {
 
   const blocked = Boolean(eligibility && !eligibility.canCreateEmergency);
 
-  // Nothing is open any more, but the queue still holds the previous request —
+  // Nothing is open any more, but the queue still holds the previous request -
   // say WHY it ended instead of silently showing an empty form (§25).
   const lastClosed = useMemo(() => {
     if (active || !emergencies || emergencies.length === 0) return null;
@@ -495,7 +495,7 @@ export function PatientEmergencyScreen() {
           {active.emergency_description && <p>{active.emergency_description}</p>}
           <p className="page__subtitle emergency__status-when">
             <Clock3 size={14} /> {formatDate(active.appointment_date)} ·{" "}
-            {formatTime(active.start_time)}–{formatTime(active.end_time)}
+            {formatTime(active.start_time)}-{formatTime(active.end_time)}
             {active.emergency_requested_at &&
               ` · ${t("emergency.requested", { time: intlDateTime(new Date(active.emergency_requested_at)) })}`}
           </p>
@@ -503,7 +503,7 @@ export function PatientEmergencyScreen() {
             <p className="emergency__contact-line">
               <UserIcon size={14} /> {active.doctor_name ? `Dr. ${active.doctor_name}` : t("emergency.doctorFallback")}
               {doctorDistance !== null && ` · ${formatDistance(doctorDistance) ?? ""}`}
-              {doctorArea ? ` — ${doctorArea}` : ""}
+              {doctorArea ? ` - ${doctorArea}` : ""}
               {active.doctor_phone && (
                 <>
                   {" · "}
@@ -673,7 +673,7 @@ export function PatientEmergencyScreen() {
 }
 
 /* =====================================================
-   DOCTOR — live queue driven by the server state machine
+   DOCTOR - live queue driven by the server state machine
    ===================================================== */
 
 export function DoctorEmergencyScreen() {
@@ -804,13 +804,13 @@ export function DoctorEmergencyScreen() {
               <p className="emergency__request-reason">
                 <strong>{reasonLabel(request.emergency_reason)}</strong>
                 {request.emergency_description
-                  ? ` — ${request.emergency_description}`
+                  ? ` - ${request.emergency_description}`
                   : ""}
               </p>
 
               <p className="page__subtitle">
                 <Clock3 size={14} /> {formatDate(request.appointment_date)} ·{" "}
-                {formatTime(request.start_time)}–{formatTime(request.end_time)}
+                {formatTime(request.start_time)}-{formatTime(request.end_time)}
                 {request.emergency_requested_at &&
                   ` · ${t("emergency.requested", { time: intlDateTime(new Date(request.emergency_requested_at)) })}`}
               </p>
@@ -910,7 +910,7 @@ export function DoctorEmergencyScreen() {
 
                   {/* Reject is legal only while the request is still open. Once the
                       doctor is `in_progress` the server accepts Done alone, and a
-                      `done` visit is history — so neither offers Reject. */}
+                      `done` visit is history - so neither offers Reject. */}
                   {(request.status === "pending" || request.status === "accepted") && (
                     <Button
                       variant="danger"

@@ -4,7 +4,7 @@ import { doctorProfileOrCreate } from "@/lib/auth";
 import { doctorDto } from "@/lib/serializers";
 import { updateMyProfile } from "@/services/doctor.service";
 
-/** GET/PATCH /api/doctors/me/profile/ — the signed-in doctor's profile. */
+/** GET/PATCH /api/doctors/me/profile/ - the signed-in doctor's profile. */
 export const GET = handler(async ({ req }) => {
   const user = await requireDoctor(req);
   const doctor =

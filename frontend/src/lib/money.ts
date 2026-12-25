@@ -8,12 +8,12 @@ const toNumber = (value: unknown): number => {
   return Number.isFinite(num) ? num : 0;
 };
 
-/** TSh uses whole shillings — "TSh 20,000". */
+/** TSh uses whole shillings - "TSh 20,000". */
 export function formatTsh(value: unknown): string {
   return `TSh ${toNumber(value).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
 }
 
-/** USD keeps cents — "$10.00". */
+/** USD keeps cents - "$10.00". */
 export function formatUsd(value: unknown): string {
   return `$${toNumber(value).toLocaleString(undefined, {
     minimumFractionDigits: 2,
@@ -21,7 +21,7 @@ export function formatUsd(value: unknown): string {
   })}`;
 }
 
-/** Both prices of one service — "TSh 20,000 · $10.00". */
+/** Both prices of one service - "TSh 20,000 · $10.00". */
 export function formatFeePair(tsh: unknown, usd: unknown): string {
   return `${formatTsh(tsh)} · ${formatUsd(usd)}`;
 }

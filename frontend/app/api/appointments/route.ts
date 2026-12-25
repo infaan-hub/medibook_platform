@@ -18,7 +18,7 @@ export const GET = handler(async (ctx) => {
   const qs = new URL(ctx.req.url).searchParams;
   const status = qs.get("status") ?? undefined;
   // An unknown status would reach Prisma as an invalid enum value and surface
-  // as a 500 — answer with a DRF-style 400 instead.
+  // as a 500 - answer with a DRF-style 400 instead.
   if (status !== undefined && !isAppointmentStatus(status)) {
     throw badRequest("Select a valid choice. That choice is not one of the available choices.", {
       status: [`"${status}" is not a valid appointment status.`],

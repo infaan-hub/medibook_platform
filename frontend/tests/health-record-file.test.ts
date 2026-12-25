@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { mediaDownloadName } from "@/src/lib/files";
 import { healthRecordDto } from "@/lib/serializers";
 
-describe("mediaDownloadName — filename used for Open/Download", () => {
+describe("mediaDownloadName - filename used for Open/Download", () => {
   it("prefers the uploaded original filename", () => {
     expect(
       mediaDownloadName({ file_name: "lab-report-2026.pdf", title: "Blood work", file_content_type: "image/png" })
@@ -47,7 +47,7 @@ describe("mediaDownloadName — filename used for Open/Download", () => {
   });
 });
 
-describe("healthRecordDto — file metadata for the Open/Download buttons", () => {
+describe("healthRecordDto - file metadata for the Open/Download buttons", () => {
   const req = new Request("http://localhost/api/health-records/");
 
   const base = {

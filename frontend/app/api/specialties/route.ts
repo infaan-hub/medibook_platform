@@ -1,4 +1,4 @@
-/** GET/POST /api/specialties/ — paginated specialty catalog. */
+/** GET/POST /api/specialties/ - paginated specialty catalog. */
 import { handler, ok, created, readJson, requireAdmin, badRequest } from "@/lib/route";
 import { paginate } from "@/lib/pagination";
 import * as content from "@/services/content.service";

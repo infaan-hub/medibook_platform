@@ -2,7 +2,7 @@ import { handler, ok } from "@/lib/route";
 import { prisma } from "@/lib/db";
 
 /**
- * GET /api/health/ — unauthenticated readiness probe.
+ * GET /api/health/ - unauthenticated readiness probe.
  * Never exposes credentials or internal details (§36).
  */
 export const GET = handler(async () => {

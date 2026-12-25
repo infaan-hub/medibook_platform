@@ -1,4 +1,4 @@
-/** GET/POST /api/prescriptions/ — structured e-prescriptions (doctor only). */
+/** GET/POST /api/prescriptions/ - structured e-prescriptions (doctor only). */
 import { handler, ok, created, readJson } from "@/lib/route";
 import { requireDoctor } from "@/lib/auth";
 import * as prescriptions from "@/services/prescription.service";

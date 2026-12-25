@@ -1,5 +1,5 @@
 /**
- * Medical Treatments API — doctor CRUD for patient treatment records.
+ * Medical Treatments API - doctor CRUD for patient treatment records.
  */
 import { apiGet, apiPost, apiPatch, apiDelete } from "./client";
 import type { Envelope } from "./types";
@@ -39,7 +39,7 @@ export interface CreateTreatmentPayload {
   treatment_notes?: string;
   doctor_description?: string;
   prescription?: string;
-  /** Structured medication lines (phase 1) — preferred over free text. */
+  /** Structured medication lines (phase 1) - preferred over free text. */
   items?: import("./prescriptions").PrescriptionItemInput[];
   prescription_notes?: string;
   follow_up_date?: string | null;
@@ -110,38 +110,38 @@ export interface VisitHistoryEntry {
   doctor_last_name: string;
 }
 
-/** GET /api/treatments/patients/ — list patients who have appointments with this doctor. */
+/** GET /api/treatments/patients/ - list patients who have appointments with this doctor. */
 export function listDoctorPatients(): Promise<Envelope<import("./types").PatientProfile[]>> {
   return apiGet<import("./types").PatientProfile[]>("/treatments/patients/");
 }
 
-/** GET /api/treatments/?patient=<id> — list treatments (optionally filtered by patient). */
+/** GET /api/treatments/?patient=<id> - list treatments (optionally filtered by patient). */
 export function listTreatments(patientId?: number): Promise<Envelope<MedicalTreatment[]>> {
   const params = patientId ? `?patient=${patientId}` : "";
   return apiGet<MedicalTreatment[]>(`/treatments/${params}`);
 }
 
-/** POST /api/treatments/ — create a new treatment record. */
+/** POST /api/treatments/ - create a new treatment record. */
 export function createTreatment(payload: CreateTreatmentPayload): Promise<Envelope<MedicalTreatment>> {
   return apiPost<MedicalTreatment>("/treatments/", payload);
 }
 
-/** GET /api/treatments/<id>/ — single treatment record. */
+/** GET /api/treatments/<id>/ - single treatment record. */
 export function getTreatment(id: number): Promise<Envelope<MedicalTreatment>> {
   return apiGet<MedicalTreatment>(`/treatments/${id}/`);
 }
 
-/** PATCH /api/treatments/<id>/ — update a treatment record. */
+/** PATCH /api/treatments/<id>/ - update a treatment record. */
 export function updateTreatment(id: number, payload: UpdateTreatmentPayload): Promise<Envelope<MedicalTreatment>> {
   return apiPatch<MedicalTreatment>(`/treatments/${id}/`, payload);
 }
 
-/** DELETE /api/treatments/<id>/ — delete a treatment record. */
+/** DELETE /api/treatments/<id>/ - delete a treatment record. */
 export async function deleteTreatment(id: number): Promise<void> {
   await apiDelete(`/treatments/${id}/`);
 }
 
-/** GET /api/treatments/visit-history/?patient=<userId> — doctor views visit timeline for a patient. */
+/** GET /api/treatments/visit-history/?patient=<userId> - doctor views visit timeline for a patient. */
 export function getVisitHistory(patientId: number): Promise<Envelope<VisitHistoryEntry[]>> {
   return apiGet<VisitHistoryEntry[]>(`/treatments/visit-history/?patient=${patientId}`);
 }

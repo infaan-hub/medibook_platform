@@ -1,5 +1,5 @@
 /**
- * Pure decision helpers for the push-notification prompt — no DOM imports so
+ * Pure decision helpers for the push-notification prompt - no DOM imports so
  * they can be unit-tested in the node test environment.
  *
  * The prompt is a finite state machine instead of a single "ask again" flow:
@@ -17,7 +17,7 @@ export type PushFailureReason =
   | "insecure"
   | "no-sw"
   | "no-vapid-key"
-  /** iOS Safari tab — Web Push requires the installed Home Screen app. */
+  /** iOS Safari tab - Web Push requires the installed Home Screen app. */
   | "not-installed-pwa"
   /** OS answered "denied": blocked at the system level. */
   | "permission-denied"
@@ -41,7 +41,7 @@ export type PushFailureReason =
 export type PushUiState =
   /** No Notification/Push API in this browser. */
   | "UNSUPPORTED"
-  /** Not HTTPS (or localhost) — nothing Web Push can do here. */
+  /** Not HTTPS (or localhost) - nothing Web Push can do here. */
   | "INSECURE"
   /** iOS/iPadOS Safari tab: must be installed to the Home Screen first. */
   | "IOS_NOT_INSTALLED"
@@ -57,7 +57,7 @@ export type PushUiState =
   | "REQUESTING"
   /** Permission granted, subscription not stored yet → finish setup. */
   | "GRANTED"
-  /** System permission blocked — no re-request, show settings guidance. */
+  /** System permission blocked - no re-request, show settings guidance. */
   | "DENIED"
   /** Browser subscription exists AND the backend stored it. */
   | "SUBSCRIBED"
@@ -103,7 +103,7 @@ export function resolvePushState(input: PushStateInput): PushUiState {
   if (!secure) return "INSECURE";
   if (subscribed) return "SUBSCRIBED";
   if (requesting) return "REQUESTING";
-  // iOS can only ever subscribe from the Home Screen app — installing comes
+  // iOS can only ever subscribe from the Home Screen app - installing comes
   // before any permission talk, whatever the recorded answer happens to be.
   if (platform === "ios" && !standalone) return "IOS_NOT_INSTALLED";
   // Safari on macOS has the same hard requirement, so give the same treatment
@@ -133,7 +133,7 @@ export function pushStateMessage(
     case "DESKTOP_READY":
       return "Enable notifications for appointment reminders";
     case "GRANTED":
-      return "Notifications are allowed but not active on this device — tap Enable to finish setup";
+      return "Notifications are allowed but not active on this device - tap Enable to finish setup";
     case "DENIED":
       return "Notifications are blocked. Enable MediBook notifications in your device settings.";
     case "UNSUPPORTED":
@@ -151,7 +151,7 @@ export function pushStateMessage(
 
 /**
  * Label of the action button for the state, or `null` when no action can help
- * (never offer "Allow" for a state the OS would ignore — that is what produced
+ * (never offer "Allow" for a state the OS would ignore - that is what produced
  * the endless "tap Allow to request it again" loop).
  */
 export function pushStateActionLabel(state: PushUiState, failure: PushFailureReason | null = null): string | null {
@@ -220,7 +220,7 @@ export function pushFailureMessage(reason: PushFailureReason): string {
     case "permission-denied":
       return "Notifications are blocked. Enable MediBook notifications in your device settings.";
     case "permission-dismissed":
-      return "Notifications were not enabled — tap Allow to try again.";
+      return "Notifications were not enabled - tap Allow to try again.";
     case "subscription-failed":
       return "We couldn't enable notifications. Please try again.";
     case "backend-failed":

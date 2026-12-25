@@ -1,6 +1,6 @@
 /**
- * Shared Reproductive and Child Health (RCH) UI — the read-only RCH4 record
- * view (sections A–I + ANC visits) and the staff editor (tabbed A–I form with
+ * Shared Reproductive and Child Health (RCH) UI - the read-only RCH4 record
+ * view (sections A-I + ANC visits) and the staff editor (tabbed A-I form with
  * the section G ANC visit editor).
  *
  * Used by both the patient MCH Clinic screen (view only, after acceptance) and
@@ -28,7 +28,7 @@ import { useSession, useToast } from "../state/app-context";
 
 export type RchTranslate = (key: string, options?: Record<string, unknown>) => string;
 
-/** RCH4 record sections A–I, in card order. */
+/** RCH4 record sections A-I, in card order. */
 export const RCH_RECORD_TABS = ["a", "b", "c", "d", "e", "f", "g", "h", "i"] as const;
 export type RchRecordTab = (typeof RCH_RECORD_TABS)[number];
 
@@ -118,7 +118,7 @@ export interface YesNoValue {
 export function parseYesNo(value: unknown): YesNoValue {
   const text = String(value ?? "").trim();
   if (!text) return { answer: "", detail: "" };
-  const match = /^(yes|no)\b[:,\-–]?\s*(.*)$/i.exec(text);
+  const match = /^(yes|no)\b[:,\--]?\s*(.*)$/i.exec(text);
   if (match) {
     return { answer: match[1].toLowerCase() as "yes" | "no", detail: match[2].trim() };
   }
@@ -1452,7 +1452,7 @@ export function RchClinicalRecordForm({
 
 /* ------------------------- mother information card ------------------------ */
 
-/** The A–D mother card with an inline "Edit mother information" toggle. */
+/** The A-D mother card with an inline "Edit mother information" toggle. */
 export function RchMotherInformationCard({
   request,
   editing,
@@ -1469,7 +1469,7 @@ export function RchMotherInformationCard({
   return (
     <section className="rch-section">
       <div className="rch-section__head">
-        <span className="rch-section__letter">A–D</span>
+        <span className="rch-section__letter">A-D</span>
         <h3>{t("rch.motherInformationCard")}</h3>
         <Button type="button" variant="secondary" onClick={onToggleEdit}>
           {editing ? t("rch.closeEditor") : t("rch.editMotherInformation")}

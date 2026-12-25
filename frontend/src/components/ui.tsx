@@ -1,6 +1,6 @@
 /**
  * Reusable UI widgets (§47 component inventory). All visuals come from the
- * design tokens — no hardcoded colours, spacing or radii.
+ * design tokens - no hardcoded colours, spacing or radii.
  */
 
 import type { ButtonHTMLAttributes, CSSProperties, InputHTMLAttributes, ReactNode } from "react";
@@ -101,7 +101,7 @@ export type BadgeStatus =
 
 export function Badge({ status }: { status: BadgeStatus }) {
   const { t } = useTranslation();
-  // "in_progress" reads as "in progress" — underscores are a DB artefact.
+  // "in_progress" reads as "in progress" - underscores are a DB artefact.
   return <span className={`badge badge--${status}`}>{t(`shared.status.${status.replace(/-/g, "_")}`)}</span>;
 }
 

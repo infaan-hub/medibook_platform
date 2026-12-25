@@ -1,5 +1,5 @@
 /**
- * Lab orders API — tests ordered by doctors, with results (phase 3).
+ * Lab orders API - tests ordered by doctors, with results (phase 3).
  */
 import { apiGet, apiPost, apiPatch, apiDelete } from "./client";
 import type { Envelope } from "./types";
@@ -56,28 +56,28 @@ export interface UpdateLabOrderPayload {
   notes?: string;
 }
 
-/** GET /api/lab-orders/?patient=<id> — orders this doctor placed. */
+/** GET /api/lab-orders/?patient=<id> - orders this doctor placed. */
 export function listLabOrders(patientId?: number): Promise<Envelope<LabOrder[]>> {
   const params = patientId ? `?patient=${patientId}` : "";
   return apiGet<LabOrder[]>(`/lab-orders/${params}`);
 }
 
-/** GET /api/lab-orders/mine/ — the signed-in patient's orders and results. */
+/** GET /api/lab-orders/mine/ - the signed-in patient's orders and results. */
 export function myLabOrders(): Promise<Envelope<LabOrder[]>> {
   return apiGet<LabOrder[]>("/lab-orders/mine/");
 }
 
-/** GET /api/lab-orders/<id>/ — one order with its full details. */
+/** GET /api/lab-orders/<id>/ - one order with its full details. */
 export function getLabOrder(id: number): Promise<Envelope<LabOrder>> {
   return apiGet<LabOrder>(`/lab-orders/${id}/`);
 }
 
-/** POST /api/lab-orders/ — doctor orders a test. */
+/** POST /api/lab-orders/ - doctor orders a test. */
 export function createLabOrder(payload: CreateLabOrderPayload): Promise<Envelope<LabOrder>> {
   return apiPost<LabOrder>("/lab-orders/", payload);
 }
 
-/** PATCH /api/lab-orders/<id>/ — advance status or record the result. */
+/** PATCH /api/lab-orders/<id>/ - advance status or record the result. */
 export function updateLabOrder(
   id: number,
   payload: UpdateLabOrderPayload
@@ -85,7 +85,7 @@ export function updateLabOrder(
   return apiPatch<LabOrder>(`/lab-orders/${id}/`, payload);
 }
 
-/** DELETE /api/lab-orders/<id>/ — cancel/remove an order. */
+/** DELETE /api/lab-orders/<id>/ - cancel/remove an order. */
 export async function deleteLabOrder(id: number): Promise<void> {
   await apiDelete(`/lab-orders/${id}/`);
 }

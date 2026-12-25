@@ -1,5 +1,5 @@
 /**
- * /doctor/onboarding — mandatory first-login setup for doctors.
+ * /doctor/onboarding - mandatory first-login setup for doctors.
  *
  * A doctor account exists the moment they register, but it is not WORKABLE
  * until four things are true: this device receives notifications, the practice
@@ -11,7 +11,7 @@
  *
  * Rules this screen keeps:
  *  - resume: the server returns `next_step`, so a refresh, a logout/login or a
- *    new device always lands on the first outstanding step — nothing is stored
+ *    new device always lands on the first outstanding step - nothing is stored
  *    in localStorage;
  *  - no skip: there is no "do later". Every step is either done (server says
  *    so) or the panel in front of you;
@@ -151,7 +151,7 @@ export function DoctorOnboardingScreen() {
    * Adopt a fresh server-side status: session user + which step to show.
    *
    * `jump = true` (initial load, refused finish) moves the flow onto the first
-   * outstanding step even if that is *behind* where the doctor currently is —
+   * outstanding step even if that is *behind* where the doctor currently is -
    * that is how a refused "Finish setup" lands on the step it failed on.
    * Completing a step the doctor is standing on only ever moves forward, so
    * finishing a later task never throws them back to an earlier screen.
@@ -223,7 +223,7 @@ export function DoctorOnboardingScreen() {
 
   /**
    * Open a step by tapping it. Every step in the progress list is tappable on
-   * every platform — a first-time doctor can jump straight into the task they
+   * every platform - a first-time doctor can jump straight into the task they
    * want to do; the server still refuses "Finish setup" until all four are done
    * and sends them to whatever is missing.
    */
@@ -239,7 +239,7 @@ export function DoctorOnboardingScreen() {
     return status.steps[REQUIREMENT_STEPS[index]] === true;
   }
 
-  /* ---------------- Step 1 — notifications (existing push machine) ------------- */
+  /* ---------------- Step 1 - notifications (existing push machine) ------------- */
 
   async function enableNotifications() {
     setStepError(null);
@@ -251,7 +251,7 @@ export function DoctorOnboardingScreen() {
     }
   }
 
-  /* ---------------- Step 2 — practice location ------------------------------- */
+  /* ---------------- Step 2 - practice location ------------------------------- */
 
   async function saveLocation() {
     setStepError(null);
@@ -275,11 +275,11 @@ export function DoctorOnboardingScreen() {
     }
   }
 
-  /* ---------------- Step 3 — profile picture --------------------------------- */
+  /* ---------------- Step 3 - profile picture --------------------------------- */
 
     async function onPhoto(file: File) {
       // Android/iOS pickers sometimes return a valid picture with an EMPTY
-      // mime type — only reject when the browser positively says it is not an
+      // mime type - only reject when the browser positively says it is not an
       // image. The server validates the real bytes either way.
       if (file.type && !file.type.startsWith("image/")) {
         setStepError("Please select an image file.");
@@ -295,7 +295,7 @@ export function DoctorOnboardingScreen() {
       const response = await uploadProfileImage(file);
       setUser(response.data);
       await refreshStatus();
-      notify("success", "Photo updated — it now appears on your doctor card.");
+      notify("success", "Photo updated - it now appears on your doctor card.");
     } catch (reason) {
       setStepError(message(reason));
     } finally {
@@ -303,7 +303,7 @@ export function DoctorOnboardingScreen() {
     }
   }
 
-  /* ---------------- Step 5 — server-validated completion --------------------- */
+  /* ---------------- Step 5 - server-validated completion --------------------- */
 
   async function finish() {
     setStepError(null);
@@ -311,7 +311,7 @@ export function DoctorOnboardingScreen() {
     try {
       const response = await completeDoctorOnboarding();
       setUser(response.data.user);
-      notify("success", "Setup complete — welcome aboard.");
+      notify("success", "Setup complete - welcome aboard.");
       navigate("/doctor/dashboard", { replace: true });
     } catch (reason) {
       // The server names the step that is still outstanding; the reload moves
@@ -355,7 +355,7 @@ export function DoctorOnboardingScreen() {
   const ActiveIcon = activeMeta.icon;
 
   /**
-   * Action for the notifications step — derived from the REAL device state
+   * Action for the notifications step - derived from the REAL device state
    * (OS permission + browser subscription + the server row), never from local
    * UI state:
    *
@@ -383,7 +383,7 @@ export function DoctorOnboardingScreen() {
       <h1 className="page__title">Finish setting up your account</h1>
       <p className="page__subtitle">
         A few quick steps before patients can find and book you. Notifications are
-        optional. Your progress is saved on the server — you can come back at any
+        optional. Your progress is saved on the server - you can come back at any
         time and pick up here.
       </p>
 
@@ -432,14 +432,14 @@ export function DoctorOnboardingScreen() {
             {status.steps.notifications ? (
               <p className="onboarding__confirmed">
                 <Check size={15} aria-hidden="true" />
-                Notifications are active on this device — appointment reminders
+                Notifications are active on this device - appointment reminders
                 will reach you here.
               </p>
             ) : (
               <>
                 {!push.probed && <Skeleton lines={2} />}
 
-                {/* What the DEVICE answers right now — this is what decides
+                {/* What the DEVICE answers right now - this is what decides
                     whether a permission popup can even be shown. */}
                 {push.probed && (
                   <p className="field__hint">
@@ -450,7 +450,7 @@ export function DoctorOnboardingScreen() {
                         ? "blocked"
                         : "not allowed yet"}
                     {push.permission === "denied"
-                      ? " — enable MediBook notifications in your device settings, then return here; this step re-checks itself."
+                      ? " - enable MediBook notifications in your device settings, then return here; this step re-checks itself."
                       : "."}
                   </p>
                 )}
@@ -485,7 +485,7 @@ export function DoctorOnboardingScreen() {
                 {/* Shown only when there is genuinely no prompt left to give. */}
                 {push.probed && !notificationAction && !push.message && (
                   <p className="field__hint">
-                    Follow the instructions above, then continue — this step is
+                    Follow the instructions above, then continue - this step is
                     confirmed by the server once your device is registered.
                   </p>
                 )}
@@ -508,7 +508,7 @@ export function DoctorOnboardingScreen() {
             {status.steps.location && profile ? (
               <p className="onboarding__confirmed">
                 <Check size={15} aria-hidden="true" />
-                Location saved — <LocationLine point={profile} accuracy={profile.location_accuracy} />
+                Location saved - <LocationLine point={profile} accuracy={profile.location_accuracy} />
               </p>
             ) : (
               <>
@@ -524,7 +524,7 @@ export function DoctorOnboardingScreen() {
                   >
                     <MapPin size={14} /> Use my current location
                   </Button>
-                  {/* Required step — this redirect opens the full location form
+                  {/* Required step - this redirect opens the full location form
                       (/doctor/personal), where the practice area can be pinned
                       instead of using GPS. There is no way to skip it: the step
                       only completes once the server sees valid coordinates. */}
@@ -533,7 +533,7 @@ export function DoctorOnboardingScreen() {
                   </Link>
                 </div>
                 <p className="field__hint">
-                  Setting it from the full card editor works too — come back here
+                  Setting it from the full card editor works too - come back here
                   afterwards and this step will be checked off.
                 </p>
               </>
@@ -561,7 +561,7 @@ export function DoctorOnboardingScreen() {
                 <p>
                   {status.steps.profile_image
                     ? "Your picture is live on every doctor card."
-                    : "Upload a clear photo of yourself — this is what patients see on your card."}
+                    : "Upload a clear photo of yourself - this is what patients see on your card."}
                 </p>
                 <input
                   ref={fileInputRef}
@@ -592,7 +592,7 @@ export function DoctorOnboardingScreen() {
             {status.steps.doctor_profile ? (
               <p className="onboarding__confirmed">
                 <Check size={15} aria-hidden="true" />
-                Your My Doctor information is saved — it is what patients see on
+                Your My Doctor information is saved - it is what patients see on
                 your card.
               </p>
             ) : (
@@ -609,7 +609,7 @@ export function DoctorOnboardingScreen() {
                   </Link>
                 </div>
                 <p className="field__hint">
-                  Save there, then come back — the checklist re-reads your card
+                  Save there, then come back - the checklist re-reads your card
                   from the server, so nothing is lost.
                 </p>
               </>

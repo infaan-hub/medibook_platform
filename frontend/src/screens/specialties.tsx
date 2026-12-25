@@ -1,8 +1,8 @@
-/** PHASE 8 — Specialty catalog pages (React).
+/** PHASE 8 - Specialty catalog pages (React).
 
 Public screens:
- - SpecialtyListPage  : /specialties — paginated specialty directory
- - SpecialtyDetailPage: /specialties/:id — single specialty detail
+ - SpecialtyListPage  : /specialties - paginated specialty directory
+ - SpecialtyDetailPage: /specialties/:id - single specialty detail
 */
 
 import { useCallback, useEffect, useState } from "react";

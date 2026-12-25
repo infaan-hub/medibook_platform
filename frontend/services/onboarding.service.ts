@@ -1,24 +1,24 @@
 /**
- * Doctor first-login onboarding — the server-side source of truth.
+ * Doctor first-login onboarding - the server-side source of truth.
  *
  * A freshly registered doctor account is NOT ready to work: the account exists
  * (registered = true) while `User.doctor_onboarding_completed` stays false
  * until every required step has been verified HERE, on the server:
  *
- *   1. notifications — at least one ACTIVE Web Push subscription
+ *   1. notifications - at least one ACTIVE Web Push subscription
  *                      (`PushSubscription`), i.e. the existing notification
  *                      system accepted this account's device;
- *   2. location      — a valid WGS84 coordinate pair on `Doctor` (the same
+ *   2. location      - a valid WGS84 coordinate pair on `Doctor` (the same
  *                      columns the directory, booking gate and emergency
  *                      nearby search already read);
- *   3. profile_image — an uploaded `MediaFile` referenced by
+ *   3. profile_image - an uploaded `MediaFile` referenced by
  *                      `User.profile_image_id` (the row must still exist);
- *   4. doctor_profile— the My Doctor information the card is built from:
+ *   4. doctor_profile- the My Doctor information the card is built from:
  *                      professional name + at least one specialty.
  *
  * The completion flag is written only by `completeDoctorOnboarding()` after
  * those checks pass. A client payload claiming `onboardingCompleted: true` is
- * never accepted — POST /api/doctors/me/onboarding/ takes no body at all.
+ * never accepted - POST /api/doctors/me/onboarding/ takes no body at all.
  *
  * Everything persistent lives in the existing tables: no duplicate user row,
  * no second subscription store, no client-only state.
@@ -62,7 +62,7 @@ export interface DoctorOnboardingStatus {
 }
 
 /**
- * Coordinates count only inside the WGS84 ranges — a stored 91° latitude or a
+ * Coordinates count only inside the WGS84 ranges - a stored 91° latitude or a
  * NaN is "not set", so an invalid fix can never satisfy the requirement (and
  * never reaches emergency distance maths).
  */
@@ -82,7 +82,7 @@ export function validCoordinates(latitude: unknown, longitude: unknown): boolean
 /**
  * "My Doctor information is complete": the professional name the card shows
  * plus at least one specialty (what a patient searches by). Both come from the
- * existing `/doctor/personal` form — no new fields.
+ * existing `/doctor/personal` form - no new fields.
  */
 export function doctorProfileComplete(
   user: Pick<User, "first_name" | "last_name">,
@@ -105,7 +105,7 @@ export function buildOnboardingStatus(
   completed: boolean,
   steps: OnboardingRequirements
 ): DoctorOnboardingStatus {
-  // A doctor already marked complete is never dragged back into setup — the
+  // A doctor already marked complete is never dragged back into setup - the
   // steps are still reported so the UI can explain where things stand.
   return { completed, steps, next_step: completed ? null : nextIncompleteStep(steps) };
 }
@@ -138,7 +138,7 @@ export async function readOnboardingRequirements(
     // never trusted: it is invisible to the server and device-local.
     notifications: subscriptions > 0,
     location: doctor !== null && validCoordinates(doctor.latitude, doctor.longitude),
-    // Non-null id AND a live MediaFile row — a deleted/missing object is
+    // Non-null id AND a live MediaFile row - a deleted/missing object is
     // reported as incomplete instead of being papered over.
     profile_image: user.profile_image_id !== null && media !== null,
     doctor_profile: doctorProfileComplete(user, doctor?.specialties.length ?? 0),
@@ -154,7 +154,7 @@ export async function doctorOnboardingStatus(user: AuthUser): Promise<DoctorOnbo
 }
 
 /**
- * POST /api/doctors/me/onboarding/complete/ — validate EVERY requirement and
+ * POST /api/doctors/me/onboarding/complete/ - validate EVERY requirement and
  * only then flip the persistent flag. Throws a §28 field-error envelope naming
  * exactly which steps are still outstanding, so the UI stays on the failing
  * step instead of showing a fake success.
@@ -165,7 +165,7 @@ export async function completeDoctorOnboarding(
   const steps = await readOnboardingRequirements(user);
 
   const errors: FieldErrors = {};
-  // Notifications are optional — doctor can enable later from settings.
+  // Notifications are optional - doctor can enable later from settings.
   if (!steps.location) {
     errors.location = ["Set your practice location before finishing setup."];
   }

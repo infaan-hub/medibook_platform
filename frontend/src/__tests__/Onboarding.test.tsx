@@ -97,7 +97,7 @@ describe("OnboardingScreen", () => {
       ".ab-onboarding__caption--example"
     );
     expect(exampleCaptions).toHaveLength(8);
-    expect(exampleCaptions[0].textContent).toMatch(/Example — your screen may look/);
+    expect(exampleCaptions[0].textContent).toMatch(/Example - your screen may look/);
     // Real screenshots get factual captions instead of the example label.
     expect(container.querySelectorAll(".ab-onboarding__caption:not(.ab-onboarding__caption--example)"))
       .toHaveLength(5);

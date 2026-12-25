@@ -1,5 +1,5 @@
 /**
- * GET /api/images/[id] — id-based media delivery (same store and rules as
+ * GET /api/images/[id] - id-based media delivery (same store and rules as
  * GET /media/{id}: raw BYTEA bytes, immutable cache, medical-file gate from
  * lib/media/access.ts, dedicated "media" throttle bucket).
  */

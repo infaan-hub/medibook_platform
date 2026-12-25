@@ -1,5 +1,5 @@
 /**
- * GET /api/rch/patients/ — the staff-facing patient directory backing the
+ * GET /api/rch/patients/ - the staff-facing patient directory backing the
  * patient picker on the MCH Clinic request (register) form.
  *
  * Contract:
@@ -93,7 +93,7 @@ function json(res: Response) {
   return res.json() as Promise<{ success: boolean; data?: unknown; message?: string }>;
 }
 
-describe("GET /api/rch/patients/ — staff patient directory", () => {
+describe("GET /api/rch/patients/ - staff patient directory", () => {
   it("lets a doctor list patients", async () => {
     state.users[5] = DOCTOR_USER;
     state.patientRows = [PATIENT_ROW];

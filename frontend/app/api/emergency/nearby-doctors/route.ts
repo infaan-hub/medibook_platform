@@ -1,4 +1,4 @@
-/** GET /api/emergency/nearby-doctors/ — find nearby available doctors for emergency. */
+/** GET /api/emergency/nearby-doctors/ - find nearby available doctors for emergency. */
 import { handler, ok, badRequest, requireAuth } from "@/lib/route";
 import { requirePatient } from "@/lib/auth";
 import { doctorDto } from "@/lib/serializers";
@@ -20,7 +20,7 @@ export const GET = handler(async (ctx) => {
     throw badRequest("Latitude and longitude are required.");
   }
 
-  // The query string is the only place the radius is bounded — internal
+  // The query string is the only place the radius is bounded - internal
   // callers scan wider on purpose.
   const doctors = await findNearbyDoctors(
     latitude,

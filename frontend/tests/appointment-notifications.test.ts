@@ -1,8 +1,8 @@
 /**
- * Lifecycle notifications — the three gaps the product asked for, pinned
+ * Lifecycle notifications - the three gaps the product asked for, pinned
  * WITHOUT disturbing the notifications that already work:
  *
- *  1. Reschedule, doctor side → the patient is notified (EXISTS — pinned here
+ *  1. Reschedule, doctor side → the patient is notified (EXISTS - pinned here
  *     as a regression guard so this file proves it still fires).
  *  2. Reschedule, patient side (cancel + rebook on the client) → the doctor
  *     now gets an explicit "rescheduled … Confirm the new time." notice via
@@ -13,7 +13,7 @@
  *  4. Done → the patient is notified as before; when an ADMIN closes the
  *     visit the owning doctor now hears about it too.
  *
- * Mocked-repo unit tests — same style as tests/emergency-lifecycle.test.ts.
+ * Mocked-repo unit tests - same style as tests/emergency-lifecycle.test.ts.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -74,7 +74,7 @@ vi.mock("@/lib/notify", () => ({
   pushRaw,
 }));
 
-// Never touched here, but the service graph pulls it in — stub it so no
+// Never touched here, but the service graph pulls it in - stub it so no
 // Prisma client is ever constructed in a unit test.
 vi.mock("@/lib/db", () => ({
   withDatabaseIdentity: (_identity: unknown, fn: () => Promise<unknown>) => fn(),
@@ -314,7 +314,7 @@ describe("patchAppointment (doctor in-place reschedule)", () => {
     expect(notify).toHaveBeenCalledWith(
       7,
       "appointment_reminder",
-      `Appointment rescheduled to ${DATE} at 10:00–10:30 by Dr. Neema Kimaro.`,
+      `Appointment rescheduled to ${DATE} at 10:00-10:30 by Dr. Neema Kimaro.`,
       9
     );
     expect(broadcastAvailabilityUpdated).toHaveBeenCalledWith(4, DATE);
@@ -350,7 +350,7 @@ describe("bookAppointment rescheduled_from", () => {
     expect(notify).toHaveBeenCalledWith(
       12,
       "appointment_request",
-      `Appointment rescheduled by asha@example.com to ${DATE} at 09:00–09:30. Confirm the new time.`,
+      `Appointment rescheduled by asha@example.com to ${DATE} at 09:00-09:30. Confirm the new time.`,
       55
     );
   });

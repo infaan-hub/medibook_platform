@@ -1,5 +1,5 @@
 /**
- * Lab orders (phase 3) — validation, result flagging, status timestamps and
+ * Lab orders (phase 3) - validation, result flagging, status timestamps and
  * the read/write gates. Pure helpers only, same style as the other phases.
  */
 import { describe, expect, it } from "vitest";

@@ -1,5 +1,5 @@
 /**
- * Toast viewport — renders the ToastProvider queue (§21 feedback states).
+ * Toast viewport - renders the ToastProvider queue (§21 feedback states).
  */
 
 import { useToast } from "../state/app-context";

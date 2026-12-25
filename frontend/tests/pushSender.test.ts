@@ -1,5 +1,5 @@
 /**
- * Web push sender (lib/push.ts) — the request that has to reach the phone.
+ * Web push sender (lib/push.ts) - the request that has to reach the phone.
  *
  * Covers the delivery contract for every platform the app targets (iPhone
  * Home Screen PWA via APNs, Android Chrome via FCM, desktop browsers):
@@ -9,7 +9,7 @@
  *  - an RFC 8030 `Topic` so repeats for the same appointment coalesce instead
  *    of stacking on the lock screen;
  *  - a dead endpoint (404/410) is PURGED so sends stop wasting attempts on it;
- *  - the push service's own `reason` (e.g. 403 BadJwtToken — an iOS-only
+ *  - the push service's own `reason` (e.g. 403 BadJwtToken - an iOS-only
  *    VAPID failure) is surfaced instead of a bare status code.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -61,7 +61,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   // Placeholder keypair, NOT the real one: web-push is replaced by the fake
   // transport below, so these only need to be non-empty for vapidConfigured().
-// A real VAPID_PRIVATE_KEY must never live in the repo — it is the secret that
+// A real VAPID_PRIVATE_KEY must never live in the repo - it is the secret that
   // authorises this server to send pushes to every subscriber.
   process.env.VAPID_PUBLIC_KEY = "TESTONLY-pub";
   process.env.VAPID_PRIVATE_KEY = "TESTONLY-priv";
@@ -78,7 +78,7 @@ beforeEach(() => {
   vi.spyOn(console, "log").mockImplementation(() => undefined);
 });
 
-describe("sendWebPushBounded — the serverless delivery contract", () => {
+describe("sendWebPushBounded - the serverless delivery contract", () => {
   it("waits for the push to actually be sent before resolving", async () => {
     let settled = false;
     state.sendNotification.mockImplementation(async () => {
@@ -158,7 +158,7 @@ describe("sendWebPushToUser", () => {
       body: "In one hour",
     });
 
-    // The endpoint can NEVER deliver again — the row must be deleted, not just
+    // The endpoint can NEVER deliver again - the row must be deleted, not just
     // flagged, so later sends stop paying round-trips for it.
     expect(result.deactivated).toBe(1);
     expect(result.failed).toBe(1);
@@ -207,7 +207,7 @@ describe("sendWebPushToUser", () => {
 
   it("deactivates on Google's prose 403 (not machine-readable JSON)", async () => {
     // Google answers a rotated-key rejection with a plain-text body, so
-    // pushErrorReason() cannot parse it — the sender must still recognise it.
+    // pushErrorReason() cannot parse it - the sender must still recognise it.
     state.sendNotification.mockRejectedValueOnce(
       pushError(
         403,

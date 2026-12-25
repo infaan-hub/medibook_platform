@@ -1,4 +1,4 @@
-/** GET /api/reports/admin/ — platform administrative report, returned as PDF. */
+/** GET /api/reports/admin/ - platform administrative report, returned as PDF. */
 import { requireAdmin } from "@/lib/auth";
 import { recordAudit } from "@/repositories/admin.repo";
 import { handler } from "@/lib/route";

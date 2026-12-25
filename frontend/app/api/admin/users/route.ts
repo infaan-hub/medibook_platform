@@ -1,4 +1,4 @@
-/** GET/POST /api/admin/users/ — paginated user admin list; POST creates a user. */
+/** GET/POST /api/admin/users/ - paginated user admin list; POST creates a user. */
 import { handler, ok, created, readJson } from "@/lib/route";
 import { requireAdmin } from "@/lib/auth";
 import { paginate } from "@/lib/pagination";

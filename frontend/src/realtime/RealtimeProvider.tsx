@@ -1,5 +1,5 @@
 /**
- * RealtimeProvider — provides realtime connection status via context.
+ * RealtimeProvider - provides realtime connection status via context.
  * Mount inside SessionProvider + ToastProvider (identity still set by SessionProvider).
  */
 import { createContext, useContext, useMemo, type ReactNode } from "react";

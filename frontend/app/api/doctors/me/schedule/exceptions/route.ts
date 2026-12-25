@@ -3,7 +3,7 @@ import { requireDoctor } from "@/lib/auth";
 import { exceptionDto } from "@/lib/serializers";
 import { listOwnExceptions, createOwnException } from "@/services/schedule.service";
 
-/** GET/POST /api/doctors/me/schedule/exceptions/ — one-off closures. */
+/** GET/POST /api/doctors/me/schedule/exceptions/ - one-off closures. */
 export const GET = handler(async ({ req }) => {
   const user = await requireDoctor(req);
   return ok((await listOwnExceptions(user)).map(exceptionDto));

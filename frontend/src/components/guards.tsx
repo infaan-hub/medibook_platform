@@ -1,9 +1,9 @@
 /**
- * Route guards (§54 — authentication guard + role-based routing).
+ * Route guards (§54 - authentication guard + role-based routing).
  *
  * Rules enforced here (independent roles):
  *  - Guests never see app screens → /login (with intended URL).
- *  - After logout everyone lands on /login — never another role's home.
+ *  - After logout everyone lands on /login - never another role's home.
  *  - Refresh (boot probe) must restore the SAME session/role or drop to guest.
  *  - Wrong role on a path → bounce to THAT user's home, never another role's.
  *  - A doctor whose server-verified first-login setup is NOT complete may only
@@ -26,7 +26,7 @@ export interface RoleUser {
   is_superuser: boolean;
   /**
    * Doctor accounts only. `false` (explicitly) means the server has NOT yet
-   * verified every first-login step. `undefined` — patients, older payloads —
+   * verified every first-login step. `undefined` - patients, older payloads -
    * is treated as "no unfinished setup", so nothing extra is ever enforced.
    */
   doctor_onboarding_completed?: boolean;
@@ -38,10 +38,10 @@ export const DOCTOR_ONBOARDING_PATH = "/doctor/onboarding";
 /**
  * Paths an incomplete doctor may open. Everything else stays unreachable so a
  * half-set-up account can never appear in the directory, take bookings, etc.
- *  - /doctor/onboarding — the flow itself (its own guard entry point);
- *  - /doctor/personal    — reaches My Doctor information + profile picture;
- *  - /notifications      — the notification step, shared screen;
- *  - /profile            — shared profile, also uploads the profile picture.
+ *  - /doctor/onboarding - the flow itself (its own guard entry point);
+ *  - /doctor/personal    - reaches My Doctor information + profile picture;
+ *  - /notifications      - the notification step, shared screen;
+ *  - /profile            - shared profile, also uploads the profile picture.
  */
 const DOCTOR_ONBOARDING_ALLOWLIST = [
   DOCTOR_ONBOARDING_PATH,
@@ -51,7 +51,7 @@ const DOCTOR_ONBOARDING_ALLOWLIST = [
 ];
 
 /**
- * True only for a doctor whose completion flag is explicitly `false` — i.e.
+ * True only for a doctor whose completion flag is explicitly `false` - i.e.
  * the server said setup is outstanding. Never true for guests, patients,
  * admins, or any user payload without the field.
  */
@@ -79,12 +79,12 @@ export function BootScreen() {
 
 /** Where a signed-in user belongs. No cross-role landing without a login. */
 export function homeForRole(user: RoleUser): string {
-  // An unfinished doctor starts — and restarts — at first-login setup.
+  // An unfinished doctor starts - and restarts - at first-login setup.
   if (doctorOnboardingIncomplete(user)) return DOCTOR_ONBOARDING_PATH;
   if (user.role === "doctor") return "/doctor/dashboard";
   if (user.role === "coordinator") return "/coordinator/dashboard";
   if (user.role === "admin" && user.is_superuser) return "/admin";
-  // Admin without superuser (or patient) — shared profile is always safe
+  // Admin without superuser (or patient) - shared profile is always safe
   // and never loops through RequirePatient.
   if (user.role === "admin") return "/profile";
   if ((user.role as string) === "reception") return "/reception/dashboard";
@@ -100,7 +100,7 @@ export function homeForRole(user: RoleUser): string {
  *   first ever visit      → /onboarding → /onboarding/welcome (sign up / sign in)
  *   signed out, seen before → /login
  *
- * `null` means "keep the splash" — the session boot probe has not finished yet.
+ * `null` means "keep the splash" - the session boot probe has not finished yet.
  */
 export function launchPath(
   status: SessionStatus,

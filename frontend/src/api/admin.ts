@@ -1,5 +1,5 @@
 /**
- * Admin API — dashboard stats, user directory, doctor management.
+ * Admin API - dashboard stats, user directory, doctor management.
  * Backend: /api/admin/stats/, /api/admin/users/, /api/admin/doctors/{id}/approve/.
  */
 
@@ -68,13 +68,13 @@ export interface CreateDoctorPayload extends DoctorFeePayload {
   bio?: string;
 }
 
-/** GET /api/admin/doctors/{id}/ — full profile for the admin detail page. */
+/** GET /api/admin/doctors/{id}/ - full profile for the admin detail page. */
 export function getAdminDoctor(doctorId: number): Promise<Envelope<DoctorProfile>> {
   return apiGet<DoctorProfile>(`/admin/doctors/${doctorId}/`);
 }
 
 /**
- * PATCH /api/admin/doctors/{id}/ — the only path that can change service fees.
+ * PATCH /api/admin/doctors/{id}/ - the only path that can change service fees.
  * Doctor-facing profile endpoints ignore these fields.
  */
 export function updateAdminDoctorFees(
@@ -92,17 +92,17 @@ export function createAdminDoctor(payload: CreateDoctorPayload): Promise<Envelop
   return apiPost<DoctorProfile>("/admin/doctors/create/", payload);
 }
 
-/** DELETE /api/admin/users/{id}/ — remove a patient or doctor account. */
+/** DELETE /api/admin/users/{id}/ - remove a patient or doctor account. */
 export function deleteAdminUser(userId: number): Promise<Envelope<null> | undefined> {
   return apiDelete<null>(`/admin/users/${userId}/`);
 }
 
-/** POST /api/admin/users/{id}/unlock/ — lift a lock + reset its attempt counter. */
+/** POST /api/admin/users/{id}/unlock/ - lift a lock + reset its attempt counter. */
 export function unlockAdminUser(userId: number): Promise<Envelope<User>> {
   return apiPost<User>(`/admin/users/${userId}/unlock/`);
 }
 
-/** DELETE /api/admin/doctors/{id}/ — remove a doctor profile and their account. */
+/** DELETE /api/admin/doctors/{id}/ - remove a doctor profile and their account. */
 export function deleteAdminDoctor(doctorId: number): Promise<Envelope<null> | undefined> {
   return apiDelete<null>(`/admin/doctors/${doctorId}/`);
 }
@@ -113,7 +113,7 @@ export function listAuditEvents(
   return apiGet<Paginated<AuditEvent>>("/admin/audit/", params);
 }
 
-/** DELETE /api/admin/audit/ — clear the trail (rows also expire after 72h). */
+/** DELETE /api/admin/audit/ - clear the trail (rows also expire after 72h). */
 export function clearAuditEvents(): Promise<Envelope<{ deleted: number }> | undefined> {
   return apiDelete<{ deleted: number }>("/admin/audit/");
 }

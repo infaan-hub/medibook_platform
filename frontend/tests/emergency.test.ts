@@ -1,12 +1,12 @@
 /**
- * Emergency section — the regressions that broke it end-to-end:
+ * Emergency section - the regressions that broke it end-to-end:
  *
  *  1. notify() was called with `emergency_appointment_*` notification types the
  *     `NotificationType` enum does not have, so every create/accept/reject threw
  *     a Prisma validation error → 500 on POST /api/emergency/.
- *  2. The create schema silently required GPS + a reason — payloads without them
+ *  2. The create schema silently required GPS + a reason - payloads without them
  *     must fail loudly with field errors rather than a crash.
- *  3. The admin "add doctor" form gained phone fields — they must validate.
+ *  3. The admin "add doctor" form gained phone fields - they must validate.
  *  4. Dispatch runs on the CURRENT time: a doctor counts as available only when
  *     an active window covers that moment (no break, no closure on the date),
  *     and a payload may omit date/time entirely (the server stamps "now").
@@ -171,7 +171,7 @@ describe("emergencyAppointmentCreateSchema", () => {
     expect(input.emergency_reason).toBe("severe_pain");
   });
 
-  it("accepts a payload with no doctor — auto-dispatch picks the nearest free one", () => {
+  it("accepts a payload with no doctor - auto-dispatch picks the nearest free one", () => {
     const { doctor: _omitted, ...withoutDoctor } = base;
     const input = parse(emergencyAppointmentCreateSchema, withoutDoctor);
     expect(input.doctor).toBeUndefined();
@@ -208,7 +208,7 @@ describe("emergencyAppointmentCreateSchema", () => {
     ).toThrow(ValidationError);
   });
 
-  it("accepts a payload with no date or time — the server stamps the current time", () => {
+  it("accepts a payload with no date or time - the server stamps the current time", () => {
     const {
       appointment_date: _date,
       start_time: _start,
@@ -223,7 +223,7 @@ describe("emergencyAppointmentCreateSchema", () => {
   });
 });
 
-describe("isDoctorAvailableAt — dispatch availability on the current moment", () => {
+describe("isDoctorAvailableAt - dispatch availability on the current moment", () => {
   const DOCTOR = 7;
   const MONDAY = 0;
   const DATE = "2026-10-05";
@@ -253,7 +253,7 @@ describe("isDoctorAvailableAt — dispatch availability on the current moment", 
     await expect(isDoctorAvailableAt(DOCTOR, MONDAY, DATE, TEN_AM)).resolves.toBe(true);
   });
 
-  it("is unavailable outside the window — 17:00 is the exclusive end", async () => {
+  it("is unavailable outside the window - 17:00 is the exclusive end", async () => {
     state.windows = [window()];
 
     await expect(isDoctorAvailableAt(DOCTOR, MONDAY, DATE, 17 * 3600)).resolves.toBe(false);
@@ -354,7 +354,7 @@ describe("adminDoctorCreateSchema phone fields", () => {
   });
 });
 
-describe("pickEmergencyDoctor — dispatch is never stuck on availability", () => {
+describe("pickEmergencyDoctor - dispatch is never stuck on availability", () => {
   const ORIGIN = { latitude: -6.162, longitude: 39.298 };
   const MONDAY = 0;
   const DATE = "2026-10-05";

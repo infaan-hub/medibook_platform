@@ -1,7 +1,7 @@
 /**
  * Emergency appointment actions (POST /api/emergency/appointments/{id}/).
  * `action` = accept | reject | in-progress | done | cancel, taken from the JSON
- * body or the query string — every one of them is a real backend transition:
+ * body or the query string - every one of them is a real backend transition:
  *
  *   pending     → [Accept] → accepted
  *   accepted    → [Emergency In Progress] → in_progress
@@ -41,7 +41,7 @@ export const POST = handler(async (ctx) => {
 });
 
 /**
- * DELETE /api/emergency/appointments/{id}/ — the assigned doctor (or an admin)
+ * DELETE /api/emergency/appointments/{id}/ - the assigned doctor (or an admin)
  * may remove an emergency once it is `done`; anything earlier is refused by the
  * service, so the patient's record of the request and the treatment stays whole.
  */

@@ -53,7 +53,7 @@ function fmtTime(t: string): string {
 }
 
 function fmtGender(g: string): string {
-  if (!g) return "—";
+  if (!g) return "-";
   return g.charAt(0).toUpperCase() + g.slice(1);
 }
 
@@ -134,7 +134,7 @@ function VisitEntry({ entry, onViewReport }: { entry: VisitHistoryEntry; onViewR
             <span>{fmtDate(entry.appointment_date)}</span>
             <span className="visit-card-sep">·</span>
             <Clock size={14} />
-            <span>{fmtTime(entry.start_time)} – {fmtTime(entry.end_time)}</span>
+            <span>{fmtTime(entry.start_time)} - {fmtTime(entry.end_time)}</span>
           </div>
           <span className={`visit-status visit-status--${entry.deleted_at ? "deleted" : entry.status}`}>{entry.deleted_at ? t("visitHistory.deleted") : entry.status}</span>
         </div>
@@ -221,7 +221,7 @@ function VisitEntry({ entry, onViewReport }: { entry: VisitHistoryEntry; onViewR
               lab.result_notes,
               lab.notes,
               lab.result_due_date ? `Due ${fmtDate(lab.result_due_date)}` : "",
-              lab.reference_min != null || lab.reference_max != null ? `Reference ${lab.reference_min ?? "—"}–${lab.reference_max ?? "—"}${lab.unit ? ` ${lab.unit}` : ""}` : "",
+              lab.reference_min != null || lab.reference_max != null ? `Reference ${lab.reference_min ?? "-"}-${lab.reference_max ?? "-"}${lab.unit ? ` ${lab.unit}` : ""}` : "",
             ].filter(Boolean).join(" · ")}</span></div>)}</div> : null}
             {entry.patient_reports?.length ? <div className="visit-detail-group"><h4>Patient reports and attached records</h4>{entry.patient_reports.map((report) => <div key={report.id} className="visit-detail-field"><span className="visit-detail-label">{report.record_type.replaceAll("_", " ")} · {report.title}</span><span>{[report.description, report.file_name ? `File: ${report.file_name}` : "No file attached", intlDateTime(new Date(report.created_at))].filter(Boolean).join(" · ")}</span></div>)}</div> : null}
             {!entry.treatments?.length && <div className="visit-detail-field">

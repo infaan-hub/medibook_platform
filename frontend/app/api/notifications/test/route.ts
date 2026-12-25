@@ -1,4 +1,4 @@
-/** POST /api/notifications/test/ — ADMIN ONLY: fan out to every registered device. */
+/** POST /api/notifications/test/ - ADMIN ONLY: fan out to every registered device. */
 import { handler, created, requireAuth } from "@/lib/route";
 import * as notifications from "@/services/notification.service";
 

@@ -5,7 +5,7 @@ import { noContentResponse } from "@/lib/responses";
 import { exceptionDto } from "@/lib/serializers";
 import { updateOwnException, deleteOwnException } from "@/services/schedule.service";
 
-/** PATCH/DELETE /api/doctors/me/schedule/exceptions/{id}/ — own closure edit. */
+/** PATCH/DELETE /api/doctors/me/schedule/exceptions/{id}/ - own closure edit. */
 export const PATCH = handler(async ({ req, params }) => {
   const user = await requireDoctor(req);
   const id = intParam(params.id);

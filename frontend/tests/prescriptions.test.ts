@@ -1,5 +1,5 @@
 /**
- * Structured e-prescriptions (phase 1) — validation, plain-text rendering and
+ * Structured e-prescriptions (phase 1) - validation, plain-text rendering and
  * the read/write authorization gates. Everything here is pure (no database),
  * the same way health-records.test.ts covers its service helpers.
  */
@@ -58,7 +58,7 @@ describe("normalizePrescriptionItems", () => {
 describe("prescriptionText", () => {
   it("renders drug, dose, schedule, route and duration on one line", () => {
     expect(prescriptionText([line()])).toBe(
-      "Amoxicillin 500 mg — 3 times daily, oral, 7 days\n  Take with food"
+      "Amoxicillin 500 mg - 3 times daily, oral, 7 days\n  Take with food"
     );
   });
 
@@ -76,7 +76,7 @@ describe("prescriptionText", () => {
 
   it("adds refills and appends the free-text notes below the list", () => {
     const text = prescriptionText([line({ refills: 1 })], "Review in 2 weeks");
-    expect(text).toContain("Amoxicillin 500 mg — 3 times daily, oral, 7 days, 1 refill");
+    expect(text).toContain("Amoxicillin 500 mg - 3 times daily, oral, 7 days, 1 refill");
     expect(text.endsWith("\n\nReview in 2 weeks")).toBe(true);
   });
 
@@ -264,7 +264,7 @@ describe("DTOs", () => {
       appointment_id: null,
       diagnosis: "Urticaria",
       treatment_notes: "",
-      prescription: "Amoxicillin 500 mg — 3 times daily, oral, 7 days",
+      prescription: "Amoxicillin 500 mg - 3 times daily, oral, 7 days",
       follow_up_date: null,
       follow_up_notes: "",
       created_at: new Date("2026-09-30T10:00:00Z"),
@@ -288,7 +288,7 @@ describe("DTOs", () => {
     });
     expect(withRx.prescription_id).toBe(5);
     expect(withRx.prescription_items).toHaveLength(1);
-    expect(withRx.prescription).toBe("Amoxicillin 500 mg — 3 times daily, oral, 7 days");
+    expect(withRx.prescription).toBe("Amoxicillin 500 mg - 3 times daily, oral, 7 days");
   });
 
   it("falls back to an empty list when the include is missing", () => {

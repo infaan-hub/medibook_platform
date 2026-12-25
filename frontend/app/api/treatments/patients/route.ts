@@ -1,4 +1,4 @@
-/** GET /api/treatments/patients/ — bare list of patients for the signed-in doctor. */
+/** GET /api/treatments/patients/ - bare list of patients for the signed-in doctor. */
 import { handler, ok } from "@/lib/route";
 import { requireDoctor } from "@/lib/auth";
 import { listDoctorPatients } from "@/services/treatment.service";

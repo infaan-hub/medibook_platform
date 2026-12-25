@@ -1,4 +1,4 @@
-/** GET /api/prescriptions/mine/ — the signed-in patient's own prescriptions. */
+/** GET /api/prescriptions/mine/ - the signed-in patient's own prescriptions. */
 import { handler, ok } from "@/lib/route";
 import { requirePatient } from "@/lib/auth";
 import * as prescriptions from "@/services/prescription.service";

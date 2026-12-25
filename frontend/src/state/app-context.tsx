@@ -1,8 +1,8 @@
 /**
- * Global state management (§47 — React Context + reducers; no external store
+ * Global state management (§47 - React Context + reducers; no external store
  * for the MVP). Two providers:
  *  - ToastProvider: transient user-facing messages (success/error/info).
- *  - SessionProvider: the auth session (§54) — boot-time restore validated
+ *  - SessionProvider: the auth session (§54) - boot-time restore validated
  *    against /auth/me/, login/register/logout, profile updates.
  */
 
@@ -88,14 +88,14 @@ export function useToast(): ToastContextValue {
   return context;
 }
 
-/* ---------------- Session (§54 — React Authentication) ---------------- */
+/* ---------------- Session (§54 - React Authentication) ---------------- */
 
 /**
  * booting → boot probe in flight; authed → valid session; guest → signed out.
  */
 export type SessionStatus = "booting" | "authed" | "guest";
 
-/** Login result — the direct login always arrives with tokens. */
+/** Login result - the direct login always arrives with tokens. */
 export type LoginOutcome = { user: User };
 
 interface SessionContextValue {
@@ -156,7 +156,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Boot probe (§54 token restore): a stored refresh token means a previous
-  // session exists. Validate it against /auth/me/ — the axios interceptor
+  // session exists. Validate it against /auth/me/ - the axios interceptor
   // transparently refreshes an expired access token first; any failure clears
   // storage and drops to guest. Runs exactly once (StrictMode-safe).
   useEffect(() => {
@@ -198,7 +198,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     ): Promise<LoginOutcome> => {
       const envelope = await loginRequest(username, password);
       const data = envelope.data;
-      // Direct username/password login — mint tokens immediately.
+      // Direct username/password login - mint tokens immediately.
       applyAuth(data);
       return { user: data.user };
     },
@@ -232,7 +232,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       try {
         await logoutRequest(refresh);
       } catch {
-        /* token already invalid/expired — nothing left to blacklist */
+        /* token already invalid/expired - nothing left to blacklist */
       }
     }
     tokenStore.clear();

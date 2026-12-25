@@ -1,5 +1,5 @@
 /**
- * GET /media/[...path] — THE media delivery endpoint.
+ * GET /media/[...path] - THE media delivery endpoint.
  *
  *   /media/125                        → MediaFile id 125 (bytes from BYTEA)
  *   /media/profile_images/x.jpg       → legacy path lookup (old bookmarks)
@@ -8,7 +8,7 @@
  *  - Phase 16 caching: ids are immutable (a replaced image is a NEW id), so
  *    id responses are cached for a year; legacy paths revalidate hourly.
  *  - Phase 18/429: image delivery uses its OWN generous throttle bucket
- *    ("media") instead of the 60/min API anon bucket — <img> requests never
+ *    ("media") instead of the 60/min API anon bucket - <img> requests never
  *    carry auth headers, so sharing the API bucket made avatar-heavy pages
  *    429 into broken images. Rate limiting still exists, sized for assets.
  *  - Phase 19 privacy: see lib/media/access.ts (profile/article = public,
@@ -37,7 +37,7 @@ export const GET = handler(
     const segments = parts.split("/").filter(Boolean);
     if (segments.length === 0) throw notFound();
 
-    // 1) Canonical form: /media/{id} — validate id, authorize, stream bytes.
+    // 1) Canonical form: /media/{id} - validate id, authorize, stream bytes.
     if (segments.length === 1 && /^\d+$/.test(segments[0])) {
       const id = Number(segments[0]);
       if (!Number.isInteger(id) || id <= 0) throw notFound();
@@ -53,7 +53,7 @@ export const GET = handler(
 
     // 2) Legacy path form (pre-id links). Path lookups are exact-match Prisma
     //    keys (no SQL injection); dot segments are still rejected. The old
-    //    local-disk fallback is gone — Neon is the single source of truth.
+    //    local-disk fallback is gone - Neon is the single source of truth.
     for (const segment of segments) {
       if (segment === ".." || segment === "." || segment.includes("\0")) throw forbidden();
     }

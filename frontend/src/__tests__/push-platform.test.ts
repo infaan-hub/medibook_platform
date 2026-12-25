@@ -148,7 +148,7 @@ describe("macOS Safari needs the site in the Dock", () => {
     expect(getNotificationCapability().webPushSupported).toBe(true);
   });
 
-  it("never asks a Safari tab for permission — it would be ignored", async () => {
+  it("never asks a Safari tab for permission - it would be ignored", async () => {
     setUA(MAC_SAFARI);
     setDisplayMode(false);
     const requestPermission = setNotification("default");
@@ -177,7 +177,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("platform detection — one UA sniff, everything else is capability", () => {
+describe("platform detection - one UA sniff, everything else is capability", () => {
   it("classifies iOS, Android and desktop", () => {
     setUA(IPHONE_SAFARI);
     expect(isIOS()).toBe(true);
@@ -195,7 +195,7 @@ describe("platform detection — one UA sniff, everything else is capability", (
     expect(getPushPlatform()).toBe("desktop");
   });
 
-  it("reads Home Screen mode from navigator.standalone (iOS) — not from a manifest", () => {
+  it("reads Home Screen mode from navigator.standalone (iOS) - not from a manifest", () => {
     setUA(IPHONE_SAFARI);
     setStandalone(false);
     expect(isStandalonePWA()).toBe(false);
@@ -212,7 +212,7 @@ describe("platform detection — one UA sniff, everything else is capability", (
   });
 });
 
-describe("getNotificationCapability — iOS needs the Home Screen app", () => {
+describe("getNotificationCapability - iOS needs the Home Screen app", () => {
   it("iOS Safari tab: no permission request, no Web Push", () => {
     setUA(IPHONE_SAFARI);
     setStandalone(false);
@@ -265,7 +265,7 @@ describe("getNotificationCapability — iOS needs the Home Screen app", () => {
   });
 });
 
-describe("requestNotificationPermission — never loops, never asks the wrong context", () => {
+describe("requestNotificationPermission - never loops, never asks the wrong context", () => {
   it("does not call requestPermission in an iOS Safari tab", async () => {
     setUA(IPHONE_SAFARI);
     setStandalone(false);
@@ -304,7 +304,7 @@ describe("requestNotificationPermission — never loops, never asks the wrong co
   });
 });
 
-describe("subscribeToPush — typed failure instead of a bogus permission claim", () => {
+describe("subscribeToPush - typed failure instead of a bogus permission claim", () => {
   it("fails with not-installed-pwa on iOS Safari and never touches the OS", async () => {
     setUA(IPHONE_SAFARI);
     setStandalone(false);

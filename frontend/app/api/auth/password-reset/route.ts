@@ -1,7 +1,7 @@
 import { handler, ok, readJson } from "@/lib/route";
 import { passwordResetRequest } from "@/services/auth.service";
 
-/** POST /api/auth/password-reset/ — issues the single-use handle for the UI. */
+/** POST /api/auth/password-reset/ - issues the single-use handle for the UI. */
 export const POST = handler(
   async ({ req }) => {
     const body = await readJson(req);

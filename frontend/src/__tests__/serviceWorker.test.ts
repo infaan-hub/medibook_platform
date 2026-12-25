@@ -1,7 +1,7 @@
 /**
  * Service worker push handlers (public/service-worker.js).
  *
- * The delivery contract for every platform — iPhone Home Screen app, Android
+ * The delivery contract for every platform - iPhone Home Screen app, Android
  * Chrome, desktop Chrome/Firefox/Safari:
  *  - a `push` event always produces a visible notification (Safari revokes the
  *    subscription after silent pushes), always inside `event.waitUntil`, even
@@ -116,7 +116,7 @@ function brokenData(text: string) {
   };
 }
 
-describe("service worker — push", () => {
+describe("service worker - push", () => {
   it("shows the payload's title/body and opens the target URL", async () => {
     const sw = loadServiceWorker();
     await dispatch(sw.listeners, "push", {
@@ -167,7 +167,7 @@ describe("service worker — push", () => {
   });
 });
 
-describe("service worker — fetch fallback", () => {
+describe("service worker - fetch fallback", () => {
   it("returns a network error (never a fabricated 408) when a non-navigation fetch fails", async () => {
     const sw = loadServiceWorker();
     sw.fetch.mockRejectedValueOnce(new TypeError("Load failed"));
@@ -186,7 +186,7 @@ describe("service worker — fetch fallback", () => {
   });
 });
 
-describe("service worker — notificationclick", () => {
+describe("service worker - notificationclick", () => {
   function notification(url?: string) {
     return { close: vi.fn(), data: url ? { url } : undefined };
   }

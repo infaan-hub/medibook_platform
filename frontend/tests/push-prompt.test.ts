@@ -2,8 +2,8 @@
  * Push-notification prompt state machine + copy (pure helpers).
  *
  * Regression coverage for the iPhone bug where the UI kept showing
- *   "Notifications are off — tap Allow to switch them on" followed by
- *   "Notification permission was not granted — tap Allow to request it again."
+ *   "Notifications are off - tap Allow to switch them on" followed by
+ *   "Notification permission was not granted - tap Allow to request it again."
  * in a Safari tab that can never present Web Push, because one generic
  * permission flow was used for every platform.
  *
@@ -51,7 +51,7 @@ const ALL_FAILURES: PushFailureReason[] = [
   "failed",
 ];
 
-describe("resolvePushState — platform-specific flow selection", () => {
+describe("resolvePushState - platform-specific flow selection", () => {
   it("sends an iPhone Safari tab to the install state, never to a permission ask", () => {
     // Plain Safari tab: whatever iOS reports for `permission`, Web Push does
     // not exist until the app is on the Home Screen.
@@ -102,7 +102,7 @@ describe("resolvePushState — platform-specific flow selection", () => {
 
   it("never enters a state that would loop the permission request", () => {
     // A denied OS permission must not resolve to a ready/failed state with an
-    // Allow button — that is what produced the endless retry message.
+    // Allow button - that is what produced the endless retry message.
     expect(state({ permission: "denied", failure: "permission-denied" })).toBe("DENIED");
     expect(state({ platform: "ios", standalone: true, permission: "denied" })).toBe("DENIED");
   });
@@ -117,7 +117,7 @@ describe("resolvePushState — platform-specific flow selection", () => {
   });
 });
 
-describe("pushStateMessage — copy per state", () => {
+describe("pushStateMessage - copy per state", () => {
   it("gives iOS Safari tabs install instructions, not a permission claim", () => {
     const message = pushStateMessage("IOS_NOT_INSTALLED");
     expect(message).toMatch(/install/i);
@@ -178,7 +178,7 @@ describe("pushStateMessage — copy per state", () => {
   });
 });
 
-describe("pushStateActionLabel — a button only when it can do something", () => {
+describe("pushStateActionLabel - a button only when it can do something", () => {
   it("offers Allow on every platform that can present the OS prompt", () => {
     expect(pushStateActionLabel("IOS_READY_TO_REQUEST")).toBe("Allow");
     expect(pushStateActionLabel("ANDROID_READY")).toBe("Allow");
@@ -208,7 +208,7 @@ describe("pushStateActionLabel — a button only when it can do something", () =
   });
 });
 
-describe("pushStateNeedsPrompt — which states may open a prompt surface", () => {
+describe("pushStateNeedsPrompt - which states may open a prompt surface", () => {
   it("prompts for install, ready, granted, denied and failed", () => {
     for (const s of [
       "IOS_NOT_INSTALLED",
@@ -231,7 +231,7 @@ describe("pushStateNeedsPrompt — which states may open a prompt surface", () =
   });
 });
 
-describe("pushFailureMessage — the failure that actually happened", () => {
+describe("pushFailureMessage - the failure that actually happened", () => {
   it("returns a non-empty user-facing message for every reason", () => {
     for (const reason of ALL_FAILURES) {
       const message = pushFailureMessage(reason);

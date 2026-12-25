@@ -2,7 +2,7 @@
  * First-load notification permission gate (Phase 2).
  *
  * Mounted once at the app root for signed-in users. Until the user has given
- * an answer, a modal stands in front of the UI explaining what will be sent —
+ * an answer, a modal stands in front of the UI explaining what will be sent -
  * the native permission bubble is never the first thing they see. After an
  * answer (enabled or skipped) the key is written and the gate stays closed for
  * good on that browser; the same prompt is offered again at booking time,
@@ -28,7 +28,7 @@ function readAnswered(): boolean {
   try {
     return localStorage.getItem(ANSWERED_KEY) === "1";
   } catch {
-    // Storage unavailable (private mode) — never trap the user behind a modal.
+    // Storage unavailable (private mode) - never trap the user behind a modal.
     return true;
   }
 }
@@ -37,7 +37,7 @@ function markAnswered(): void {
   try {
     localStorage.setItem(ANSWERED_KEY, "1");
   } catch {
-    /* ignore — worst case the prompt shows again next visit */
+    /* ignore - worst case the prompt shows again next visit */
   }
 }
 

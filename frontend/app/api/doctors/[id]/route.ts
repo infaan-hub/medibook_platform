@@ -4,7 +4,7 @@ import { notFound } from "@/lib/errors";
 import { noContentResponse } from "@/lib/responses";
 import { retrieveDoctor, updateDoctor, destroyDoctor } from "@/services/doctor.service";
 
-/** GET/PUT/PATCH/DELETE /api/doctors/{id}/ — public read, owner/admin write. */
+/** GET/PUT/PATCH/DELETE /api/doctors/{id}/ - public read, owner/admin write. */
 export const GET = handler(async ({ req, params }) => {
   const id = intParam(params.id);
   if (id === null) throw notFound();

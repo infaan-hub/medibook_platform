@@ -1,5 +1,5 @@
 /**
- * GET /api/emergency/available-slots/?latitude=&longitude=&date= — the merged
+ * GET /api/emergency/available-slots/?latitude=&longitude=&date= - the merged
  * slot grid for an emergency request: every free slot that day across the
  * doctors nearest the patient, deduped onto their closest provider.
  *

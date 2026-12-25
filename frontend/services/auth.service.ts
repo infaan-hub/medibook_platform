@@ -1,5 +1,5 @@
 /**
- * Auth service — registration, login, logout, refresh, password flows
+ * Auth service - registration, login, logout, refresh, password flows
  * (port of accounts/views.py + serializers.py).
  */
 import { randomBytes } from "node:crypto";
@@ -42,7 +42,7 @@ export async function issuePair(userId: number): Promise<{ access: string; refre
   return { access, refresh };
 }
 
-/** POST /api/auth/register/ — self-registration + JWT pair (201). */
+/** POST /api/auth/register/ - self-registration + JWT pair (201). */
 export async function register(body: unknown): Promise<{ user: AuthUser; pair: { access: string; refresh: string } }> {
   const input = parse(registerSchema, body) as RegisterInput;
   if (await users.usernameExistsIexact(input.username)) {
@@ -51,7 +51,7 @@ export async function register(body: unknown): Promise<{ user: AuthUser; pair: {
   const email = input.email.trim().toLowerCase(); // RegisterSerializer.validate_email
   if (await users.emailExistsExact(email)) {
     // Django full_clean raised a 500 here; we answer with the admin serializer's
-    // wording instead of crashing — documented deviation.
+    // wording instead of crashing - documented deviation.
     throw new ValidationError({ email: ["A user with this email already exists."] });
   }
   if (input.password !== input.password_confirm) {
@@ -81,7 +81,7 @@ export async function register(body: unknown): Promise<{ user: AuthUser; pair: {
   return { user, pair: await issuePair(user.id) };
 }
 
-/** POST /api/auth/login/ — username + password → JWT pair (direct login). */
+/** POST /api/auth/login/ - username + password → JWT pair (direct login). */
 export async function login(
   body: unknown
 ): Promise<{ user: AuthUser; pair: { access: string; refresh: string } }> {
@@ -92,7 +92,7 @@ export async function login(
 
 async function authenticateLogin(input: LoginInput): Promise<AuthUser> {
   const found = await users.findUserByUsername(input.username); // exact match (ModelBackend)
-  // Unknown account: same message as a wrong password, no lock data — never
+  // Unknown account: same message as a wrong password, no lock data - never
   // confirm whether the username exists.
   if (!found) throw invalidCredentialsError();
   // Lock first: a locked account rejects even a correct password (423), and an
@@ -116,7 +116,7 @@ async function authenticateLogin(input: LoginInput): Promise<AuthUser> {
 
 
 
-/** POST /api/auth/token/refresh/ — rotate refresh token (SimpleJWT semantics). */
+/** POST /api/auth/token/refresh/ - rotate refresh token (SimpleJWT semantics). */
 export async function refresh(body: unknown): Promise<{ access: string; refresh: string }> {
   const parsed = parse(logoutSchema, body);
   const claims = await verifyRefreshToken(parsed.refresh); // 401 on bad/expired
@@ -131,7 +131,7 @@ export async function refresh(body: unknown): Promise<{ access: string; refresh:
   return issuePair(user.id);
 }
 
-/** POST /api/auth/logout/ — blacklist the given refresh token (LogoutView). */
+/** POST /api/auth/logout/ - blacklist the given refresh token (LogoutView). */
 export async function logout(body: unknown): Promise<void> {
   const parsed = parse(logoutSchema, body);
   try {
@@ -147,7 +147,7 @@ export async function logout(body: unknown): Promise<void> {
   }
 }
 
-/** POST /api/auth/password-change/ — authenticated password change. */
+/** POST /api/auth/password-change/ - authenticated password change. */
 export async function passwordChange(user: AuthUser, body: unknown): Promise<void> {
   const input = parse(passwordChangeSchema, body);
   if (!verifyPassword(input.old_password, user.password)) {
@@ -167,14 +167,14 @@ export async function passwordChange(user: AuthUser, body: unknown): Promise<voi
 }
 
 /**
- * POST /api/auth/password-reset/ — issues a code for a known active account.
+ * POST /api/auth/password-reset/ - issues a code for a known active account.
  *
  * Returns the single-use handle so the API can hand the forgot-password UI
  * everything it needs to continue (email → new password, with no visible
  * "enter the code" step). The handle is useless without this response or the
  * emailed link, and the endpoint stays behind the 5/min password_reset
  * throttle. TRADE-OFF: anyone who knows an active account's email can obtain
- * the handle straight from the API — see the flow notes in the final report.
+ * the handle straight from the API - see the flow notes in the final report.
  */
 export async function passwordResetRequest(body: unknown): Promise<{ reset_handle: string }> {
   const input = parse(passwordResetRequestSchema, body);
@@ -192,7 +192,7 @@ export async function passwordResetRequest(body: unknown): Promise<{ reset_handl
   return { reset_handle: token };
 }
 
-/** PASSWORD_RESET_TOKEN_HOURS — hours; invalid/≤0 config falls back to 2 so a
+/** PASSWORD_RESET_TOKEN_HOURS - hours; invalid/≤0 config falls back to 2 so a
  *  bad env value can never make reset tokens live forever. */
 function resetTokenLifetimeHours(): number {
   const parsed = Number.parseFloat(process.env.PASSWORD_RESET_TOKEN_HOURS ?? "");
@@ -200,7 +200,7 @@ function resetTokenLifetimeHours(): number {
 }
 
 /**
- * POST /api/auth/password-reset-confirm/ — consume the single-use token.
+ * POST /api/auth/password-reset-confirm/ - consume the single-use token.
  *
  * Account state matters here too: a locked account cannot be reset (the reset
  * NEVER clears `account_locked`/`locked_until`/`lock_reason`), and rejections
@@ -222,7 +222,7 @@ export async function passwordResetConfirm(body: unknown): Promise<void> {
   if (!user.is_active) throw nonFieldError("This account has been deactivated.");
   if (row.created_at.getTime() + resetTokenLifetimeHours() * 3_600_000 < Date.now()) {
     await users.markResetTokenUsed(row.id);
-    throw invalid(); // token failure, not a credential guess — not counted
+    throw invalid(); // token failure, not a credential guess - not counted
   }
   /** Count the rejection, then re-throw (or upgrade it to the 423 lock). */
   const reject = async (error: ApiError): Promise<never> => {
@@ -244,7 +244,7 @@ export async function passwordResetConfirm(body: unknown): Promise<void> {
   if (errors.length > 0) await reject(new ValidationError({ new_password: errors }));
   // Atomic tail: either the new password lands WITH every live session revoked,
   // the token consumed and the attempt counter cleared (the LOCK fields are
-  // never touched here — see the note above), or nothing at all is committed.
+  // never touched here - see the note above), or nothing at all is committed.
   const { prisma } = await import("@/lib/db");
   await prisma.$transaction(async (tx) => {
     await users.updateUser(user.id, { password: hashPassword(input.new_password) }, tx);
@@ -254,7 +254,7 @@ export async function passwordResetConfirm(body: unknown): Promise<void> {
   });
 }
 
-/** PATCH /api/auth/me/ — profile fields + optional avatar upload/removal. */
+/** PATCH /api/auth/me/ - profile fields + optional avatar upload/removal. */
 export async function updateMe(
   user: AuthUser,
   patch: {
@@ -308,7 +308,7 @@ export async function updateMe(
         data.profile_image_id = null;
       }
       const updated = (await tx.user.update({ where: { id: user.id }, data })) as AuthUser;
-      // Phase 9: replace/remove must drop the old binary — unless another
+      // Phase 9: replace/remove must drop the old binary - unless another
       // record still references the same row (checked inside).
       if (previousId && previousId !== data.profile_image_id) {
         await deleteMediaIfUnreferenced(previousId, tx);

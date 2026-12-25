@@ -1,5 +1,5 @@
 /**
- * Vitals (phase 2) — validation, BMI derivation and the read/write gates.
+ * Vitals (phase 2) - validation, BMI derivation and the read/write gates.
  * Pure helpers only, the same way prescriptions.test.ts is written.
  */
 import { describe, expect, it } from "vitest";

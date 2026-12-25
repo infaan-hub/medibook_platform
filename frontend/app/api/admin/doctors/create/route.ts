@@ -1,4 +1,4 @@
-/** POST /api/admin/doctors/create/ — admin creates a doctor account + profile. */
+/** POST /api/admin/doctors/create/ - admin creates a doctor account + profile. */
 import { handler, created, readJson, requireAdmin } from "@/lib/route";
 import * as admin from "@/services/admin.service";
 

@@ -1,5 +1,5 @@
 /**
- * /doctors directory cards — availability replaces the rating stars.
+ * /doctors directory cards - availability replaces the rating stars.
  *
  *  1. The card no longer shows rating stars; it shows a plain
  *     "Available" / "Not available" chip, so a patient knows whether they can
@@ -16,7 +16,7 @@ import type { DoctorProfile } from "../api/types";
 
 const { listDoctors } = vi.hoisted(() => ({ listDoctors: vi.fn() }));
 
-// Only listDoctors is stubbed — the rest of the module is imported by the
+// Only listDoctors is stubbed - the rest of the module is imported by the
 // screens index's re-exports, so the mock has to describe the whole surface.
 vi.mock("../api/doctors", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/doctors")>()),
@@ -119,7 +119,7 @@ describe("DoctorsPage cards", () => {
     const chip = container.querySelector(".home__doctor-status");
     expect(chip).toHaveTextContent("Not available");
     expect(chip?.className).toContain("home__doctor-status--off");
-    // The profile is still reachable — no dead card.
+    // The profile is still reachable - no dead card.
     expect(screen.getByRole("link", { name: /dr\. john mrema/i })).toHaveAttribute(
       "href",
       "/doctors/9"

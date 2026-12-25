@@ -1,5 +1,5 @@
 /**
- * Waiting-room queue API (phase 11) — daily queue positions, check-in and
+ * Waiting-room queue API (phase 11) - daily queue positions, check-in and
  * starting the next consultation.
  */
 import { apiGet, apiPost } from "./client";
@@ -21,17 +21,17 @@ export interface QueueEntry extends Appointment {
   queue: QueueSlot | null;
 }
 
-/** GET /api/queue/?date=YYYY-MM-DD — the waiting room for one day. */
+/** GET /api/queue/?date=YYYY-MM-DD - the waiting room for one day. */
 export function getQueue(date: string): Promise<Envelope<QueueEntry[]>> {
   return apiGet<QueueEntry[]>("/queue/", { date });
 }
 
-/** POST /api/queue/check-in/ — join today's waiting line. */
+/** POST /api/queue/check-in/ - join today's waiting line. */
 export function checkIn(appointment: number): Promise<Envelope<Appointment>> {
   return apiPost<Appointment>("/queue/check-in/", { appointment });
 }
 
-/** POST /api/queue/<id>/start/ — doctor calls the patient in. */
+/** POST /api/queue/<id>/start/ - doctor calls the patient in. */
 export function startConsultation(id: number): Promise<Envelope<Appointment>> {
   return apiPost<Appointment>(`/queue/${id}/start/`, {});
 }

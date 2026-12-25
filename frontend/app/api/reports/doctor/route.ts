@@ -1,5 +1,5 @@
 /**
- * GET /api/reports/doctor/?patient=<id> — the doctor's medical report on one
+ * GET /api/reports/doctor/?patient=<id> - the doctor's medical report on one
  * of their patients, returned as PDF.
  *
  * The patient id comes from the query, but the relationship is verified

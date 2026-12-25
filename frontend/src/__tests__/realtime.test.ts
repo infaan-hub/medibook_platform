@@ -122,7 +122,7 @@ describe("realtime origin parsing", () => {
 
   it("strips every accepted scheme, not just ws(s)", () => {
     // Regression: the old regex only removed ws:// / wss://, so an https://
-    // value split on "/" into the literal "https:" — which defeated the
+    // value split on "/" into the literal "https:" - which defeated the
     // .vercel.app check and produced "wss://https//host" (ERR_NAME_NOT_RESOLVED).
     for (const scheme of ["https", "http", "wss", "ws"]) {
       expect(parseRealtimeOrigin(`${scheme}://ws.example.com`)).toEqual({

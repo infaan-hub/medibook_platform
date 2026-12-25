@@ -1,5 +1,5 @@
 /**
- * Clinical service — medical treatments, health records, doctor patient
+ * Clinical service - medical treatments, health records, doctor patient
  * lists and visit history (port of treatments/views.py +
  * treatments/views_health_records.py). Strict server-side authorization:
  * patients only ever see their own records; doctors only their own uploads.
@@ -349,7 +349,7 @@ async function writePrescription(
   );
 }
 
-/** GET /api/treatments/?patient= — doctor's own treatment records. */
+/** GET /api/treatments/?patient= - doctor's own treatment records. */
 export async function listTreatments(user: AuthUser, patientId?: string) {
   const doctor = await ownDoctor(user);
   if (!doctor) return { data: [] as unknown[], message: "Doctor profile not found." };
@@ -360,7 +360,7 @@ export async function listTreatments(user: AuthUser, patientId?: string) {
   return { data: rows.map(treatmentDto), message: "" };
 }
 
-/** POST /api/treatments/ — doctor creates a treatment record. */
+/** POST /api/treatments/ - doctor creates a treatment record. */
 export async function createTreatment(user: AuthUser, body: unknown) {
   const doctor = await ownDoctor(user);
   if (!doctor) return { data: null, message: "Doctor profile not found." };
@@ -434,7 +434,7 @@ export async function createTreatment(user: AuthUser, body: unknown) {
   };
 }
 
-/** GET/PATCH/DELETE /api/treatments/{id}/ — doctor's own records only. */
+/** GET/PATCH/DELETE /api/treatments/{id}/ - doctor's own records only. */
 export async function retrieveTreatment(user: AuthUser, id: number) {
   const doctor = await ownDoctor(user);
   const row = doctor ? await clinical.findTreatmentOwned(id, doctor.id) : null;
@@ -575,7 +575,7 @@ export async function destroyTreatment(user: AuthUser, id: number) {
   return { data: null as null, message: "Treatment deleted." };
 }
 
-/** GET /api/treatments/patients/ — patients with appointments for me. */
+/** GET /api/treatments/patients/ - patients with appointments for me. */
 export async function listDoctorPatients(user: AuthUser) {
   const doctor = await ownDoctor(user);
   if (!doctor) return { data: [] as unknown[], message: "Doctor profile not found." };
@@ -586,7 +586,7 @@ export async function listDoctorPatients(user: AuthUser) {
 }
 
 /**
- * GET /api/patients/linked-doctors/ — the doctors a patient can share health
+ * GET /api/patients/linked-doctors/ - the doctors a patient can share health
  * records with (every doctor they have an appointment with). The same set is
  * re-checked server-side on upload, so the picker is never the only gate.
  */
@@ -665,7 +665,7 @@ export function serializeVisitHistoryRows(rows: Awaited<ReturnType<typeof clinic
         id: row.id,
         recorded_at: row.recorded_at.toISOString(),
         blood_pressure: row.systolic_bp != null || row.diastolic_bp != null
-          ? `${row.systolic_bp ?? "—"}/${row.diastolic_bp ?? "—"}`
+          ? `${row.systolic_bp ?? "-"}/${row.diastolic_bp ?? "-"}`
           : null,
         pulse_bpm: row.pulse_bpm,
         temperature_c: row.temperature_c,
@@ -719,7 +719,7 @@ export async function coordinatorVisitHistory(patientId: number) {
   return serializeVisitHistoryRows(rows);
 }
 
-/** GET /api/treatments/visit-history/?patient= — timeline with treatments. */
+/** GET /api/treatments/visit-history/?patient= - timeline with treatments. */
 export async function visitHistory(user: AuthUser, patientId?: string) {
   const doctor = await ownDoctor(user);
   if (!doctor) return { data: [] as unknown[], message: "Doctor profile not found." };
@@ -761,7 +761,7 @@ export async function healthRecordScope(user: AuthUser, patientFilter?: string) 
 }
 
 /**
- * Who a health record belongs to / who it is shared with (pure — no I/O, so
+ * Who a health record belongs to / who it is shared with (pure - no I/O, so
  * tests/health-records.test.ts can cover the role rules directly):
  *
  *   doctor  → uploads FOR a patient (`patient` is required)
@@ -803,7 +803,7 @@ export function resolveHealthRecordTarget(
 }
 
 /**
- * POST /api/health-records/ — doctors upload FOR a patient, patients upload
+ * POST /api/health-records/ - doctors upload FOR a patient, patients upload
  * and share WITH a specific doctor they already have an appointment with.
  * Optional file upload (documents and images) for both roles.
  */
@@ -897,7 +897,7 @@ export async function attachHealthRecordToAppointment(user: AuthUser, id: number
   return { data: healthRecordDto(updated, req), message: "Report attached to appointment." };
 }
 
-/** DELETE /api/health-records/{id}/ — owning doctor only (204). */
+/** DELETE /api/health-records/{id}/ - owning doctor only (204). */
 export async function destroyHealthRecord(user: AuthUser, id: number): Promise<void> {
   const doctor = await ownDoctor(user);
   if (!doctor) throw notFound("Record not found.");

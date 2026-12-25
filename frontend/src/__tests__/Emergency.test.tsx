@@ -1,17 +1,17 @@
 /**
  * Emergency section ported to the production app (§27 / §29):
  *
- *  1. Navigation — "Emergency" appears in the sidebar AND bottom bar for both
+ *  1. Navigation - "Emergency" appears in the sidebar AND bottom bar for both
  *     patient (/emergency) and doctor (/doctor/emergency), and never for admin.
- *  2. PatientEmergencyScreen — renders the SOS request form when nothing is
+ *  2. PatientEmergencyScreen - renders the SOS request form when nothing is
  *     open (no date picker and no slot grid: the emergency is stamped with the
  *     current moment, and GPS is shared before submitting), the live status
  *     card when a request is open, the 30-minute countdown while no doctor has
  *     started it, and the server's blocked answer when it refuses another one.
- *  3. DoctorEmergencyScreen — renders the queue and drives it with the server's
+ *  3. DoctorEmergencyScreen - renders the queue and drives it with the server's
  *     state machine: Accept → Emergency In Progress → Done, Reject while the
  *     request is still open, and never a button the backend would refuse.
- *  4. Route guards — /doctor/emergency is doctor-only.
+ *  4. Route guards - /doctor/emergency is doctor-only.
  */
 
 import { render, screen, waitFor } from "@testing-library/react";
@@ -117,7 +117,7 @@ function pendingRequest(overrides: Partial<EmergencyAppointment> = {}): Emergenc
   };
 }
 
-/** jsdom ships no geolocation — give the screen a real Zanzibar fix. */
+/** jsdom ships no geolocation - give the screen a real Zanzibar fix. */
 function stubGeolocation(latitude = -6.162, longitude = 39.298) {
   Object.defineProperty(window.navigator, "geolocation", {
     configurable: true,
@@ -220,7 +220,7 @@ describe("PatientEmergencyScreen", () => {
 
   it("books on the browser's local calendar day, not the UTC one", () => {
     // 01:00 local on the 1st is still the 30th in UTC for zones east of
-    // Greenwich — an emergency raised then must not be booked on yesterday.
+    // Greenwich - an emergency raised then must not be booked on yesterday.
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 9, 1, 1, 0, 0));
     try {
@@ -244,7 +244,7 @@ describe("PatientEmergencyScreen", () => {
     expect(screen.queryByLabelText("Doctor")).not.toBeInTheDocument();
   });
 
-  it("submits the current moment — no date field and no slot to pick", async () => {
+  it("submits the current moment - no date field and no slot to pick", async () => {
     const who = userEvent.setup();
     listEmergencies.mockResolvedValue(envelope([]));
 
@@ -407,13 +407,13 @@ describe("PatientEmergencyScreen", () => {
 
   it("carries the doctor's reason onto the form when the request was rejected", async () => {
     listEmergencies.mockResolvedValue(
-      envelope([pendingRequest({ status: "rejected", cancel_reason: "Off duty — call the clinic line" })])
+      envelope([pendingRequest({ status: "rejected", cancel_reason: "Off duty - call the clinic line" })])
     );
 
     renderPatient();
 
     expect(
-      await screen.findByText(/was rejected: Off duty — call the clinic line/)
+      await screen.findByText(/was rejected: Off duty - call the clinic line/)
     ).toBeInTheDocument();
     expect(screen.getByLabelText("What is happening?")).toBeInTheDocument();
   });
@@ -537,7 +537,7 @@ describe("DoctorEmergencyScreen", () => {
     expect(listEmergencies).toHaveBeenCalledTimes(2);
   });
 
-  it("offers Done — and no Reject — while the visit is open", async () => {
+  it("offers Done - and no Reject - while the visit is open", async () => {
     const who = userEvent.setup();
     listEmergencies.mockResolvedValue(envelope([pendingRequest({ status: "in_progress" })]));
     respondToEmergency.mockResolvedValue(envelope(pendingRequest({ status: "done" })));

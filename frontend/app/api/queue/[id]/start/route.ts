@@ -1,4 +1,4 @@
-/** POST /api/queue/{id}/start/ — doctor calls the next patient (phase 11). */
+/** POST /api/queue/{id}/start/ - doctor calls the next patient (phase 11). */
 import { handler, ok, intParam, notFound, readJson } from "@/lib/route";
 import { requireDoctor } from "@/lib/auth";
 import * as queue from "@/services/queue.service";

@@ -1,5 +1,5 @@
 /**
- * Content service — specialty/hospital catalogs.
+ * Content service - specialty/hospital catalogs.
  */
 import { notFound, ValidationError } from "@/lib/errors";
 import { hospitalDto, specialtyDto } from "@/lib/serializers";

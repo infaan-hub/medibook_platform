@@ -1,7 +1,7 @@
 /**
  * Emergency appointment API.
- *   POST /api/emergency/ — patient creates an emergency appointment.
- *   GET  /api/emergency/ — role-scoped emergency queue (patient's own /
+ *   POST /api/emergency/ - patient creates an emergency appointment.
+ *   GET  /api/emergency/ - role-scoped emergency queue (patient's own /
  *        doctor's pending requests / admin's platform-wide pending list).
  */
 import { handler, created, ok, readJson } from "@/lib/route";

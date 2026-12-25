@@ -6,8 +6,8 @@
  * The combined action installs when a native prompt is available and
  * dismisses after the user has read the manual steps otherwise.
  *
- * The deferred prompt lives in module scope — one capture per page load,
- * just like the browser — so only the case that needs it captures the event
+ * The deferred prompt lives in module scope - one capture per page load,
+ * just like the browser - so only the case that needs it captures the event
  * through the public listener.
  */
 
@@ -36,7 +36,7 @@ const ANDROID_UA =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
 const DISMISSED_KEY = "medibook_install_barge_dismissed";
 
-/** Minimal MediaQueryList stub — jsdom ships no matchMedia. */
+/** Minimal MediaQueryList stub - jsdom ships no matchMedia. */
 function stubMatchMedia(standalone: boolean) {
   const list = {
     matches: standalone,

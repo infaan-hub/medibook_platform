@@ -1,4 +1,4 @@
-/** POST /api/admin/users/{id}/unlock/ — lift a lock and reset its counter. */
+/** POST /api/admin/users/{id}/unlock/ - lift a lock and reset its counter. */
 import { handler, ok, intParam, notFound, requireAdmin } from "@/lib/route";
 import { nonFieldError } from "@/lib/errors";
 import * as admin from "@/services/admin.service";

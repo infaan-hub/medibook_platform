@@ -21,7 +21,7 @@ export type MissingLocation = "patient" | "doctor" | "both";
 export const LOCATION_REQUIRED_MESSAGE =
   "A real location is required before an appointment can be booked.";
 
-/** 403 carrying `errors.location` — the client keys its modal off this. */
+/** 403 carrying `errors.location` - the client keys its modal off this. */
 export function locationRequiredError(missing: MissingLocation): ApiError {
   return new ApiError(403, LOCATION_REQUIRED_MESSAGE, { location: [missing] });
 }
@@ -51,7 +51,7 @@ export async function missingBookingLocation(
 }
 
 /**
- * POST /api/appointments/ — throws 403 `{ errors: { location: [...] } }`
+ * POST /api/appointments/ - throws 403 `{ errors: { location: [...] } }`
  * unless both the patient and the selected doctor carry coordinates.
  */
 export async function assertBookingLocation(user: AuthUser, doctorId: number): Promise<void> {
@@ -68,7 +68,7 @@ export async function assertHomeServiceLocation(user: AuthUser): Promise<void> {
 
 /**
  * Emergency booking: the patient's own position arrives with the request as a
- * live GPS fix, so only the doctor's practice location has to be on file —
+ * live GPS fix, so only the doctor's practice location has to be on file -
  * otherwise there is nowhere to send them.
  */
 export async function assertDoctorLocation(doctorId: number): Promise<void> {

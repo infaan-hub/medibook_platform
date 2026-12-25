@@ -1,4 +1,4 @@
-/** GET /api/reports/patient/ — the signed-in patient's own record, as PDF. */
+/** GET /api/reports/patient/ - the signed-in patient's own record, as PDF. */
 import { requirePatient } from "@/lib/auth";
 import { handler } from "@/lib/route";
 import { recordAudit } from "@/repositories/admin.repo";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export const GET = handler(async (ctx) => {
   const user = await requirePatient(ctx.req);
-  // The chart is ALWAYS the caller's own — no patient id is ever accepted.
+  // The chart is ALWAYS the caller's own - no patient id is ever accepted.
   const data = await collectPatientReport(user.id, periodQueryFrom(ctx.req));
   const generatedAt = new Date();
   const buffer = await renderPatientReport(data, generatedAt);

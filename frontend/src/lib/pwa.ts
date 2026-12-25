@@ -13,7 +13,7 @@ export function isSecureContextForSw(): boolean {
 /**
  * Register the service worker NOW and return its registration (or null when
  * unsupported / insecure context / registration failed). Used by the push
- * subscription flow, which cannot wait for the `load` event — an unresolved
+ * subscription flow, which cannot wait for the `load` event - an unresolved
  * `navigator.serviceWorker.ready` would hang `subscribeToPush()` forever on
  * http:// LAN addresses, which is exactly how subscriptions silently never
  * got created.

@@ -2,8 +2,8 @@
  * Stacking + modal layout guards.
  *
  * Regression: on a phone the modal sat at `z-index: 90` under the bottom nav
- * (`z-index: 100`), and shell.css's bare `.prompt` toast rule — which loads
- * after global.css — turned the modal's content wrapper into a viewport-fixed
+ * (`z-index: 100`), and shell.css's bare `.prompt` toast rule - which loads
+ * after global.css - turned the modal's content wrapper into a viewport-fixed
  * bar. Together they hid the notification gate's "Allow" button and the
  * location prompt's "Use my current location" button.
  *
@@ -33,7 +33,7 @@ function blockOf(css: string, selector: string): string {
   return css.slice(css.indexOf("{", at), css.indexOf("}", at));
 }
 
-describe("modal stacking — action buttons must never sit under shell chrome", () => {
+describe("modal stacking - action buttons must never sit under shell chrome", () => {
   it("renders the modal above the bottom nav, toasts and drawer", () => {
     const modal = zIndexAt(globalCss, ".modal {");
     expect(modal).toBeGreaterThan(zIndexAt(shellCss, ".shell__nav--bottom {"));
@@ -46,7 +46,7 @@ describe("modal stacking — action buttons must never sit under shell chrome", 
   });
 });
 
-describe("modal layout — the footer action is always on screen", () => {
+describe("modal layout - the footer action is always on screen", () => {
   it("scopes shell.css's fixed `.prompt` toast out of the modal", () => {
     expect(blockOf(globalCss, ".modal .prompt {")).toMatch(/position:\s*static/);
   });

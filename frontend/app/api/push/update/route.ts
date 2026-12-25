@@ -1,5 +1,5 @@
 /**
- * POST /api/push/update — rotate a stale push subscription to its fresh endpoint.
+ * POST /api/push/update - rotate a stale push subscription to its fresh endpoint.
  *
  * Called by the service worker's `pushsubscriptionchange` handler
  * (public/service-worker.js) when the browser rotates/expires a subscription

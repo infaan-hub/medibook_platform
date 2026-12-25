@@ -1,8 +1,8 @@
 /**
  * Accessible modal dialog used by the guided permission prompts (location,
  * notifications). There was no modal primitive in the design system, so this
- * one sticks to the existing tokens — `.modal`, `.modal__backdrop`,
- * `.modal__card`, `.modal__title`, `.modal__body`, `.modal__actions` — and
+ * one sticks to the existing tokens - `.modal`, `.modal__backdrop`,
+ * `.modal__card`, `.modal__title`, `.modal__body`, `.modal__actions` - and
  * keeps all of the expected dialog behaviour: labelled, scroll-locked, ESC to
  * dismiss and initial focus.
  */
@@ -12,7 +12,7 @@ import { X } from "lucide-react";
 
 export interface ModalProps {
   open: boolean;
-  /** Accessible name — required so screen readers announce the dialog. */
+  /** Accessible name - required so screen readers announce the dialog. */
   title: string;
   children: ReactNode;
   /** Footer buttons; pass `null` to hide the row. */

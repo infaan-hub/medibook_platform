@@ -1,4 +1,4 @@
-/** GET /api/admin/ — platform stats dashboard payload. */
+/** GET /api/admin/ - platform stats dashboard payload. */
 import { handler, ok } from "@/lib/route";
 import { requireAdmin } from "@/lib/auth";
 import { platformStats } from "@/services/admin.service";

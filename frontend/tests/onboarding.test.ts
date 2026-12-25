@@ -1,5 +1,5 @@
 /**
- * Doctor first-login onboarding — server-side rules.
+ * Doctor first-login onboarding - server-side rules.
  *
  * The completion flag is the only thing the route guard trusts, so the checks
  * that produce it (and the serializer that reports it) must be exact:
@@ -8,7 +8,7 @@
  *     least one specialty they can search by;
  *   - the resume step is the FIRST outstanding requirement, and a doctor the
  *     server already marked complete is never dragged back into the flow;
- *   - only doctor accounts carry the flag — a patient payload must not grow a
+ *   - only doctor accounts carry the flag - a patient payload must not grow a
  *     field the client could mistake for unfinished setup.
  */
 import { describe, expect, it } from "vitest";
@@ -116,7 +116,7 @@ describe("resume point", () => {
   });
 });
 
-describe("userPayload — the flag the route guard reads", () => {
+describe("userPayload - the flag the route guard reads", () => {
   const user = (role: User["role"], flag?: boolean) =>
     ({
       id: 7,

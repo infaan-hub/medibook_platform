@@ -59,10 +59,10 @@ function freeIntervals(doctor: CoordinatorDoctor) {
     let cursor = start;
     const free: string[] = [];
     for (const range of merged) {
-      if (range.start > cursor) free.push(`${fmt(cursor)}–${fmt(range.start)}`);
+      if (range.start > cursor) free.push(`${fmt(cursor)}-${fmt(range.start)}`);
       cursor = Math.max(cursor, range.end);
     }
-    if (cursor < end) free.push(`${fmt(cursor)}–${fmt(end)}`);
+    if (cursor < end) free.push(`${fmt(cursor)}-${fmt(end)}`);
     return free;
   });
 }
@@ -79,7 +79,7 @@ function exceptionLabel(doctor: CoordinatorDoctor) {
   return doctor.exceptions
     .map((exception) => {
       if (!exception.start_time || !exception.end_time) return exception.reason || i18n.t("coordinatorDoctors.closedAllDayLabel");
-      return `${shortTime(exception.start_time)}–${shortTime(exception.end_time)}${exception.reason ? ` · ${exception.reason}` : ` · ${i18n.t("coordinatorDoctors.timeOff")}`}`;
+      return `${shortTime(exception.start_time)}-${shortTime(exception.end_time)}${exception.reason ? ` · ${exception.reason}` : ` · ${i18n.t("coordinatorDoctors.timeOff")}`}`;
     })
     .join(" · ");
 }
@@ -129,11 +129,11 @@ function DoctorCard({ doctor }: { doctor: CoordinatorDoctor }) {
               <div className="coordinator-window" key={`${window.start_time}-${index}`}>
                 <span className="coordinator-window__time">
                   <Clock3 size={12} />
-                  {shortTime(window.start_time)}–{shortTime(window.end_time)}
+                  {shortTime(window.start_time)}-{shortTime(window.end_time)}
                 </span>
                 {window.breaks.length > 0 && (
                   <span className="coordinator-window__break">
-                    {t("coordinatorDoctors.break")} {window.breaks.map((b) => `${shortTime(b.start_time)}–${shortTime(b.end_time)}`).join(", ")}
+                    {t("coordinatorDoctors.break")} {window.breaks.map((b) => `${shortTime(b.start_time)}-${shortTime(b.end_time)}`).join(", ")}
                   </span>
                 )}
               </div>
@@ -162,7 +162,7 @@ function DoctorCard({ doctor }: { doctor: CoordinatorDoctor }) {
             {doctor.appointments.map((appointment) => (
               <div className="coordinator-doctor-appointment" key={appointment.id}>
                 <span className="coordinator-doctor-appointment__time">
-                  {shortTime(appointment.start_time)}–{shortTime(appointment.end_time)}
+                  {shortTime(appointment.start_time)}-{shortTime(appointment.end_time)}
                 </span>
                 <span className="coordinator-doctor-appointment__main">
                   <b>{appointment.patient_name || `Patient #${appointment.patient_id}`}</b>

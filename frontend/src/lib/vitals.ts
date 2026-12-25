@@ -1,5 +1,5 @@
 /**
- * Shared vitals display helpers (phase 2) — the compact measurement chips
+ * Shared vitals display helpers (phase 2) - the compact measurement chips
  * rendered on both the doctor's patient chart and the patient's own history.
  */
 import type { Vital } from "../api/vitals";
@@ -11,7 +11,7 @@ export interface VitalChip {
 }
 
 /**
- * "BP 120/80 mmHg", "Temp 37.2 °C", "BMI 22.4" — only what was measured.
+ * "BP 120/80 mmHg", "Temp 37.2 °C", "BMI 22.4" - only what was measured.
  *
  * Systolic and diastolic are shown separately when only one was recorded, so a
  * half-entry the doctor typed is never hidden by the display layer.
@@ -43,10 +43,10 @@ export function vitalChips(vital: Vital): VitalChip[] {
   return chips;
 }
 
-/** "30 Sep 2026" — safe for malformed timestamps (shows "—"). */
+/** "30 Sep 2026" - safe for malformed timestamps (shows "-"). */
 export function vitalDate(value: string): string {
   // Date-only values ("YYYY-MM-DD") parse as UTC midnight and would render a
-  // day early in negative-offset timezones — give them a local time part.
+  // day early in negative-offset timezones - give them a local time part.
   const dt = new Date(value.length <= 10 ? `${value}T00:00:00` : value);
   return formatDate(dt);
 }

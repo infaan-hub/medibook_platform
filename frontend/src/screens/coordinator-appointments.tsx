@@ -141,7 +141,7 @@ function AppointmentCard({
 
       <div className="coordinator-appointment-card__when">
         <span><CalendarDays size={15} /> {formatDate(appointment.appointment_date)}</span>
-        <span><Clock3 size={15} /> {appointment.start_time.slice(0, 5)}–{appointment.end_time.slice(0, 5)}</span>
+        <span><Clock3 size={15} /> {appointment.start_time.slice(0, 5)}-{appointment.end_time.slice(0, 5)}</span>
       </div>
 
       <div className="coordinator-appointment-card__details">

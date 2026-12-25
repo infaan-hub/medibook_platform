@@ -33,7 +33,7 @@ function statusLabel(status: string, t: (k: string) => string): string {
 }
 
 function formatDay(value: string | null | undefined): string {
-  if (!value) return "—";
+  if (!value) return "-";
   const day = String(value).slice(0, 10);
   return intlDate(new Date(`${day}T00:00:00`), {
     weekday: "short", day: "numeric", month: "short", year: "numeric",

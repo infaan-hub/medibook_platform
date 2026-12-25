@@ -122,7 +122,7 @@ function EmergencyCard({
 
       <div className="coordinator-emergency-card__when">
         <span><CalendarDays size={15} /> {formatDate(appointment.appointment_date)}</span>
-        <span><Clock3 size={15} /> {appointment.start_time.slice(0, 5)}–{appointment.end_time.slice(0, 5)}</span>
+        <span><Clock3 size={15} /> {appointment.start_time.slice(0, 5)}-{appointment.end_time.slice(0, 5)}</span>
         {appointment.emergency_requested_at && (
           <span><Activity size={15} /> {t("coordinatorEmergency.requested")} {formatTime(appointment.emergency_requested_at)}</span>
         )}

@@ -1,4 +1,4 @@
-/** GET/POST /api/health-records/ — role-scoped health records (paginated). */
+/** GET/POST /api/health-records/ - role-scoped health records (paginated). */
 import {
   handler,
   ok,

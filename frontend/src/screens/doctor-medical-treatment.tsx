@@ -74,11 +74,11 @@ function msg(error: unknown): string {
 }
 
 function fmtDate(d: string | null): string {
-  if (!d) return "—";
+  if (!d) return "-";
   // Date-only values ("YYYY-MM-DD") need a time part to parse as local;
   // ISO datetimes (created_at/updated_at) already carry one.
   const dt = new Date(d.length <= 10 ? `${d}T00:00:00` : d);
-  if (Number.isNaN(dt.getTime())) return "—";
+  if (Number.isNaN(dt.getTime())) return "-";
   return intlDate(dt, {
     weekday: "short",
     month: "short",
@@ -88,7 +88,7 @@ function fmtDate(d: string | null): string {
 }
 
 function fmtGender(g: string): string {
-  if (!g) return "—";
+  if (!g) return "-";
   return g.charAt(0).toUpperCase() + g.slice(1);
 }
 
@@ -249,7 +249,7 @@ function vitalFormPayload(patientId: number, form: VitalForm, appointmentId: num
   };
 }
 
-/** Every measurement field is blank — nothing to send. */
+/** Every measurement field is blank - nothing to send. */
 function vitalFormIsEmpty(form: VitalForm): boolean {
   return [
     form.systolic_bp,
@@ -264,7 +264,7 @@ function vitalFormIsEmpty(form: VitalForm): boolean {
 }
 
 /**
- * Integer measurement ranges — mirrors vitalsCreateSchema on the server.
+ * Integer measurement ranges - mirrors vitalsCreateSchema on the server.
  * Systolic, diastolic and pulse are deliberately absent: those are stored as
  * the doctor typed them, with no range and no rule tying them to each other.
  */
@@ -372,7 +372,7 @@ function VitalsCard({
                   inputMode="decimal"
                   value={form[field.key]}
                   onChange={(e) => onField(field.key, e.target.value)}
-                  placeholder="—"
+                  placeholder="-"
                 />
               </label>
             ))}
@@ -893,7 +893,7 @@ function PatientInfo({ profile, onUpdated }: { profile: PatientProfile; onUpdate
             </div>
             <div className="treat-pf">
               <span>Blood Group</span>
-              <strong>{profile.blood_group || "—"}</strong>
+              <strong>{profile.blood_group || "-"}</strong>
             </div>
             <div className="treat-pf">
               <span>Date of Birth</span>
@@ -901,7 +901,7 @@ function PatientInfo({ profile, onUpdated }: { profile: PatientProfile; onUpdate
             </div>
             <div className="treat-pf">
               <span>Location</span>
-              <strong>{nearestAreaName(profile) ?? (profile.has_location ? "Location shared" : "—")}</strong>
+              <strong>{nearestAreaName(profile) ?? (profile.has_location ? "Location shared" : "-")}</strong>
             </div>
             {profile.allergies && (
               <div className="treat-pf treat-pf--warn">
@@ -958,9 +958,9 @@ function PatientInfo({ profile, onUpdated }: { profile: PatientProfile; onUpdate
             </div>
             <div className="treat-pf">
               <label className="field__label">Location</label>
-              <span className="field__input">{nearestAreaName(profile) ?? (profile.has_location ? "Location shared" : "—")}</span>
+              <span className="field__input">{nearestAreaName(profile) ?? (profile.has_location ? "Location shared" : "-")}</span>
               <p className="page__subtitle" style={{ margin: "4px 0 0" }}>
-                Update the patient&rsquo;s location from {"/doctor/medical-treatment"} is not supported here —
+                Update the patient&rsquo;s location from {"/doctor/medical-treatment"} is not supported here -
                 ask the patient to update it from their profile, or edit it from the doctor availability settings.
               </p>
             </div>
@@ -1267,8 +1267,8 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
       notify(
         "success",
         action === "view"
-          ? `Report opened in a new tab — ${result.filename}`
-          : `Report downloaded — ${result.filename}`
+          ? `Report opened in a new tab - ${result.filename}`
+          : `Report downloaded - ${result.filename}`
       );
     } catch (e) {
       const text = msg(e);
@@ -1773,7 +1773,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
           />
           <p className="form-note">
             Saved with this treatment and shown under Documents in the patient&rsquo;s
-            report — labelled Normal or Emergency from the linked appointment.
+            report - labelled Normal or Emergency from the linked appointment.
           </p>
         </div>
         <div className="treat-pf treat-pf--wide">
@@ -2076,7 +2076,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
               {contextVisit ? (
                 <p className="form-note">
                   <strong>Selected visit: Appointment #{contextVisit.appointment_id}</strong>
-                  {` · ${contextVisit.appointment_date} · ${contextVisit.start_time.slice(0, 5)}–${contextVisit.end_time.slice(0, 5)} · ${contextVisit.appointment_type === "EMERGENCY" ? "Emergency" : "Normal"} · `}
+                  {` · ${contextVisit.appointment_date} · ${contextVisit.start_time.slice(0, 5)}-${contextVisit.end_time.slice(0, 5)} · ${contextVisit.appointment_type === "EMERGENCY" ? "Emergency" : "Normal"} · `}
                   {contextVisit.consultation_started_at ? "Consultation in progress" : contextVisit.status === "done" ? "Completed visit" : contextVisit.status}
                   {". Vitals, lab orders, treatment and attached reports will be saved to this appointment."}
                 </p>
@@ -2090,7 +2090,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
             </div>
           </Card>
 
-          {/* Vitals — readings taken for this patient (phase 2). */}
+          {/* Vitals - readings taken for this patient (phase 2). */}
           <VitalsCard
             vitals={vitals}
             loading={vitalsLoading}
@@ -2109,7 +2109,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
             onAttach={(id) => void handleAttachVital(id)}
           />
 
-          {/* Lab orders — tests ordered and results recorded (phase 3). */}
+          {/* Lab orders - tests ordered and results recorded (phase 3). */}
           <LabOrdersCard
             orders={labOrders}
             loading={labsLoading}
@@ -2130,7 +2130,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
             onAttach={(id) => void handleAttachLab(id)}
           />
 
-          {/* Health records — documents/images the patient shared with this
+          {/* Health records - documents/images the patient shared with this
               doctor plus anything this doctor uploaded for them. */}
           <Card className="visit-records-card">
             <div className="visit-card-header">
@@ -2156,7 +2156,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
             )}
           </Card>
 
-          {/* Full patient report — deliberately BELOW the health records, because
+          {/* Full patient report - deliberately BELOW the health records, because
               the PDF summarises everything above it (profile, treatments,
               prescriptions, vitals, labs and these documents). */}
           <Card className="visit-records-card">
@@ -2164,8 +2164,8 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
               <div>
                 <h3 style={{ margin: 0, fontSize: 15 }}>Patient medical report</h3>
                 <p className="page__subtitle" style={{ margin: "4px 0 0" }}>
-                  This patient&rsquo;s complete MediBook record — appointments, treatments,
-                  prescriptions, vitals, lab results and health records — in one PDF
+                  This patient&rsquo;s complete MediBook record - appointments, treatments,
+                  prescriptions, vitals, lab results and health records - in one PDF
                 </p>
               </div>
             </div>
@@ -2195,7 +2195,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
               </Button>
             </div>
             <p className="form-note">
-              The patient&rsquo;s complete history since registration — not just the current
+              The patient&rsquo;s complete history since registration - not just the current
               month. You can generate this because you are linked to the patient.
             </p>
           </Card>

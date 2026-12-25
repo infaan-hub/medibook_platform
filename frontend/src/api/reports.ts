@@ -1,12 +1,12 @@
 /**
- * Reports API — server-generated PDFs (§34).
+ * Reports API - server-generated PDFs (§34).
  *
  * The endpoints return `application/pdf`, not the §28 JSON envelope, so these
  * calls bypass `apiGet` and stream the body straight into a Blob. The JWT still
  * rides along through the shared axios instance.
  *
  * Every report can be either downloaded (saved to disk) or viewed (opened in a
- * preview tab) — both use the same request, only the final Blob handling differs.
+ * preview tab) - both use the same request, only the final Blob handling differs.
  */
 import { ApiError, http } from "./client";
 
@@ -91,13 +91,13 @@ async function fetchReport(url: string, params: ReportParams, fallbackName: stri
   try {
     response = await http.get(url, { params, responseType: "blob" });
   } catch (error) {
-    // A 404 here means the DEPLOYED BACKEND has no such route — the report
+    // A 404 here means the DEPLOYED BACKEND has no such route - the report
     // endpoints were added in a later commit than the running server. That is a
     // deployment problem, not something the person clicking the button can fix,
     // so say so plainly instead of the bare "Request failed (404)".
     if (error instanceof ApiError && error.status === 404) {
       throw new Error(
-        "Reports are not available on the server yet — the backend needs to be redeployed."
+        "Reports are not available on the server yet - the backend needs to be redeployed."
       );
     }
     throw error;
@@ -129,7 +129,7 @@ export async function view(
   return { filename, size };
 }
 
-/** GET /api/reports/admin/ — platform administrative report (admin only). */
+/** GET /api/reports/admin/ - platform administrative report (admin only). */
 export function downloadAdminReport(params: ReportPeriodParams = {}): Promise<ReportResult> {
   return download("/reports/admin/", params, "MediBook-Zanzibar-Report.pdf");
 }
@@ -139,7 +139,7 @@ export function viewAdminReport(params: ReportPeriodParams = {}): Promise<Report
   return view("/reports/admin/", params, "MediBook-Zanzibar-Report.pdf");
 }
 
-/** GET /api/reports/doctor/ — medical report for one of the doctor's patients. */
+/** GET /api/reports/doctor/ - medical report for one of the doctor's patients. */
 export function downloadDoctorReport(
   patientId: number,
   params: ReportPeriodParams = {}
@@ -156,10 +156,10 @@ export function viewDoctorReport(
 }
 
 /**
- * GET /api/reports/doctor/summary/ — the doctor's PRACTICE summary: how many
+ * GET /api/reports/doctor/summary/ - the doctor's PRACTICE summary: how many
  * patients, appointments and emergency requests they handled.
  *
- * No doctor id is ever sent — the server always reports on the signed-in doctor,
+ * No doctor id is ever sent - the server always reports on the signed-in doctor,
  * so one doctor can never read another's numbers.
  */
 export function downloadDoctorSummaryReport(
@@ -175,7 +175,7 @@ export function viewDoctorSummaryReport(
   return view("/reports/doctor/summary/", params, "MediBook-Practice-Summary.pdf");
 }
 
-/** GET /api/reports/patient/ — the signed-in patient's own record. */
+/** GET /api/reports/patient/ - the signed-in patient's own record. */
 export function downloadPatientReport(params: ReportPeriodParams = {}): Promise<ReportResult> {
   return download("/reports/patient/", params, "MediBook-Zanzibar-My-Medical-Report.pdf");
 }
@@ -186,8 +186,8 @@ export function viewPatientReport(params: ReportPeriodParams = {}): Promise<Repo
 }
 
 /**
- * The patient's COMPLETE chart — every appointment, treatment, prescription,
- * vital, lab order and health record they have ever had — downloaded as a PDF.
+ * The patient's COMPLETE chart - every appointment, treatment, prescription,
+ * vital, lab order and health record they have ever had - downloaded as a PDF.
  *
  * Deliberately sends NO period parameters: the server treats an absent period as
  * "full record" (`fullRecordPeriod()` in reports/data/period.ts), so the document
@@ -213,7 +213,7 @@ export function viewPsychotherapyReport(requestId: number): Promise<ReportResult
 }
 
 /**
- * GET /api/reports/rch/?id=<rch request id> — the auto-filled Zanzibar
+ * GET /api/reports/rch/?id=<rch request id> - the auto-filled Zanzibar
  * Ministry of Health RCH4 antenatal card. Patients may download only their own
  * card, and only after their MCH Clinic request has been accepted.
  */

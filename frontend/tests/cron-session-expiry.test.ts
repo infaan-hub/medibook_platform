@@ -1,5 +1,5 @@
 /**
- * POST /api/cron/session-expiry/ — the external scheduler entry point for the
+ * POST /api/cron/session-expiry/ - the external scheduler entry point for the
  * automatic training / psychology-service expiry pass:
  *
  *  • without CRON_SECRET (or with a mismatched header) the run is refused
@@ -22,7 +22,7 @@ vi.hoisted(() => {
 vi.mock("@/services/session-expiry.service", () => ({
   expireStaleSessions: jobs.expireStaleSessions,
 }));
-// handler() still runs the request audit — a minimal stand-in is enough.
+// handler() still runs the request audit - a minimal stand-in is enough.
 vi.mock("@/lib/db", () => ({
   withDatabaseIdentity: (_identity: unknown, fn: () => Promise<unknown>) => fn(),
   prisma: {

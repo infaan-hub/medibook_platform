@@ -4,7 +4,7 @@ import { todayIso } from "@/lib/dates";
 import { availableDays } from "@/services/schedule.service";
 import { findDoctorById } from "@/repositories/doctors.repo";
 
-/** GET /api/doctors/{id}/available-days/?year=&month= — days with slots. */
+/** GET /api/doctors/{id}/available-days/?year=&month= - days with slots. */
 export const GET = handler(async ({ req, params }) => {
   const id = Number(params.id);
   if (!Number.isInteger(id)) throw notFound();

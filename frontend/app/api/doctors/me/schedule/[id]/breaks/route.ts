@@ -4,7 +4,7 @@ import { notFound } from "@/lib/errors";
 import { breakDto } from "@/lib/serializers";
 import { listOwnBreaks, createOwnBreak } from "@/services/schedule.service";
 
-/** GET/POST /api/doctors/me/schedule/{id}/breaks/ — breaks of one window. */
+/** GET/POST /api/doctors/me/schedule/{id}/breaks/ - breaks of one window. */
 export const GET = handler(async ({ req, params }) => {
   const user = await requireDoctor(req);
   const id = intParam(params.id);

@@ -1,5 +1,5 @@
 /**
- * PDF content — the words a reader actually sees.
+ * PDF content - the words a reader actually sees.
  *
  * Layout can only be judged by opening the document, but the content contract
  * is testable: render a report, extract its text and check that every section
@@ -25,7 +25,7 @@ const PERIOD = {
   preset: "month" as const,
   start: "2026-10-01",
   end: "2026-10-31",
-  label: "1 October 2026 — 31 October 2026",
+  label: "1 October 2026 - 31 October 2026",
   name: "This month",
 };
 
@@ -33,7 +33,7 @@ const HISTORY: ClinicalHistory = {
   appointments: [
     {
       date: "3 October 2026",
-      time: "09:30 – 10:00",
+      time: "09:30 - 10:00",
       bookedAt: "1 October 2026, 04:12 PM",
       status: "Done",
       statusKey: "done",
@@ -69,7 +69,7 @@ const HISTORY: ClinicalHistory = {
       status: "Resulted",
       statusKey: "resulted",
       result: "13.8",
-      reference: "12 – 16 g/dL",
+      reference: "12 - 16 g/dL",
       dueDate: "5 October 2026",
       resultedAt: "4 October 2026, 11:05 AM",
       notes: "Fasting not required.",
@@ -242,7 +242,7 @@ describe("admin report content", () => {
       "Daily new accounts",
       "New registrations",
       "2 October 2026, 02:15 PM",
-      "1 October 2026 — 31 October 2026",
+      "1 October 2026 - 31 October 2026",
       // Every emergency lifecycle state is named, including the zero ones.
       "Pending",
       "Accepted",

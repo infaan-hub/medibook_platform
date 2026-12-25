@@ -1,4 +1,4 @@
-/** GET /api/queue/?date=YYYY-MM-DD — waiting room for one day (phase 11). */
+/** GET /api/queue/?date=YYYY-MM-DD - waiting room for one day (phase 11). */
 import { handler, ok } from "@/lib/route";
 import { requireAuth } from "@/lib/auth";
 import * as queue from "@/services/queue.service";

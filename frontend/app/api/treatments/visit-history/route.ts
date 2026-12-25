@@ -1,4 +1,4 @@
-/** GET /api/treatments/visit-history/ — bare visit history for the signed-in doctor. */
+/** GET /api/treatments/visit-history/ - bare visit history for the signed-in doctor. */
 import { handler, ok } from "@/lib/route";
 import { requireDoctor } from "@/lib/auth";
 import { visitHistory } from "@/services/treatment.service";

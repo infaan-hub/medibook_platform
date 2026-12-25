@@ -1,5 +1,5 @@
 /**
- * /lab/orders/:id — one lab order's professional detail view.
+ * /lab/orders/:id - one lab order's professional detail view.
  *
  * Shows exactly what the doctor ordered (test, patient, ordering doctor,
  * visit, due date, reference range, notes), then lets the MLT enter the
@@ -57,7 +57,7 @@ function flagTone(flag: LabResultFlag | null | undefined): string {
 }
 
 function fmtDateTime(value?: string | null): string {
-  if (!value) return "—";
+  if (!value) return "-";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleString(undefined, {
@@ -70,7 +70,7 @@ function fmtDateTime(value?: string | null): string {
 }
 
 function fmtDate(value?: string | null): string {
-  if (!value) return "—";
+  if (!value) return "-";
   const date = new Date(value.length <= 10 ? `${value}T00:00:00` : value);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleDateString(undefined, {
@@ -124,8 +124,8 @@ function printReport(order: LabOrder): void {
 <tr><td style="padding:6px 0;color:#64748b">Reference range</td><td style="padding:6px 0">${escapeHtml(reference)}</td></tr>
 <tr><td style="padding:6px 0;color:#64748b">Flag</td><td style="padding:6px 0">${escapeHtml(flag)}</td></tr>
 <tr><td style="padding:6px 0;color:#64748b">Result confirmed</td><td style="padding:6px 0">${escapeHtml(fmtDateTime(order.resulted_at))}</td></tr>
-<tr><td style="padding:6px 0;color:#64748b">Result notes</td><td style="padding:6px 0">${escapeHtml(order.result_notes || "—")}</td></tr>
-<tr><td style="padding:6px 0;color:#64748b">Order notes</td><td style="padding:6px 0">${escapeHtml(order.notes || "—")}</td></tr>
+<tr><td style="padding:6px 0;color:#64748b">Result notes</td><td style="padding:6px 0">${escapeHtml(order.result_notes || "-")}</td></tr>
+<tr><td style="padding:6px 0;color:#64748b">Order notes</td><td style="padding:6px 0">${escapeHtml(order.notes || "-")}</td></tr>
 </table>
 <p style="margin-top:26px;color:#94a3b8;font-size:11px">Printed ${escapeHtml(new Date().toLocaleString())}</p>
 <script>window.print()</script></body></html>`);
@@ -270,7 +270,7 @@ export function LabOrderDetailScreen() {
     ? [
         order.appointment_date ? fmtDate(order.appointment_date) : "",
         order.appointment_start_time
-          ? `${order.appointment_start_time.slice(0, 5)}${order.appointment_end_time ? `–${order.appointment_end_time.slice(0, 5)}` : ""}`
+          ? `${order.appointment_start_time.slice(0, 5)}${order.appointment_end_time ? `-${order.appointment_end_time.slice(0, 5)}` : ""}`
           : "",
       ]
         .filter(Boolean)
@@ -335,8 +335,8 @@ export function LabOrderDetailScreen() {
       notify(
         "success",
         hasDraftInput
-          ? "Result draft saved — this order is in progress."
-          : "Sample received — this order is in progress."
+          ? "Result draft saved - this order is in progress."
+          : "Sample received - this order is in progress."
       );
     } catch (e: any) {
       notify("error", e?.message ?? "Could not save progress for this order.");
@@ -368,7 +368,7 @@ export function LabOrderDetailScreen() {
       setConfirming(false);
       setEditing(false);
       setFormError("Lab results can only be amended on the day they were confirmed.");
-      notify("error", "This result is locked — it can only be amended on the day it was confirmed.");
+      notify("error", "This result is locked - it can only be amended on the day it was confirmed.");
       return;
     }
     setSaving("confirm");

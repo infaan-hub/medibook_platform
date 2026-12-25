@@ -1,16 +1,16 @@
 /**
- * Emergency appointment API (§27 — /api/emergency/*).
+ * Emergency appointment API (§27 - /api/emergency/*).
  *
- *  - GET  /api/emergency/                     — role-scoped queue (patient's own
+ *  - GET  /api/emergency/                     - role-scoped queue (patient's own
  *       emergency appointments / doctor's live requests / admin's platform queue)
- *  - POST /api/emergency/                     — patient requests emergency help
+ *  - POST /api/emergency/                     - patient requests emergency help
  *       (no doctor in the payload: the server auto-dispatches on the current
- *       time — a doctor available right now, or the nearest one otherwise)
- *  - GET  /api/emergency/eligibility/         — server-authoritative "may I file
+ *       time - a doctor available right now, or the nearest one otherwise)
+ *  - GET  /api/emergency/eligibility/         - server-authoritative "may I file
  *       another emergency right now?" (30-minute re-request gate, §30)
- *  - GET  /api/emergency/available-slots/     — merged slot grid across nearby doctors
- *  - GET  /api/emergency/nearby-doctors/      — doctors near a location
- *  - POST /api/emergency/appointments/{id}/   — doctor accepts / rejects /
+ *  - GET  /api/emergency/available-slots/     - merged slot grid across nearby doctors
+ *  - GET  /api/emergency/nearby-doctors/      - doctors near a location
+ *  - POST /api/emergency/appointments/{id}/   - doctor accepts / rejects /
  *       marks in progress / completes (the state machine lives on the server)
  */
 
@@ -23,13 +23,13 @@ import type {
   Envelope,
 } from "./types";
 
-/** GET /api/emergency/ — the signed-in user's emergency queue. */
+/** GET /api/emergency/ - the signed-in user's emergency queue. */
 export function listEmergencies(): Promise<Envelope<EmergencyAppointment[]>> {
   return apiGet<EmergencyAppointment[]>("/emergency/");
 }
 
 /**
- * GET /api/emergency/eligibility/ — may this patient file an emergency NOW?
+ * GET /api/emergency/eligibility/ - may this patient file an emergency NOW?
  *
  * The server owns the 30-minute re-request window: it sweeps timed-out rows as
  * a side effect of this read, so the answer is always the real one. Use it to
@@ -55,14 +55,14 @@ export interface EmergencyCreatePayload {
   hospital?: number;
 }
 
-/** POST /api/emergency/ — request emergency help (patient only, one active at a time). */
+/** POST /api/emergency/ - request emergency help (patient only, one active at a time). */
 export function createEmergency(
   payload: EmergencyCreatePayload
 ): Promise<Envelope<EmergencyAppointment>> {
   return apiPost<EmergencyAppointment>("/emergency/", payload);
 }
 
-/** One free slot on the merged grid — the nearest doctor offering it, for distance. */
+/** One free slot on the merged grid - the nearest doctor offering it, for distance. */
 export interface EmergencySlot {
   start_time: string;
   end_time: string;
@@ -71,7 +71,7 @@ export interface EmergencySlot {
   area: string | null;
 }
 
-/** GET /api/emergency/available-slots/ — every free slot that day, merged. */
+/** GET /api/emergency/available-slots/ - every free slot that day, merged. */
 export function listEmergencySlots(params: {
   latitude: number;
   longitude: number;
@@ -86,7 +86,7 @@ export interface NearbyDoctor {
   distance: number;
 }
 
-/** GET /api/emergency/nearby-doctors/ — available doctors near a coordinate. */
+/** GET /api/emergency/nearby-doctors/ - available doctors near a coordinate. */
 export function listNearbyDoctors(params: {
   latitude: number;
   longitude: number;
@@ -97,7 +97,7 @@ export function listNearbyDoctors(params: {
 }
 
 /**
- * POST /api/emergency/appointments/{id}/ — doctor actions on one request.
+ * POST /api/emergency/appointments/{id}/ - doctor actions on one request.
  *
  * Every value is a real backend transition (§21); the server refuses anything
  * illegal, so the UI must never offer a button the state machine can't take:
@@ -118,7 +118,7 @@ export function respondToEmergency(
 }
 
 /**
- * DELETE /api/emergency/appointments/{id}/ — remove a finished emergency.
+ * DELETE /api/emergency/appointments/{id}/ - remove a finished emergency.
  *
  * Doctor (or admin) only, and only once the visit is `done`: the server refuses
  * to delete a request that is still pending, accepted, in progress or merely

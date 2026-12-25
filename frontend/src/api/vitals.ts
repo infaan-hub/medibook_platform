@@ -1,5 +1,5 @@
 /**
- * Vitals API — readings recorded by doctors for a patient (phase 2).
+ * Vitals API - readings recorded by doctors for a patient (phase 2).
  */
 import { apiGet, apiPost, apiPatch, apiDelete } from "./client";
 import type { Envelope } from "./types";
@@ -40,28 +40,28 @@ export interface CreateVitalPayload {
   recorded_at?: string;
 }
 
-/** GET /api/vitals/?patient=<id> — readings this doctor took. */
+/** GET /api/vitals/?patient=<id> - readings this doctor took. */
 export function listVitals(patientId?: number): Promise<Envelope<Vital[]>> {
   const params = patientId ? `?patient=${patientId}` : "";
   return apiGet<Vital[]>(`/vitals/${params}`);
 }
 
-/** GET /api/vitals/mine/ — the signed-in patient's own readings. */
+/** GET /api/vitals/mine/ - the signed-in patient's own readings. */
 export function myVitals(): Promise<Envelope<Vital[]>> {
   return apiGet<Vital[]>("/vitals/mine/");
 }
 
-/** POST /api/vitals/ — doctor records a reading (server derives BMI). */
+/** POST /api/vitals/ - doctor records a reading (server derives BMI). */
 export function createVital(payload: CreateVitalPayload): Promise<Envelope<Vital>> {
   return apiPost<Vital>("/vitals/", payload);
 }
 
-/** PATCH /api/vitals/<id>/ — attach an existing reading to a visit. */
+/** PATCH /api/vitals/<id>/ - attach an existing reading to a visit. */
 export function attachVitalToAppointment(id: number, appointment: number): Promise<Envelope<Vital>> {
   return apiPatch<Vital>(`/vitals/${id}/`, { appointment });
 }
 
-/** DELETE /api/vitals/<id>/ — remove a reading. */
+/** DELETE /api/vitals/<id>/ - remove a reading. */
 export async function deleteVital(id: number): Promise<void> {
   await apiDelete(`/vitals/${id}/`);
 }

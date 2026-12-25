@@ -2,7 +2,7 @@
  * Authenticated media open/download helpers.
  *
  * `/media/{id}` serves medical documents only with an `Authorization: Bearer`
- * header (`assertMediaReadable`), and tokens live in sessionStorage — so a
+ * header (`assertMediaReadable`), and tokens live in sessionStorage - so a
  * plain `<a href="/media/5" target="_blank">` navigation gets a 401 JSON body
  * instead of the file. These helpers fetch the bytes WITH the JWT (through the
  * shared axios client, so a 401 transparently refreshes and retries), then:
@@ -40,7 +40,7 @@ function extFromContentType(contentType: string | null | undefined): string {
 /**
  * Display/save name for a record's file: the uploaded original filename when
  * known, otherwise the record title plus an extension guessed from the
- * content type (falls back to no extension — the browser picks one).
+ * content type (falls back to no extension - the browser picks one).
  */
 export function mediaDownloadName(record: {
   file_name?: string | null;

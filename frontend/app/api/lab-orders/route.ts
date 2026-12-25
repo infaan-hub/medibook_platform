@@ -1,4 +1,4 @@
-/** GET/POST /api/lab-orders/ — doctors and laboratory staff read; only doctors order. */
+/** GET/POST /api/lab-orders/ - doctors and laboratory staff read; only doctors order. */
 import { handler, ok, created, readJson } from "@/lib/route";
 import { requireAuth, requireDoctor } from "@/lib/auth";
 import * as labs from "@/services/lab-order.service";

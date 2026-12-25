@@ -1,10 +1,10 @@
 /**
- * Appointment service — booking, PATCH (notes/reschedule), delete and the
+ * Appointment service - booking, PATCH (notes/reschedule), delete and the
  * confirm/complete/cancel/reject actions (port of appointments/views.py).
  *
  * Concurrency (§15): the pre-insert live-slot check runs inside a transaction
  * and the partial unique index `uniq_live_doctor_slot` guarantees that two
- * concurrent requests can never occupy the same doctor/date/start slot — the
+ * concurrent requests can never occupy the same doctor/date/start slot - the
  * loser receives the same 409 the Django IntegrityError path produced.
  */
 import { Prisma } from "@prisma/client";
@@ -44,7 +44,7 @@ export interface OpenAppointment {
 }
 
 /**
- * Message shown when a patient still holds an appointment (pure — the tests
+ * Message shown when a patient still holds an appointment (pure - the tests
  * pin the wording so the UI never has to guess why booking was refused).
  */
 export function activeAppointmentMessage(appointment: OpenAppointment): string {
@@ -94,7 +94,7 @@ async function createWithSlotGuard<T>(
   }
 }
 
-/** POST /api/appointments/ — patient books a slot (201 "Appointment requested."). */
+/** POST /api/appointments/ - patient books a slot (201 "Appointment requested."). */
 export async function bookAppointment(req: Request, user: AuthUser, body: unknown) {
   const input = parse(appointmentCreateSchema, body);
   const appointmentType = input.appointment_type ?? "NORMAL";
@@ -112,7 +112,7 @@ export async function bookAppointment(req: Request, user: AuthUser, body: unknow
     });
   }
   // The directory now lists suspended doctors behind a "Not available" chip, so
-  // their profile — and any deep link to the booking screen — still resolves.
+  // their profile - and any deep link to the booking screen - still resolves.
   // Booking stays closed, but with an explicit message instead of the vague
   // "slot not available" that availableSlots() would produce for them.
   if (!doctor.is_available) {
@@ -193,7 +193,7 @@ export async function bookAppointment(req: Request, user: AuthUser, body: unknow
 
   // A patient "reschedule" is cancel + rebook on the client. When the client
   // tells us which appointment it replaced, the doctor is notified that this
-  // is a reschedule needing confirmation — not a brand-new request. Anything
+  // is a reschedule needing confirmation - not a brand-new request. Anything
   // else (missing row, another patient's row, not actually cancelled) falls
   // back to the generic wording, so a stale id can never break a booking.
   const rescheduledFrom =
@@ -211,7 +211,7 @@ export async function bookAppointment(req: Request, user: AuthUser, body: unknow
     appointmentType === "HOME_SERVICE"
       ? `New Home Service request from ${user.email}.`
       : isReschedule
-      ? `Appointment rescheduled by ${user.email} to ${date} at ${start.slice(0, 5)}–${end.slice(0, 5)}. Confirm the new time.`
+      ? `Appointment rescheduled by ${user.email} to ${date} at ${start.slice(0, 5)}-${end.slice(0, 5)}. Confirm the new time.`
       : `New appointment request from ${user.email}.`,
     appointment.id
   );
@@ -219,7 +219,7 @@ export async function bookAppointment(req: Request, user: AuthUser, body: unknow
     appointment.patient_id,
     doctor.user_id,
   ]);
-  // Slot is now occupied — tell connected clients to refresh availability.
+  // Slot is now occupied - tell connected clients to refresh availability.
   broadcastAvailabilityUpdated(doctor.id, date);
   return appointment;
 }
@@ -249,7 +249,7 @@ async function canAccess(user: AuthUser, appointment: AppointmentWithPatient): P
   return false;
 }
 
-/** GET/DELETE guard — 404 when missing, 403 when the user cannot access it. */
+/** GET/DELETE guard - 404 when missing, 403 when the user cannot access it. */
 export async function assertCanAccess(user: AuthUser, id: number): Promise<AppointmentWithPatient> {
   const appointment = await appointments.findAppointmentById(id);
   if (!appointment) throw notFound();
@@ -270,7 +270,7 @@ async function ownDoctorId(user: AuthUser): Promise<number> {
 }
 
 /**
- * PATCH /api/appointments/{id}/ — notes/reason for either party; in-place
+ * PATCH /api/appointments/{id}/ - notes/reason for either party; in-place
  * reschedule restricted to the owning doctor or an admin.
  */
 export async function patchAppointment(req: Request, user: AuthUser, id: number, body: unknown) {
@@ -365,7 +365,7 @@ export async function patchAppointment(req: Request, user: AuthUser, id: number,
     await notify(
       updated.patient_id,
       "appointment_reminder",
-      `Appointment rescheduled to ${after.date} at ${after.start.slice(0, 5)}–${after.end.slice(0, 5)} by ${doctorName}.`,
+      `Appointment rescheduled to ${after.date} at ${after.start.slice(0, 5)}-${after.end.slice(0, 5)} by ${doctorName}.`,
       updated.id
     );
     broadcastAvailabilityUpdated(updated.doctor_id, before.date);
@@ -380,7 +380,7 @@ export async function patchAppointment(req: Request, user: AuthUser, id: number,
 }
 
 /**
- * DELETE /api/appointments/{id}/ — 204 + realtime appointment.deleted.
+ * DELETE /api/appointments/{id}/ - 204 + realtime appointment.deleted.
  *
  * EMERGENCY rows go through the emergency service, which allows the delete only
  * once the visit is `done` and only for the assigned doctor or an admin. The
@@ -420,7 +420,7 @@ export async function destroyAppointment(user: AuthUser, id: number): Promise<vo
  * `in-progress` is the EMERGENCY-only step between the two ("the doctor has
  * arrived and is with the patient"). It is listed so the generic route accepts
  * it instead of 404-ing; `runAction` hands every emergency row to the emergency
- * dispatcher, and a NORMAL appointment has no such state — `assertTransition`
+ * dispatcher, and a NORMAL appointment has no such state - `assertTransition`
  * rejects it with the usual "invalid transition" conflict.
  */
 const ACTION_MAP: Record<string, { status: string; roles: string[] }> = {
@@ -453,12 +453,12 @@ export const canCompleteNormalAppointment = (
   homeService = false
 ): boolean => consultationStartedAt !== null && (homeService || checkedInAt !== null);
 
-/** True when `from` may legally move to `to` (pure — used by the tests too). */
+/** True when `from` may legally move to `to` (pure - used by the tests too). */
 export const canTransition = (from: string, to: string): boolean =>
   (STATUS_TRANSITIONS[from] ?? []).includes(to);
 
 function assertTransition(from: string, to: string): void {
-  // Emergency rows never reach here — runAction hands them to the emergency
+  // Emergency rows never reach here - runAction hands them to the emergency
   // dispatcher, which enforces EMERGENCY_STATUS_TRANSITIONS (accept → in
   // progress → done) plus their lifecycle stamps.
   if (!canTransition(from, to)) {
@@ -486,11 +486,11 @@ const NOTIFY_MESSAGE: Record<string, string> = {
 export const isKnownAction = (action: string): boolean => action in ACTION_MAP;
 
 /**
- * POST /api/appointments/{id}/{confirm,complete,cancel,reject}/ —
+ * POST /api/appointments/{id}/{confirm,complete,cancel,reject}/ -
  * role matrix and side effects ported from AppointmentActionView.
  */
 /**
- * POST /api/appointments/{id}/{confirm,complete,cancel,reject}/ — role matrix and
+ * POST /api/appointments/{id}/{confirm,complete,cancel,reject}/ - role matrix and
  * side effects ported from AppointmentActionView.
  *
  * EMERGENCY rows are handed straight to `runEmergencyAction`, the same dispatcher

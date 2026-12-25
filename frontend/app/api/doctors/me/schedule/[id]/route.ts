@@ -5,7 +5,7 @@ import { availabilityDto } from "@/lib/serializers";
 import { findWindow } from "@/repositories/doctors.repo";
 import { updateOwnWindow, deleteOwnWindow } from "@/services/schedule.service";
 
-/** GET/PATCH/DELETE /api/doctors/me/schedule/{id}/ — owner window. */
+/** GET/PATCH/DELETE /api/doctors/me/schedule/{id}/ - owner window. */
 export const GET = handler(async ({ req, params }) => {
   const user = await requireDoctor(req);
   const id = intParam(params.id);

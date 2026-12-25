@@ -1,5 +1,5 @@
 /**
- * Health records — who may upload, whom a record is shared with, and which
+ * Health records - who may upload, whom a record is shared with, and which
  * records each role can read.
  *
  * Everything here is pure (no database): resolveHealthRecordTarget() is the
@@ -68,13 +68,13 @@ describe("healthRecordCreateSchema", () => {
   it("accepts a patient payload with no `patient` field (multipart sends strings)", () => {
     const input = parse(healthRecordCreateSchema, {
       doctor: "3",
-      title: "CBC panel — March 2026",
+      title: "CBC panel - March 2026",
       description: "Fasting sample",
       record_type: "lab_report",
     });
     expect(input.doctor).toBe(3);
     expect(input.patient).toBeUndefined();
-    expect(input.title).toBe("CBC panel — March 2026");
+    expect(input.title).toBe("CBC panel - March 2026");
     expect(input.record_type).toBe("lab_report");
   });
 

@@ -107,7 +107,7 @@ export function deleteAppointment(id: number) {
 
 /* ---- EMERGENCY APPOINTMENTS ---- */
 /*
- * The emergency API lives in ./emergency.ts — that is the single client for
+ * The emergency API lives in ./emergency.ts - that is the single client for
  * /api/emergency/*, and it mirrors the server's state machine:
  *
  *   pending     → respondToEmergency(id, "accept") | "reject"

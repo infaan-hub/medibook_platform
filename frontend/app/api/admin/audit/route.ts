@@ -1,5 +1,5 @@
-/** GET    /api/admin/audit/ — paginated platform activity trail (?search=&action=&page=).
- *  DELETE /api/admin/audit/ — clear the trail (rows also expire after 72h on
+/** GET    /api/admin/audit/ - paginated platform activity trail (?search=&action=&page=).
+ *  DELETE /api/admin/audit/ - clear the trail (rows also expire after 72h on
  *  their own; the wipe records one fresh `audit.cleared` row so the clearing
  *  itself stays accountable, and the generic request audit skips this path). */
 import { handler, ok, requireAdmin } from "@/lib/route";

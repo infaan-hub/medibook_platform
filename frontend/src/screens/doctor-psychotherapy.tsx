@@ -284,7 +284,7 @@ function CaseCard({ r, onChanged }: { r: any; onChanged: () => void }) {
                   {h.medication_record.diagnosis && <p><b>Diagnosis</b><span>{h.medication_record.diagnosis}</span></p>}
                   {h.medication_record.treatment_notes && <p><b>Treatment notes</b><span>{h.medication_record.treatment_notes}</span></p>}
                   {Array.isArray(h.medication_record.items) && h.medication_record.items.map((item: any, index: number) => (
-                    <p key={index}><b>{item.medication}</b><span>{[item.dosage, item.frequency, item.duration].filter(Boolean).join(" · ")}{item.instructions ? ` — ${item.instructions}` : ""}</span></p>
+                    <p key={index}><b>{item.medication}</b><span>{[item.dosage, item.frequency, item.duration].filter(Boolean).join(" · ")}{item.instructions ? ` - ${item.instructions}` : ""}</span></p>
                   ))}
                 </div>
               ) : <pre style={{ whiteSpace: "pre-wrap", fontSize: 12 }}>{JSON.stringify(h.treatment, null, 2)}</pre>}
@@ -321,7 +321,7 @@ function SessionBlock({ s, r, showMedsFor, setShowMedsFor, medForm, setMedForm, 
         <strong>Session {s.session_number}</strong>
         <span className={`psych-case-status psych-case-status--${s.status}`}>{String(s.status).replaceAll("_", " ")}</span>
       </div>
-      <p className="psych-session-card__time"><CalendarClock size={15} /> {String(s.scheduled_date).slice(0, 10)} <span>{s.start_time?.slice(0, 5)}–{s.end_time?.slice(0, 5)}</span></p>
+      <p className="psych-session-card__time"><CalendarClock size={15} /> {String(s.scheduled_date).slice(0, 10)} <span>{s.start_time?.slice(0, 5)}-{s.end_time?.slice(0, 5)}</span></p>
 
       {s.status === "scheduled" && (sessionDue
         ? <Button onClick={() => void startSession(s.id)}><Check size={16} /> Start session</Button>

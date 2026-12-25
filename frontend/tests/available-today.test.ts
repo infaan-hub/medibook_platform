@@ -1,8 +1,8 @@
 /**
- * available_today — the per-day flag behind the "Available" / "Not available"
+ * available_today - the per-day flag behind the "Available" / "Not available"
  * chip on the patient doctor card.
  *
- * Contract: a card may only read "Available" when ALL of these hold —
+ * Contract: a card may only read "Available" when ALL of these hold -
  *   1. the doctor's account is active (`is_available`),
  *   2. TODAY's weekday carries an ACTIVE schedule window (`is_active: true`),
  *   3. the day is not cancelled by a full-day schedule exception.
@@ -138,7 +138,7 @@ beforeEach(() => {
   state.lastClosureWhere = null;
 });
 
-describe("GET /api/doctors/ — available_today per weekday", () => {
+describe("GET /api/doctors/ - available_today per weekday", () => {
   it("marks a doctor available today only when an active window covers today's weekday", async () => {
     state.doctors = [
       doctorRow(1, { first: "Neema", last: "Kimaro" }),
@@ -156,7 +156,7 @@ describe("GET /api/doctors/ — available_today per weekday", () => {
     expect(byId.get(2)?.available_today).toBe(false);
   });
 
-  it("counts a day only when the window is active — a deactivated window is not availability", async () => {
+  it("counts a day only when the window is active - a deactivated window is not availability", async () => {
     state.doctors = [
       doctorRow(1, { first: "Active", last: "Window" }),
       doctorRow(2, { first: "Paused", last: "Window" }),
@@ -189,7 +189,7 @@ describe("GET /api/doctors/ — available_today per weekday", () => {
     expect(byId.get(2)?.available_today).toBe(false);
   });
 
-  it("scopes closures to the day — tomorrow's closure does not darken today", async () => {
+  it("scopes closures to the day - tomorrow's closure does not darken today", async () => {
     state.doctors = [doctorRow(1, { first: "Busy", last: "Tomorrow" })];
     state.windows = [{ doctor_id: 1, weekday: TODAY_WEEKDAY, is_active: true }];
     state.closures = [{ doctor_id: 1, date: utcMidnight(TOMORROW), start_time: null }];
@@ -250,7 +250,7 @@ describe("GET /api/doctors/ — available_today per weekday", () => {
 
     expect(byId.get(1)?.available_today).toBe(false);
     expect(byId.get(2)?.available_today).toBe(false);
-    // The account itself is fine — the day simply was never set.
+    // The account itself is fine - the day simply was never set.
     expect(byId.get(1)?.is_available).toBe(true);
   });
 });

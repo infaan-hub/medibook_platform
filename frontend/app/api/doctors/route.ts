@@ -6,20 +6,20 @@ import { doctorDto } from "@/lib/serializers";
 import { hasLocation, haversineKm } from "@/lib/geo";
 import { availableTodayIds, createOwnDoctorProfile, withAvailableToday } from "@/services/doctor.service";
 
-/** Default "near me" circle, in km — patients usually want walking distance. */
+/** Default "near me" circle, in km - patients usually want walking distance. */
 const DEFAULT_RADIUS_KM = 5;
 
 type DoctorRow = Awaited<ReturnType<typeof listDoctors>>[number];
 
 /**
- * GET /api/doctors/ — public directory (search/specialty/city/hospital/
+ * GET /api/doctors/ - public directory (search/specialty/city/hospital/
  * min_rating filters, paginated). Optional `latitude`+`longitude`[+`radius_km`]
  * switches the list into "near me": only doctors with a real fix inside the
  * circle are returned, ordered nearest-first, each with a `distance_km`.
- * Every doctor is listed — including suspended ones — so the UI can label each
+ * Every doctor is listed - including suspended ones - so the UI can label each
  * card "Available" / "Not available"; pass `is_available=true|false` to ask
  * for one side only.
- * POST — authenticated profile creation.
+ * POST - authenticated profile creation.
  */
 export const GET = handler(async ({ req }) => {
   const url = new URL(req.url);

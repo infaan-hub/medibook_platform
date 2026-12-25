@@ -50,7 +50,7 @@ describe("zanzibar areas", () => {
 
 /**
  * The typed half of the /doctor/personal location picker: a string goes in, a
- * real coordinate pair comes out — no network call, no API key, and never a
+ * real coordinate pair comes out - no network call, no API key, and never a
  * half-written fix.
  */
 describe("searchZanzibarAreas", () => {
@@ -88,7 +88,7 @@ describe("searchZanzibarAreas", () => {
       region: "Kusini Unguja",
     });
     expect(nearestAreaName(makunduchi)).toBe("Makunduchi");
-    // Pemba also has a Kendwa ward — the Unguja village must still come first.
+    // Pemba also has a Kendwa ward - the Unguja village must still come first.
     expect(searchZanzibarAreas("Kendwa")[0].region).toBe("Kaskazini Unguja");
   });
 

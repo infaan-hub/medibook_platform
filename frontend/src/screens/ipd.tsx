@@ -15,7 +15,7 @@ import {
 } from "../api/ipd";
 
 function fmtDate(value: string | null | undefined): string {
-  if (!value) return "â€”";
+  if (!value) return "-";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return String(value).slice(0, 10);
   return d.toLocaleDateString();
@@ -136,8 +136,8 @@ export function ReceptionIpdScreen() {
                     <td>{r.patient_name}</td>
                     <td>{fmtDate(r.admission_date)}</td>
                     <td style={{ textTransform: "capitalize" }}>{String(r.admission_type).replace("_", "-")}</td>
-                    <td>{r.referring_doctor_name || "â€”"}</td>
-                    <td>{[r.room, r.bed].filter(Boolean).join(" / ") || "â€”"}</td>
+                    <td>{r.referring_doctor_name || "-"}</td>
+                    <td>{[r.room, r.bed].filter(Boolean).join(" / ") || "-"}</td>
                     <td><span className="admin-status-pill is-confirmed">{statusLabel(r.status)}</span></td>
                     <td>
                       <button
@@ -214,8 +214,8 @@ export function IpdAdmissionListScreen() {
                   <tr key={p.id}>
                     <td><b>{p.mrn}</b></td>
                     <td>{p.name}</td>
-                    <td>{p.phone || p.email || "â€”"}</td>
-                    <td style={{ textTransform: "capitalize" }}>{p.gender || "â€”"}</td>
+                    <td>{p.phone || p.email || "-"}</td>
+                    <td style={{ textTransform: "capitalize" }}>{p.gender || "-"}</td>
                     <td><Link className="admin-primary-button" style={{ padding: "8px 12px", fontSize: 13 }} to={`/ipd/admission/new?patient=${p.id}`}>Admit to IPD</Link></td>
                   </tr>
                 ))}

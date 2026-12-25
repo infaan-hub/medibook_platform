@@ -1,5 +1,5 @@
 /**
- * Unknown /api/* paths must answer with the §28 JSON 404 — never the SPA's
+ * Unknown /api/* paths must answer with the §28 JSON 404 - never the SPA's
  * HTML page (that silently turns a missing route into a client crash).
  */
 import { describe, expect, it } from "vitest";

@@ -1,5 +1,5 @@
 /**
- * Scheduling service — the exact TypeScript port of
+ * Scheduling service - the exact TypeScript port of
  * backend/doctors/scheduling.py::available_slots() plus the schedule
  * window / break / exception management views.
  *
@@ -129,7 +129,7 @@ export async function isSlotAvailable(
   return !overlapsBreak && !overlapsException && !overlapsAppointment;
 }
 
-/** GET /api/doctors/{id}/available-days/ — days in a month with ≥1 slot. */
+/** GET /api/doctors/{id}/available-days/ - days in a month with ≥1 slot. */
 export async function availableDays(
   doctorId: number,
   isAvailable: boolean,
@@ -144,7 +144,7 @@ export async function availableDays(
   const pad = (n: number) => String(n).padStart(2, "0");
 
   // Fetch every exception and booked slot for the whole month in two queries
-  // instead of one per day — the previous loop issued 2 queries per day.
+  // instead of one per day - the previous loop issued 2 queries per day.
   const [monthExceptions, bookedByDate] = await Promise.all([
     doctors.listExceptionsForMonth(doctorId, year, month),
     bookedSlotKeysForMonth(doctorId, year, month),

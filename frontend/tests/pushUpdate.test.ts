@@ -1,5 +1,5 @@
 /**
- * POST /api/push/update — the SW `pushsubscriptionchange` rotation endpoint.
+ * POST /api/push/update - the SW `pushsubscriptionchange` rotation endpoint.
  *
  * The browser rotates a subscription while the app is CLOSED (iOS endpoint
  * rotation, VAPID rotation, site-data wipe), so the page is not there to
@@ -7,11 +7,11 @@
  *
  *  - possession of the OLD endpoint is the proof for an anonymous caller:
  *    that row's endpoint/keys/device move to the fresh values and the row is
- *    REACTIVATED — but `user_id` is never touched (an attacker who somehow
+ *    REACTIVATED - but `user_id` is never touched (an attacker who somehow
  *    learns an endpoint must not be able to steal another account's inbox);
  *  - an authenticated caller may also register a fresh subscription directly;
  *  - a fresh endpoint that already exists as its own row (retry / second tab)
- *    is merged — the successor wins and the stale row is dropped, instead of
+ *    is merged - the successor wins and the stale row is dropped, instead of
  *    tripping the unique index;
  *  - a missing `oldEndpoint` match for an anonymous caller is a 404 (nothing
  *    to rotate), malformed payloads are 400s.
@@ -180,7 +180,7 @@ function freshSubscription(endpoint = "https://fcm.example/FRESH") {
 }
 
 beforeAll(() => {
-  // Read lazily by jose at sign/verify time — set it before any token is minted.
+  // Read lazily by jose at sign/verify time - set it before any token is minted.
   process.env.AUTH_SECRET = "vitest-rotation-secret";
 });
 
@@ -192,7 +192,7 @@ beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
 });
 
-describe("POST /api/push/update — anonymous rotation (endpoint possession)", () => {
+describe("POST /api/push/update - anonymous rotation (endpoint possession)", () => {
   it("swaps the old row onto the fresh endpoint without touching its owner", async () => {
     seed({ id: 41, endpoint: "https://fcm.example/OLD", user_id: 99, is_active: false });
 
@@ -243,7 +243,7 @@ describe("POST /api/push/update — anonymous rotation (endpoint possession)", (
     const body = (await res.json()) as { data: { id: number; endpoint: string } };
     expect(body.data.id).toBe(77);
 
-    // One row left: the live endpoint — the replaced row is dropped.
+    // One row left: the live endpoint - the replaced row is dropped.
     expect(state.rows).toHaveLength(1);
     expect(state.rows[0].id).toBe(77);
     expect(state.rows[0].p256dh_key).toBe("new-p256dh");
@@ -251,7 +251,7 @@ describe("POST /api/push/update — anonymous rotation (endpoint possession)", (
   });
 });
 
-describe("POST /api/push/update — authenticated registration", () => {
+describe("POST /api/push/update - authenticated registration", () => {
   it("registers the fresh subscription under the signed-in user when no oldEndpoint is carried", async () => {
     const token = await signAccessToken(5);
 
@@ -294,7 +294,7 @@ describe("POST /api/push/update — authenticated registration", () => {
   });
 });
 
-describe("POST /api/push/update — payload validation", () => {
+describe("POST /api/push/update - payload validation", () => {
   it("400s when newSubscription is missing entirely", async () => {
     const res = await post({ oldEndpoint: "https://fcm.example/OLD" });
 
@@ -315,7 +315,7 @@ describe("POST /api/push/update — payload validation", () => {
     expect(res.status).toBe(400);
     const body = (await res.json()) as { message: string };
     expect(body.message).toContain("p256dh_key");
-    // The stale row stays untouched — a bad payload must not half-rotate.
+    // The stale row stays untouched - a bad payload must not half-rotate.
     expect(state.rows[0].endpoint).toBe("https://fcm.example/OLD");
   });
 

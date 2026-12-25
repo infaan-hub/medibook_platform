@@ -1,12 +1,12 @@
 ﻿/**
- * Doctor discovery API (Â§27 â€” /api/doctors/*, backend slice B3).
+ * Doctor discovery API (Â§27 - /api/doctors/*, backend slice B3).
  *
  * Public endpoints:
- *  - GET /api/doctors/              â€” paginated list + search + filters
- *  - GET /api/doctors/:id/         â€” single doctor profile
- *  - GET /api/doctors/:id/availability/?date=YYYY-MM-DD â€” available slots
- *  - GET /api/doctors/me/schedule/ â€” doctor's own schedule (doctor role)
- *  - GET /api/doctors/me/schedule/:id/ â€” single schedule window
+ *  - GET /api/doctors/              - paginated list + search + filters
+ *  - GET /api/doctors/:id/         - single doctor profile
+ *  - GET /api/doctors/:id/availability/?date=YYYY-MM-DD - available slots
+ *  - GET /api/doctors/me/schedule/ - doctor's own schedule (doctor role)
+ *  - GET /api/doctors/me/schedule/:id/ - single schedule window
  */
 
 import { apiDelete, apiGet, apiPatch, apiPost } from "./client";
@@ -27,7 +27,7 @@ import type {
 export interface ListDoctorsParams {
   search?: string;
   specialty?: number;
-  /** Hospital city â€” doctor rows no longer carry a city string. */
+  /** Hospital city - doctor rows no longer carry a city string. */
   city?: string;
   hospital?: number;
   min_rating?: number;
@@ -43,25 +43,25 @@ export interface ListDoctorsParams {
   page_size?: number;
 }
 
-/** GET /api/doctors/ â€” paginated doctor directory with search + filters. */
+/** GET /api/doctors/ - paginated doctor directory with search + filters. */
 export function listDoctors(params: ListDoctorsParams = {}): Promise<
   Envelope<Paginated<DoctorProfile>>
 > {
   return apiGet<Paginated<DoctorProfile>>("/doctors/", params as Record<string, unknown>);
 }
 
-/** GET /api/doctors/top/ — the four doctors with the most appointments. */
+/** GET /api/doctors/top/ - the four doctors with the most appointments. */
 export function listTopDoctors(): Promise<Envelope<DoctorProfile[]>> {
   return apiGet<DoctorProfile[]>("/doctors/top/");
 }
 
-/** GET /api/doctors/:id/ â€” a single doctor's public professional profile. */
+/** GET /api/doctors/:id/ - a single doctor's public professional profile. */
 export function getDoctor(id: number, appointmentId?: number): Promise<Envelope<DoctorProfile>> {
   const query = appointmentId ? `?appointment_id=${appointmentId}` : "";
   return apiGet<DoctorProfile>(`/doctors/${id}/${query}`);
 }
 
-/** GET /api/doctors/:id/availability/?date=YYYY-MM-DD â€” available slots. */
+/** GET /api/doctors/:id/availability/?date=YYYY-MM-DD - available slots. */
 export function getDoctorAvailability(
   id: number,
   date?: string
@@ -71,7 +71,7 @@ export function getDoctorAvailability(
   return apiGet<DoctorAvailability>(`/doctors/${id}/availability/`, params);
 }
 
-/** GET /api/doctors/:id/available-days/?year=YYYY&month=MM â€” days with slots in a month. */
+/** GET /api/doctors/:id/available-days/?year=YYYY&month=MM - days with slots in a month. */
 export function getDoctorAvailableDays(
   id: number,
   year: number,
@@ -80,7 +80,7 @@ export function getDoctorAvailableDays(
   return apiGet<DoctorAvailableDays>(`/doctors/${id}/available-days/`, { year, month });
 }
 
-/** GET /api/doctors/me/schedule/ â€” the signed-in doctor's schedule windows. */
+/** GET /api/doctors/me/schedule/ - the signed-in doctor's schedule windows. */
 export function getMySchedule(): Promise<Envelope<ScheduleItem[]>> {
   return apiGet<ScheduleItem[]>("/doctors/me/schedule/");
 }
@@ -90,7 +90,7 @@ export function getMyDoctorProfile(): Promise<Envelope<DoctorProfile>> {
 }
 
 /**
- * GET /api/doctors/me/onboarding/ — first-login setup state.
+ * GET /api/doctors/me/onboarding/ - first-login setup state.
  * The server evaluates every requirement (notification subscription, practice
  * location, uploaded profile picture, My Doctor information) and returns the
  * persistent completion flag plus the first incomplete step, so the flow can
@@ -101,7 +101,7 @@ export function getDoctorOnboarding(): Promise<Envelope<DoctorOnboardingStatus>>
 }
 
 /**
- * POST /api/doctors/me/onboarding/complete/ — takes no payload. The server
+ * POST /api/doctors/me/onboarding/complete/ - takes no payload. The server
  * re-validates every requirement and only then marks onboarding complete; a
  * failure comes back as a §28 envelope naming the steps still outstanding.
  */
@@ -126,7 +126,7 @@ export function updateMyDoctorProfile(
   > & {
     /** Specialty ids (backend replaces the M2M set with these ids). */
     specialties?: number[];
-    /** Real practice coordinates â€” replaces the dropped city/office_address. */
+    /** Real practice coordinates - replaces the dropped city/office_address. */
   } & GeoInput
 ): Promise<Envelope<DoctorProfile>> {
   return apiPatch<DoctorProfile>("/doctors/me/profile/", payload);

@@ -1,5 +1,5 @@
 /**
- * Waiting-room queue (phase 11) — line ordering, timezone-correct check-in
+ * Waiting-room queue (phase 11) - line ordering, timezone-correct check-in
  * dates and the check-in payload. Pure helpers only.
  */
 import { describe, expect, it } from "vitest";
@@ -77,7 +77,7 @@ describe("buildQueue", () => {
     expect(slots.every((slot) => slot.waiting_count === 0)).toBe(true);
   });
 
-  it("drops done and cancelled appointments — they left the room", () => {
+  it("drops done and cancelled appointments - they left the room", () => {
     const slots = buildQueue(
       [
         row({ id: 1, status: "done", checked_in_at: at("2026-09-30T08:00:00Z") }),

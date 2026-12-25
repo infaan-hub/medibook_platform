@@ -25,14 +25,14 @@ export function getHealthRecords(patientId?: number): Promise<Envelope<Paginated
 }
 
 /**
- * POST /api/health-records/ — multipart upload.
+ * POST /api/health-records/ - multipart upload.
  *
  * The shared axios client defaults to `Content-Type: application/json`, and
  * axios 1.x reacts to that by JSON-stringifying any FormData payload (a File
  * serialises to `{}`). The document was therefore silently dropped: the API
  * stored every record with `file_id = null`, so no record ever had a file and
  * the View/Download buttons could never appear. Multipart must be requested
- * explicitly — exactly like `uploadProfileImage()` in api/auth.ts.
+ * explicitly - exactly like `uploadProfileImage()` in api/auth.ts.
  */
 export function uploadHealthRecord(data: FormData): Promise<Envelope<HealthRecord>> {
   return http

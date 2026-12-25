@@ -2,7 +2,7 @@
  * Locale catalog contract.
  *
  * Every supported language must expose exactly the English key set with the
- * same interpolation placeholders — otherwise a screen silently falls back to
+ * same interpolation placeholders - otherwise a screen silently falls back to
  * English (or renders a literal "{{count}}") after a language switch.
  */
 import { describe, expect, it } from "vitest";

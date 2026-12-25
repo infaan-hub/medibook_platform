@@ -1,5 +1,5 @@
 /**
- * Emergency appointment service — emergency booking, nearby doctor search, and
+ * Emergency appointment service - emergency booking, nearby doctor search, and
  * the emergency lifecycle (accept → in progress → done) including the
  * re-request rules:
  *
@@ -11,7 +11,7 @@
  *   DONE / REJECTED / CANCELLED / EXPIRED → the patient may file again.
  *
  * Every eligibility decision is made HERE, on the server, from database
- * timestamps — the client countdown is display-only.
+ * timestamps - the client countdown is display-only.
  */
 import { Prisma } from "@prisma/client";
 import { conflict, notFound, badRequest, forbidden, ValidationError } from "@/lib/errors";
@@ -36,7 +36,7 @@ type AppointmentWithPatient = Appointment & { patient: User };
 export type EmergencyRow = Appointment & { patient: User; doctor: Doctor & { user: User } };
 
 /**
- * Row shape returned by the nearby search — deliberately `select`s only the
+ * Row shape returned by the nearby search - deliberately `select`s only the
  * `User` columns `doctorDto()` reads so a password hash never travels with a
  * public emergency response.
  */
@@ -59,7 +59,7 @@ type NearbyDoctorRow = Prisma.DoctorGetPayload<{
 
 /**
  * Default search radius around the patient's position, in km. The HTTP route
- * clamps to MAX so internal callers can scan past it — auto-dispatch and the
+ * clamps to MAX so internal callers can scan past it - auto-dispatch and the
  * merged slot grid deliberately keep scanning until a doctor matches.
  */
 const EMERGENCY_RADIUS_KM = 5;
@@ -71,7 +71,7 @@ const EMERGENCY_SLOT_SECONDS = 30 * 60;
 /**
  * The re-request window (§4): this long after the patient filed the request,
  * with the doctor still not at IN_PROGRESS, the patient is eligible again.
- * Purely a server-side timestamp comparison — see `EMERGENCY_TIMEOUT_CUTOFF`.
+ * Purely a server-side timestamp comparison - see `EMERGENCY_TIMEOUT_CUTOFF`.
  */
 export const EMERGENCY_TIMEOUT_MS = 30 * 60 * 1000;
 
@@ -90,7 +90,7 @@ const MAX_SLOT_CANDIDATES = 25;
 const MIN_DOCTORS_WITH_SLOTS = 5;
 
 /**
- * The `NotificationType` DB enum has no emergency_* members — writing one
+ * The `NotificationType` DB enum has no emergency_* members - writing one
  * makes Prisma throw a validation error, so the notify() call inside create /
  * accept / reject 500'd the whole emergency flow. Emergency traffic reuses the
  * closest valid member instead; the message body (and, for the lifecycle
@@ -115,7 +115,7 @@ export const emergencyNotificationType = (
 const formatClock = (time: string) => time.slice(0, 5);
 
 /* ==========================================================================
-   Eligibility — the single source of truth for "may this patient request
+   Eligibility - the single source of truth for "may this patient request
    another emergency?" (§7). Everything reads server timestamps only.
    ========================================================================== */
 
@@ -139,7 +139,7 @@ export interface EmergencyEligibility {
 export interface ActiveEmergencyFacts {
   id: number;
   status: AppointmentStatus;
-  /** COALESCE(emergency_requested_at, created_at) — always server time. */
+  /** COALESCE(emergency_requested_at, created_at) - always server time. */
   requestedAt: Date;
 }
 
@@ -153,7 +153,7 @@ const ELIGIBLE: EmergencyEligibility = {
 };
 
 /**
- * Pure decision table (§33) — kept side-effect free so the 30-minute boundary
+ * Pure decision table (§33) - kept side-effect free so the 30-minute boundary
  * is unit-testable without a database or a real clock:
  *
  *   none / done / rejected / cancelled / expired → ALLOW
@@ -178,7 +178,7 @@ export function evaluateEmergencyEligibility(
     };
   }
 
-  // done / rejected / cancelled / expired — the request is over, the patient
+  // done / rejected / cancelled / expired - the request is over, the patient
   // is free straight away regardless of how long ago it was filed (§33).
   if (active.status !== "pending" && active.status !== "accepted") {
     return { ...ELIGIBLE, status: active.status, activeEmergencyId: active.id };
@@ -186,7 +186,7 @@ export function evaluateEmergencyEligibility(
 
   const availableAt = new Date(active.requestedAt.getTime() + EMERGENCY_TIMEOUT_MS);
   if (now.getTime() >= availableAt.getTime()) {
-    // Window closed before the doctor arrived — the caller will stamp the old
+    // Window closed before the doctor arrived - the caller will stamp the old
     // row EXPIRED, so this is a real ALLOW, not a stale read.
     return { ...ELIGIBLE, status: active.status, activeEmergencyId: active.id };
   }
@@ -206,7 +206,7 @@ export function evaluateEmergencyEligibility(
  * expire whatever timed out, then evaluate the remaining active emergency.
  *
  * `db` lets the create path run the exact same logic inside its transaction;
- * `now` exists for tests only — production callers always use server time.
+ * `now` exists for tests only - production callers always use server time.
  */
 export async function getEmergencyEligibility(
   patientId: number,
@@ -249,7 +249,7 @@ function emergencyBlockedConflict(eligibility: EmergencyEligibility) {
 }
 
 /* ==========================================================================
-   Status transitions — only the assigned doctor (or an admin) may move an
+   Status transitions - only the assigned doctor (or an admin) may move an
    emergency forward, and only along the legal path (§22).
    ========================================================================== */
 
@@ -320,7 +320,7 @@ export function normaliseEmergencyAction(raw: string | null | undefined): Emerge
  * dedicated /api/emergency/appointments/{id}/ route AND the generic
  * /api/appointments/{id}/{action}/ route (the doctor dashboard uses the latter).
  * Both therefore enforce the same transitions, stamps, notifications and
- * realtime events — there is no second, weaker path to the statuses.
+ * realtime events - there is no second, weaker path to the statuses.
  */
 export async function runEmergencyAction(
   req: Request,
@@ -367,7 +367,7 @@ function doctorLabel(appointment: Appointment & { doctor?: { user?: Partial<User
 
 
 /**
- * Distance maths lives in `lib/geo.ts` (`haversineKm`) — one implementation
+ * Distance maths lives in `lib/geo.ts` (`haversineKm`) - one implementation
  * shared with the doctor directory so "nearby" means the same thing
  * everywhere. The old local `calculateDistance` here was never called: every
  * nearby doctor came back with `distance: 0`.
@@ -465,7 +465,7 @@ export async function pickEmergencyDoctor(
 }
 
 /**
- * GET /api/emergency/available-slots/ — every free slot that day across the
+ * GET /api/emergency/available-slots/ - every free slot that day across the
  * doctors nearest the patient, merged into one grid. Slots identical to the
  * minute collapse onto their nearest provider, so the patient picks a time and
  * auto-dispatch decides who takes it.
@@ -523,7 +523,7 @@ export async function listAvailableEmergencySlots(
   );
 }
 
-/** POST /api/emergency/ — patient books an emergency appointment. */
+/** POST /api/emergency/ - patient books an emergency appointment. */
 export async function createEmergencyAppointment(req: Request, user: AuthUser, body: unknown) {
   const input = parse(emergencyAppointmentCreateSchema, body);
 
@@ -541,7 +541,7 @@ export async function createEmergencyAppointment(req: Request, user: AuthUser, b
   };
 
   // Patient-level guard first: if they already hold an active emergency, say
-  // so (409 + structured eligibility) instead of "slot not available" — the
+  // so (409 + structured eligibility) instead of "slot not available" - the
   // slot is often taken by their own emergency. This is a fast fail only; the
   // AUTHORITATIVE check runs again inside the create transaction below.
   const eligibility = await getEmergencyEligibility(user.id);
@@ -558,7 +558,7 @@ export async function createEmergencyAppointment(req: Request, user: AuthUser, b
   let distance: number | null = null;
 
   if (input.doctor !== undefined && input.doctor !== null) {
-    // Explicit choice (legacy clients) — validate that doctor directly.
+    // Explicit choice (legacy clients) - validate that doctor directly.
     const selected = await doctors.findDoctorById(Number(input.doctor)).catch(() => null);
     if (!selected) {
       throw badRequest("The selected doctor was not found.", {
@@ -577,7 +577,7 @@ export async function createEmergencyAppointment(req: Request, user: AuthUser, b
       name: `${selected.user.first_name} ${selected.user.last_name}`.trim(),
     };
   } else {
-    // No doctor chosen — prefer one who is available right now; if none is,
+    // No doctor chosen - prefer one who is available right now; if none is,
     // fall back to the nearest doctor regardless of their availability window
     // so the emergency is always dispatched and notified.
     const picked = await pickEmergencyDoctor(
@@ -615,7 +615,7 @@ export async function createEmergencyAppointment(req: Request, user: AuthUser, b
 
       // Authoritative eligibility re-check with the transaction handle: the
       // window may have closed while dispatch ran, or a concurrent request may
-      // have won. Server timestamps only — never anything the client sent.
+      // have won. Server timestamps only - never anything the client sent.
       const fresh = await getEmergencyEligibility(user.id, { db: tx, now: requestedAt });
       if (!fresh.canCreateEmergency) throw emergencyBlockedConflict(fresh);
 
@@ -656,7 +656,7 @@ export async function createEmergencyAppointment(req: Request, user: AuthUser, b
   await notify(
     target.user_id,
     emergencyNotificationType("requested"),
-    `Emergency ${date} ${formatClock(start)}–${formatClock(end)} assigned to you: ${input.emergency_reason.replace("_", " ")}.`,
+    `Emergency ${date} ${formatClock(start)}-${formatClock(end)} assigned to you: ${input.emergency_reason.replace("_", " ")}.`,
     appointment.id
   );
   if (appointment.status === "accepted") {
@@ -680,7 +680,7 @@ export async function createEmergencyAppointment(req: Request, user: AuthUser, b
 
 /**
  * Find nearby doctors for emergency appointment. `radiusKm` is NOT clamped
- * here — `Number.POSITIVE_INFINITY` is the "keep scanning until someone
+ * here - `Number.POSITIVE_INFINITY` is the "keep scanning until someone
  * matches" signal used by auto-dispatch; the HTTP route clamps its query
  * string to MAX_EMERGENCY_RADIUS_KM instead.
  */
@@ -765,7 +765,7 @@ export async function acceptEmergencyAppointment(req: Request, user: AuthUser, i
     updated.id
   );
 
-  // Realtime recipients are USER ids — updated.doctor_id is the profile row id.
+  // Realtime recipients are USER ids - updated.doctor_id is the profile row id.
   broadcastAppointmentEvent(updated, "appointment.emergency_accepted", [
     updated.patient_id,
     updated.doctor.user_id,
@@ -775,7 +775,7 @@ export async function acceptEmergencyAppointment(req: Request, user: AuthUser, i
 }
 
 /**
- * Doctor taps "Emergency In Progress" — they have physically arrived and are
+ * Doctor taps "Emergency In Progress" - they have physically arrived and are
  * seeing the patient (§9). From here the 30-minute rule no longer applies: the
  * patient stays blocked until this emergency reaches `done`.
  */
@@ -812,7 +812,7 @@ export async function startEmergencyInProgress(req: Request, user: AuthUser, id:
 }
 
 /**
- * Doctor taps "Done" — treatment finished. This is the ONLY state that ends an
+ * Doctor taps "Done" - treatment finished. This is the ONLY state that ends an
  * IN_PROGRESS emergency, and it releases the patient immediately (§12-14).
  */
 export async function completeEmergencyAppointment(req: Request, user: AuthUser, id: number) {
@@ -853,7 +853,7 @@ export async function rejectEmergencyAppointment(req: Request, user: AuthUser, i
   await assertEmergencyActor(user, appointment.doctor_id, "reject");
 
   // Auto-dispatched emergencies land on `accepted`, so rejecting has to work
-  // there too — the patient still needs a way out if the doctor cannot attend.
+  // there too - the patient still needs a way out if the doctor cannot attend.
   if (!canEmergencyTransition(appointment.status, "rejected")) {
     throw conflict("This emergency appointment is no longer open.");
   }
@@ -874,7 +874,7 @@ export async function rejectEmergencyAppointment(req: Request, user: AuthUser, i
     updated.id
   );
 
-  // Realtime recipients are USER ids — updated.doctor_id is the profile row id.
+  // Realtime recipients are USER ids - updated.doctor_id is the profile row id.
   broadcastAppointmentEvent(updated, "appointment.emergency_rejected", [
     updated.patient_id,
     updated.doctor.user_id,
@@ -885,7 +885,7 @@ export async function rejectEmergencyAppointment(req: Request, user: AuthUser, i
 
 /**
  * Cancel an emergency that has not started yet. Legal from `pending` / `accepted`
- * only — once the doctor is `in_progress` the visit can only end as `done`, so a
+ * only - once the doctor is `in_progress` the visit can only end as `done`, so a
  * cancel there would silently drop the treatment record (§22).
  *
  * The patient may cancel their OWN request (they filed it, they can withdraw it);
@@ -932,7 +932,7 @@ export async function cancelEmergencyAppointment(
 /**
  * Delete a finished emergency (DELETE /api/emergency/appointments/{id}/).
  *
- * Only legal once the visit is `done` — an emergency is the patient's record of
+ * Only legal once the visit is `done` - an emergency is the patient's record of
  * a live request and of the treatment they received, so it cannot be deleted
  * while it is pending, accepted, in progress, or merely timed out. Only the
  * assigned doctor or an admin may delete it; the patient cannot erase their own
@@ -968,7 +968,7 @@ export async function getPatientEmergencyAppointment(user: AuthUser) {
  * browser or a stale tab never keeps a dead request alive (§18).
  *
  * Exported because EVERY surface that can show an emergency queue has to sweep
- * first — the emergency screens do, and so does the doctor's appointments list,
+ * first - the emergency screens do, and so does the doctor's appointments list,
  * which otherwise kept showing timed-out requests as still `accepted`.
  */
 export async function sweepTimedOutEmergencies(doctorId?: number): Promise<void> {
@@ -990,8 +990,8 @@ export const EXPIRED_RETENTION_MS = 24 * 60 * 60 * 1000;
  * 24-hour archival for emergency history: preserve expired rows while marking
  * them deleted from active appointment views.
  *
- * Broadcasts `appointment.deleted` per row — the same realtime contract as a
- * manual delete — so open doctor/patient screens drop them without a reload.
+ * Broadcasts `appointment.deleted` per row - the same realtime contract as a
+ * manual delete - so open doctor/patient screens drop them without a reload.
  * Returns how many rows were removed.
  */
 export async function purgeExpiredAppointments(): Promise<number> {
@@ -1028,7 +1028,7 @@ export async function getDoctorEmergencyAppointments(user: AuthUser) {
 }
 
 /**
- * GET /api/emergency/ — role-scoped emergency queue (the UI's sidebar screen
+ * GET /api/emergency/ - role-scoped emergency queue (the UI's sidebar screen
  * loads exactly this):
  *   patient → their own emergency appointments, newest first (0..1 active)
  *   doctor  → live requests assigned to them (pending / accepted / in progress)

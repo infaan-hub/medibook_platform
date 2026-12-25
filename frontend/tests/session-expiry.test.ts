@@ -1,5 +1,5 @@
 /**
- * Session-expiry engine — a never-started session must not stay actionable
+ * Session-expiry engine - a never-started session must not stay actionable
  * after its scheduled window has passed:
  *
  *  • training sessions are date-only, so they expire when their UTC day ends;
@@ -396,7 +396,7 @@ describe("training session expiry", () => {
     });
   });
 
-  it("is idempotent — a second pass changes nothing and does not notify twice", async () => {
+  it("is idempotent - a second pass changes nothing and does not notify twice", async () => {
     const request = harness.addTrainingRequest();
     harness.addTrainingSession(request.id, { session_date: YESTERDAY });
 

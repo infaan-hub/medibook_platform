@@ -11,7 +11,7 @@ import { parse } from "@/validators/base";
 import { patientDto } from "@/lib/serializers";
 import type { AuthUser } from "@/lib/auth";
 
-/** GET /api/patients/<userId>/ — doctor reads a linked patient's profile. */
+/** GET /api/patients/<userId>/ - doctor reads a linked patient's profile. */
 export const GET = handler(async (ctx) => {
   const user = await requireDoctor(ctx.req);
   const targetUserId = Number(ctx.params.userId);

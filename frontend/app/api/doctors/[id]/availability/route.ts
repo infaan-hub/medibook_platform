@@ -4,7 +4,7 @@ import { todayIso, isoWeekday } from "@/lib/dates";
 import { listActiveWindowsForWeekday, findDoctorById } from "@/repositories/doctors.repo";
 import { availableSlots } from "@/services/schedule.service";
 
-/** GET /api/doctors/{id}/availability/?date=YYYY-MM-DD — available window ranges. */
+/** GET /api/doctors/{id}/availability/?date=YYYY-MM-DD - available window ranges. */
 export const GET = handler(async ({ req, params }) => {
   const id = Number(params.id);
   if (!Number.isInteger(id)) throw notFound();

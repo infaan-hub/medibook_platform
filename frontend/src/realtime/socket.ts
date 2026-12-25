@@ -1,5 +1,5 @@
 /**
- * Realtime socket — single authenticated WebSocket per signed-in session.
+ * Realtime socket - single authenticated WebSocket per signed-in session.
  *
  * - ONE WebSocket to /ws/notifications/ (Vite proxies to the Next.js backend).
  * - Server frames are §realtime envelopes: {id, type, event, timestamp, version, entity_id, payload}.
@@ -82,7 +82,7 @@ interface RealtimeOrigin {
  *
  * Accepts ws://, wss://, http://, https:// or a bare host. The previous code
  * stripped only `ws://` / `wss://`, so an `https://` value was split on "/"
- * into the literal string "https:" — which then failed the `.vercel.app`
+ * into the literal string "https:" - which then failed the `.vercel.app`
  * check (so the "no realtime here, use polling" guard never fired) and got
  * double-prefixed into `wss://https//host`, which fails DNS.
  *
@@ -400,7 +400,7 @@ class RealtimeClient {
 
     // Production may host the WS on another origin. Prefer NEXT_PUBLIC_WS_URL when set;
     // otherwise same-origin /ws/notifications/. The origin is already
-    // normalised (bare host, no scheme, no path — see parseRealtimeOrigin), so
+    // normalised (bare host, no scheme, no path - see parseRealtimeOrigin), so
     // the scheme is applied exactly once: prefixing a value that still carried
     // "https://" produced "wss://https//host", which cannot resolve.
     const configuredWs = process.env.NEXT_PUBLIC_WS_URL as string | undefined;

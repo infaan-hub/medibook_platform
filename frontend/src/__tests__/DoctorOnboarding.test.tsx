@@ -1,13 +1,13 @@
 /**
- * /doctor/onboarding — first-login setup flow.
+ * /doctor/onboarding - first-login setup flow.
  *
  * The flow is server-driven: `GET /doctors/me/onboarding/` decides the
  * outstanding steps (resume point), `POST` is the ONLY way to become complete
  * and can be refused. These tests pin the three behaviours that matter:
- *   1. resume — the panel opens on the first step the server still reports;
- *   2. refusal — a rejected completion keeps the doctor in the flow and moves
+ *   1. resume - the panel opens on the first step the server still reports;
+ *   2. refusal - a rejected completion keeps the doctor in the flow and moves
  *      to the step that failed, showing the real error;
- *   3. success — the session user flips and the router leaves the flow.
+ *   3. success - the session user flips and the router leaves the flow.
  */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -185,7 +185,7 @@ beforeEach(() => {
   mocks.listSpecialties.mockResolvedValue(specialtyList());
 });
 
-describe("doctor onboarding — resume", () => {
+describe("doctor onboarding - resume", () => {
   it("opens on the first step the server still reports as outstanding", async () => {
     mocks.getDoctorOnboarding.mockResolvedValue(
       status({ location: true, profile_image: true, doctor_profile: true })
@@ -252,7 +252,7 @@ describe("doctor onboarding — resume", () => {
   });
 });
 
-describe("doctor onboarding — every setup item is a real action", () => {
+describe("doctor onboarding - every setup item is a real action", () => {
   it("runs the task behind each step when its button is tapped", async () => {
     mocks.push.actionLabel = "Allow";
     mocks.getDoctorOnboarding.mockResolvedValue(status({}));
@@ -263,10 +263,10 @@ describe("doctor onboarding — every setup item is a real action", () => {
       await screen.findByRole("heading", { name: /turn on notifications/i })
     ).toBeInTheDocument();
 
-    // 1 — notifications: the existing permission/subscription machine.
+    // 1 - notifications: the existing permission/subscription machine.
     expect(screen.getByRole("button", { name: /allow/i })).toBeInTheDocument();
 
-    // 2 — location: GPS capture plus the redirect to the real location form.
+    // 2 - location: GPS capture plus the redirect to the real location form.
     fireEvent.click(stepButtons()[1]);
     expect(
       await screen.findByRole("button", { name: /use my current location/i })
@@ -276,24 +276,24 @@ describe("doctor onboarding — every setup item is a real action", () => {
       "/doctor/personal"
     );
 
-    // 3 — profile picture: opens the real file picker trigger.
+    // 3 - profile picture: opens the real file picker trigger.
     fireEvent.click(stepButtons()[2]);
     expect(await screen.findByRole("button", { name: /upload photo/i })).toBeInTheDocument();
 
-    // 4 — My Doctor: opens the REAL My Doctor page, no duplicate form here.
+    // 4 - My Doctor: opens the REAL My Doctor page, no duplicate form here.
     fireEvent.click(stepButtons()[3]);
     expect(
       screen.getByRole("link", { name: /open my doctor information/i })
     ).toHaveAttribute("href", "/doctor/personal");
     expect(screen.queryByRole("textbox", { name: /first name/i })).toBeNull();
 
-    // 5 — Save and finish: the server-validated completion action.
+    // 5 - Save and finish: the server-validated completion action.
     fireEvent.click(stepButtons()[4]);
     expect(await screen.findByRole("button", { name: /finish setup/i })).toBeInTheDocument();
   });
 });
 
-describe("doctor onboarding — notifications step", () => {
+describe("doctor onboarding - notifications step", () => {
   it("registers the device through the existing push flow, then re-reads the server", async () => {
     mocks.getDoctorOnboarding.mockResolvedValue(
       status({ location: true, profile_image: true, doctor_profile: true })
@@ -314,7 +314,7 @@ describe("doctor onboarding — notifications step", () => {
     mocks.getDoctorOnboarding.mockResolvedValue(
       status({ location: true, profile_image: true, doctor_profile: true })
     );
-    // The browser holds a subscription but the server has no row for it yet —
+    // The browser holds a subscription but the server has no row for it yet -
     // this used to render a bare hint with nothing to tap.
     mocks.push.state = "SUBSCRIBED";
     mocks.push.permission = "granted";
@@ -341,7 +341,7 @@ describe("doctor onboarding — notifications step", () => {
     mocks.push.permission = "denied";
     mocks.push.actionLabel = null;
     mocks.push.message =
-      "Notifications are blocked — enable them in your device settings.";
+      "Notifications are blocked - enable them in your device settings.";
 
     renderFlow();
 
@@ -352,14 +352,14 @@ describe("doctor onboarding — notifications step", () => {
     expect(
       screen.getByText(/enable them in your device settings/i)
     ).toBeInTheDocument();
-    // Guidance only — no fake button that would do nothing.
+    // Guidance only - no fake button that would do nothing.
     expect(
       screen.queryByRole("button", { name: /allow|enable|register/i })
     ).toBeNull();
   });
 });
 
-describe("doctor onboarding — completion", () => {
+describe("doctor onboarding - completion", () => {
   it("keeps the doctor in the flow and names the step the server refused", async () => {
     const allDone = status({
       notifications: true,

@@ -1,5 +1,5 @@
 /**
- * LIVE push probe — `npm run probe:push`.
+ * LIVE push probe - `npm run probe:push`.
  *
  * This is a diagnostic, not an assertion. It reports whether web push is
  * actually configured and, for every real browser subscription in the
@@ -27,7 +27,7 @@ function loadEnvFile(): void {
   try {
     raw = readFileSync(".env", "utf8");
   } catch {
-    return; // no .env (e.g. probing a deployed host) — use the ambient env
+    return; // no .env (e.g. probing a deployed host) - use the ambient env
   }
   for (const line of raw.split(/\r?\n/)) {
     const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
@@ -111,7 +111,7 @@ describe("push probe", () => {
           { endpoint: s.endpoint, keys: { p256dh: s.p256dh_key, auth: s.auth_key } },
           JSON.stringify({
             title: "MediBook probe",
-            body: "Push delivery check — no action needed.",
+            body: "Push delivery check - no action needed.",
           }),
           { TTL: 60, urgency: "high", topic: `probe-${s.id}` }
         );
