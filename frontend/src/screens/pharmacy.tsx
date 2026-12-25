@@ -74,11 +74,91 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
     {loading ? <Skeleton lines={8} /> : <>
       {section === "dashboard" && <>
         <div className="admin-metrics">
-          {[ ["Medicines", dash?.medicines ?? 0, "Active catalogue items"], ["Low stock", dash?.low_stock ?? 0, "At/below reorder level"], ["Expired batches", dash?.expired_batches ?? 0, "Needs removal"], ["Expiring soon", dash?.expiring_soon ?? 0, "Next 30 days"], ["Dispenses today", dash?.dispenses_today ?? 0, "OPD + IPD"], ["Pending bills", dash?.pending_bills ?? 0, "Unpaid/partial"], ["Revenue today", money(dash?.revenue_today ?? 0), "Paid amount"] ].map(([label,value,detail]:any)=>(<Card key={String(label)} className="admin-metric"><span className="admin-metric__label">{label}</span><strong>{String(value)}</strong><span className="admin-metric__detail">{detail}</span></Card>))}
+          {[
+            { label: "Medicines", value: dash?.medicines ?? 0, detail: "Active catalogue items", tone: "#0f766e", bg: "#ecfeff" },
+            { label: "Low stock", value: dash?.low_stock ?? 0, detail: "At or below reorder level", tone: "#b45309", bg: "#fffbeb" },
+            { label: "Expired batches", value: dash?.expired_batches ?? 0, detail: "Needs removal", tone: "#b91c1c", bg: "#fef2f2" },
+            { label: "Expiring soon", value: dash?.expiring_soon ?? 0, detail: "Next 30 days", tone: "#c2410c", bg: "#fff7ed" },
+            { label: "Dispenses today", value: dash?.dispenses_today ?? 0, detail: "OPD + IPD", tone: "#1d4ed8", bg: "#eff6ff" },
+            { label: "Pending bills", value: dash?.pending_bills ?? 0, detail: "Unpaid / partial", tone: "#7c3aed", bg: "#f5f3ff" },
+            { label: "Revenue today", value: money(dash?.revenue_today ?? 0), detail: "Paid amount", tone: "#166534", bg: "#f0fdf4" },
+          ].map((m:any) => (
+            <Card key={m.label} className="admin-metric" style={{ borderTop: `4px solid ${m.tone}`, background: m.bg }}>
+              <span className="admin-metric__label" style={{ color: m.tone }}>{m.label}</span>
+              <strong style={{ fontSize: 28, color: "#0f172a" }}>{String(m.value)}</strong>
+              <span className="admin-metric__detail">{m.detail}</span>
+            </Card>
+          ))}
         </div>
-        <Card className="admin-chart-card" style={{marginTop:16}}><div className="admin-card-heading"><div><h2>Today's overview</h2><p>Stock, expiry and dispensing summary.</p></div></div>
-          <div className="admin-form-grid"><div><div className="admin-eyebrow">Active medicines</div><div>{dash?.medicines ?? 0}</div></div><div><div className="admin-eyebrow">Low stock</div><div>{dash?.low_stock ?? 0}</div></div><div><div className="admin-eyebrow">Expired batches</div><div>{dash?.expired_batches ?? 0}</div></div><div><div className="admin-eyebrow">Expiring soon</div><div>{dash?.expiring_soon ?? 0}</div></div></div>
-        </Card>
+
+        <div className="admin-dashboard-grid" style={{ marginTop: 16 }}>
+          <Card className="admin-chart-card">
+            <div className="admin-card-heading"><div><h2>Pharmacy activity</h2><p>Stock, expiry and dispensing summary.</p></div></div>
+            {(() => {
+              const rows = [
+                { label: "Active medicines", value: Number(dash?.medicines ?? 0), color: "#0f766e" },
+                { label: "Low stock", value: Number(dash?.low_stock ?? 0), color: "#b45309" },
+                { label: "Expired batches", value: Number(dash?.expired_batches ?? 0), color: "#b91c1c" },
+                { label: "Expiring soon", value: Number(dash?.expiring_soon ?? 0), color: "#c2410c" },
+                { label: "Dispenses today", value: Number(dash?.dispenses_today ?? 0), color: "#1d4ed8" },
+                { label: "Pending bills", value: Number(dash?.pending_bills ?? 0), color: "#7c3aed" },
+              ];
+              const max = Math.max(1, ...rows.map(r => r.value));
+              return <div style={{ display: "grid", gap: 10 }}>
+                {rows.map(r => (
+                  <div key={r.label} style={{ display: "grid", gridTemplateColumns: "140px 1fr 48px", gap: 10, alignItems: "center" }}>
+                    <div style={{ fontSize: 13, color: "#475569" }}>{r.label}</div>
+                    <div style={{ background: "#e2e8f0", borderRadius: 999, height: 10, overflow: "hidden" }}>
+                      <div style={{ width: `${Math.max(4, (r.value / max) * 100)}%`, background: r.color, height: "100%", borderRadius: 999 }} />
+                    </div>
+                    <div style={{ fontWeight: 700, color: "#0f172a", textAlign: "right" }}>{r.value}</div>
+                  </div>
+                ))}
+              </div>;
+            })()}
+          </Card>
+
+          <Card className="admin-chart-card">
+            <div className="admin-card-heading"><div><h2>Today's snapshot</h2><p>Quick operational status.</p></div></div>
+            <div style={{ display: "grid", gap: 12 }}>
+              {[
+                { label: "Revenue today", value: money(dash?.revenue_today ?? 0), note: "Collected payments" },
+                { label: "Pending bills", value: String(dash?.pending_bills ?? 0), note: "Need billing follow-up" },
+                { label: "Stock alerts", value: String((dash?.low_stock ?? 0) + (dash?.expired_batches ?? 0) + (dash?.expiring_soon ?? 0)), note: "Low stock + expiry issues" },
+                { label: "Dispenses today", value: String(dash?.dispenses_today ?? 0), note: "OPD and IPD combined" },
+              ].map((r) => (
+                <div key={r.label} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "10px 0", borderBottom: "1px solid #e2e8f0" }}>
+                  <div><div style={{ fontWeight: 600, color: "#0f172a" }}>{r.label}</div><div style={{ fontSize: 12, color: "#64748b" }}>{r.note}</div></div>
+                  <div style={{ fontWeight: 700, color: "#0f172a" }}>{r.value}</div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+
+        <div className="admin-dashboard-grid" style={{ marginTop: 16 }}>
+          <Card className="admin-table-card">
+            <div className="admin-card-heading"><div><h2>Recent dispenses</h2><p>Latest OPD/IPD dispensing activity.</p></div></div>
+            {dispenses.length === 0 ? <EmptyState title="No dispenses yet" description="Dispensing activity will appear here." /> : (
+              <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Time</th><th>Type</th><th>Patient</th><th>Items</th></tr></thead><tbody>
+                {dispenses.slice(0,6).map((x:any) => (<tr key={x.id}><td>{dt(x.dispensed_at)}</td><td>{x.type}</td><td>{x.patient ? ((x.patient.first_name||"")+" "+(x.patient.last_name||"")).trim() || x.patient.username : "-"}</td><td>{(x.items||[]).map((it:any)=>it.medicine?.name+" x"+it.quantity).join(", ") || "-"}</td></tr>))}
+              </tbody></table></div>
+            )}
+          </Card>
+
+          <Card className="admin-table-card">
+            <div className="admin-card-heading"><div><h2>Attention needed</h2><p>Low stock and expiry alerts.</p></div></div>
+            {stockRows.filter((m:any)=>m.stock <= m.reorder_level).length === 0 && (expiry.expired||[]).length === 0 && (expiry.expiring_soon||[]).length === 0 ? (
+              <EmptyState title="No alerts" description="Stock and expiry are in good shape." />
+            ) : (
+              <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Issue</th><th>Item</th><th>Detail</th></tr></thead><tbody>
+                {stockRows.filter((m:any)=>m.stock <= m.reorder_level).slice(0,4).map((m:any)=>(<tr key={"low-"+m.id}><td><span className="admin-status-pill is-cancelled">Low stock</span></td><td>{m.name}</td><td>{m.stock} / reorder {m.reorder_level}</td></tr>))}
+                {(expiry.expired||[]).slice(0,3).map((b:any)=>(<tr key={"exp-"+b.id}><td><span className="admin-status-pill is-cancelled">Expired</span></td><td>{b.medicine?.name}</td><td>{b.batch_number} ({d(b.expiry_date)})</td></tr>))}
+                {(expiry.expiring_soon||[]).slice(0,3).map((b:any)=>(<tr key={"soon-"+b.id}><td><span className="admin-status-pill is-pending">Expiring soon</span></td><td>{b.medicine?.name}</td><td>{b.batch_number} ({d(b.expiry_date)})</td></tr>))}
+              </tbody></table></div>
+            )}
+          </Card>
+        </div>
       </>}
 
       {section === "catalogue" && <>
