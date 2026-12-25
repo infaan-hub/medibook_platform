@@ -97,12 +97,12 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
 
     {error && <ErrorState message={error} onRetry={() => void load()} />}
     {loading ? <Skeleton lines={6} /> : <>
-      <div className="admin-metrics">
+      {!params.id && <div className="admin-metrics">
         <MetricCard label="Total orders" value={stats.total} detail="All lab orders" tone="admin-metric__icon--blue" icon={<FileText size={19} />} />
         <MetricCard label="Pending" value={stats.pending} detail="Ordered / in progress" tone="admin-metric__icon--amber" icon={<Clock3 size={19} />} />
         <MetricCard label="Resulted" value={stats.resulted} detail="Results entered/verified" tone="admin-metric__icon--teal" icon={<CheckCircle2 size={19} />} />
         <MetricCard label="Cancelled" value={stats.cancelled} detail="Cancelled orders" tone="admin-metric__icon--violet" icon={<Activity size={19} />} />
-      </div>
+      </div>}
 
       <div className="admin-dashboard-grid">
         {(section === "dashboard" || section === "orders") && <Card className="admin-chart-card">

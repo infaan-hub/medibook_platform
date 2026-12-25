@@ -415,7 +415,7 @@ function NavLinks({ items, side = false, onNavigate, user }: { items: NavItem[];
                 item.icon
               )}
             </span>
-            <span className="nav-item__label">{item.labelKey ? t(item.labelKey) : item.label}</span>
+            <span className="nav-item__label">{item.labelKey ? t(item.labelKey, { defaultValue: item.label }) : item.label}</span>
             {!side && <span className="nav-item__bar" aria-hidden="true" />}
           </Link>
         );
