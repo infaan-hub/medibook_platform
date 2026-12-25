@@ -7,10 +7,6 @@ import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components
 import { useToast } from "../state/app-context";
 import { useRealtimeSync } from "../realtime/socket";
 
-function MetricCard({ label, value, icon, tone, detail }: { label: string; value: number | string; icon: ReactNode; tone: string; detail: string }) {
-  return <Card className="admin-metric"><span className={`admin-metric__icon ${tone}`}>{icon}</span><span className="admin-metric__label">{label}</span><strong>{value}</strong><span className="admin-metric__detail">{detail}</span></Card>;
-}
-
 function DonutChart({ parts }: { parts: { label: string; value: number; color: string }[] }) {
   const total = parts.reduce((s, p) => s + p.value, 0) || 1;
   const radius = 54;
@@ -133,12 +129,6 @@ export function NurseDashboardScreen({ section = "dashboard" }: { section?: "das
 
     {error && <ErrorState message={error} onRetry={() => void load()} />}
     {loading ? <Skeleton lines={6} /> : <>
-      <div className="admin-metrics">
-        <MetricCard label="Queue total" value={stats.total} detail="Walk-ins/checked-in today" tone="admin-metric__icon--blue" icon={<Users size={19} />} />
-        <MetricCard label="Waiting triage" value={stats.waiting} detail="Need nurse attention" tone="admin-metric__icon--amber" icon={<Clock3 size={19} />} />
-        <MetricCard label="Checked in" value={stats.ready} detail="Ready for vitals/handoff" tone="admin-metric__icon--teal" icon={<CheckCircle2 size={19} />} />
-        <MetricCard label="Triage mode" value={section === "vitals" ? "Vitals" : "Queue"} detail="Nurse workflow" tone="admin-metric__icon--violet" icon={<Stethoscope size={19} />} />
-      </div>
 
       {section === "dashboard" && <div className="admin-dashboard-grid">
         <Card className="admin-chart-card">
