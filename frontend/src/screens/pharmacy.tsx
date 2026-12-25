@@ -93,46 +93,77 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
 
         <div className="admin-dashboard-grid" style={{ marginTop: 16 }}>
           <Card className="admin-chart-card">
-            <div className="admin-card-heading"><div><h2>Pharmacy activity</h2><p>Stock, expiry and dispensing summary.</p></div></div>
+            <div className="admin-card-heading"><div><h2>Activity chart</h2><p>Stock, expiry and dispensing summary.</p></div></div>
             {(() => {
               const rows = [
-                { label: "Active medicines", value: Number(dash?.medicines ?? 0), color: "#0f766e" },
-                { label: "Low stock", value: Number(dash?.low_stock ?? 0), color: "#b45309" },
-                { label: "Expired batches", value: Number(dash?.expired_batches ?? 0), color: "#b91c1c" },
-                { label: "Expiring soon", value: Number(dash?.expiring_soon ?? 0), color: "#c2410c" },
-                { label: "Dispenses today", value: Number(dash?.dispenses_today ?? 0), color: "#1d4ed8" },
-                { label: "Pending bills", value: Number(dash?.pending_bills ?? 0), color: "#7c3aed" },
+                { label: "Medicines", value: Number(dash?.medicines ?? 0), color: "#0f766e" },
+                { label: "Low stock", value: Number(dash?.low_stock ?? 0), color: "#f59e0b" },
+                { label: "Expired", value: Number(dash?.expired_batches ?? 0), color: "#ef4444" },
+                { label: "Expiring", value: Number(dash?.expiring_soon ?? 0), color: "#f97316" },
+                { label: "Dispenses", value: Number(dash?.dispenses_today ?? 0), color: "#3b82f6" },
+                { label: "Pending bills", value: Number(dash?.pending_bills ?? 0), color: "#8b5cf6" },
               ];
               const max = Math.max(1, ...rows.map(r => r.value));
-              return <div style={{ display: "grid", gap: 10 }}>
-                {rows.map(r => (
-                  <div key={r.label} style={{ display: "grid", gridTemplateColumns: "140px 1fr 48px", gap: 10, alignItems: "center" }}>
-                    <div style={{ fontSize: 13, color: "#475569" }}>{r.label}</div>
-                    <div style={{ background: "#e2e8f0", borderRadius: 999, height: 10, overflow: "hidden" }}>
-                      <div style={{ width: `${Math.max(4, (r.value / max) * 100)}%`, background: r.color, height: "100%", borderRadius: 999 }} />
-                    </div>
-                    <div style={{ fontWeight: 700, color: "#0f172a", textAlign: "right" }}>{r.value}</div>
-                  </div>
-                ))}
+              const W = 560, H = 260, padX = 36, padY = 20, baseY = H - 34;
+              const chartW = W - padX * 2;
+              const barW = Math.min(52, (chartW / rows.length) - 18);
+              return <div style={{ width: "100%", overflowX: "auto" }}>
+                <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", minWidth: 420, height: 280, display: "block" }}>
+                  {[0,0.25,0.5,0.75,1].map((t) => {
+                    const y = padY + (1-t) * (baseY - padY);
+                    return <g key={t}><line x1={padX} y1={y} x2={W-padX} y2={y} stroke="#e2e8f0" strokeDasharray="4 4" /><text x={8} y={y+4} fontSize="10" fill="#94a3b8">{Math.round(max*t)}</text></g>;
+                  })}
+                  {rows.map((r, i) => {
+                    const h = Math.max(r.value > 0 ? 4 : 0, (r.value / max) * (baseY - padY));
+                    const x = padX + i * (chartW / rows.length) + ((chartW / rows.length) - barW) / 2;
+                    const y = baseY - h;
+                    return <g key={r.label}>
+                      <rect x={x} y={y} width={barW} height={h} rx="8" fill={r.color} opacity="0.9" />
+                      <text x={x + barW/2} y={y - 6} textAnchor="middle" fontSize="11" fontWeight="700" fill="#334155">{r.value}</text>
+                      <text x={x + barW/2} y={H - 10} textAnchor="middle" fontSize="10" fill="#64748b">{r.label}</text>
+                    </g>;
+                  })}
+                  <line x1={padX} y1={baseY} x2={W-padX} y2={baseY} stroke="#cbd5e1" />
+                </svg>
               </div>;
             })()}
           </Card>
 
           <Card className="admin-chart-card">
-            <div className="admin-card-heading"><div><h2>Today's snapshot</h2><p>Quick operational status.</p></div></div>
-            <div style={{ display: "grid", gap: 12 }}>
-              {[
-                { label: "Revenue today", value: money(dash?.revenue_today ?? 0), note: "Collected payments" },
-                { label: "Pending bills", value: String(dash?.pending_bills ?? 0), note: "Need billing follow-up" },
-                { label: "Stock alerts", value: String((dash?.low_stock ?? 0) + (dash?.expired_batches ?? 0) + (dash?.expiring_soon ?? 0)), note: "Low stock + expiry issues" },
-                { label: "Dispenses today", value: String(dash?.dispenses_today ?? 0), note: "OPD and IPD combined" },
-              ].map((r) => (
-                <div key={r.label} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "10px 0", borderBottom: "1px solid #e2e8f0" }}>
-                  <div><div style={{ fontWeight: 600, color: "#0f172a" }}>{r.label}</div><div style={{ fontSize: 12, color: "#64748b" }}>{r.note}</div></div>
-                  <div style={{ fontWeight: 700, color: "#0f172a" }}>{r.value}</div>
+            <div className="admin-card-heading"><div><h2>Stock health diagram</h2><p>Distribution of inventory status.</p></div></div>
+            {(() => {
+              const parts = [
+                { label: "Healthy stock", value: Math.max(0, Number(dash?.medicines ?? 0) - Number(dash?.low_stock ?? 0)), color: "#10b981" },
+                { label: "Low stock", value: Number(dash?.low_stock ?? 0), color: "#f59e0b" },
+                { label: "Expired batches", value: Number(dash?.expired_batches ?? 0), color: "#ef4444" },
+                { label: "Expiring soon", value: Number(dash?.expiring_soon ?? 0), color: "#f97316" },
+              ];
+              const total = parts.reduce((a,b)=>a+b.value,0);
+              const r = 78, c = 2 * Math.PI * r;
+              let offset = 0;
+              const segs = parts.map(p => { const frac = total ? p.value/total : 0; const dashLen = frac * c; const seg = { ...p, dashLen, offset }; offset += dashLen; return seg; });
+              const healthyPct = total ? Math.round((parts[0].value / Math.max(1, Number(dash?.medicines ?? 0))) * 100) : 100;
+              return <div style={{ display: "grid", gridTemplateColumns: "220px 1fr", gap: 16, alignItems: "center" }}>
+                <svg viewBox="0 0 200 200" style={{ width: 200, height: 200, margin: "0 auto" }}>
+                  <circle cx="100" cy="100" r={r} fill="none" stroke="#e2e8f0" strokeWidth="22" />
+                  {total > 0 ? segs.map((p) => (
+                    <circle key={p.label} cx="100" cy="100" r={r} fill="none" stroke={p.color} strokeWidth="22"
+                      strokeDasharray={`${p.dashLen} ${c - p.dashLen}`} strokeDashoffset={-p.offset} transform="rotate(-90 100 100)" />
+                  )) : <circle cx="100" cy="100" r={r} fill="none" stroke="#10b981" strokeWidth="22" />}
+                  <text x="100" y="96" textAnchor="middle" fontSize="24" fontWeight="800" fill="#0f172a">{total > 0 ? healthyPct : 100}%</text>
+                  <text x="100" y="116" textAnchor="middle" fontSize="11" fill="#64748b">healthy</text>
+                </svg>
+                <div style={{ display: "grid", gap: 10 }}>
+                  {parts.map(p => (
+                    <div key={p.label} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}><span style={{ width: 10, height: 10, borderRadius: 999, background: p.color, display: "inline-block" }} /><span style={{ color: "#334155", fontSize: 14 }}>{p.label}</span></div>
+                      <strong style={{ color: "#0f172a" }}>{p.value}</strong>
+                    </div>
+                  ))}
+                  <div style={{ marginTop: 8, paddingTop: 10, borderTop: "1px solid #e2e8f0", fontSize: 12, color: "#64748b" }}>Total tracked medicines: <b style={{ color: "#0f172a" }}>{dash?.medicines ?? 0}</b></div>
                 </div>
-              ))}
-            </div>
+              </div>;
+            })()}
           </Card>
         </div>
 
