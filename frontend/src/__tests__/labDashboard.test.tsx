@@ -109,21 +109,15 @@ describe("LabDashboardScreen dashboard diagrams", () => {
   it("shows the KPI cards with their diagrams and the analytics charts on /lab/dashboard", async () => {
     renderScreen("dashboard");
 
-    expect(await screen.findByText("Total orders")).toBeInTheDocument();
+    expect(await screen.findByText("Order status breakdown")).toBeInTheDocument();
+    expect(screen.queryByText("Total orders")).not.toBeInTheDocument();
     for (const label of ["Pending", "Resulted", "Cancelled"]) {
       expect(screen.getAllByText(label).length).toBeGreaterThanOrEqual(2);
     }
 
-    expect(screen.getByText("Order status breakdown")).toBeInTheDocument();
     expect(screen.getByText("Lab workflow")).toBeInTheDocument();
     expect(screen.getByText("Orders received")).toBeInTheDocument();
 
-    expect(
-      screen.getByRole("img", { name: "Pending 2, resulted 2, cancelled 0" })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("img", { name: "4 total orders: 2 pending, 2 resulted, 0 cancelled" })
-    ).toBeInTheDocument();
     expect(
       screen.getByRole("img", { name: "Ordered 1, in progress 1, resulted 2" })
     ).toBeInTheDocument();

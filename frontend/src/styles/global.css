@@ -3904,12 +3904,8 @@ a { color: var(--color-primary); }
 /* ---- Lab dashboard analytics (/lab/dashboard) ---- */
 .admin-metric__icon--rose { color: #d9534f; background: #fdecec; }
 .lab-metric__viz { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
-.lab-kpi-bar, .lab-kpi-stack { display: flex; height: 8px; border-radius: 99px; background: #edf2f5; overflow: hidden; }
-.lab-kpi-bar > i, .lab-kpi-stack > i { display: block; height: 100%; border-radius: inherit; transition: width .35s ease; }
-.lab-kpi-stack > i + i { box-shadow: inset 2px 0 0 #fff; border-radius: 0; }
-.lab-kpi-stack > i:first-child { border-radius: 99px 0 0 99px; }
-.lab-kpi-stack > i:last-child { border-radius: 0 99px 99px 0; }
-.lab-kpi-stack > i:only-child { border-radius: 99px; }
+.lab-kpi-bar { display: flex; height: 8px; border-radius: 99px; background: #edf2f5; overflow: hidden; }
+.lab-kpi-bar > i { display: block; height: 100%; border-radius: inherit; transition: width .35s ease; }
 .lab-kpi-caption { color: #82909d; font-size: 11px; line-height: 1.35; }
 
 .lab-analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-4); }

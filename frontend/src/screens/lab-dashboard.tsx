@@ -343,29 +343,6 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
       {showDashboardAnalytics && <>
         <div className="admin-metrics">
           <MetricCard
-            label="Total orders"
-            value={stats.total}
-            detail="All lab orders"
-            tone="admin-metric__icon--blue"
-            icon={<FileText size={19} />}
-            viz={<>
-              <div
-                className="lab-kpi-stack"
-                role="img"
-                aria-label={`Pending ${stats.pending}, resulted ${stats.resulted}, cancelled ${stats.cancelled}`}
-              >
-                {stats.pending > 0 ? <i style={{ width: `${(stats.pending / stats.total) * 100}%`, background: LAB_STATUS_META.pending.gradient }} /> : null}
-                {stats.resulted > 0 ? <i style={{ width: `${(stats.resulted / stats.total) * 100}%`, background: LAB_STATUS_META.resulted.gradient }} /> : null}
-                {stats.cancelled > 0 ? <i style={{ width: `${(stats.cancelled / stats.total) * 100}%`, background: LAB_STATUS_META.cancelled.gradient }} /> : null}
-              </div>
-              <span className="lab-kpi-caption">
-                {stats.total === 0
-                  ? "No orders yet"
-                  : `${stats.pending} pending · ${stats.resulted} resulted · ${stats.cancelled} cancelled`}
-              </span>
-            </>}
-          />
-          <MetricCard
             label="Pending"
             value={stats.pending}
             detail="Ordered / in progress"
