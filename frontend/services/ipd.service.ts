@@ -494,18 +494,22 @@ export async function listDischargeRequests(actor: AuthUser) {
   return rows.map(serializeAdmission);
 }
 
-export async function listNursingNotes(actor: AuthUser, admissionId: number) {
+export async function listNursingNotes(actor: AuthUser, admissionId?: number) {
   assertStaff(actor);
-  const admission = await prisma.ipdAdmission.findUnique({ where: { id: admissionId }, select: { id: true } });
-  if (!admission) throw notFound("Admission not found.");
+  if (admissionId) {
+    const admission = await prisma.ipdAdmission.findUnique({ where: { id: admissionId }, select: { id: true } });
+    if (!admission) throw notFound("Admission not found.");
+  }
   const rows = await prisma.ipdNursingNote.findMany({
-    where: { admission_id: admissionId },
-    include: { author: { select: { id: true, first_name: true, last_name: true, username: true, role: true } } },
+    where: admissionId ? { admission_id: admissionId } : {},
+    include: { author: { select: { id: true, first_name: true, last_name: true, username: true, role: true } }, admission: { select: { id: true, admission_number: true, patient: { select: { first_name: true, last_name: true, username: true } } } } },
     orderBy: { created_at: "desc" },
     take: 200,
   });
   return rows.map((r: any) => ({
-    id: r.id, admission_id: r.admission_id, patient_id: r.patient_id, author_id: r.author_id,
+    id: r.id, admission_id: r.admission_id, admission_number: r.admission?.admission_number ?? null,
+    patient_name: `${r.admission?.patient?.first_name ?? ""} ${r.admission?.patient?.last_name ?? ""}`.trim() || r.admission?.patient?.username || null,
+    patient_id: r.patient_id, author_id: r.author_id,
     author_name: `${r.author?.first_name ?? ""} ${r.author?.last_name ?? ""}`.trim() || r.author?.username || "Staff",
     author_role: r.author?.role ?? null, note_type: r.note_type, content: r.content, created_at: r.created_at,
   }));

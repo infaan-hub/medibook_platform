@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BedDouble, CheckSquare, Clock3, FlaskConical } from "lucide-react";
+import { CheckSquare, Clock3, FlaskConical, Stethoscope } from "lucide-react";
 import { useToast } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
-import { collectLabSample, listIpdAdmissions, listIpdNurseTasks, listTreatmentTasks, updateIpdNurseTask, type IpdAdmission, type IpdNurseTask, type IpdTreatmentTask } from "../api/ipd";
+import { collectLabSample, createIpdNurseTask, listIpdAdmissions, listIpdNurseTasks, listTreatmentTasks, updateIpdNurseTask, type IpdAdmission, type IpdNurseTask, type IpdTreatmentTask } from "../api/ipd";
 import { listLabOrders, type LabOrder } from "../api/lab-orders";
 
 function fmtDateTime(value: string | null | undefined): string { if (!value) return "-"; const d = new Date(value); if (Number.isNaN(d.getTime())) return String(value); return d.toLocaleString(); }
@@ -16,8 +16,13 @@ export function NurseTasksScreen() {
   const [tasks, setTasks] = useState<IpdNurseTask[]>([]);
   const [vitalOrders, setVitalOrders] = useState<VitalTask[]>([]);
   const [treatmentTasks, setTreatmentTasks] = useState<IpdTreatmentTask[]>([]);
+  const [admissions, setAdmissions] = useState<IpdAdmission[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({ admission_id: "", title: "", task_type: "general", due_at: "", notes: "" });
+  const [showForm, setShowForm] = useState(false);
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -28,8 +33,9 @@ export function NurseTasksScreen() {
       ]);
       setTasks((taskRes.data ?? []) as any);
       setTreatmentTasks(((trRes as any).data ?? []) as any[]);
-      const admissions = ((admRes as any).data ?? []) as IpdAdmission[];
-      const labResults = await Promise.all(admissions.map(async (a) => {
+      const adms = ((admRes as any).data ?? []) as IpdAdmission[];
+      setAdmissions(adms);
+      const labResults = await Promise.all(adms.map(async (a) => {
         const r = await listLabOrders(a.patient_id, a.id).catch(() => ({ data: [] as any[] }));
         const rows = ((r as any).data ?? []) as LabOrder[];
         return rows.filter((l: any) => VITAL_TEST_NAMES.has(String(l.test_name))).map((l: any) => ({
@@ -46,6 +52,19 @@ export function NurseTasksScreen() {
   useEffect(() => { void load(); }, [load]);
   async function markDone(id:number) { try { await updateIpdNurseTask(id, { status: "done" }); notify("success","Task marked done."); await load(); } catch (e:any) { notify("error", e?.message ?? "Could not update task."); } }
   async function markVitalDone(id:number) { try { await collectLabSample(id, "collected"); notify("success","Vital order marked collected."); await load(); } catch (e:any) { notify("error", e?.message ?? "Could not update vital order."); } }
+  async function submitTask(e: React.FormEvent) {
+    e.preventDefault();
+    if (!form.title.trim()) { notify("error", "Task title is required."); return; }
+    setSaving(true);
+    try {
+      await createIpdNurseTask({ admission_id: form.admission_id ? Number(form.admission_id) : undefined, title: form.title.trim(), task_type: form.task_type, due_at: form.due_at || undefined, notes: form.notes || undefined });
+      notify("success", "Task created.");
+      setForm({ admission_id: "", title: "", task_type: "general", due_at: "", notes: "" });
+      setShowForm(false);
+      await load();
+    } catch (e:any) { notify("error", e?.message ?? "Could not create task."); }
+    finally { setSaving(false); }
+  }
 
   const pending = tasks.filter(t => t.status === "pending");
   const done = tasks.filter(t => t.status !== "pending");
@@ -58,6 +77,29 @@ export function NurseTasksScreen() {
     <div className="admin-page-header"><div><p className="admin-eyebrow">Nurse</p><h1>Nurse Tasks / Worklist</h1><p>Track pending nursing tasks and vital orders.</p></div></div>
     {error && <ErrorState message={error} onRetry={() => void load()} />}
     {loading ? <Skeleton lines={6} /> : <>
+      <Card className="admin-chart-card" style={{ marginBottom: 16 }}>
+        <div className="admin-card-heading"><div><h2>Nursing workspace</h2><p>Open nursing notes or add a task.</p></div></div>
+        <div style={{ display:"flex", gap:10, flexWrap:"wrap" }}>
+          <Link to="/nurse/notes" className="admin-outline-button"><Stethoscope size={16} /> Nursing notes / progress notes</Link>
+          <button type="button" className="admin-primary-button" onClick={() => setShowForm((v)=>!v)}><CheckSquare size={16} /> {showForm ? "Close task form" : "Add task"}</button>
+        </div>
+        {showForm && <form onSubmit={submitTask} style={{ marginTop: 16 }}>
+          <div className="admin-form-grid">
+            <label className="admin-field"><span>Admitted patient (optional)</span>
+              <select value={form.admission_id} onChange={(e)=>setForm({...form, admission_id:e.target.value})}>
+                <option value="">General task</option>
+                {admissions.map((a)=><option key={a.id} value={a.id}>{a.patient_name} ({a.admission_number})</option>)}
+              </select>
+            </label>
+            <label className="admin-field"><span>Task</span><input value={form.title} onChange={(e)=>setForm({...form, title:e.target.value})} placeholder="Task title" /></label>
+            <label className="admin-field"><span>Type</span><select value={form.task_type} onChange={(e)=>setForm({...form, task_type:e.target.value})}><option value="general">General</option><option value="vitals">Vitals</option><option value="medication">Medication</option><option value="lab">Lab/sample</option><option value="handover">Handover</option></select></label>
+            <label className="admin-field"><span>Due at</span><input type="datetime-local" value={form.due_at} onChange={(e)=>setForm({...form, due_at:e.target.value})} /></label>
+            <label className="admin-field" style={{ gridColumn:"1 / -1" }}><span>Notes</span><input value={form.notes} onChange={(e)=>setForm({...form, notes:e.target.value})} placeholder="Optional notes" /></label>
+          </div>
+          <div style={{ marginTop: 12 }}><button className="admin-primary-button" type="submit" disabled={saving}>{saving ? "Saving..." : "Save task"}</button></div>
+        </form>}
+      </Card>
+
       <Card className="admin-table-card">
         <div className="admin-card-heading"><div><h2>Pending tasks</h2><p>Tasks that need action.</p></div><span className="admin-chart-caption"><Clock3 size={15} /> {pending.length + pendingVitals.length + pendingTreatments.length} pending</span></div>
         {(pending.length===0 && pendingVitals.length===0 && pendingTreatments.length===0) ? <EmptyState title="No pending tasks" description="Pending nursing tasks, vital orders, and treatment assessments will appear here." /> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Task</th><th>Type</th><th>Patient / Admission</th><th>Due / Ordered</th><th>Action</th></tr></thead><tbody>
@@ -75,46 +117,5 @@ export function NurseTasksScreen() {
         </tbody></table></div>}
       </Card>
     </>}
-  </div>;
-}
-
-export function NurseBedBoardScreen() {
-  const [rows, setRows] = useState<IpdAdmission[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const load = useCallback(async () => {
-    setLoading(true);
-    try { const res = await listIpdAdmissions({ status: "admitted" }); setRows((res.data ?? []) as any); setError(null); }
-    catch (e:any) { setError(e?.message ?? "Failed to load bed board."); }
-    finally { setLoading(false); }
-  }, []);
-  useEffect(() => { void load(); }, [load]);
-
-  const grouped = useMemo(() => {
-    const map = new Map<string, IpdAdmission[]>();
-    for (const r of rows) {
-      const key = (r.room || "Unassigned room").trim() || "Unassigned room";
-      const arr = map.get(key) ?? [];
-      arr.push(r);
-      map.set(key, arr);
-    }
-    return Array.from(map.entries()).sort((a,b)=>a[0].localeCompare(b[0]));
-  }, [rows]);
-
-  return <div className="admin-workspace">
-    <div className="admin-page-header"><div><p className="admin-eyebrow">Nurse</p><h1>Bed / Ward Board</h1><p>Admitted patients by room and bed assignment.</p></div></div>
-    {error && <ErrorState message={error} onRetry={() => void load()} />}
-    {loading ? <Skeleton lines={6} /> : rows.length === 0 ? <EmptyState title="No admitted patients" description="Admitted inpatients will appear here." /> : (
-      <div style={{ display:"grid", gap:16 }}>
-        {grouped.map(([room, items]) => (
-          <Card key={room} className="admin-table-card">
-            <div className="admin-card-heading"><div><h2>{room}</h2><p>Room occupancy</p></div><span className="admin-chart-caption"><BedDouble size={15} /> {items.length} patient(s)</span></div>
-            <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Bed</th><th>Patient</th><th>MRN</th><th>Admission</th><th>Doctor</th><th>Action</th></tr></thead><tbody>
-              {items.map((r) => (<tr key={r.id}><td>{r.bed || "-"}</td><td>{r.patient_name}</td><td>{r.patient_mrn}</td><td>{r.admission_number}</td><td>{r.referring_doctor_name || "-"}</td><td><Link className="admin-outline-button" to={`/nurse/ipd/${r.id}`}>Open</Link></td></tr>))}
-            </tbody></table></div>
-          </Card>
-        ))}
-      </div>
-    )}
   </div>;
 }

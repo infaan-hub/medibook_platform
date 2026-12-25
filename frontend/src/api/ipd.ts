@@ -109,6 +109,8 @@ export function listIpdDischargeRequests() {
 export interface IpdNursingNote {
   id: number;
   admission_id: number;
+  admission_number?: string | null;
+  patient_name?: string | null;
   patient_id: number;
   author_id: number;
   author_name: string;
@@ -118,8 +120,9 @@ export interface IpdNursingNote {
   created_at: string;
 }
 
-export function listIpdNursingNotes(admissionId: number) {
-  return apiGet<IpdNursingNote[]>(`/ipd/nursing-notes/?admission_id=${admissionId}`);
+export function listIpdNursingNotes(admissionId?: number) {
+  const qs = admissionId ? `?admission_id=${admissionId}` : "";
+  return apiGet<IpdNursingNote[]>(`/ipd/nursing-notes/${qs}`);
 }
 export function createIpdNursingNote(payload: { admission_id: number; note_type?: string; content: string }) {
   return apiPost<IpdNursingNote>("/ipd/nursing-notes/", payload);

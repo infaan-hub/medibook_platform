@@ -125,7 +125,7 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/nurse/vitals", label: "Vitals", labelKey: "nav.nurseVitals", icon: <HeartPulse size={20} /> },
       { to: "/nurse/ipd", label: "IPD", labelKey: "nav.ipd", icon: <BedDouble size={20} /> },
       { to: "/nurse/tasks", label: "Tasks", labelKey: "nav.nurseTasks", icon: <ClipboardList size={20} /> },
-      { to: "/nurse/beds", label: "Bed Board", labelKey: "nav.nurseBeds", icon: <BedDouble size={20} /> },
+      { to: "/nurse/notes", label: "Nursing Notes", labelKey: "nav.nurseNotes", icon: <Stethoscope size={20} /> },
       { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
       { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserCircle size={20} /> },
     ];
