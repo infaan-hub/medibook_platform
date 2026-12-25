@@ -91,10 +91,8 @@ export function LanguageSwitcher({
         const envelope = await updateMe({ language });
         session?.setUser(envelope.data);
       } catch {
-        // The account could not keep it now; remember the choice so the next
-        // sign-in retries the sync instead of snapping back.
-        rememberLanguageChoice(language);
-        // i18n.t (not the closure's `t`) so the warning is in the NEW language.
+        // The device keeps the chosen language (stored locally); the account
+        // value can be synced next time the user changes it.
         notify("error", i18n.t("language.saveError"));
       }
     }

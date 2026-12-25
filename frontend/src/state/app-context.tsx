@@ -28,7 +28,6 @@ import {
 import { tokenStore } from "../api/tokens";
 import { realtime } from "../realtime/socket";
 import i18n, {
-  changeAppLanguage,
   clearRememberedLanguageChoice,
   getRememberedLanguageChoice,
   normalizeLanguage,
@@ -131,16 +130,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const booted = useRef(false);
 
   /**
-   * Apply ONLY an explicit guest language choice after boot/sign-in.
-   * Do not auto-switch language from account/browser/detector; language changes
-   * only when the user explicitly changes it.
+   * Never change the visible language automatically on boot/sign-in. If the
+   * guest explicitly picked a language before auth, only persist that choice
+   * to the account in the background; the UI stays on the stored device choice.
    */
   const applyAccountLanguage = useCallback((account: User) => {
     const remembered = getRememberedLanguageChoice();
     if (!remembered) return;
     const accountLanguage = normalizeLanguage(account.language);
-    if (remembered !== currentLanguage()) void changeAppLanguage(remembered);
-
     if (accountLanguage === remembered) {
       clearRememberedLanguageChoice();
       return;
@@ -154,7 +151,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         clearRememberedLanguageChoice();
       })
       .catch(() => {
-        // Keep the local choice and the marker; retry on the next sign-in.
+        // Keep the marker so the next successful sign-in can sync the account.
       });
   }, []);
 
