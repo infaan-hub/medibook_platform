@@ -127,6 +127,7 @@ const IpdAdmitFormScreen = lazyWithRetry(() => import("./screens/ipd").then((m) 
 const IpdPatientNewScreen = lazyWithRetry(() => import("./screens/ipd").then((m) => ({ default: m.IpdPatientNewScreen })));
 const IpdDoctorPatientDetailScreen = lazyWithRetry(() => import("./screens/ipd-doctor").then((m) => ({ default: m.IpdDoctorPatientDetailScreen })));
 const IpdDoctorTreatmentNewScreen = lazyWithRetry(() => import("./screens/ipd-doctor").then((m) => ({ default: m.IpdDoctorTreatmentNewScreen })));
+const IpdDoctorMedicalTreatmentScreen = lazyWithRetry(() => import("./screens/ipd-doctor").then((m) => ({ default: m.IpdDoctorMedicalTreatmentScreen })));
 const IpdDoctorHistoryScreen = lazyWithRetry(() => import("./screens/ipd-doctor").then((m) => ({ default: m.IpdDoctorHistoryScreen })));
 const NurseDashboardScreen = lazyWithRetry(() => import("./screens/nurse-dashboard").then((m) => ({ default: m.NurseDashboardScreen })));
 const LabDashboardScreen = lazyWithRetry(() => import("./screens/lab-dashboard").then((m) => ({ default: m.LabDashboardScreen })));
@@ -420,6 +421,7 @@ export default function App() {
                 <Route path="/doctor/lab-results/:id" element={<RequireRole role="doctor"><LabDashboardScreen section="results" /></RequireRole>} />
                 <Route path="/doctor/ipd" element={<RequireRole role="doctor"><ReceptionIpdScreen /></RequireRole>} />
                 <Route path="/doctor/ipd/:id" element={<RequireRole role="doctor"><IpdDoctorPatientDetailScreen /></RequireRole>} />
+                <Route path="/doctor/ipd/:id/medical-treatment" element={<RequireRole role="doctor"><IpdDoctorMedicalTreatmentScreen /></RequireRole>} />
                 <Route path="/doctor/ipd/:id/new" element={<RequireRole role="doctor"><IpdDoctorTreatmentNewScreen /></RequireRole>} />
                 <Route path="/doctor/ipd/:id/history" element={<RequireRole role="doctor"><IpdDoctorHistoryScreen /></RequireRole>} />
                 <Route path="/coordinator/appointment" element={<RequireRole role="coordinator"><CoordinatorScreen /></RequireRole>} />

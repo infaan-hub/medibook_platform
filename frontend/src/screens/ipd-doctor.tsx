@@ -77,6 +77,7 @@ export function IpdDoctorPatientDetailScreen() {
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <Link to="/doctor/ipd" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link>
+          <Link to={`/doctor/ipd/${admission.id}/medical-treatment`} className="admin-outline-button"><Stethoscope size={16} /> Medical treatment</Link>
           <Link to={`/doctor/ipd/${admission.id}/history`} className="admin-outline-button"><History size={16} /> History</Link>
           <Link to={`/doctor/ipd/${admission.id}/new?patient=${patientId}`} className="admin-primary-button"><Plus size={16} /> New Treatment</Link>
         </div>
@@ -108,7 +109,7 @@ export function IpdDoctorPatientDetailScreen() {
         <Card className="admin-table-card">
           <div className="admin-card-heading">
             <div><h2><Activity size={18} style={{ verticalAlign: "text-bottom" }} /> Vitals</h2><p>Recorded vitals for this patient.</p></div>
-            <Link to={`/doctor/medical-treatment?patient=${patientId}`} className="admin-outline-button"><Stethoscope size={15} /> Open workspace</Link>
+            <Link to={`/doctor/ipd/${admission.id}/medical-treatment`} className="admin-outline-button"><Stethoscope size={15} /> Open workspace</Link>
           </div>
           {vitals.length === 0 ? <EmptyState title="No vitals recorded" description="Vitals recorded for this patient will appear here." /> : (
             <div className="admin-table-wrap">
@@ -134,7 +135,7 @@ export function IpdDoctorPatientDetailScreen() {
         <Card className="admin-table-card">
           <div className="admin-card-heading">
             <div><h2><FlaskConical size={18} style={{ verticalAlign: "text-bottom" }} /> Lab orders</h2><p>Lab orders for this patient.</p></div>
-            <Link to={`/doctor/medical-treatment?patient=${patientId}`} className="admin-outline-button"><FileText size={15} /> Open workspace</Link>
+            <Link to={`/doctor/ipd/${admission.id}/medical-treatment`} className="admin-outline-button"><FileText size={15} /> Open workspace</Link>
           </div>
           {labs.length === 0 ? <EmptyState title="No lab orders" description="Lab orders for this patient will appear here." /> : (
             <div className="admin-table-wrap">
@@ -183,7 +184,34 @@ export function IpdDoctorTreatmentNewScreen() {
   }, [admissionId]);
   if (error) return <div className="admin-workspace"><ErrorState message={error} /></div>;
   if (!patientId) return <div className="admin-workspace"><Skeleton lines={8} /></div>;
-  return <DoctorMedicalTreatmentScreen mode="new" />;
+  return <DoctorMedicalTreatmentScreen mode="new" ipdAdmissionId={admissionId} />;
+}
+
+export function IpdDoctorMedicalTreatmentScreen() {
+  const { id } = useParams();
+  const admissionId = Number(id);
+  const [patientId, setPatientId] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await getIpdAdmission(admissionId);
+        const pid = (res.data as any)?.patient_id;
+        if (!pid) { setError("Inpatient not found."); return; }
+        const url = new URL(window.location.href);
+        if (url.searchParams.get("patient") !== String(pid)) {
+          url.searchParams.set("patient", String(pid));
+          window.history.replaceState({}, "", url.toString());
+        }
+        setPatientId(Number(pid));
+      } catch (e: any) {
+        setError(e?.message ?? "Failed to load inpatient.");
+      }
+    })();
+  }, [admissionId]);
+  if (error) return <div className="admin-workspace"><ErrorState message={error} /></div>;
+  if (!patientId) return <div className="admin-workspace"><Skeleton lines={8} /></div>;
+  return <DoctorMedicalTreatmentScreen mode="page" ipdAdmissionId={admissionId} />;
 }
 
 export function IpdDoctorHistoryScreen() {

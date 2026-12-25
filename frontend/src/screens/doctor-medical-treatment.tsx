@@ -1193,7 +1193,7 @@ function HcRecord({ record, appointmentId, onAttach }: { record: HealthRecord; a
    DOCTOR MEDICAL TREATMENT (main screen)
    ====================================== */
 
-export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" | "new" }) {
+export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId }: { mode?: "page" | "new"; ipdAdmissionId?: number }) {
   const { t } = useTranslation();
   const { notify } = useToast();
   const navigate = useNavigate();
@@ -2008,7 +2008,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
                     </span>
                   </div>
                 </button>
-                <Link to={`/doctor/visit-history/${p.id}`} className="treat-history-link" title="View visit history">
+                <Link to={ipdAdmissionId ? `/doctor/ipd/${ipdAdmissionId}/history` : `/doctor/visit-history/${p.id}`} className="treat-history-link" title="View visit history">
                   <History size={14} /> History
                 </Link>
               </div>
@@ -2202,7 +2202,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
 
 
           <div className="visit-history-shortcut">
-            <Link to={`/doctor/visit-history/${selectedId}`} className="treat-history-link" title="View this patient's full visit history">
+            <Link to={ipdAdmissionId ? `/doctor/ipd/${ipdAdmissionId}/history` : `/doctor/visit-history/${selectedId}`} className="treat-history-link" title="View this patient's full visit history">
               <History size={16} /> History
             </Link>
           </div>
