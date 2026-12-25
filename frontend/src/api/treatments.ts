@@ -126,6 +126,11 @@ export function createTreatment(payload: CreateTreatmentPayload): Promise<Envelo
   return apiPost<MedicalTreatment>("/treatments/", payload);
 }
 
+/** GET /api/treatments/<id>/ — single treatment record. */
+export function getTreatment(id: number): Promise<Envelope<MedicalTreatment>> {
+  return apiGet<MedicalTreatment>(`/treatments/${id}/`);
+}
+
 /** PATCH /api/treatments/<id>/ — update a treatment record. */
 export function updateTreatment(id: number, payload: UpdateTreatmentPayload): Promise<Envelope<MedicalTreatment>> {
   return apiPatch<MedicalTreatment>(`/treatments/${id}/`, payload);

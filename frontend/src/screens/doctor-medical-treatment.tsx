@@ -7,6 +7,7 @@ import { getPatientProfileById } from "../api/patients";
 import {
   listDoctorPatients,
   listTreatments,
+  getTreatment,
   createTreatment,
   updateTreatment,
   deleteTreatment,
@@ -1201,13 +1202,15 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
   const [patientsError, setPatientsError] = useState<string | null>(null);
 
   const [initialVisitContext] = useState(() => {
-    if (typeof window === "undefined") return { patientId: null as number | null, appointmentId: null as number | null };
+    if (typeof window === "undefined") return { patientId: null as number | null, appointmentId: null as number | null, editId: null as number | null };
     const params = new URLSearchParams(window.location.search);
     const patientId = Number(params.get("patient"));
     const appointmentId = Number(params.get("appointment"));
+    const editId = Number(params.get("edit"));
     return {
       patientId: Number.isInteger(patientId) && patientId > 0 ? patientId : null,
       appointmentId: Number.isInteger(appointmentId) && appointmentId > 0 ? appointmentId : null,
+      editId: Number.isInteger(editId) && editId > 0 ? editId : null,
     };
   });
   const [selectedId, setSelectedId] = useState<number | null>(initialVisitContext.patientId);
@@ -1227,10 +1230,10 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
   const [patientHistory, setPatientHistory] = useState<VisitHistoryEntry[]>([]);
   const contextVisit = patientHistory.find((visit) => visit.appointment_id === contextAppointmentId);
 
-  const [showForm, setShowForm] = useState(mode === "new");
   const [editing, setEditing] = useState<MedicalTreatment | null>(null);
   const [form, setForm] = useState<TForm>(EMPTY);
   const [saving, setSaving] = useState(false);
+  const [loadingEdit, setLoadingEdit] = useState(initialVisitContext.editId !== null);
 
   /* ---- Vitals (phase 2) ---- */
   const [vitals, setVitals] = useState<Vital[]>([]);
@@ -1358,6 +1361,37 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
       .catch(() => undefined);
   }, [emergencyRoute]);
 
+  // Edit mode on the standalone treatment page (/doctor/medical-treatment/new?edit=ID).
+  useEffect(() => {
+    const editId = initialVisitContext.editId;
+    if (mode !== "new" || !editId) return;
+    let cancelled = false;
+    setLoadingEdit(true);
+    getTreatment(editId)
+      .then((res) => {
+        if (cancelled) return;
+        const record = res.data;
+        if (!record) {
+          notify("error", "Treatment record not found.");
+          navigate("/doctor/medical-treatment", { replace: true });
+          return;
+        }
+        setEditing(record);
+        setForm(formFromRecord(record));
+        setSelectedId((current) => current ?? record.patient);
+        setContextAppointmentId((current) => current ?? record.appointment ?? null);
+      })
+      .catch((e) => {
+        if (!cancelled) notify("error", msg(e));
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingEdit(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, initialVisitContext.editId, navigate, notify]);
+
   // When a follow-up appointment is auto-created in the background (non-blocking
   // to avoid request timeouts), the realtime appointment.created event lets us
   // notify the doctor immediately so the new accepted appointment shows up in
@@ -1379,7 +1413,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
 
   async function handleFinishVisit() {
     if (!contextAppointmentId) return;
-    if (showForm || showVitalForm || showLabForm || saving || vitalSaving || labSaving) {
+    if (showVitalForm || showLabForm || saving || vitalSaving || labSaving) {
       notify("error", "Save or close the open clinical form before finishing this visit.");
       return;
     }
@@ -1403,9 +1437,8 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
     navigate(`/doctor/medical-treatment/new${q.toString() ? `?${q.toString()}` : ""}`);
   }
 
-  function handleEdit(record: MedicalTreatment) {
-    setEditing(record);
-    setForm({
+  function formFromRecord(record: MedicalTreatment): TForm {
+    return {
       diagnosis: record.diagnosis,
       treatment_notes: record.treatment_notes,
       doctor_description: record.doctor_description ?? "",
@@ -1417,8 +1450,16 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
       follow_up_date: record.follow_up_date ?? "",
       follow_up_time: record.follow_up_time ?? "",
       follow_up_notes: record.follow_up_notes,
-    });
-    setShowForm(true);
+    };
+  }
+
+  function handleEdit(record: MedicalTreatment) {
+    const q = new URLSearchParams();
+    q.set("patient", String(record.patient));
+    const appointmentId = record.appointment ?? contextAppointmentId;
+    if (appointmentId) q.set("appointment", String(appointmentId));
+    q.set("edit", String(record.id));
+    navigate(`/doctor/medical-treatment/new?${q.toString()}`);
   }
 
   async function handleSave() {
@@ -1458,7 +1499,6 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
         "success",
         `${editing ? "Treatment record updated." : "Treatment record created."}${followUpSuffix}`
       );
-      setShowForm(false);
       setEditing(null);
       setForm(EMPTY);
       if (mode === "new") navigate(pageUrl());
@@ -1688,7 +1728,6 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
   }
 
   function handleCancelForm() {
-    setShowForm(false);
     setEditing(null);
     setForm(EMPTY);
     if (mode === "new") navigate(pageUrl());
@@ -1899,16 +1938,20 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
               <ArrowLeft size={16} /> Back
             </button>
             <p className="doctor-eyebrow">Treatment Records</p>
-            <h1>New Treatment</h1>
+            <h1>{editing ? "Edit Treatment" : "New Treatment"}</h1>
             <p>
-              {patientName
-                ? `Create a new treatment record for ${patientName}.`
-                : "Create a new treatment record for this patient."}
+              {editing
+                ? patientName
+                  ? `Update the treatment record for ${patientName}.`
+                  : "Update this treatment record."
+                : patientName
+                  ? `Create a new treatment record for ${patientName}.`
+                  : "Create a new treatment record for this patient."}
             </p>
           </div>
         </div>
         {detailError && <ErrorState message={detailError} onRetry={() => selectedId && loadPatient(selectedId)} />}
-        {treatmentFormCard}
+        {loadingEdit ? <Skeleton lines={4} /> : treatmentFormCard}
       </div>
     );
   }
@@ -1996,16 +2039,9 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
               <Check size={14} /> Done
             </Button>
           )}
-          {!showForm && (
-            <Button variant="primary" onClick={handleNew}>
-              <Stethoscope size={14} /> New Treatment
-            </Button>
-          )}
-          {showForm && (
-            <Button variant="secondary" onClick={handleCancelForm}>
-              <X size={14} /> Close Form
-            </Button>
-          )}
+          <Button variant="primary" onClick={handleNew}>
+            <Stethoscope size={14} /> New Treatment
+          </Button>
         </div>
       </div>
 
@@ -2170,9 +2206,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
           </div>
 
 
-          {showForm && treatmentFormCard}
-
-          {treatments.length === 0 && !showForm && (
+          {treatments.length === 0 && (
             <EmptyState
               icon={<FileText size={28} />}
               title="No treatment records"
