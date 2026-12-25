@@ -2031,7 +2031,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId }: 
           </button>
           <p className="doctor-eyebrow">Treatment Records</p>
           <h1>{profile ? profile.email : `Patient #${selectedId}`}</h1>
-          <p>Manage diagnosis, prescriptions, and follow-ups.</p>
+          {!isIpd && <p>Manage diagnosis, prescriptions, and follow-ups.</p>}
         </div>
         <div className="treat-actions-row">
           {!isIpd && contextVisit && !contextVisit.deleted_at && (
@@ -2054,7 +2054,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId }: 
 
       {!detailLoading && profile && (
         <>
-          <PatientInfo profile={profile} onUpdated={setProfile} />
+          {!isIpd && <PatientInfo profile={profile} onUpdated={setProfile} />}
 
           <Card className="visit-records-card">
             <div className="treat-pf">
@@ -2209,7 +2209,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId }: 
           </div>
 
 
-          {treatments.length === 0 && (
+          {!isIpd && treatments.length === 0 && (
             <EmptyState
               icon={<FileText size={28} />}
               title="No treatment records"
