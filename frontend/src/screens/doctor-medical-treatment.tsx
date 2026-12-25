@@ -342,7 +342,7 @@ function VitalsCard({
         </div>
         {!showForm && (
           <Button variant="secondary" onClick={onToggleForm}>
-            <Activity size={14} /> Record vitals
+            <Activity size={14} /> {title === "Vitals" ? "Record vitals" : "Record admission vitals"}
           </Button>
         )}
         {showForm && (
