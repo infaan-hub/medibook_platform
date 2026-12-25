@@ -489,9 +489,10 @@ function HealthRecordsSection({ patientId, visits }: { patientId: number; visits
    VISIT HISTORY PAGE
    ====================================== */
 
-export default function VisitHistoryPage() {
+export default function VisitHistoryPage({ patientIdOverride }: { patientIdOverride?: number } = {}) {
   const { t } = useTranslation();
-  const { patientId } = useParams<{ patientId: string }>();
+  const params = useParams<{ patientId: string }>();
+  const patientId = patientIdOverride ? String(patientIdOverride) : params.patientId;
   const { notify } = useToast();
   const [patient, setPatient] = useState<PatientProfile | null>(null);
   const [history, setHistory] = useState<VisitHistoryEntry[]>([]);

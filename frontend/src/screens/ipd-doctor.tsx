@@ -1,0 +1,209 @@
+﻿import { useCallback, useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { Activity, ArrowLeft, FileText, FlaskConical, History, Plus, Stethoscope } from "lucide-react";
+import { useToast } from "../state/app-context";
+import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
+import { getIpdAdmission, type IpdAdmission } from "../api/ipd";
+import { listVitals, type Vital } from "../api/vitals";
+import { listLabOrders, type LabOrder } from "../api/lab-orders";
+import { DoctorMedicalTreatmentScreen } from "./doctor-medical-treatment";
+import VisitHistoryPage from "./visit-history";
+
+function fmtDate(value: string | null | undefined): string {
+  if (!value) return "-";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return String(value).slice(0, 10);
+  return d.toLocaleDateString();
+}
+
+function fmtDateTime(value: string | null | undefined): string {
+  if (!value) return "-";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return String(value);
+  return d.toLocaleString();
+}
+
+export function IpdDoctorPatientDetailScreen() {
+  const { id } = useParams();
+  const admissionId = Number(id);
+  const [admission, setAdmission] = useState<IpdAdmission | null>(null);
+  const [vitals, setVitals] = useState<Vital[]>([]);
+  const [labs, setLabs] = useState<LabOrder[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!Number.isInteger(admissionId) || admissionId <= 0) {
+      setError("Invalid admission.");
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await getIpdAdmission(admissionId);
+      const adm = (res.data as any) ?? null;
+      setAdmission(adm);
+      if (adm?.patient_id) {
+        const [vRes, lRes] = await Promise.all([
+          listVitals(adm.patient_id).catch(() => ({ data: [] as any[] })),
+          listLabOrders(adm.patient_id).catch(() => ({ data: [] as any[] })),
+        ]);
+        setVitals(((vRes as any).data ?? []) as any[]);
+        setLabs(((lRes as any).data ?? []) as any[]);
+      }
+      setError(null);
+    } catch (e: any) {
+      setError(e?.message ?? "Failed to load inpatient.");
+    } finally {
+      setLoading(false);
+    }
+  }, [admissionId]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  if (loading) return <div className="admin-workspace"><Skeleton lines={8} /></div>;
+  if (error) return <div className="admin-workspace"><ErrorState message={error} onRetry={() => void load()} /></div>;
+  if (!admission) return <div className="admin-workspace"><EmptyState title="Admission not found" description="This inpatient record was not found." /></div>;
+
+  const patientId = admission.patient_id;
+
+  return (
+    <div className="admin-workspace">
+      <div className="admin-page-header">
+        <div>
+          <p className="admin-eyebrow">Doctor / IPD / Inpatient</p>
+          <h1>{admission.patient_name}</h1>
+          <p>Inpatient admission details, vitals, lab orders and treatment.</p>
+        </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <Link to="/doctor/ipd" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link>
+          <Link to={`/doctor/ipd/${admission.id}/history`} className="admin-outline-button"><History size={16} /> History</Link>
+          <Link to={`/doctor/ipd/${admission.id}/new?patient=${patientId}`} className="admin-primary-button"><Plus size={16} /> New Treatment</Link>
+        </div>
+      </div>
+
+      <Card className="admin-table-card">
+        <div className="admin-card-heading">
+          <div>
+            <h2>Inpatient information</h2>
+            <p>Admission and patient details.</p>
+          </div>
+          <span className={`admin-status-pill ${admission.status === "admitted" ? "is-confirmed" : "is-cancelled"}`}>{admission.status === "admitted" ? "Admitted" : "Discharged / Gone"}</span>
+        </div>
+        <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
+          <div><div style={{ fontSize: 12, color: "#64748b" }}>Patient name</div><div style={{ fontWeight: 600 }}>{admission.patient_name}</div></div>
+          <div><div style={{ fontSize: 12, color: "#64748b" }}>Patient MRN</div><div style={{ fontWeight: 600 }}>{admission.patient_mrn}</div></div>
+          <div><div style={{ fontSize: 12, color: "#64748b" }}>Admission number</div><div style={{ fontWeight: 600 }}>{admission.admission_number}</div></div>
+          <div><div style={{ fontSize: 12, color: "#64748b" }}>Admission date</div><div>{fmtDate(admission.admission_date)}</div></div>
+          <div><div style={{ fontSize: 12, color: "#64748b" }}>Admission type</div><div style={{ textTransform: "capitalize" }}>{String(admission.admission_type).replace("_", "-")}</div></div>
+          <div><div style={{ fontSize: 12, color: "#64748b" }}>Referring doctor</div><div>{admission.referring_doctor_name || "-"}</div></div>
+          <div><div style={{ fontSize: 12, color: "#64748b" }}>Room</div><div>{admission.room || "-"}</div></div>
+          <div><div style={{ fontSize: 12, color: "#64748b" }}>Bed</div><div>{admission.bed || "-"}</div></div>
+          <div><div style={{ fontSize: 12, color: "#64748b" }}>Status</div><div>{admission.status === "admitted" ? "Admitted" : "Discharged / Gone"}</div></div>
+        </div>
+        {admission.notes ? <div style={{ marginTop: 12 }}><div style={{ fontSize: 12, color: "#64748b" }}>Notes</div><div>{admission.notes}</div></div> : null}
+      </Card>
+
+      <div className="admin-dashboard-grid">
+        <Card className="admin-table-card">
+          <div className="admin-card-heading">
+            <div><h2><Activity size={18} style={{ verticalAlign: "text-bottom" }} /> Vitals</h2><p>Recorded vitals for this patient.</p></div>
+            <Link to={`/doctor/medical-treatment?patient=${patientId}`} className="admin-outline-button"><Stethoscope size={15} /> Open workspace</Link>
+          </div>
+          {vitals.length === 0 ? <EmptyState title="No vitals recorded" description="Vitals recorded for this patient will appear here." /> : (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead><tr><th>Date</th><th>BP</th><th>Pulse</th><th>Temp</th><th>SpO2</th><th>Weight</th></tr></thead>
+                <tbody>
+                  {vitals.slice(0, 10).map((v: any) => (
+                    <tr key={v.id}>
+                      <td>{fmtDateTime(v.recorded_at || v.created_at)}</td>
+                      <td>{v.systolic_bp && v.diastolic_bp ? `${v.systolic_bp}/${v.diastolic_bp}` : "-"}</td>
+                      <td>{v.heart_rate ?? "-"}</td>
+                      <td>{v.temperature ?? "-"}</td>
+                      <td>{v.spo2 ?? v.oxygen_saturation ?? "-"}</td>
+                      <td>{v.weight_kg ?? "-"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+
+        <Card className="admin-table-card">
+          <div className="admin-card-heading">
+            <div><h2><FlaskConical size={18} style={{ verticalAlign: "text-bottom" }} /> Lab orders</h2><p>Lab orders for this patient.</p></div>
+            <Link to={`/doctor/medical-treatment?patient=${patientId}`} className="admin-outline-button"><FileText size={15} /> Open workspace</Link>
+          </div>
+          {labs.length === 0 ? <EmptyState title="No lab orders" description="Lab orders for this patient will appear here." /> : (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead><tr><th>Test</th><th>Status</th><th>Ordered</th><th>Result</th></tr></thead>
+                <tbody>
+                  {labs.slice(0, 10).map((l: any) => (
+                    <tr key={l.id}>
+                      <td><b>{l.test_name}</b></td>
+                      <td style={{ textTransform: "capitalize" }}>{String(l.status || "").replace("_", " ")}</td>
+                      <td>{fmtDateTime(l.created_at || l.ordered_at)}</td>
+                      <td>{l.result_value || l.result_summary || "-"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+export function IpdDoctorTreatmentNewScreen() {
+  const { id } = useParams();
+  const admissionId = Number(id);
+  const [patientId, setPatientId] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await getIpdAdmission(admissionId);
+        const pid = (res.data as any)?.patient_id;
+        if (!pid) { setError("Inpatient not found."); return; }
+        const url = new URL(window.location.href);
+        if (url.searchParams.get("patient") !== String(pid)) {
+          url.searchParams.set("patient", String(pid));
+          window.history.replaceState({}, "", url.toString());
+        }
+        setPatientId(Number(pid));
+      } catch (e: any) {
+        setError(e?.message ?? "Failed to load inpatient.");
+      }
+    })();
+  }, [admissionId]);
+  if (error) return <div className="admin-workspace"><ErrorState message={error} /></div>;
+  if (!patientId) return <div className="admin-workspace"><Skeleton lines={8} /></div>;
+  return <DoctorMedicalTreatmentScreen mode="new" />;
+}
+
+export function IpdDoctorHistoryScreen() {
+  const { id } = useParams();
+  const admissionId = Number(id);
+  const [patientId, setPatientId] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await getIpdAdmission(admissionId);
+        const pid = (res.data as any)?.patient_id;
+        if (!pid) { setError("Inpatient not found."); return; }
+        setPatientId(Number(pid));
+      } catch (e: any) {
+        setError(e?.message ?? "Failed to load inpatient.");
+      }
+    })();
+  }, [admissionId]);
+  if (error) return <div className="admin-workspace"><ErrorState message={error} /></div>;
+  if (!patientId) return <div className="admin-workspace"><Skeleton lines={8} /></div>;
+  return <VisitHistoryPage patientIdOverride={patientId} />;
+}

@@ -125,6 +125,9 @@ const ReceptionIpdScreen = lazyWithRetry(() => import("./screens/ipd").then((m) 
 const IpdAdmissionListScreen = lazyWithRetry(() => import("./screens/ipd").then((m) => ({ default: m.IpdAdmissionListScreen })));
 const IpdAdmitFormScreen = lazyWithRetry(() => import("./screens/ipd").then((m) => ({ default: m.IpdAdmitFormScreen })));
 const IpdPatientNewScreen = lazyWithRetry(() => import("./screens/ipd").then((m) => ({ default: m.IpdPatientNewScreen })));
+const IpdDoctorPatientDetailScreen = lazyWithRetry(() => import("./screens/ipd-doctor").then((m) => ({ default: m.IpdDoctorPatientDetailScreen })));
+const IpdDoctorTreatmentNewScreen = lazyWithRetry(() => import("./screens/ipd-doctor").then((m) => ({ default: m.IpdDoctorTreatmentNewScreen })));
+const IpdDoctorHistoryScreen = lazyWithRetry(() => import("./screens/ipd-doctor").then((m) => ({ default: m.IpdDoctorHistoryScreen })));
 const NurseDashboardScreen = lazyWithRetry(() => import("./screens/nurse-dashboard").then((m) => ({ default: m.NurseDashboardScreen })));
 const LabDashboardScreen = lazyWithRetry(() => import("./screens/lab-dashboard").then((m) => ({ default: m.LabDashboardScreen })));
 const LabOrderDetailScreen = lazyWithRetry(() => import("./screens/lab-order-detail").then((m) => ({ default: m.LabOrderDetailScreen })));
@@ -416,6 +419,9 @@ export default function App() {
                 <Route path="/lab/results" element={<RequireRole role="lab_technician"><LabDashboardScreen section="results" /></RequireRole>} />
                 <Route path="/doctor/lab-results/:id" element={<RequireRole role="doctor"><LabDashboardScreen section="results" /></RequireRole>} />
                 <Route path="/doctor/ipd" element={<RequireRole role="doctor"><ReceptionIpdScreen /></RequireRole>} />
+                <Route path="/doctor/ipd/:id" element={<RequireRole role="doctor"><IpdDoctorPatientDetailScreen /></RequireRole>} />
+                <Route path="/doctor/ipd/:id/new" element={<RequireRole role="doctor"><IpdDoctorTreatmentNewScreen /></RequireRole>} />
+                <Route path="/doctor/ipd/:id/history" element={<RequireRole role="doctor"><IpdDoctorHistoryScreen /></RequireRole>} />
                 <Route path="/coordinator/appointment" element={<RequireRole role="coordinator"><CoordinatorScreen /></RequireRole>} />
                 <Route path="/coordinator/emergency" element={<RequireRole role="coordinator"><CoordinatorScreen /></RequireRole>} />
                 <Route path="/coordinator/patient" element={<RequireRole role="coordinator"><CoordinatorScreen /></RequireRole>} /><Route path="/coordinator/psychotherapy" element={<RequireRole role="coordinator"><CoordinatorPsychotherapyScreen /></RequireRole>} />

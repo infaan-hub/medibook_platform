@@ -135,7 +135,11 @@ export function ReceptionIpdScreen() {
                   <tr key={r.id}>
                     <td><b>{r.admission_number}</b></td>
                     <td>{r.patient_mrn}</td>
-                    <td>{r.patient_name}</td>
+                    <td>
+                      {user?.role === "doctor" ? (
+                        <Link to={`/doctor/ipd/${r.id}`} style={{ color: "#0f766e", fontWeight: 600, textDecoration: "none" }}>{r.patient_name}</Link>
+                      ) : r.patient_name}
+                    </td>
                     <td>{fmtDate(r.admission_date)}</td>
                     <td style={{ textTransform: "capitalize" }}>{String(r.admission_type).replace("_", "-")}</td>
                     <td>{r.referring_doctor_name || "-"}</td>
