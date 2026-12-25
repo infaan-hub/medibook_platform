@@ -172,6 +172,10 @@ export async function createVital(user: AuthUser, body: unknown) {
     const adm = await prisma.ipdAdmission.findUnique({ where: { id: ipdAdmissionId }, select: { referring_doctor_id: true, patient_id: true } });
     if (!adm || adm.patient_id !== target.patientId) throw new ValidationError({ ipd_admission: ["Invalid IPD admission for this patient."] });
     if (adm.referring_doctor_id) resolvedDoctorId = adm.referring_doctor_id;
+    if (!resolvedDoctorId) {
+      const lastTreatment = await prisma.medicalTreatment.findFirst({ where: { patient_id: target.patientId }, orderBy: { created_at: "desc" }, select: { doctor_id: true } });
+      if (lastTreatment?.doctor_id) resolvedDoctorId = lastTreatment.doctor_id;
+    }
   }
   if (!resolvedDoctorId && user.role === "nurse") {
     throw new ValidationError({ appointment: ["Nurse-recorded vitals need an appointment or an IPD admission with a referring doctor."] });

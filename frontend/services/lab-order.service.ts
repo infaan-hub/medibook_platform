@@ -109,7 +109,7 @@ const ownDoctor = (user: AuthUser) => doctors.findDoctorByUserId(user.id);
 export async function listLabOrders(user: AuthUser, patientFilter?: string, ipdAdmissionFilter?: string) {
   const ipdAdmissionId = ipdAdmissionFilter ? Number(ipdAdmissionFilter) : undefined;
   const ipdFilter = Number.isInteger(ipdAdmissionId) && (ipdAdmissionId as number) > 0 ? (ipdAdmissionId as number) : undefined;
-  if (user.role === "lab_technician" || user.role === "admin" || user.role === "coordinator") {
+  if (user.role === "lab_technician" || user.role === "admin" || user.role === "coordinator" || user.role === "nurse" || user.role === "reception") {
     const where: any = {};
     if (patientFilter) where.patient_id = Number(patientFilter);
     if (ipdFilter) where.ipd_admission_id = ipdFilter;
