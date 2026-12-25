@@ -6,7 +6,16 @@ import { describe, expect, it } from "vitest";
 import {
   resolveLabOrderTarget,
   stampResultedAt,
+  isConfirmedResultLocked,
+  patchTouchesLabResult,
+  lockedResultMessage,
 } from "@/services/lab-order.service";
+import {
+  LAB_RESULT_TIME_ZONE,
+  labCalendarDay,
+  isSameLabCalendarDay,
+  isLabResultEditable,
+} from "@/lib/lab-result-window";
 import { labOrderWhere } from "@/repositories/lab-orders.repo";
 import { labOrderCreateSchema, labOrderPatchSchema } from "@/validators/clinical";
 import { parse } from "@/validators/base";
@@ -55,6 +64,121 @@ describe("stampResultedAt", () => {
     expect(stampResultedAt("in_progress", earlier, now)).toBeNull();
     expect(stampResultedAt("cancelled", earlier, now)).toBeNull();
     expect(stampResultedAt("ordered", null, now)).toBeNull();
+  });
+});
+
+describe("lab calendar day (Africa/Dar_es_Salaam)", () => {
+  it("uses the shared East Africa Time calendar", () => {
+    expect(LAB_RESULT_TIME_ZONE).toBe("Africa/Dar_es_Salaam");
+    // 20:59:59Z is 23:59:59 EAT on Dec 25; one second later is Dec 26 EAT.
+    expect(labCalendarDay("2026-12-25T20:59:59Z")).toBe("2026-12-25");
+    expect(labCalendarDay("2026-12-25T21:00:00Z")).toBe("2026-12-26");
+    expect(labCalendarDay("2026-12-25T00:00:00Z")).toBe("2026-12-25");
+  });
+
+  it("treats the EAT midnight boundary as a new day", () => {
+    expect(isSameLabCalendarDay("2026-12-25T20:59:59Z", "2026-12-25T15:00:00Z")).toBe(true);
+    expect(isSameLabCalendarDay("2026-12-25T20:59:59Z", "2026-12-25T21:00:00Z")).toBe(false);
+    expect(isSameLabCalendarDay("2026-12-25T21:00:00Z", "2026-12-26T20:59:59Z")).toBe(true);
+  });
+
+  it("only allows editing on the same confirmation day", () => {
+    const confirmed = "2026-12-25T20:59:59Z";
+    expect(isLabResultEditable(confirmed, new Date("2026-12-25T20:59:59Z"))).toBe(true);
+    expect(isLabResultEditable(confirmed, new Date("2026-12-25T21:00:00Z"))).toBe(false);
+    expect(isLabResultEditable(confirmed, new Date("2026-12-26T08:00:00Z"))).toBe(false);
+  });
+
+  it("locks missing or unparsable confirmation timestamps", () => {
+    const now = new Date("2026-12-25T12:00:00Z");
+    expect(isLabResultEditable(null, now)).toBe(false);
+    expect(isLabResultEditable(undefined, now)).toBe(false);
+    expect(isLabResultEditable("", now)).toBe(false);
+    expect(isLabResultEditable("not-a-date", now)).toBe(false);
+    expect(labCalendarDay("not-a-date")).toBeNull();
+  });
+});
+
+describe("isConfirmedResultLocked", () => {
+  const confirmed = new Date("2026-12-25T20:59:59Z");
+
+  it("leaves unconfirmed orders unlocked", () => {
+    expect(
+      isConfirmedResultLocked({ status: "ordered", resulted_at: null }, confirmed)
+    ).toBe(false);
+    expect(
+      isConfirmedResultLocked({ status: "in_progress", resulted_at: null }, confirmed)
+    ).toBe(false);
+    expect(
+      isConfirmedResultLocked({ status: "cancelled", resulted_at: null }, confirmed)
+    ).toBe(false);
+  });
+
+  it("keeps a confirmed result editable for the rest of its confirmation day", () => {
+    expect(
+      isConfirmedResultLocked({ status: "resulted", resulted_at: confirmed }, confirmed)
+    ).toBe(false);
+    expect(
+      isConfirmedResultLocked(
+        { status: "resulted", resulted_at: confirmed },
+        new Date("2026-12-25T20:59:59Z")
+      )
+    ).toBe(false);
+  });
+
+  it("locks a confirmed result once the EAT date changes", () => {
+    expect(
+      isConfirmedResultLocked(
+        { status: "resulted", resulted_at: confirmed },
+        new Date("2026-12-25T21:00:00Z")
+      )
+    ).toBe(true);
+    expect(
+      isConfirmedResultLocked(
+        { status: "resulted", resulted_at: confirmed },
+        new Date("2026-12-28T09:00:00Z")
+      )
+    ).toBe(true);
+  });
+
+  it("locks confirmed rows with a missing confirmation timestamp", () => {
+    expect(isConfirmedResultLocked({ status: "resulted", resulted_at: null }, confirmed)).toBe(true);
+    expect(isConfirmedResultLocked({ status: "resulted" }, confirmed)).toBe(true);
+  });
+
+  it("treats any row carrying a stale completion stamp as locked", () => {
+    expect(
+      isConfirmedResultLocked(
+        { status: "in_progress", resulted_at: new Date("2026-12-20T09:00:00Z") },
+        confirmed
+      )
+    ).toBe(true);
+  });
+});
+
+describe("patchTouchesLabResult", () => {
+  it("detects any write that changes the result or its status", () => {
+    expect(patchTouchesLabResult({ status: "resulted" })).toBe(true);
+    expect(patchTouchesLabResult({ result_value: "5.4" })).toBe(true);
+    expect(patchTouchesLabResult({ result_notes: "amended" })).toBe(true);
+  });
+
+  it("ignores patches that leave the result untouched", () => {
+    expect(patchTouchesLabResult({})).toBe(false);
+    expect(patchTouchesLabResult({ notes: "fasting" })).toBe(false);
+    expect(patchTouchesLabResult({ appointment: 12 })).toBe(false);
+  });
+});
+
+describe("lockedResultMessage", () => {
+  it("names the EAT confirmation day in the conflict message", () => {
+    const message = lockedResultMessage(new Date("2026-12-25T20:59:59Z"));
+    expect(message).toContain("confirmed on 2026-12-25");
+    expect(message).toContain("can only be amended on the day they are confirmed");
+  });
+
+  it("falls back to a generic message without a usable timestamp", () => {
+    expect(lockedResultMessage(null)).toContain("can no longer be changed");
   });
 });
 

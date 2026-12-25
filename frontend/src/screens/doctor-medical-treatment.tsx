@@ -42,6 +42,7 @@ import {
 import {
   statusLabel,
   flagLabel,
+  isResultEditableToday,
   resultLabel,
 } from "../lib/lab-orders";
 import { Button, Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
@@ -681,6 +682,7 @@ function LabOrdersCard({
           {orders.map((order) => {
             const flag = flagLabel(order);
             const editingResult = resultId === order.id;
+            const lockedResult = order.status === "resulted" && !isResultEditableToday(order);
             return (
               <div key={order.id} className="lab-row">
                 <div className="lab-row__head">
@@ -766,7 +768,7 @@ function LabOrdersCard({
                       Cancel order
                     </Button>
                   )}
-                  {confirmId === order.id ? (
+                  {!lockedResult && (confirmId === order.id ? (
                     <span className="treat-confirm-del">
                       Confirm?
                       <Button
@@ -786,7 +788,7 @@ function LabOrdersCard({
                     <Button variant="ghost" onClick={() => setConfirmId(order.id)}>
                       <Trash2 size={14} />
                     </Button>
-                  )}
+                  ))}
                 </div>
               </div>
             );

@@ -4086,12 +4086,50 @@ a { color: var(--color-primary); }
   .lab-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lab-result-panel { grid-template-columns: 1fr; }
 }
+.lab-notice--locked { border-color: #fde68a; background: #fffbeb; color: #92400e; }
+.lab-notice--locked strong { color: #92400e; }
 @media (max-width: 560px) {
   .lab-detail-card { padding: 16px !important; gap: 16px; }
   .lab-detail-grid { grid-template-columns: 1fr; }
   .lab-confirmed__grid { grid-template-columns: 1fr; }
   .lab-confirm-panel { grid-template-columns: 1fr; }
   .lab-result-actions > * { flex: 1; justify-content: center; }
+}
+/* ---- Confirmed lab results list (/lab/results) ---- */
+.lab-confirmed-results-card .lab-count-badge { background: #e4f8f5; color: #087f79; }
+.lab-result-list { display: flex; flex-direction: column; gap: 12px; }
+.lab-confirmed-result-card { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid #e3eaf0; border-radius: 12px; background: #fff; }
+.lab-confirmed-result-card__main { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 14px; }
+.lab-confirmed-result-card__icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 11px; background: #e4f8f5; color: #0a9f94; flex: 0 0 auto; }
+.lab-confirmed-result-card__body { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.lab-confirmed-result-card__title { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.lab-confirmed-result-card__title strong { color: #17384a; font-size: 14px; }
+.lab-confirmed-result-card__value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 12px; color: #64748b; }
+.lab-confirmed-result-card__value b { color: #0f3f36; font-size: 15px; overflow-wrap: anywhere; }
+.lab-confirmed-result-card__ref { margin-left: 4px; color: #82909d; }
+.lab-confirmed-result-card__notes { margin: 0; color: #365365; font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.lab-confirmed-result-card__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 7px; }
+.lab-confirmed-result-card__actions .admin-outline-button { text-decoration: none; }
+.lab-edit-window, .lab-locked-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.lab-edit-window { background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; }
+.lab-locked-chip { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+.lab-result-amend { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px dashed #cbd5e1; border-radius: 10px; background: #f8fafc; }
+.lab-result-amend .admin-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.lab-result-amend .admin-field > span { font-size: 12px; font-weight: 600; color: #475569; }
+.lab-result-amend .admin-field > span small { font-weight: 500; color: #94a3b8; }
+.lab-result-amend input, .lab-result-amend textarea { width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; color: #0f172a; font-size: 13px; font-family: inherit; }
+.lab-result-amend .lab-input-with-unit input { padding-right: 64px; }
+.lab-result-amend__error { align-self: flex-start; }
+.lab-result-amend__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 760px) {
+  .lab-confirmed-result-card__main { grid-template-columns: auto minmax(0, 1fr); }
+  .lab-confirmed-result-card__actions { grid-column: 2; justify-content: flex-start; }
+}
+@media (max-width: 560px) {
+  .lab-confirmed-result-card__main { grid-template-columns: 1fr; }
+  .lab-confirmed-result-card__actions { grid-column: 1; }
+  .lab-confirmed-result-card__actions > * { flex: 1 1 auto; justify-content: center; }
+  .lab-result-amend__actions > * { flex: 1 1 auto; justify-content: center; }
 }
 /* ---- Waiting room (phase 11) ---- */
 .queue-card { display: flex; flex-direction: column; gap: 8px; }

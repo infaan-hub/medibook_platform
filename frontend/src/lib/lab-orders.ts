@@ -4,6 +4,7 @@
  * own results list.
  */
 import type { LabOrder, LabOrderStatus, LabResultFlag } from "../api/lab-orders";
+import { isLabResultEditable } from "../../lib/lab-result-window";
 
 export function statusLabel(status: LabOrderStatus): string {
   switch (status) {
@@ -99,6 +100,19 @@ export function referenceLabel(order: LabOrder): string {
         ? `≥ ${min}`
         : `≤ ${max}`;
   return order.unit ? `${bounds} ${order.unit}` : bounds;
+}
+
+/**
+ * Whether a confirmed result may still be amended. Only results confirmed
+ * today (in the platform's lab calendar, Africa/Dar_es_Salaam) are editable;
+ * once the confirmation date has passed the result is locked for everyone.
+ * The API enforces the same rule independently of this helper.
+ */
+export function isResultEditableToday(
+  order: Pick<LabOrder, "status" | "resulted_at">,
+  now: Date = new Date()
+): boolean {
+  return order.status === "resulted" && isLabResultEditable(order.resulted_at, now);
 }
 
 /** The reported value with its unit ("13.8 g/dL"). */

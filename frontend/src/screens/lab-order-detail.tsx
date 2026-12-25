@@ -25,6 +25,7 @@ import {
   Clock3,
   FileText,
   FlaskConical,
+  Lock,
   Pencil,
   Phone,
   Printer,
@@ -41,6 +42,7 @@ import { useToast } from "../state/app-context";
 import { useRealtimeSync } from "../realtime/socket";
 import {
   flagText,
+  isResultEditableToday,
   previewResultFlag,
   referenceLabel,
   resultLabel,
@@ -277,6 +279,7 @@ export function LabOrderDetailScreen() {
   const vitalHint = vitalsTestHint(order.test_name);
   const isCancelled = order.status === "cancelled";
   const isResulted = order.status === "resulted";
+  const isResultLocked = isResulted && !isResultEditableToday(order);
   const isOverdue =
     !isCancelled &&
     !isResulted &&
@@ -290,6 +293,11 @@ export function LabOrderDetailScreen() {
 
   function startEdit() {
     if (!order) return;
+    if (isResulted && !isResultEditableToday(order)) {
+      setFormError("Lab results can only be amended on the day they were confirmed.");
+      setEditing(false);
+      return;
+    }
     syncForm(order);
     setFormError(null);
     setConfirming(false);
@@ -354,6 +362,13 @@ export function LabOrderDetailScreen() {
     if (!resultValue.trim()) {
       setConfirming(false);
       setFormError("Enter the result value before confirming this result.");
+      return;
+    }
+    if (isResulted && !isResultEditableToday(order)) {
+      setConfirming(false);
+      setEditing(false);
+      setFormError("Lab results can only be amended on the day they were confirmed.");
+      notify("error", "This result is locked — it can only be amended on the day it was confirmed.");
       return;
     }
     setSaving("confirm");
@@ -754,10 +769,25 @@ export function LabOrderDetailScreen() {
               </div>
             </div>
 
+            {isResultLocked ? (
+              <div className="lab-notice lab-notice--locked" role="note">
+                <Lock size={16} />
+                <div>
+                  <strong>Result locked</strong>
+                  <p>
+                    This result was confirmed on {fmtDateTime(order.resulted_at)}. Lab results can
+                    only be amended on the day they were confirmed, and that day has passed.
+                  </p>
+                </div>
+              </div>
+            ) : null}
+
             <div className="lab-result-actions">
-              <button type="button" className="admin-outline-button" onClick={startEdit}>
-                <Pencil size={15} /> Amend result
-              </button>
+              {!isResultLocked ? (
+                <button type="button" className="admin-outline-button" onClick={startEdit}>
+                  <Pencil size={15} /> Amend result
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="admin-outline-button"

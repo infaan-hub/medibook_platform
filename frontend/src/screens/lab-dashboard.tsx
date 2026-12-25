@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNo
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
   Activity,
+  AlertTriangle,
   ArrowRight,
   CalendarDays,
   CheckCircle2,
@@ -11,6 +12,8 @@ import {
   FileText,
   FlaskConical,
   Hourglass,
+  Lock,
+  Pencil,
   Printer,
   User as UserIcon,
   XCircle,
@@ -19,7 +22,14 @@ import { listLabOrders, updateLabOrder, type LabOrder } from "../api/lab-orders"
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
 import { useToast } from "../state/app-context";
 import { useRealtimeSync } from "../realtime/socket";
-import { flagLabel, isVitalsPanelTest, resultLabel, statusLabel } from "../lib/lab-orders";
+import {
+  flagLabel,
+  isResultEditableToday,
+  isVitalsPanelTest,
+  referenceLabel,
+  resultLabel,
+  statusLabel,
+} from "../lib/lab-orders";
 
 function flag(order: LabOrder) {
   const v = Number(order.result_value);
@@ -56,6 +66,19 @@ function share(part: number, total: number): number {
 
 function localDayKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function fmtDateTime(value?: string | null): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 function donutBackground(segments: Array<{ value: number; color: string }>): string {
@@ -118,6 +141,11 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
   const [selected, setSelected] = useState<LabOrder | null>(null);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ status: "in_progress", result_value: "", result_notes: "" });
+  const [editResultId, setEditResultId] = useState<number | null>(null);
+  const [editResultValue, setEditResultValue] = useState("");
+  const [editResultNotes, setEditResultNotes] = useState("");
+  const [resultSaving, setResultSaving] = useState(false);
+  const [resultEditError, setResultEditError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -174,6 +202,11 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
     return { total, ordered, inProgress, pending, resulted, cancelled, overdue, trend, trendTotal, trendMax };
   }, [rows]);
 
+  const pendingRows = rows.filter((r) => r.status !== "resulted");
+  const resultRows = rows.filter((r) => r.status === "resulted");
+  const isResultListView = section === "results" && !params.id;
+  const isDoctorResultView = section === "results" && Boolean(params.id);
+
   const pendingShare = share(stats.pending, stats.total);
   const resultedShare = share(stats.resulted, stats.total);
   const cancelledShare = share(stats.cancelled, stats.total);
@@ -193,11 +226,83 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
     if (!selected) return;
     setSaving(true);
     try {
-      await updateLabOrder(selected.id, { status: form.status as any, result_value: form.result_value, result_notes: form.result_notes });
+      const res = await updateLabOrder(selected.id, { status: form.status as any, result_value: form.result_value, result_notes: form.result_notes });
+      if (res.data) {
+        setSelected(res.data);
+        setForm({ status: res.data.status || "in_progress", result_value: res.data.result_value || "", result_notes: res.data.result_notes || "" });
+      }
       notify("success", "Lab order updated.");
       await load();
     } catch (err: any) { notify("error", err?.message ?? "Update failed."); }
     finally { setSaving(false); }
+  }
+
+  function startResultEdit(order: LabOrder) {
+    if (!isResultEditableToday(order)) {
+      setEditResultId(null);
+      setResultEditError(null);
+      // Re-render so a result that crossed midnight flips to the locked state.
+      setRows((current) => [...current]);
+      notify("error", "Lab results can only be amended on the day they were confirmed.");
+      return;
+    }
+    setEditResultId(order.id);
+    setEditResultValue(order.result_value || "");
+    setEditResultNotes(order.result_notes || "");
+    setResultEditError(null);
+  }
+
+  function cancelResultEdit() {
+    setEditResultId(null);
+    setResultEditError(null);
+  }
+
+  async function saveResultEdit(e: FormEvent) {
+    e.preventDefault();
+    if (editResultId === null || resultSaving) return;
+    const current = rows.find((row) => row.id === editResultId);
+    if (!current) {
+      setResultEditError("This result is no longer available.");
+      return;
+    }
+    if (!isResultEditableToday(current)) {
+      setEditResultId(null);
+      setResultEditError(null);
+      setRows((cur) => [...cur]);
+      notify("error", "Lab results can only be amended on the day they were confirmed.");
+      return;
+    }
+    if (!editResultValue.trim()) {
+      setResultEditError("Enter the result value before saving.");
+      return;
+    }
+    setResultEditError(null);
+    setResultSaving(true);
+    try {
+      const res = await updateLabOrder(current.id, {
+        status: "resulted",
+        result_value: editResultValue.trim(),
+        result_notes: editResultNotes.trim(),
+      });
+      const updated = res.data;
+      if (updated) {
+        setRows((cur) => cur.map((row) => (row.id === updated.id ? updated : row)));
+        if (selected?.id === updated.id) {
+          setSelected(updated);
+          setForm({ status: updated.status || "resulted", result_value: updated.result_value || "", result_notes: updated.result_notes || "" });
+        }
+      } else {
+        await load();
+      }
+      setEditResultId(null);
+      notify("success", "Result updated for this lab order.");
+    } catch (err: any) {
+      const message = err?.message ?? "Could not update this result.";
+      setResultEditError(message);
+      notify("error", message);
+    } finally {
+      setResultSaving(false);
+    }
   }
 
   function printReport(o: LabOrder) {
@@ -209,8 +314,16 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
   }
 
   const title = section === "orders" ? "Lab Orders" : section === "results" ? "Lab Results" : "Lab Dashboard";
-  const subtitle = section === "orders" ? "Review incoming lab test orders." : section === "results" ? "Enter, verify, and print lab results." : "Lab workflow overview for orders, samples, and results.";
+  const subtitle = section === "orders"
+    ? "Open incoming lab orders to enter and confirm results."
+    : section === "results"
+      ? "All confirmed lab results. Results can only be amended on the day they were confirmed."
+      : "Lab workflow overview for orders, samples, and results.";
   const showDashboardAnalytics = section === "dashboard" && !params.id;
+  const selectedLocked = Boolean(
+    selected && selected.status === "resulted" && !isResultEditableToday(selected)
+  );
+  const selectedConfirmed = selected?.status === "resulted";
 
   return <div className="admin-workspace">
     <div className="admin-page-header">
@@ -434,7 +547,7 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
         </div>
       </>}
 
-      <div className={`admin-dashboard-grid${section === "orders" ? " admin-dashboard-grid--single" : ""}`}>
+      <div className={`admin-dashboard-grid${section === "dashboard" ? "" : " admin-dashboard-grid--single"}`}>
         {(section === "dashboard" || section === "orders") && <Card className="admin-chart-card">
           <div className="admin-card-heading">
             <div>
@@ -447,17 +560,24 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
             </div>
             {section === "orders" ? (
               <span className="lab-count-badge">
-                {rows.length} order{rows.length === 1 ? "" : "s"}
+                {pendingRows.length} order{pendingRows.length === 1 ? "" : "s"}
               </span>
             ) : (
               <FlaskConical size={19} />
             )}
           </div>
-          {rows.length === 0 ? (
-            <EmptyState title="No lab orders" description="Doctor-ordered lab tests will appear here." />
+          {pendingRows.length === 0 ? (
+            <EmptyState
+              title="No lab orders"
+              description={
+                section === "orders"
+                  ? "Open doctor-ordered tests will appear here. Confirmed results are in Lab Results."
+                  : "New doctor-ordered tests waiting for lab action will appear here."
+              }
+            />
           ) : section === "orders" ? (
             <div className="lab-order-list">
-              {rows.map((o) => {
+              {pendingRows.map((o) => {
                 const isVitals = isVitalsPanelTest(o.test_name);
                 const flagText = flagLabel(o);
                 return (
@@ -505,7 +625,7 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
             </div>
           ) : (
             <div style={{ display: "grid", gap: 8, maxHeight: 520, overflow: "auto" }}>
-              {rows.map((o) => (
+              {pendingRows.map((o) => (
                 <button key={o.id} type="button" onClick={() => pick(o)} style={{ textAlign: "left", padding: 12, border: selected?.id === o.id ? "2px solid #2563eb" : "1px solid #e5e7eb", borderRadius: 10, background: "#fff" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                     <b>{o.test_name}</b>
@@ -519,15 +639,241 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
           )}
         </Card>}
 
-        {(section === "dashboard" || section === "results") && <Card className="admin-chart-card">
-          <div className="admin-card-heading"><div><h2>Result entry / verification</h2><p>Update status, enter result, and print report.</p></div><FileText size={19} /></div>
-          {!selected ? <p style={{ opacity: .75 }}>Select a lab order.</p> : (
+        {isResultListView && <Card className="admin-chart-card lab-confirmed-results-card">
+          <div className="admin-card-heading">
+            <div>
+              <h2>Confirmed lab results</h2>
+              <p>
+                All results confirmed by the lab. A result can be amended only on the day it was
+                confirmed; older results are locked.
+              </p>
+            </div>
+            <span className="lab-count-badge">
+              {resultRows.length} result{resultRows.length === 1 ? "" : "s"}
+            </span>
+          </div>
+          {resultRows.length === 0 ? (
+            <EmptyState
+              title="No confirmed results"
+              description="Confirmed results will appear here after a lab result is verified."
+            />
+          ) : (
+            <div className="lab-result-list">
+              {resultRows.map((o) => {
+                const editable = isResultEditableToday(o);
+                const editing = editResultId === o.id;
+                const flagText = flagLabel(o);
+                return (
+                  <article
+                    key={o.id}
+                    className="lab-confirmed-result-card"
+                    aria-label={`Confirmed result for lab order #${o.id}`}
+                  >
+                    <div className="lab-confirmed-result-card__main">
+                      <span className="lab-confirmed-result-card__icon">
+                        <CheckCircle2 size={19} />
+                      </span>
+                      <div className="lab-confirmed-result-card__body">
+                        <div className="lab-confirmed-result-card__title">
+                          <strong>{o.test_name}</strong>
+                          <span className={`lab-status lab-status--${o.status}`}>{statusLabel(o.status)}</span>
+                          {flagText ? (
+                            <span className={`lab-flag lab-flag--${o.flag ?? "unknown"}`}>{flagText}</span>
+                          ) : null}
+                          {editable ? (
+                            <span className="lab-edit-window">
+                              <Clock3 size={12} /> Editable today only
+                            </span>
+                          ) : (
+                            <span className="lab-locked-chip">
+                              <Lock size={12} /> Locked
+                            </span>
+                          )}
+                        </div>
+                        <div className="lab-order-card__meta">
+                          <span><UserIcon size={13} /> {o.patient_name || `Patient #${o.patient}`}</span>
+                          <span>
+                            <CheckCircle2 size={13} /> Confirmed {fmtDateTime(o.resulted_at)}
+                          </span>
+                          {o.ordered_by ? <span>Ordered by Dr. {o.ordered_by}</span> : null}
+                          <span>Order #{o.id}</span>
+                        </div>
+                        <div className="lab-confirmed-result-card__value">
+                          <span>Result</span>
+                          <b>{resultLabel(o)}</b>
+                          <span className="lab-confirmed-result-card__ref">Reference: {referenceLabel(o)}</span>
+                        </div>
+                        {o.result_notes ? (
+                          <p className="lab-confirmed-result-card__notes">{o.result_notes}</p>
+                        ) : null}
+                      </div>
+                      <div className="lab-confirmed-result-card__actions">
+                        {editable && !editing ? (
+                          <button
+                            type="button"
+                            className="admin-outline-button"
+                            onClick={() => startResultEdit(o)}
+                            aria-label={`Amend result for lab order #${o.id} ${o.test_name}`}
+                          >
+                            <Pencil size={15} /> Amend result
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          className="admin-outline-button"
+                          onClick={() => printReport(o)}
+                        >
+                          <Printer size={15} /> Print report
+                        </button>
+                        <Link
+                          to={`/lab/orders/${o.id}`}
+                          className="admin-outline-button"
+                          aria-label={`Open lab order #${o.id} for ${o.test_name}`}
+                        >
+                          View order <ChevronRight size={15} />
+                        </Link>
+                      </div>
+                    </div>
+
+                    {!editable ? (
+                      <div className="lab-notice lab-notice--locked" role="note">
+                        <Lock size={15} />
+                        <div>
+                          <strong>Result locked</strong>
+                          <p>
+                            This result was confirmed on {fmtDateTime(o.resulted_at)}. Lab results
+                            can only be amended on the day they were confirmed.
+                          </p>
+                        </div>
+                      </div>
+                    ) : null}
+
+                    {editing ? (
+                      <form className="lab-result-amend" onSubmit={saveResultEdit} noValidate>
+                        <label className="admin-field">
+                          <span>Result value{o.unit ? ` (${o.unit})` : ""}</span>
+                          <div className="lab-input-with-unit">
+                            <input
+                              id={`amend-result-value-${o.id}`}
+                              type="text"
+                              value={editResultValue}
+                              onChange={(e) => {
+                                setEditResultValue(e.target.value);
+                                if (resultEditError) setResultEditError(null);
+                              }}
+                              placeholder={o.unit ? `Enter result in ${o.unit}` : "Enter measured result"}
+                              autoComplete="off"
+                            />
+                            {o.unit ? <span className="lab-input-unit">{o.unit}</span> : null}
+                          </div>
+                        </label>
+                        <label className="admin-field">
+                          <span>Result notes <small>Optional</small></span>
+                          <textarea
+                            id={`amend-result-notes-${o.id}`}
+                            rows={2}
+                            value={editResultNotes}
+                            onChange={(e) => setEditResultNotes(e.target.value)}
+                            placeholder="Interpretation or remark"
+                          />
+                        </label>
+                        {resultEditError ? (
+                          <p className="lab-form-error lab-result-amend__error" role="alert">
+                            <AlertTriangle size={14} /> {resultEditError}
+                          </p>
+                        ) : null}
+                        <div className="lab-result-amend__actions">
+                          <button
+                            type="submit"
+                            className="admin-primary-button"
+                            disabled={resultSaving}
+                          >
+                            <CheckCircle2 size={15} />
+                            {resultSaving ? "Saving..." : "Save updated result"}
+                          </button>
+                          <button
+                            type="button"
+                            className="admin-outline-button"
+                            disabled={resultSaving}
+                            onClick={cancelResultEdit}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </form>
+                    ) : null}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </Card>}
+
+        {(section === "dashboard" || isDoctorResultView) && <Card className="admin-chart-card">
+          <div className="admin-card-heading">
+            <div>
+              <h2>
+                {selectedLocked
+                  ? "Confirmed result"
+                  : selectedConfirmed
+                    ? "Amend confirmed result"
+                    : "Result entry / verification"}
+              </h2>
+              <p>
+                {selectedLocked
+                  ? "This result was confirmed before today and can no longer be changed."
+                  : selectedConfirmed
+                    ? "Update this result on the day it was confirmed."
+                    : "Update status, enter result, and print report."}
+              </p>
+            </div>
+            <FileText size={19} />
+          </div>
+          {!selected ? (
+            <p style={{ opacity: .75 }}>Select a lab order.</p>
+          ) : selectedLocked ? (
+            <div className="lab-confirmed">
+              <div className="lab-notice lab-notice--locked" role="note">
+                <Lock size={16} />
+                <div>
+                  <strong>Result locked</strong>
+                  <p>
+                    This result was confirmed on {fmtDateTime(selected.resulted_at)}. Lab results
+                    can only be amended on the day they were confirmed.
+                  </p>
+                </div>
+              </div>
+              <div className="lab-confirmed__grid">
+                <div>
+                  <span>Result value</span>
+                  <strong>{resultLabel(selected)}</strong>
+                </div>
+                <div>
+                  <span>Reference range</span>
+                  <strong>{referenceLabel(selected)}</strong>
+                </div>
+                <div className="lab-confirmed__notes">
+                  <span>Result notes</span>
+                  <p>{selected.result_notes || "No result notes recorded."}</p>
+                </div>
+              </div>
+              <div className="lab-result-actions">
+                <button
+                  className="admin-outline-button"
+                  type="button"
+                  onClick={() => printReport(selected)}
+                >
+                  <Printer size={14} /> Print report
+                </button>
+              </div>
+            </div>
+          ) : (
             <form onSubmit={submit}>
               <p><b>{selected.test_name}</b> — {(selected as any).patient_name || `Patient #${selected.patient}`}</p>
               <p style={{ fontSize: 13, opacity: .75, marginBottom: 10 }}>Reference: {selected.reference_min ?? "-"} to {selected.reference_max ?? "-"} {selected.unit || ""}</p>
               <div className="admin-form-grid">
                 <label className="admin-field"><span>Status</span>
-                  <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
+                  <select value={form.status} disabled={selectedConfirmed} onChange={(e) => setForm({ ...form, status: e.target.value })}>
                     <option value="ordered">Ordered</option>
                     <option value="in_progress">In progress / sample collected</option>
                     <option value="resulted">Resulted / verified</option>
@@ -538,7 +884,9 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
                 <TextField id="rn" label="Result notes" value={form.result_notes} onChange={(e) => setForm({ ...form, result_notes: e.target.value })} />
               </div>
               <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
-                <button className="admin-primary-button" type="submit" disabled={saving}>{saving ? "Saving..." : "Save result"}</button>
+                <button className="admin-primary-button" type="submit" disabled={saving}>
+                  {saving ? "Saving..." : selectedConfirmed ? "Save updated result" : "Save result"}
+                </button>
                 <button className="admin-outline-button" type="button" onClick={() => printReport(selected)}><Printer size={14} /> Print report</button>
               </div>
             </form>

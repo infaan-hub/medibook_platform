@@ -5,8 +5,9 @@
  * runs it, and the doctor records the result. Patients read their own orders
  * and results but can never place or change them.
  */
-import { forbidden, notFound, ValidationError } from "@/lib/errors";
+import { conflict, forbidden, notFound, ValidationError } from "@/lib/errors";
 import { labOrderDto } from "@/lib/serializers";
+import { labCalendarDay, isLabResultEditable } from "@/lib/lab-result-window";
 import { broadcastPlatformDataUpdated } from "@/lib/notify";
 import { labOrderCreateSchema, labOrderPatchSchema } from "@/validators/clinical";
 import { parse } from "@/validators/base";
@@ -59,6 +60,45 @@ export function stampResultedAt(
 ): Date | null {
   if (status === "resulted") return current ?? now;
   return null;
+}
+
+/**
+ * A confirmed result is locked once its confirmation calendar day has passed
+ * (lab calendar = Africa/Dar_es_Salaam, shared with the UI). Confirmed rows
+ * whose confirmation timestamp is missing are locked too: absent proof that it
+ * was confirmed today, it must not be changed.
+ */
+export function isConfirmedResultLocked(
+  row: { status?: LabOrderStatus | string | null; resulted_at?: Date | null },
+  now: Date
+): boolean {
+  const hasStamp = row.resulted_at !== null && row.resulted_at !== undefined;
+  const confirmed = row.status === "resulted" || hasStamp;
+  if (!confirmed) return false;
+  if (!row.resulted_at) return true;
+  return !isLabResultEditable(row.resulted_at, now);
+}
+
+/** Fields on a PATCH that change the result (value, notes) or its status. */
+export function patchTouchesLabResult(input: {
+  status?: unknown;
+  result_value?: unknown;
+  result_notes?: unknown;
+  [key: string]: unknown;
+}): boolean {
+  return (
+    input.status !== undefined ||
+    input.result_value !== undefined ||
+    input.result_notes !== undefined
+  );
+}
+
+/** 409 message used for every write attempt against a locked confirmed result. */
+export function lockedResultMessage(resultedAt?: Date | string | null): string {
+  const confirmedDay = resultedAt ? labCalendarDay(resultedAt) : null;
+  return confirmedDay
+    ? `This lab result was confirmed on ${confirmedDay} and can no longer be changed. Lab results can only be amended on the day they are confirmed.`
+    : "This lab result can no longer be changed. Lab results can only be amended on the day they are confirmed.";
 }
 
 /* --------------------------------- Reads ---------------------------------- */
@@ -187,13 +227,25 @@ export async function patchLabOrder(user: AuthUser, id: number, body: unknown) {
     }
   }
   const status = (input.status ?? row.status) as LabOrderStatus;
+  const now = new Date();
+  // Confirmed results are amendable only on the day they were confirmed.
+  // Checked before writing, independently of any UI, so an old result can
+  // never be changed (or moved out of "resulted" to dodge the lock).
+  if (patchTouchesLabResult(input) && isConfirmedResultLocked(row, now)) {
+    throw conflict(lockedResultMessage(row.resulted_at));
+  }
   const updated = await labs.updateLabOrder(id, {
     ...(input.appointment !== undefined ? { appointment_id: input.appointment } : {}),
     ...(input.status !== undefined ? { status } : {}),
     ...(input.result_value !== undefined ? { result_value: input.result_value } : {}),
     ...(input.result_notes !== undefined ? { result_notes: input.result_notes } : {}),
     ...(input.notes !== undefined ? { notes: input.notes } : {}),
-    resulted_at: stampResultedAt(status, row.resulted_at, new Date()),
+    // Only a status change may set/clear the confirmation stamp. Otherwise a
+    // legacy confirmed row with a missing stamp would be re-stamped "now" by an
+    // unrelated field edit and wrongly unlock.
+    ...(input.status !== undefined
+      ? { resulted_at: stampResultedAt(status, row.resulted_at, now) }
+      : {}),
   });
   broadcastPlatformDataUpdated("patient-history");
   return { data: labOrderDto(updated), message: "Lab order updated." };
@@ -204,6 +256,11 @@ export async function destroyLabOrder(user: AuthUser, id: number) {
   const doctor = await ownDoctor(user);
   const row = doctor ? await labs.findLabOrderOwned(id, doctor.id) : null;
   if (!row) return { data: null, message: "Lab order not found." };
+  // Removing a confirmed result after its confirmation day would erase data
+  // that is already locked, so treat DELETE like any other result change.
+  if (isConfirmedResultLocked(row, new Date())) {
+    throw conflict(lockedResultMessage(row.resulted_at));
+  }
   await labs.deleteLabOrder(id);
   broadcastPlatformDataUpdated("patient-history");
   return { data: null as null, message: "Lab order deleted." };
