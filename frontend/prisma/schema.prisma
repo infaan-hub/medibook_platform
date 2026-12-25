@@ -144,6 +144,7 @@ model User {
   psychotherapy_requests PsychotherapyRequest[] @relation("PsychotherapyRequests")
   rch_requests           RchRequest[]           @relation("RchRequests")
   physiotherapy_requests PhysiotherapyRequest[] @relation("PhysiotherapyRequests")
+  ipd_admissions         IpdAdmission[]         @relation("IpdAdmissions")
   treatments             MedicalTreatment[]
   health_records         HealthRecord[]
   prescriptions          Prescription[]
@@ -267,6 +268,7 @@ model Doctor {
   psychotherapy_assignments PsychotherapyRequest[] @relation("PsychotherapyDoctor")
   rch_assignments           RchRequest[]           @relation("RchDoctor")
   physiotherapy_assignments PhysiotherapyRequest[] @relation("PhysiotherapyDoctor")
+  ipd_admissions            IpdAdmission[]         @relation("IpdDoctor")
   reviews                   Review[]
   treatments                MedicalTreatment[]
   health_records            HealthRecord[]
@@ -1285,4 +1287,32 @@ model PhysiotherapyAppointment {
 
   @@index([child_id, appointment_date])
   @@map("physiotherapy_appointment")
+}
+
+/* ---------------------------- Inpatient Department (IPD) ------------------------- */
+
+/// Inpatient admission record. A patient may have multiple admissions over time,
+/// but only one active (status = admitted) admission at a time.
+model IpdAdmission {
+  id                  Int       @id @default(autoincrement())
+  admission_number    String    @unique @db.VarChar(40)
+  patient_id          Int
+  patient             User      @relation("IpdAdmissions", fields: [patient_id], references: [id], onDelete: Cascade)
+  admission_date      DateTime  @default(now()) @db.Date
+  admission_type      String    @default("walk_in") @db.VarChar(20)
+  referring_doctor_id Int?
+  referring_doctor    Doctor?   @relation("IpdDoctor", fields: [referring_doctor_id], references: [id], onDelete: SetNull)
+  bed                 String?   @db.VarChar(60)
+  room                String?   @db.VarChar(60)
+  status              String    @default("admitted") @db.VarChar(20)
+  notes               String?
+  admitted_by_id      Int?
+  discharged_at       DateTime?
+  created_at          DateTime  @default(now())
+  updated_at          DateTime  @updatedAt
+
+  @@index([patient_id, status])
+  @@index([status, created_at])
+  @@index([referring_doctor_id])
+  @@map("ipd_admission")
 }

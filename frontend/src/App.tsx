@@ -121,6 +121,10 @@ const NotificationsScreen = lazyWithRetry(() => import("./screens").then((m) => 
 const CoordinatorScreen = lazyWithRetry(() => import("./screens/coordinator").then((m) => ({ default: m.CoordinatorScreen })));
 const CoordinatorStaffScreen = lazyWithRetry(() => import("./screens/coordinator-staff").then((m) => ({ default: m.CoordinatorStaffScreen })));
 const ReceptionDashboardScreen = lazyWithRetry(() => import("./screens/reception-dashboard").then((m) => ({ default: m.ReceptionDashboardScreen })));
+const ReceptionIpdScreen = lazyWithRetry(() => import("./screens/ipd").then((m) => ({ default: m.ReceptionIpdScreen })));
+const IpdAdmissionListScreen = lazyWithRetry(() => import("./screens/ipd").then((m) => ({ default: m.IpdAdmissionListScreen })));
+const IpdAdmitFormScreen = lazyWithRetry(() => import("./screens/ipd").then((m) => ({ default: m.IpdAdmitFormScreen })));
+const IpdPatientNewScreen = lazyWithRetry(() => import("./screens/ipd").then((m) => ({ default: m.IpdPatientNewScreen })));
 const NurseDashboardScreen = lazyWithRetry(() => import("./screens/nurse-dashboard").then((m) => ({ default: m.NurseDashboardScreen })));
 const LabDashboardScreen = lazyWithRetry(() => import("./screens/lab-dashboard").then((m) => ({ default: m.LabDashboardScreen })));
 const LabOrderDetailScreen = lazyWithRetry(() => import("./screens/lab-order-detail").then((m) => ({ default: m.LabOrderDetailScreen })));
@@ -396,6 +400,10 @@ export default function App() {
                 <Route path="/reception/walk-in" element={<RequireRole role="reception"><ReceptionDashboardScreen section="walk-in" /></RequireRole>} />
                 <Route path="/reception/walk-in/doctor" element={<RequireRole role="reception"><ReceptionDashboardScreen section="walk-in-doctor" /></RequireRole>} />
                 <Route path="/reception/queue" element={<RequireRole role="reception"><ReceptionDashboardScreen section="queue" /></RequireRole>} />
+                <Route path="/reception/ipd" element={<RequireRole role="reception"><ReceptionIpdScreen /></RequireRole>} />
+                <Route path="/ipd/admission" element={<RequireRole role="reception"><IpdAdmissionListScreen /></RequireRole>} />
+                <Route path="/ipd/admission/new" element={<RequireRole role="reception"><IpdAdmitFormScreen /></RequireRole>} />
+                <Route path="/ipd/admission/patient-new" element={<RequireRole role="reception"><IpdPatientNewScreen /></RequireRole>} />
                 <Route path="/nurse" element={<Navigate to="/nurse/dashboard" replace />} />
                 <Route path="/nurse/dashboard" element={<RequireRole role="nurse"><NurseDashboardScreen section="dashboard" /></RequireRole>} />
                 <Route path="/nurse/triage" element={<RequireRole role="nurse"><NurseDashboardScreen section="triage" /></RequireRole>} />

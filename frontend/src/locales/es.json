@@ -36,7 +36,8 @@
     "signOut": "Cerrar sesión",
     "mchClinic": "Clínica de la madre",
     "physiotherapy": "Fisioterapia",
-    "rchService": "Servicio RCH"
+    "rchService": "Servicio RCH",
+    "receptionIpd": "IPD"
   },
   "roles": {
     "patient": "Paciente",

@@ -36,7 +36,8 @@
     "signOut": "Ondoka",
     "mchClinic": "Kliniki ya mama",
     "physiotherapy": "Fizioterapia",
-    "rchService": "Huduma ya RCH"
+    "rchService": "Huduma ya RCH",
+    "receptionIpd": "IPD (Wodi ya kulazwa)"
   },
   "roles": {
     "patient": "Mgonjwa",

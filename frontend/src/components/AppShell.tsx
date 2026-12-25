@@ -40,6 +40,7 @@ import {
   Activity,
   ClipboardList,
   Clock,
+  BedDouble,
   FileText,
   FilePlus2,
   FlaskConical,
@@ -112,6 +113,7 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/reception/quick", label: "Quick Patient", labelKey: "nav.receptionQuick", icon: <UserPlus size={20} /> },
       { to: "/reception/walk-in", label: "Walk-in", labelKey: "nav.receptionWalkIn", icon: <Stethoscope size={20} /> },
       { to: "/reception/queue", label: "Queue", labelKey: "nav.receptionQueue", icon: <Clock size={20} /> },
+      { to: "/reception/ipd", label: "IPD", labelKey: "nav.receptionIpd", icon: <BedDouble size={20} /> },
       { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
       { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserCircle size={20} /> },
     ];
