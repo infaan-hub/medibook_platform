@@ -1190,7 +1190,7 @@ function HcRecord({ record, appointmentId, onAttach }: { record: HealthRecord; a
    DOCTOR MEDICAL TREATMENT (main screen)
    ====================================== */
 
-export function DoctorMedicalTreatmentScreen() {
+export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" | "new" }) {
   const { t } = useTranslation();
   const { notify } = useToast();
   const navigate = useNavigate();
@@ -1227,7 +1227,7 @@ export function DoctorMedicalTreatmentScreen() {
   const [patientHistory, setPatientHistory] = useState<VisitHistoryEntry[]>([]);
   const contextVisit = patientHistory.find((visit) => visit.appointment_id === contextAppointmentId);
 
-  const [showForm, setShowForm] = useState(false);
+  const [showForm, setShowForm] = useState(mode === "new");
   const [editing, setEditing] = useState<MedicalTreatment | null>(null);
   const [form, setForm] = useState<TForm>(EMPTY);
   const [saving, setSaving] = useState(false);
@@ -1401,10 +1401,10 @@ export function DoctorMedicalTreatmentScreen() {
       notify("error", "Choose an appointment from Patient History before adding treatment.");
       return;
     }
-    setContextAppointmentId(visitId);
-    setEditing(null);
-    setForm(EMPTY);
-    setShowForm(true);
+    const q = new URLSearchParams();
+    if (selectedId) q.set("patient", String(selectedId));
+    q.set("appointment", String(visitId));
+    navigate(`/doctor/medical-treatment/new?${q.toString()}`);
   }
 
   function handleEdit(record: MedicalTreatment) {
@@ -1462,6 +1462,12 @@ export function DoctorMedicalTreatmentScreen() {
       setShowForm(false);
       setEditing(null);
       setForm(EMPTY);
+      if (mode === "new") {
+        const q = new URLSearchParams();
+        if (selectedId) q.set("patient", String(selectedId));
+        if (contextAppointmentId) q.set("appointment", String(contextAppointmentId));
+        navigate(`/doctor/medical-treatment?${q.toString()}`);
+      }
     } catch (e) {
       notify("error", msg(e));
     } finally {
@@ -1769,7 +1775,15 @@ export function DoctorMedicalTreatmentScreen() {
             </Button>
           )}
           {showForm && (
-            <Button variant="secondary" onClick={() => { setShowForm(false); setEditing(null); setForm(EMPTY); }}>
+            <Button variant="secondary" onClick={() => {
+              setShowForm(false); setEditing(null); setForm(EMPTY);
+              if (mode === "new") {
+                const q = new URLSearchParams();
+                if (selectedId) q.set("patient", String(selectedId));
+                if (contextAppointmentId) q.set("appointment", String(contextAppointmentId));
+                navigate(`/doctor/medical-treatment?${q.toString()}`);
+              }
+            }}>
               <X size={14} /> Close Form
             </Button>
           )}
