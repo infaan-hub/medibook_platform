@@ -206,10 +206,9 @@ export function NurseDashboardScreen({ section = "dashboard" }: { section?: "das
 
                 {(section === "triage" || section === "vitals") && <Card className="admin-chart-card">
           <div className="admin-card-heading"><div><h2>Record vitals</h2><p>Capture triage details and hand off to doctor.</p></div><HeartPulse size={19} /></div>
-          <p style={{ marginBottom: 10, fontSize: 13, opacity: .8 }}>Selected patient: <b>{selected?.patient ? `${selected.patient.first_name} ${selected.patient.last_name}` : "Select a patient from queue"}</b></p>
+          <p style={{ marginBottom: 10, fontSize: 13, opacity: .8 }}>Patient: <b>{selected?.patient ? (selected.patient.first_name + " " + selected.patient.last_name) : "Select a patient from queue"}</b></p>
           <form onSubmit={submitVitals}>
             <div className="admin-form-grid">
-              <TextField id="cc" label="Chief complaint" value={form.chief_complaint} onChange={(e) => setForm({ ...form, chief_complaint: e.target.value })} />
               <label className="admin-field"><span>Triage priority</span>
                 <select value={form.triage_priority} onChange={(e) => setForm({ ...form, triage_priority: e.target.value })}>
                   <option value="normal">Normal</option><option value="urgent">Urgent</option><option value="emergency">Emergency</option>
