@@ -123,7 +123,7 @@ export function NurseDashboardScreen({ section = "dashboard" }: { section?: "das
       </div>
       <div className="admin-header-actions">
         <Link to="/nurse/triage" className="admin-outline-button"><Activity size={16} /> Triage Queue</Link>
-        <Link to="/nurse/vitals" className="admin-primary-button"><HeartPulse size={16} /> Record Vitals</Link>
+
       </div>
     </div>
 

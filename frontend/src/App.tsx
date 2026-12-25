@@ -417,8 +417,7 @@ export default function App() {
                 <Route path="/nurse" element={<Navigate to="/nurse/dashboard" replace />} />
                 <Route path="/nurse/dashboard" element={<RequireRole role="nurse"><NurseDashboardScreen section="dashboard" /></RequireRole>} />
                 <Route path="/nurse/triage" element={<RequireRole role="nurse"><NurseDashboardScreen section="triage" /></RequireRole>} />
-                <Route path="/nurse/vitals" element={<RequireRole role="nurse"><NurseDashboardScreen section="vitals" /></RequireRole>} />
-                <Route path="/nurse/ipd" element={<RequireRole role="nurse"><ReceptionIpdScreen /></RequireRole>} />
+                    <Route path="/nurse/ipd" element={<RequireRole role="nurse"><ReceptionIpdScreen /></RequireRole>} />
             <Route path="/nurse/ipd/:id" element={<RequireRole role="nurse"><IpdNursePatientDetailScreen /></RequireRole>} />
             <Route path="/nurse/tasks" element={<RequireRole role="nurse"><NurseTasksScreen /></RequireRole>} />
             <Route path="/nurse/notes" element={<RequireRole role="nurse"><NurseNotesScreen /></RequireRole>} />
