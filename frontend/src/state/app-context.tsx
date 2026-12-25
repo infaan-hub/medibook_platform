@@ -131,28 +131,23 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const booted = useRef(false);
 
   /**
-   * Apply the account language after boot/sign-in. An explicit guest choice
-   * (made in the onboarding gate or the guest switcher) wins over the account's
-   * previous value and is written back to the account, so the language keeps
-   * working on every page and on other devices. The local switch is instant;
-   * the PATCH is best-effort and retried on the next sign-in.
+   * Apply ONLY an explicit guest language choice after boot/sign-in.
+   * Do not auto-switch language from account/browser/detector; language changes
+   * only when the user explicitly changes it.
    */
   const applyAccountLanguage = useCallback((account: User) => {
     const remembered = getRememberedLanguageChoice();
-    const accountLanguage = normalizeLanguage(account.language);
-    const next = remembered ?? accountLanguage;
-    if (next && next !== currentLanguage()) void changeAppLanguage(next);
-
     if (!remembered) return;
+    const accountLanguage = normalizeLanguage(account.language);
+    if (remembered !== currentLanguage()) void changeAppLanguage(remembered);
+
     if (accountLanguage === remembered) {
-      // New registration or an account already using the chosen language.
       clearRememberedLanguageChoice();
       return;
     }
 
     void updateMe({ language: remembered })
       .then((envelope) => {
-        // Skip if the user signed out (or switched accounts) while this ran.
         if (tokenStore.getUser()?.id !== envelope.data.id) return;
         tokenStore.setUser(envelope.data);
         setUserState(envelope.data);
