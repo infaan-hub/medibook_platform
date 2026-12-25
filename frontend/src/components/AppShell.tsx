@@ -108,13 +108,11 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/coordinator/rch", label: "RCH Service", labelKey: "nav.rchService", icon: <Baby size={20} /> },
       { to: "/coordinator/physiotherapy", label: "Physiotherapy", labelKey: "nav.physiotherapy", icon: <Activity size={20} /> },
       { to: "/pharmacy/dashboard", label: "Pharmacy", labelKey: "nav.pharmacyDashboard", icon: <LayoutDashboard size={20} /> },
-      { to: "/pharmacy/catalogue", label: "Medicine Catalogue", labelKey: "nav.pharmacyCatalogue", icon: <ClipboardList size={20} /> },
-      { to: "/pharmacy/inventory", label: "Inventory", labelKey: "nav.pharmacyInventory", icon: <FileText size={20} /> },
-      { to: "/pharmacy/prescriptions", label: "Prescriptions", labelKey: "nav.pharmacyPrescriptions", icon: <Stethoscope size={20} /> },
-      { to: "/pharmacy/dispensing/opd", label: "OPD Dispensing", labelKey: "nav.pharmacyOpd", icon: <UserCircle size={20} /> },
-      { to: "/pharmacy/dispensing/ipd", label: "IPD Dispensing", labelKey: "nav.pharmacyIpd", icon: <BedDouble size={20} /> },
-      { to: "/pharmacy/expiry", label: "Expiry", labelKey: "nav.pharmacyExpiry", icon: <Activity size={20} /> },
-      { to: "/pharmacy/billing", label: "Pharmacy Billing", labelKey: "nav.pharmacyBilling", icon: <Calendar size={20} /> },
+      { to: "/pharmacy/prescriptions", label: "Pharmacy Prescriptions", labelKey: "nav.pharmacyPrescriptions", icon: <Stethoscope size={20} /> },
+      { to: "/pharmacy/inventory", label: "Pharmacy Inventory", labelKey: "nav.pharmacyInventory", icon: <FileText size={20} /> },
+      { to: "/pharmacy/dispensing/opd", label: "OPD Dispensing Status", labelKey: "nav.pharmacyOpd", icon: <UserCircle size={20} /> },
+      { to: "/pharmacy/dispensing/ipd", label: "IPD Dispensing Status", labelKey: "nav.pharmacyIpd", icon: <BedDouble size={20} /> },
+      { to: "/pharmacy/expiry", label: "Expiry Alerts", labelKey: "nav.pharmacyExpiry", icon: <Activity size={20} /> },
       { to: "/pharmacy/reports", label: "Pharmacy Reports", labelKey: "nav.pharmacyReports", icon: <Activity size={20} /> },
       { to: "/pharmacy/audit", label: "Pharmacy Audit", labelKey: "nav.pharmacyAudit", icon: <FileText size={20} /> },
     ];
@@ -126,6 +124,9 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/reception/walk-in", label: "Walk-in", labelKey: "nav.receptionWalkIn", icon: <Stethoscope size={20} /> },
       { to: "/reception/queue", label: "Queue", labelKey: "nav.receptionQueue", icon: <Clock size={20} /> },
       { to: "/reception/ipd", label: "IPD", labelKey: "nav.receptionIpd", icon: <BedDouble size={20} /> },
+      { to: "/pharmacy/prescriptions", label: "Pharmacy Prescriptions", labelKey: "nav.pharmacyPrescriptions", icon: <Stethoscope size={20} /> },
+      { to: "/pharmacy/dispensing/opd", label: "Dispensing Status", labelKey: "nav.pharmacyOpd", icon: <ClipboardList size={20} /> },
+      { to: "/pharmacy/billing", label: "Pharmacy Billing", labelKey: "nav.pharmacyBilling", icon: <Calendar size={20} /> },
       { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
       { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserCircle size={20} /> },
     ];
@@ -137,6 +138,8 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/nurse/ipd", label: "IPD", labelKey: "nav.ipd", icon: <BedDouble size={20} /> },
       { to: "/nurse/tasks", label: "Tasks", labelKey: "nav.nurseTasks", icon: <ClipboardList size={20} /> },
       { to: "/nurse/notes", label: "Nursing Notes", labelKey: "nav.nurseNotes", icon: <Stethoscope size={20} /> },
+      { to: "/pharmacy/prescriptions", label: "Prescriptions", labelKey: "nav.pharmacyPrescriptions", icon: <ClipboardList size={20} /> },
+      { to: "/pharmacy/dispensing/ipd", label: "IPD Dispensing", labelKey: "nav.pharmacyIpd", icon: <FileText size={20} /> },
       { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
       { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserCircle size={20} /> },
     ];
@@ -178,6 +181,8 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/doctor/psychotherapy", label: "Psychotherapy", labelKey: "nav.psychotherapy", icon: <Brain size={20} /> },
       { to: "/doctor/rch", label: "RCH Service", labelKey: "nav.rchService", icon: <Baby size={20} /> },
       { to: "/doctor/physiotherapy", label: "Physiotherapy", labelKey: "nav.physiotherapy", icon: <Activity size={20} /> },
+      { to: "/pharmacy/prescriptions", label: "Pharmacy Prescriptions", labelKey: "nav.pharmacyPrescriptions", icon: <ClipboardList size={20} /> },
+      { to: "/pharmacy/catalogue", label: "Medicine Availability", labelKey: "nav.pharmacyCatalogue", icon: <FileText size={20} /> },
       { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
     ];
   }

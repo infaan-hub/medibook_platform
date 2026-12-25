@@ -2,8 +2,8 @@ import { prisma } from "@/lib/db";
 import { badRequest, forbidden, notFound } from "@/lib/errors";
 import type { AuthUser } from "@/lib/auth";
 
-const PHARM_ROLES = ["pharmacist","coordinator"]; // admin is view-only
-const VIEW_ROLES = ["pharmacist","admin","coordinator","doctor","nurse","reception","lab_technician"];
+const PHARM_ROLES = ["pharmacist"]; // only pharmacist dispenses/adjusts stock/bills
+const VIEW_ROLES = ["pharmacist","admin","coordinator","doctor","nurse","reception"]; // lab tech not part of pharmacy medicine workflow
 function assertPharmacy(actor: AuthUser) { if (!PHARM_ROLES.includes(actor.role)) throw forbidden("Only pharmacy staff can perform this action."); }
 function assertView(actor: AuthUser) { if (!VIEW_ROLES.includes(actor.role)) throw forbidden(); }
 const n = (v:any) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };

@@ -137,7 +137,7 @@ export function roleOwnsPath(pathname: string, user: RoleUser): boolean {
     return (user.role as string) === "lab_technician";
   }
   if (pathname.startsWith("/pharmacy")) {
-    return ["pharmacist","admin","coordinator"].includes(user.role as string) && (user.role !== "admin" || user.is_superuser);
+    return ["pharmacist","admin","coordinator","doctor","nurse","reception"].includes(user.role as string) && (user.role !== "admin" || user.is_superuser);
   }
   // Appointment detail pages are shared by every signed-in role. The list,
   // booking, and rescheduling routes below remain patient-only.

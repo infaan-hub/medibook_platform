@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useToast } from "../state/app-context";
+import { useToast, useSession } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
 import { createDispense, expiryReport, listBills, listDispenses, listInventory, listMedicines, listPharmacyPrescriptions, payBill, pharmacyAudit, pharmacyDashboard, pharmacyReports, saveBatch, saveMedicine } from "../api/pharmacy";
 
@@ -9,6 +9,8 @@ function dt(v:any){ if(!v) return "-"; const x=new Date(v); return Number.isNaN(
 
 export function PharmacyScreen({ section = "dashboard" }: { section?: string }) {
   const { notify } = useToast();
+  const { user } = useSession();
+  const canManage = (user?.role as string) === 'pharmacist';
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [dash, setDash] = useState<any>(null);
@@ -208,7 +210,7 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
       </>}
 
       {section === "catalogue" && <>
-        <Card className="admin-chart-card" style={{marginBottom:16}}><div className="admin-card-heading"><div><h2>Add / update medicine</h2><p>Register medicines in catalogue.</p></div></div>
+        {canManage && <Card className="admin-chart-card" style={{marginBottom:16}}><div className="admin-card-heading"><div><h2>Add / update medicine</h2><p>Register medicines in catalogue.</p></div></div>
           <form onSubmit={onSaveMedicine}><div className="admin-form-grid">
             <TextField id="mname" label="Name" value={medForm.name} onChange={(e:any)=>setMedForm({...medForm,name:e.target.value})} />
             <TextField id="gname" label="Generic name" value={medForm.generic_name} onChange={(e:any)=>setMedForm({...medForm,generic_name:e.target.value})} />
@@ -220,14 +222,14 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
             <TextField id="reorder" label="Reorder level" value={medForm.reorder_level} onChange={(e:any)=>setMedForm({...medForm,reorder_level:e.target.value})} />
             <TextField id="price" label="Selling price" value={medForm.selling_price} onChange={(e:any)=>setMedForm({...medForm,selling_price:e.target.value})} />
           </div><div style={{marginTop:12}}><button className="admin-primary-button" type="submit">Save medicine</button></div></form>
-        </Card>
+        </Card>}
         <Card className="admin-table-card"><div className="admin-card-heading"><div><h2>Medicine catalogue</h2><p>All registered medicines.</p></div><input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search medicines..." style={{padding:"10px 12px",border:"1px solid #dbe3ef",borderRadius:10}} /></div>
           {filteredMedicines.length===0 ? <EmptyState title="No medicines" description="Add medicines to the catalogue." /> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Name</th><th>Category</th><th>Strength/Form</th><th>Stock</th><th>Reorder</th><th>Price</th></tr></thead><tbody>{stockRows.filter((m:any)=>filteredMedicines.some((f:any)=>f.id===m.id)).map((m:any)=>(<tr key={m.id}><td><b>{m.name}</b><div style={{fontSize:12,color:"#64748b"}}>{m.generic_name||""}</div></td><td>{m.category||"-"}</td><td>{[m.strength,m.form].filter(Boolean).join(" ")||"-"}</td><td>{m.stock}</td><td>{m.reorder_level}</td><td>{money(m.selling_price)}</td></tr>))}</tbody></table></div>}
         </Card>
       </>}
 
       {section === "inventory" && <>
-        <Card className="admin-chart-card" style={{marginBottom:16}}><div className="admin-card-heading"><div><h2>Add / update batch</h2><p>Quantities, batches and locations.</p></div></div>
+        {canManage && <Card className="admin-chart-card" style={{marginBottom:16}}><div className="admin-card-heading"><div><h2>Add / update batch</h2><p>Quantities, batches and locations.</p></div></div>
           <form onSubmit={onSaveBatch}><div className="admin-form-grid">
             <label className="admin-field"><span>Medicine</span><select value={batchForm.medicine_id} onChange={(e)=>setBatchForm({...batchForm,medicine_id:e.target.value})}><option value="">Select medicine...</option>{medicines.map((m:any)=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
             <TextField id="bn" label="Batch number" value={batchForm.batch_number} onChange={(e:any)=>setBatchForm({...batchForm,batch_number:e.target.value})} />
@@ -237,7 +239,7 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
             <TextField id="sup" label="Supplier" value={batchForm.supplier} onChange={(e:any)=>setBatchForm({...batchForm,supplier:e.target.value})} />
             <TextField id="pp" label="Purchase price" value={batchForm.purchase_price} onChange={(e:any)=>setBatchForm({...batchForm,purchase_price:e.target.value})} />
           </div><div style={{marginTop:12}}><button className="admin-primary-button" type="submit">Save batch</button></div></form>
-        </Card>
+        </Card>}
         <Card className="admin-table-card"><div className="admin-card-heading"><div><h2>Inventory batches</h2><p>Current stock by batch and location.</p></div></div>
           {inventory.length===0 ? <EmptyState title="No inventory batches" description="Add batches to track stock." /> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Medicine</th><th>Batch</th><th>Expiry</th><th>Qty</th><th>Location</th><th>Supplier</th></tr></thead><tbody>{inventory.map((b:any)=>(<tr key={b.id}><td>{b.medicine?.name||b.medicine_id}</td><td>{b.batch_number}</td><td>{d(b.expiry_date)}</td><td>{b.quantity}</td><td>{b.location||"-"}</td><td>{b.supplier||"-"}</td></tr>))}</tbody></table></div>}
         </Card>
@@ -248,7 +250,7 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
       </Card>}
 
       {(section === "dispensing-opd" || section === "dispensing-ipd") && <>
-        <Card className="admin-chart-card" style={{marginBottom:16}}><div className="admin-card-heading"><div><h2>{section==="dispensing-ipd"?"IPD":"OPD"} dispensing</h2><p>{section==="dispensing-ipd"?"Inpatient medicine supply.":"Outpatient medicine dispensing."}</p></div></div>
+        {canManage && <Card className="admin-chart-card" style={{marginBottom:16}}><div className="admin-card-heading"><div><h2>{section==="dispensing-ipd"?"IPD":"OPD"} dispensing</h2><p>{section==="dispensing-ipd"?"Inpatient medicine supply.":"Outpatient medicine dispensing."}</p></div></div>
           <form onSubmit={onDispense}><div className="admin-form-grid">
             <TextField id="pid" label="Patient ID" value={dispenseForm.patient_id} onChange={(e:any)=>setDispenseForm({...dispenseForm,patient_id:e.target.value})} />
             {section==="dispensing-ipd" && <TextField id="aid" label="Admission ID" value={dispenseForm.admission_id} onChange={(e:any)=>setDispenseForm({...dispenseForm,admission_id:e.target.value})} />}
@@ -262,8 +264,8 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
           <div style={{marginTop:12, display:"flex", gap:8}}><button className="admin-outline-button" type="button" onClick={addDispenseItem}>Add item</button><button className="admin-primary-button" type="submit" disabled={dispenseItems.length===0}>Dispense</button></div>
           {dispenseItems.length>0 && <div style={{marginTop:12}}><b>Items</b><ul>{dispenseItems.map((it:any,idx:number)=><li key={idx}>{it.medicine_name} x {it.quantity} @ {money(it.unit_price)} <button type="button" className="admin-outline-button" style={{marginLeft:8}} onClick={()=>setDispenseItems((prev)=>prev.filter((_,i)=>i!==idx))}>Remove</button></li>)}</ul></div>}
           </form>
-        </Card>
-        <Card className="admin-table-card"><div className="admin-card-heading"><div><h2>Recent {section==="dispensing-ipd"?"IPD":"OPD"} dispenses</h2></div></div>
+        </Card>}
+        <Card className="admin-table-card"><div className="admin-card-heading"><div><h2>Recent {section==="dispensing-ipd"?"IPD":"OPD"} dispenses</h2><p>{canManage?"Manage and review dispenses.":"View dispensing status."}</p></div></div>
           {dispenses.filter((x:any)=>x.type===(section==="dispensing-ipd"?"IPD":"OPD")).length===0 ? <EmptyState title="No dispenses" description="Dispense records will appear here." /> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Date</th><th>Patient</th><th>Items</th><th>Bill</th></tr></thead><tbody>{dispenses.filter((x:any)=>x.type===(section==="dispensing-ipd"?"IPD":"OPD")).map((x:any)=>(<tr key={x.id}><td>{dt(x.dispensed_at)}</td><td>{x.patient ? ((x.patient.first_name||"")+" "+(x.patient.last_name||"")).trim() || x.patient.username : "-"}</td><td>{(x.items||[]).map((it:any)=>it.medicine?.name+" x"+it.quantity).join(", ")}</td><td>{x.bill?money(x.bill.total_amount):"-"}</td></tr>))}</tbody></table></div>}
         </Card>
       </>}
@@ -274,7 +276,7 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
       </div>}
 
       {section === "billing" && <Card className="admin-table-card"><div className="admin-card-heading"><div><h2>Pharmacy billing</h2><p>Medicine charges and payments.</p></div></div>
-        {bills.length===0 ? <EmptyState title="No bills" description="Dispense bills will appear here." /> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Date</th><th>Patient</th><th>Total</th><th>Paid</th><th>Status</th><th>Action</th></tr></thead><tbody>{bills.map((b:any)=>(<tr key={b.id}><td>{dt(b.created_at)}</td><td>{b.dispense?.patient ? ((b.dispense.patient.first_name||"")+" "+(b.dispense.patient.last_name||"")).trim() || b.dispense.patient.username : "-"}</td><td>{money(b.total_amount)}</td><td>{money(b.paid_amount)}</td><td>{b.status}</td><td>{b.status!=="paid" ? <button className="admin-primary-button" type="button" onClick={()=>void onPay(b.id, Number(b.total_amount)-Number(b.paid_amount))}>Record payment</button> : <span className="admin-status-pill is-confirmed">Paid</span>}</td></tr>))}</tbody></table></div>}
+        {bills.length===0 ? <EmptyState title="No bills" description="Dispense bills will appear here." /> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Date</th><th>Patient</th><th>Total</th><th>Paid</th><th>Status</th><th>Action</th></tr></thead><tbody>{bills.map((b:any)=>(<tr key={b.id}><td>{dt(b.created_at)}</td><td>{b.dispense?.patient ? ((b.dispense.patient.first_name||"")+" "+(b.dispense.patient.last_name||"")).trim() || b.dispense.patient.username : "-"}</td><td>{money(b.total_amount)}</td><td>{money(b.paid_amount)}</td><td>{b.status}</td><td>{b.status!=="paid" ? (canManage ? <button className="admin-primary-button" type="button" onClick={()=>void onPay(b.id, Number(b.total_amount)-Number(b.paid_amount))}>Record payment</button> : <span className="admin-status-pill is-pending">Pending</span>) : <span className="admin-status-pill is-confirmed">Paid</span>}</td></tr>))}</tbody></table></div>}
       </Card>}
 
       {section === "reports" && <div className="admin-dashboard-grid">

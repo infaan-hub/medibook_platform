@@ -431,15 +431,15 @@ export default function App() {
                 <Route path="/lab/orders/:id" element={<RequireRole role="lab_technician"><LabOrderDetailScreen /></RequireRole>} />
                 <Route path="/lab/orders" element={<RequireRole role="lab_technician"><LabDashboardScreen section="orders" /></RequireRole>} />
                 <Route path="/lab/results" element={<RequireRole role="lab_technician"><LabDashboardScreen section="results" /></RequireRole>} />
-            <Route path="/pharmacy/dashboard" element={<RequireRole roles={["pharmacist","admin","coordinator"]}><PharmacyScreen section="dashboard" /></RequireRole>} />
-            <Route path="/pharmacy/catalogue" element={<RequireRole roles={["pharmacist","coordinator"]}><PharmacyScreen section="catalogue" /></RequireRole>} />
+            <Route path="/pharmacy/dashboard" element={<RequireRole roles={["pharmacist","admin","coordinator","doctor","nurse","reception"]}><PharmacyScreen section="dashboard" /></RequireRole>} />
+            <Route path="/pharmacy/catalogue" element={<RequireRole roles={["pharmacist","doctor","nurse","coordinator"]}><PharmacyScreen section="catalogue" /></RequireRole>} />
             <Route path="/pharmacy/inventory" element={<RequireRole roles={["pharmacist","coordinator"]}><PharmacyScreen section="inventory" /></RequireRole>} />
-            <Route path="/pharmacy/prescriptions" element={<RequireRole roles={["pharmacist","coordinator"]}><PharmacyScreen section="prescriptions" /></RequireRole>} />
-            <Route path="/pharmacy/dispensing/opd" element={<RequireRole roles={["pharmacist","coordinator"]}><PharmacyScreen section="dispensing-opd" /></RequireRole>} />
-            <Route path="/pharmacy/dispensing/ipd" element={<RequireRole roles={["pharmacist","coordinator"]}><PharmacyScreen section="dispensing-ipd" /></RequireRole>} />
+            <Route path="/pharmacy/prescriptions" element={<RequireRole roles={["pharmacist","coordinator","doctor","nurse","reception"]}><PharmacyScreen section="prescriptions" /></RequireRole>} />
+            <Route path="/pharmacy/dispensing/opd" element={<RequireRole roles={["pharmacist","coordinator","reception","nurse"]}><PharmacyScreen section="dispensing-opd" /></RequireRole>} />
+            <Route path="/pharmacy/dispensing/ipd" element={<RequireRole roles={["pharmacist","coordinator","nurse"]}><PharmacyScreen section="dispensing-ipd" /></RequireRole>} />
             <Route path="/pharmacy/expiry" element={<RequireRole roles={["pharmacist","coordinator"]}><PharmacyScreen section="expiry" /></RequireRole>} />
-            <Route path="/pharmacy/billing" element={<RequireRole roles={["pharmacist","coordinator"]}><PharmacyScreen section="billing" /></RequireRole>} />
-            <Route path="/pharmacy/reports" element={<RequireRole roles={["pharmacist","coordinator"]}><PharmacyScreen section="reports" /></RequireRole>} />
+            <Route path="/pharmacy/billing" element={<RequireRole roles={["pharmacist","reception","coordinator"]}><PharmacyScreen section="billing" /></RequireRole>} />
+            <Route path="/pharmacy/reports" element={<RequireRole roles={["pharmacist","coordinator","admin"]}><PharmacyScreen section="reports" /></RequireRole>} />
             <Route path="/pharmacy/audit" element={<RequireRole roles={["pharmacist","admin","coordinator"]}><PharmacyScreen section="audit" /></RequireRole>} />
                 <Route path="/doctor/lab-results/:id" element={<RequireRole role="doctor"><LabDashboardScreen section="results" /></RequireRole>} />
                 <Route path="/doctor/ipd" element={<RequireRole role="doctor"><ReceptionIpdScreen /></RequireRole>} />
