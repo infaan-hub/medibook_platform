@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Activity, ArrowLeft, FileText, FlaskConical, History, Plus, Stethoscope } from "lucide-react";
 import { useToast } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
@@ -174,21 +174,24 @@ export function IpdDoctorPatientDetailScreen() {
         <Card className="admin-table-card">
           <div className="admin-card-heading">
             <div><h2><FlaskConical size={18} style={{ verticalAlign: "text-bottom" }} /> Lab orders</h2><p>Lab orders for this patient.</p></div>
-            <Link to={`/doctor/ipd/${admission.id}/medical-treatment`} className="admin-outline-button"><FileText size={15} /> Open workspace</Link>
+            <Link to={`/doctor/ipd/${admission.id}/results`} className="admin-outline-button"><FileText size={15} /> View results</Link>
           </div>
           {labs.length === 0 ? <EmptyState title="No lab orders" description="Lab orders for this patient will appear here." /> : (
             <div className="admin-table-wrap">
               <table className="admin-table">
-                <thead><tr><th>Test</th><th>Status</th><th>Ordered</th><th>Result</th></tr></thead>
+                <thead><tr><th>Test</th><th>Status</th><th>Ordered</th><th>Result</th><th /></tr></thead>
                 <tbody>
-                  {labs.slice(0, 10).map((l: any) => (
+                  {labs.slice(0, 10).map((l: any) => {
+                    const hasResult = !!(l.result_value || l.result_summary || l.status === "resulted" || l.status === "completed");
+                    return (
                     <tr key={l.id}>
                       <td><b>{l.test_name}</b></td>
-                      <td style={{ textTransform: "capitalize" }}>{String(l.status || "").replace("_", " ")}</td>
+                      <td><span className={`admin-status-pill ${hasResult ? "is-confirmed" : "is-pending"}`}>{hasResult ? "Results" : String(l.status || "pending").replace("_", " ")}</span></td>
                       <td>{fmtDateTime(l.created_at || l.ordered_at)}</td>
                       <td>{l.result_value || l.result_summary || "-"}</td>
+                      <td>{hasResult ? <Link className="admin-outline-button" to={`/doctor/ipd/${admission.id}/results`}>View</Link> : "-"}</td>
                     </tr>
-                  ))}
+                  ); })}
                 </tbody>
               </table>
             </div>
@@ -276,4 +279,94 @@ export function IpdDoctorHistoryScreen() {
   if (error) return <div className="admin-workspace"><ErrorState message={error} /></div>;
   if (!patientId) return <div className="admin-workspace"><Skeleton lines={8} /></div>;
   return <VisitHistoryPage patientIdOverride={patientId} />;
+}
+
+
+export function IpdDoctorResultsScreen() {
+  const { id } = useParams();
+  const location = useLocation();
+  const base = location.pathname.startsWith("/nurse/") ? "/nurse/ipd" : "/doctor/ipd";
+  const admissionId = Number(id);
+  const [admission, setAdmission] = useState<IpdAdmission | null>(null);
+  const [labs, setLabs] = useState<LabOrder[]>([]);
+  const [vitals, setVitals] = useState<Vital[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    if (!Number.isInteger(admissionId) || admissionId <= 0) { setError("Invalid admission."); setLoading(false); return; }
+    setLoading(true);
+    try {
+      const res = await getIpdAdmission(admissionId);
+      const adm = (res.data as any) ?? null;
+      setAdmission(adm);
+      if (adm?.patient_id) {
+        const [lRes, vRes] = await Promise.all([
+          listLabOrders(adm.patient_id, adm.id).catch(() => ({ data: [] as any[] })),
+          listVitals(adm.patient_id, adm.id).catch(() => ({ data: [] as any[] })),
+        ]);
+        setLabs(((lRes as any).data ?? []) as any[]);
+        setVitals(((vRes as any).data ?? []) as any[]);
+      }
+      setError(null);
+    } catch (e:any) { setError(e?.message ?? "Failed to load results."); }
+    finally { setLoading(false); }
+  }, [admissionId]);
+  useEffect(() => { void load(); }, [load]);
+
+  if (loading) return <div className="admin-workspace"><Skeleton lines={8} /></div>;
+  if (error) return <div className="admin-workspace"><ErrorState message={error} onRetry={() => void load()} /></div>;
+  if (!admission) return <div className="admin-workspace"><EmptyState title="Admission not found" description="This inpatient record was not found." /></div>;
+
+  const results = labs.filter((l:any) => l.result_value || l.result_summary || l.status === "resulted" || l.status === "completed");
+
+  return (
+    <div className="admin-workspace">
+      <div className="admin-page-header">
+        <div>
+          <p className="admin-eyebrow">IPD / Results</p>
+          <h1>Results - {admission.patient_name}</h1>
+          <p>{admission.admission_number} ? {admission.patient_mrn}</p>
+        </div>
+        <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
+          <Link to={`${base}/${admission.id}`} className="admin-outline-button"><ArrowLeft size={16} /> Back to inpatient</Link>
+        </div>
+      </div>
+
+      <Card className="admin-table-card">
+        <div className="admin-card-heading"><div><h2>Lab / test results</h2><p>Results for tests and vital orders.</p></div></div>
+        {results.length === 0 ? <EmptyState title="No results yet" description="Results will appear here when lab/nurse fills them." /> : (
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Test</th><th>Status</th><th>Ordered</th><th>Result</th><th>Notes</th></tr></thead><tbody>
+            {results.map((l:any) => (
+              <tr key={l.id}>
+                <td><b>{l.test_name}</b></td>
+                <td><span className="admin-status-pill is-confirmed">Results</span></td>
+                <td>{fmtDateTime(l.created_at || l.ordered_at)}</td>
+                <td>{l.result_value || l.result_summary || "-"}</td>
+                <td>{l.result_notes || l.notes || "-"}</td>
+              </tr>
+            ))}
+          </tbody></table></div>
+        )}
+      </Card>
+
+      <Card className="admin-table-card" style={{ marginTop: 16 }}>
+        <div className="admin-card-heading"><div><h2>Vitals recorded</h2><p>Vitals captured for this admission.</p></div></div>
+        {vitals.length === 0 ? <EmptyState title="No vitals recorded" description="Vitals will appear here when nurse/doctor records them." /> : (
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Date</th><th>BP</th><th>Pulse</th><th>Temp</th><th>SpO2</th><th>Weight</th><th>Notes</th></tr></thead><tbody>
+            {vitals.map((v:any) => (
+              <tr key={v.id}>
+                <td>{fmtDateTime(v.recorded_at || v.created_at)}</td>
+                <td>{v.systolic_bp && v.diastolic_bp ? `${v.systolic_bp}/${v.diastolic_bp}` : "-"}</td>
+                <td>{v.heart_rate ?? v.pulse_bpm ?? "-"}</td>
+                <td>{v.temperature ?? v.temperature_c ?? "-"}</td>
+                <td>{v.spo2 ?? v.oxygen_saturation ?? v.spo2_percent ?? "-"}</td>
+                <td>{v.weight_kg ?? "-"}</td>
+                <td>{v.notes || "-"}</td>
+              </tr>
+            ))}
+          </tbody></table></div>
+        )}
+      </Card>
+    </div>
+  );
 }
