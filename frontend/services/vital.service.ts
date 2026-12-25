@@ -89,6 +89,17 @@ export async function listVitals(user: AuthUser, patientFilter?: string, ipdAdmi
   if (user.role === "doctor") {
     const doctor = await ownDoctor(user);
     if (!doctor) return { data: [] as unknown[], message: "Doctor profile not found." };
+    // When viewing a specific patient/admission, show all vitals for that context (including nurse-recorded).
+    if (patientFilter || ipdId) {
+      const where: any = {};
+      if (patientFilter) {
+        const parsed = Number(patientFilter);
+        where.patient_id = Number.isInteger(parsed) ? parsed : -1;
+      }
+      if (ipdId) where.ipd_admission_id = ipdId;
+      const rows = await vitals.listVitals(where);
+      return { data: rows.map(vitalDto), message: "" };
+    }
     const where = vitals.vitalWhere("doctor", user.id, doctor.id, patientFilter, ipdId);
     const rows = await vitals.listVitals(where);
     return { data: rows.map(vitalDto), message: "" };
