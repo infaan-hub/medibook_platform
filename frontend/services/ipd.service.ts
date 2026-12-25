@@ -615,3 +615,76 @@ export async function markLabSampleCollected(actor: AuthUser, labOrderId: number
   if (!["pending","collected","not_collected"].includes(s)) throw badRequest("Invalid sample status.");
   return prisma.labOrder.update({ where: { id: labOrderId }, data: { sample_status: s, sample_collected_at: s === "collected" ? new Date() : null, sample_collected_by: s === "collected" ? actor.id : null } as any });
 }
+
+
+export async function listTreatmentTasks(actor: AuthUser) {
+  assertStaff(actor);
+  const admissions = await prisma.ipdAdmission.findMany({ where: { status: "admitted" }, select: { id: true, patient_id: true, patient: { select: { first_name: true, last_name: true, username: true } } } });
+  const patientIds = admissions.map(a => a.patient_id);
+  if (patientIds.length === 0) return [];
+  const treatments = await prisma.medicalTreatment.findMany({
+    where: { patient_id: { in: patientIds } },
+    include: { patient: { select: { id: true, first_name: true, last_name: true, username: true } }, doctor: { include: { user: { select: { first_name: true, last_name: true, username: true } } } } },
+    orderBy: { created_at: "desc" }, take: 200,
+  });
+  const doneTasks = await prisma.ipdNurseTask.findMany({ where: { task_type: "treatment_assessment", status: "done" }, select: { notes: true, admission_id: true } });
+  const doneKeys = new Set(doneTasks.map(t => String(t.notes || "")));
+  return treatments.map((t: any) => {
+    const admission = admissions.find(a => a.patient_id === t.patient_id);
+    const key = `treatment_id:${t.id};admission_id:${admission?.id ?? ""}`;
+    const doctorName = t.doctor?.user ? (`${t.doctor.user.first_name ?? ""} ${t.doctor.user.last_name ?? ""}`.trim() || t.doctor.user.username) : null;
+    const patientName = `${t.patient?.first_name ?? ""} ${t.patient?.last_name ?? ""}`.trim() || t.patient?.username || `Patient #${t.patient_id}`;
+    return {
+      id: t.id,
+      admission_id: admission?.id ?? null,
+      patient_id: t.patient_id,
+      patient_name: patientName,
+      doctor_name: doctorName ? ( /^dr.?s/i.test(doctorName) ? doctorName : `Dr. ${doctorName}` ) : null,
+      diagnosis: t.diagnosis,
+      treatment_notes: t.treatment_notes,
+      doctor_description: t.doctor_description,
+      prescription: t.prescription,
+      prescription_notes: t.prescription_notes,
+      follow_up_date: t.follow_up_date,
+      follow_up_notes: t.follow_up_notes,
+      created_at: t.created_at,
+      completed: doneKeys.has(key),
+      task_key: key,
+    };
+  }).filter((x: any) => x.admission_id);
+}
+
+
+export async function getTreatmentTask(actor: AuthUser, treatmentId: number) {
+  assertStaff(actor);
+  const t: any = await prisma.medicalTreatment.findUnique({
+    where: { id: treatmentId },
+    include: { patient: { select: { id: true, first_name: true, last_name: true, username: true } }, doctor: { include: { user: { select: { first_name: true, last_name: true, username: true } } } } },
+  });
+  if (!t) throw notFound("Treatment not found.");
+  const admission = await prisma.ipdAdmission.findFirst({ where: { patient_id: t.patient_id, status: "admitted" }, orderBy: { created_at: "desc" } });
+  const key = `treatment_id:${t.id};admission_id:${admission?.id ?? ""}`;
+  const done = await prisma.ipdNurseTask.findFirst({ where: { task_type: "treatment_assessment", status: "done", notes: key } });
+  const doctorName = t.doctor?.user ? (`${t.doctor.user.first_name ?? ""} ${t.doctor.user.last_name ?? ""}`.trim() || t.doctor.user.username) : null;
+  const patientName = `${t.patient?.first_name ?? ""} ${t.patient?.last_name ?? ""}`.trim() || t.patient?.username || `Patient #${t.patient_id}`;
+  return {
+    id: t.id, admission_id: admission?.id ?? null, patient_id: t.patient_id, patient_name: patientName,
+    doctor_name: doctorName ? ( /^dr.?s/i.test(doctorName) ? doctorName : `Dr. ${doctorName}` ) : null,
+    diagnosis: t.diagnosis, treatment_notes: t.treatment_notes, doctor_description: t.doctor_description,
+    prescription: t.prescription, prescription_notes: t.prescription_notes, follow_up_date: t.follow_up_date, follow_up_notes: t.follow_up_notes,
+    created_at: t.created_at, completed: !!done, task_key: key,
+  };
+}
+
+export async function completeTreatmentTask(actor: AuthUser, body: any) {
+  assertStaff(actor);
+  const treatmentId = Number(body?.treatment_id);
+  const admissionId = Number(body?.admission_id);
+  if (!treatmentId || !admissionId) throw badRequest("treatment_id and admission_id are required.");
+  const admission = await prisma.ipdAdmission.findUnique({ where: { id: admissionId }, select: { id: true, patient_id: true, status: true } });
+  if (!admission) throw notFound("Admission not found.");
+  const key = `treatment_id:${treatmentId};admission_id:${admissionId}`;
+  const existing = await prisma.ipdNurseTask.findFirst({ where: { task_type: "treatment_assessment", notes: key, status: "done" } });
+  if (existing) return existing;
+  return prisma.ipdNurseTask.create({ data: { admission_id: admissionId, patient_id: admission.patient_id, title: `Treatment #${treatmentId} assessment`, task_type: "treatment_assessment", status: "done", notes: key, created_by: actor.id, completed_by: actor.id, completed_at: new Date() } });
+}

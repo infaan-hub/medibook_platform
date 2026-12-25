@@ -10,6 +10,7 @@ import { listLabOrders, type LabOrder } from "../api/lab-orders";
 function fmtDate(value: string | null | undefined): string { if (!value) return "-"; const d = new Date(value); if (Number.isNaN(d.getTime())) return String(value).slice(0, 10); return d.toLocaleDateString(); }
 function fmtDateTime(value: string | null | undefined): string { if (!value) return "-"; const d = new Date(value); if (Number.isNaN(d.getTime())) return String(value); return d.toLocaleString(); }
 function num(v: string) { return v === "" ? undefined : Number(v); }
+const VITAL_TEST_NAMES = new Set(["Systolic (mmHg)","Diastolic (mmHg)","Pulse (bpm)","Temperature (?C)","SpO2 (%)","Glucose (mg/dL)","Weight (kg)","Height (cm)","Systolic","Diastolic","Pulse","Temperature","SpO2","Glucose","Weight","Height"]);
 
 export function IpdNursePatientDetailScreen() {
   const { id } = useParams();
@@ -130,9 +131,9 @@ export function IpdNursePatientDetailScreen() {
         </Card>
         <Card className="admin-chart-card">
           <div className="admin-card-heading"><div><h2>Admission lab orders / samples</h2><p>Track labs and mark samples collected.</p></div><FlaskConical size={19} /></div>
-          {labs.length === 0 ? <EmptyState title="No lab orders" description="No admission lab orders recorded." /> : (
+          {labs.filter((l:any)=>VITAL_TEST_NAMES.has(String(l.test_name))).length === 0 ? <EmptyState title="No vital orders" description="No admission vital orders recorded." /> : (
             <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Test</th><th>Status</th><th>Sample</th><th>Action</th></tr></thead><tbody>
-              {labs.map((l: any) => <tr key={l.id}><td>{l.test_name}</td><td>{l.status}</td><td>{l.sample_status || "pending"}</td><td>{l.sample_status !== "collected" ? <button className="admin-outline-button" type="button" onClick={() => void markSample(l.id)}>Mark collected</button> : <span className="admin-status-pill is-confirmed">Collected</span>}</td></tr>)}
+              {labs.filter((l:any)=>VITAL_TEST_NAMES.has(String(l.test_name))).map((l: any) => <tr key={l.id}><td>{l.test_name}</td><td>{l.status}</td><td>{l.sample_status || "pending"}</td><td>{l.sample_status !== "collected" ? <button className="admin-outline-button" type="button" onClick={() => void markSample(l.id)}>Mark collected</button> : <span className="admin-status-pill is-confirmed">Collected</span>}</td></tr>)}
             </tbody></table></div>)}
         </Card>
       </div>

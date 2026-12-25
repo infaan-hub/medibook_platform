@@ -137,3 +137,8 @@ export function listIpdAssessments(admissionId:number){ return apiGet<IpdAssessm
 export function createIpdAssessment(payload:any){ return apiPost<IpdAssessment>("/ipd/nurse/", { action:"create_assessment", ...payload }); }
 
 export function collectLabSample(labOrderId:number, status="collected"){ return apiPost<any>("/ipd/nurse/", { action:"collect_sample", lab_order_id: labOrderId, status }); }
+
+export interface IpdTreatmentTask { id:number; admission_id:number|null; patient_id:number; patient_name:string; doctor_name:string|null; diagnosis:string; treatment_notes:string; doctor_description:string; prescription:string; prescription_notes:string; follow_up_date?:string|null; follow_up_notes?:string; created_at:string; completed:boolean; task_key:string; }
+export function listTreatmentTasks(){ return apiGet<IpdTreatmentTask[]>("/ipd/nurse/?scope=treatment_tasks"); }
+export function getTreatmentTask(treatmentId:number){ return apiGet<IpdTreatmentTask>(`/ipd/nurse/?scope=treatment_task&treatment_id=${treatmentId}`); }
+export function completeTreatmentTask(payload:{ treatment_id:number; admission_id:number }){ return apiPost<any>("/ipd/nurse/", { action:"complete_treatment_task", ...payload }); }
