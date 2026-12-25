@@ -1422,7 +1422,10 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
   }
 
   async function handleSave() {
-    if (!selectedId) return;
+    if (!selectedId) {
+      notify("error", "Select a patient before creating a treatment.");
+      return;
+    }
     if (form.follow_up_date && !form.follow_up_time) {
       notify("error", "Choose the exact time for the follow-up appointment.");
       return;
@@ -1458,12 +1461,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
       setShowForm(false);
       setEditing(null);
       setForm(EMPTY);
-      if (mode === "new") {
-        const q = new URLSearchParams();
-        if (selectedId) q.set("patient", String(selectedId));
-        if (contextAppointmentId) q.set("appointment", String(contextAppointmentId));
-        navigate(`/doctor/medical-treatment?${q.toString()}`);
-      }
+      if (mode === "new") navigate(pageUrl());
     } catch (e) {
       notify("error", msg(e));
     } finally {
@@ -1682,6 +1680,239 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
     }
   }
 
+  function pageUrl() {
+    const q = new URLSearchParams();
+    if (selectedId) q.set("patient", String(selectedId));
+    if (contextAppointmentId) q.set("appointment", String(contextAppointmentId));
+    return `/doctor/medical-treatment${q.toString() ? `?${q.toString()}` : ""}`;
+  }
+
+  function handleCancelForm() {
+    setShowForm(false);
+    setEditing(null);
+    setForm(EMPTY);
+    if (mode === "new") navigate(pageUrl());
+  }
+
+  const treatmentFormCard = (
+    <Card className="treat-form-hdr treat-form">
+      {editing && <h3>Edit Treatment</h3>}
+      <div className="treat-patient-fields">
+        <div className="treat-pf">
+          <label htmlFor="tx-diagnosis">Diagnosis</label>
+          <input
+            id="tx-diagnosis"
+            className="field__input"
+            type="text"
+            value={form.diagnosis}
+            onChange={(e) => setForm({ ...form, diagnosis: e.target.value })}
+            placeholder="e.g. Upper respiratory infection"
+          />
+        </div>
+        <div className="treat-pf">
+          <label htmlFor="tx-notes">Treatment Notes</label>
+          <textarea
+            id="tx-notes"
+            className="field__input"
+            rows={3}
+            value={form.treatment_notes}
+            onChange={(e) => setForm({ ...form, treatment_notes: e.target.value })}
+            placeholder="Clinical notes, observations, procedures..."
+          />
+        </div>
+        <div className="treat-pf treat-pf--wide">
+          <label htmlFor="tx-doctor-description">Doctor description</label>
+          <textarea
+            id="tx-doctor-description"
+            className="field__input"
+            rows={4}
+            value={form.doctor_description}
+            onChange={(e) => setForm({ ...form, doctor_description: e.target.value })}
+            placeholder="Describe the patient's condition, findings and plan for this appointment..."
+          />
+          <p className="form-note">
+            Saved with this treatment and shown under Documents in the patient&rsquo;s
+            report — labelled Normal or Emergency from the linked appointment.
+          </p>
+        </div>
+        <div className="treat-pf treat-pf--wide">
+          <span className="treat-pf__label">Medications</span>
+          <div className="rx-list">
+            {form.items.map((row, index) => (
+              <div className="rx-row" key={`rx-${index}`}>
+                <div className="rx-row__grid">
+                  <label className="rx-field">
+                    <span>Medication</span>
+                    <input
+                      className="field__input"
+                      type="text"
+                      value={row.medication}
+                      onChange={(e) => updateRow(index, { medication: e.target.value })}
+                      placeholder="e.g. Amoxicillin"
+                    />
+                  </label>
+                  <label className="rx-field">
+                    <span>Dosage</span>
+                    <input
+                      className="field__input"
+                      type="text"
+                      value={row.dosage}
+                      onChange={(e) => updateRow(index, { dosage: e.target.value })}
+                      placeholder="500 mg"
+                    />
+                  </label>
+                  <label className="rx-field">
+                    <span>Frequency</span>
+                    <input
+                      className="field__input"
+                      type="text"
+                      value={row.frequency}
+                      onChange={(e) => updateRow(index, { frequency: e.target.value })}
+                      placeholder="3 times daily"
+                    />
+                  </label>
+                  <label className="rx-field">
+                    <span>Route</span>
+                    <input
+                      className="field__input"
+                      type="text"
+                      value={row.route}
+                      onChange={(e) => updateRow(index, { route: e.target.value })}
+                      placeholder="oral"
+                    />
+                  </label>
+                  <label className="rx-field rx-field--num">
+                    <span>Days</span>
+                    <input
+                      className="field__input"
+                      type="number"
+                      min={1}
+                      max={365}
+                      value={row.duration_days}
+                      onChange={(e) => updateRow(index, { duration_days: e.target.value })}
+                      placeholder="7"
+                    />
+                  </label>
+                  <label className="rx-field rx-field--num">
+                    <span>Refills</span>
+                    <input
+                      className="field__input"
+                      type="number"
+                      min={0}
+                      max={12}
+                      value={row.refills}
+                      onChange={(e) => updateRow(index, { refills: e.target.value })}
+                    />
+                  </label>
+                </div>
+                <label className="rx-field">
+                  <span>Instructions</span>
+                  <input
+                    className="field__input"
+                    type="text"
+                    value={row.instructions}
+                    onChange={(e) => updateRow(index, { instructions: e.target.value })}
+                    placeholder="e.g. Take with food"
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="rx-row__remove"
+                  onClick={() => removeRow(index)}
+                  aria-label={`Remove medication ${index + 1}`}
+                >
+                  <X size={14} /> Remove
+                </button>
+              </div>
+            ))}
+          </div>
+          <button type="button" className="rx-add" onClick={addRow}>
+            <Plus size={14} /> Add medication
+          </button>
+        </div>
+        <div className="treat-pf">
+          <label htmlFor="tx-rx-notes">Prescription notes</label>
+          <textarea
+            id="tx-rx-notes"
+            className="field__input"
+            rows={2}
+            value={form.prescription_notes}
+            onChange={(e) => setForm({ ...form, prescription_notes: e.target.value })}
+            placeholder="Advice shown under the medication list..."
+          />
+        </div>
+        <div className="treat-pf">
+          <label htmlFor="tx-followup-date">Follow-up Date</label>
+          <input
+            id="tx-followup-date"
+            className="field__input"
+            type="date"
+            value={form.follow_up_date}
+            onChange={(e) => setForm({ ...form, follow_up_date: e.target.value })}
+          />
+        </div>
+        <div className="treat-pf">
+          <label htmlFor="tx-followup-time">Follow-up Time</label>
+          <input
+            id="tx-followup-time"
+            className="field__input"
+            type="time"
+            step={60}
+            required={Boolean(form.follow_up_date)}
+            value={form.follow_up_time}
+            onChange={(e) => setForm({ ...form, follow_up_time: e.target.value })}
+          />
+        </div>
+        <div className="treat-pf">
+          <textarea
+            id="tx-followup-notes"
+            className="field__input"
+            rows={2}
+            value={form.follow_up_notes}
+            onChange={(e) => setForm({ ...form, follow_up_notes: e.target.value })}
+            placeholder="Instructions for the follow-up visit..."
+          />
+        </div>
+      </div>
+      <div className="treat-actions-row">
+        <Button variant="primary" loading={saving} onClick={handleSave}>
+          {editing ? "Update Treatment" : "Create Treatment"}
+        </Button>
+        <Button variant="secondary" onClick={handleCancelForm}>
+          Cancel
+        </Button>
+      </div>
+    </Card>
+  );
+
+  /* ---- Standalone New Treatment page ---- */
+
+  if (mode === "new") {
+    const patientName = profile
+      ? `${profile.first_name || ""} ${profile.last_name || ""}`.trim() || profile.email
+      : "";
+    return (
+      <div className="page doctor-workspace">
+        <div className="doctor-page-header">
+          <div>
+            <button type="button" className="treat-back-btn" onClick={() => navigate(pageUrl())}>
+              <ArrowLeft size={16} /> Back
+            </button>
+            <p className="doctor-eyebrow">Treatment Records</p>
+            <h1>New Treatment</h1>
+            <p>
+              {patientName
+                ? `Create a new treatment record for ${patientName}.`
+                : "Create a new treatment record for this patient."}
+            </p>
+          </div>
+        </div>
+        {detailError && <ErrorState message={detailError} onRetry={() => selectedId && loadPatient(selectedId)} />}
+        {treatmentFormCard}
+      </div>
+    );
+  }
+
   /* ---- Patient list view ---- */
 
   if (selectedId === null) {
@@ -1696,15 +1927,15 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
         </div>
 
         {patientsError && <ErrorState message={patientsError} onRetry={loadPatients} />}
-        {mode !== "new" && patientsLoading && <Skeleton lines={4} />}
-        {mode !== "new" && !patientsLoading && patients.length === 0 && (
+        {patientsLoading && <Skeleton lines={4} />}
+        {!patientsLoading && patients.length === 0 && (
           <EmptyState
             icon={<User size={28} />}
             title="No patients found"
             description="No patients have appointments with you yet."
           />
         )}
-        {mode !== "new" && !patientsLoading && patients.length > 0 && (
+        {!patientsLoading && patients.length > 0 && (
           <div className="treat-patient-list">
             {patients.map((p) => (
               <div key={p.id} className="treat-patient-sel-wrap">
@@ -1771,15 +2002,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
             </Button>
           )}
           {showForm && (
-            <Button variant="secondary" onClick={() => {
-              setShowForm(false); setEditing(null); setForm(EMPTY);
-              if (mode === "new") {
-                const q = new URLSearchParams();
-                if (selectedId) q.set("patient", String(selectedId));
-                if (contextAppointmentId) q.set("appointment", String(contextAppointmentId));
-                navigate(`/doctor/medical-treatment?${q.toString()}`);
-              }
-            }}>
+            <Button variant="secondary" onClick={handleCancelForm}>
               <X size={14} /> Close Form
             </Button>
           )}
@@ -1790,7 +2013,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
       {detailError && <ErrorState message={detailError} onRetry={() => selectedId && loadPatient(selectedId)} />}
       {detailLoading && <Skeleton lines={4} />}
 
-      {mode !== "new" && !detailLoading && profile && (
+      {!detailLoading && profile && (
         <>
           <PatientInfo profile={profile} onUpdated={setProfile} />
 
@@ -1947,196 +2170,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
           </div>
 
 
-          {showForm && (
-            <Card className="treat-form-hdr treat-form">
-              <h3>{editing ? "Edit Treatment" : "New Treatment"}</h3>
-              <div className="treat-patient-fields">
-                <div className="treat-pf">
-                  <label htmlFor="tx-diagnosis">Diagnosis</label>
-                  <input
-                    id="tx-diagnosis"
-                    className="field__input"
-                    type="text"
-                    value={form.diagnosis}
-                    onChange={(e) => setForm({ ...form, diagnosis: e.target.value })}
-                    placeholder="e.g. Upper respiratory infection"
-                  />
-                </div>
-                <div className="treat-pf">
-                  <label htmlFor="tx-notes">Treatment Notes</label>
-                  <textarea
-                    id="tx-notes"
-                    className="field__input"
-                    rows={3}
-                    value={form.treatment_notes}
-                    onChange={(e) => setForm({ ...form, treatment_notes: e.target.value })}
-                    placeholder="Clinical notes, observations, procedures..."
-                  />
-                </div>
-                <div className="treat-pf treat-pf--wide">
-                  <label htmlFor="tx-doctor-description">Doctor description</label>
-                  <textarea
-                    id="tx-doctor-description"
-                    className="field__input"
-                    rows={4}
-                    value={form.doctor_description}
-                    onChange={(e) => setForm({ ...form, doctor_description: e.target.value })}
-                    placeholder="Describe the patient's condition, findings and plan for this appointment..."
-                  />
-                  <p className="form-note">
-                    Saved with this treatment and shown under Documents in the patient&rsquo;s
-                    report — labelled Normal or Emergency from the linked appointment.
-                  </p>
-                </div>
-                <div className="treat-pf treat-pf--wide">
-                  <span className="treat-pf__label">Medications</span>
-                  <div className="rx-list">
-                    {form.items.map((row, index) => (
-                      <div className="rx-row" key={`rx-${index}`}>
-                        <div className="rx-row__grid">
-                          <label className="rx-field">
-                            <span>Medication</span>
-                            <input
-                              className="field__input"
-                              type="text"
-                              value={row.medication}
-                              onChange={(e) => updateRow(index, { medication: e.target.value })}
-                              placeholder="e.g. Amoxicillin"
-                            />
-                          </label>
-                          <label className="rx-field">
-                            <span>Dosage</span>
-                            <input
-                              className="field__input"
-                              type="text"
-                              value={row.dosage}
-                              onChange={(e) => updateRow(index, { dosage: e.target.value })}
-                              placeholder="500 mg"
-                            />
-                          </label>
-                          <label className="rx-field">
-                            <span>Frequency</span>
-                            <input
-                              className="field__input"
-                              type="text"
-                              value={row.frequency}
-                              onChange={(e) => updateRow(index, { frequency: e.target.value })}
-                              placeholder="3 times daily"
-                            />
-                          </label>
-                          <label className="rx-field">
-                            <span>Route</span>
-                            <input
-                              className="field__input"
-                              type="text"
-                              value={row.route}
-                              onChange={(e) => updateRow(index, { route: e.target.value })}
-                              placeholder="oral"
-                            />
-                          </label>
-                          <label className="rx-field rx-field--num">
-                            <span>Days</span>
-                            <input
-                              className="field__input"
-                              type="number"
-                              min={1}
-                              max={365}
-                              value={row.duration_days}
-                              onChange={(e) => updateRow(index, { duration_days: e.target.value })}
-                              placeholder="7"
-                            />
-                          </label>
-                          <label className="rx-field rx-field--num">
-                            <span>Refills</span>
-                            <input
-                              className="field__input"
-                              type="number"
-                              min={0}
-                              max={12}
-                              value={row.refills}
-                              onChange={(e) => updateRow(index, { refills: e.target.value })}
-                            />
-                          </label>
-                        </div>
-                        <label className="rx-field">
-                          <span>Instructions</span>
-                          <input
-                            className="field__input"
-                            type="text"
-                            value={row.instructions}
-                            onChange={(e) => updateRow(index, { instructions: e.target.value })}
-                            placeholder="e.g. Take with food"
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          className="rx-row__remove"
-                          onClick={() => removeRow(index)}
-                          aria-label={`Remove medication ${index + 1}`}
-                        >
-                          <X size={14} /> Remove
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                  <button type="button" className="rx-add" onClick={addRow}>
-                    <Plus size={14} /> Add medication
-                  </button>
-                </div>
-                <div className="treat-pf">
-                  <label htmlFor="tx-rx-notes">Prescription notes</label>
-                  <textarea
-                    id="tx-rx-notes"
-                    className="field__input"
-                    rows={2}
-                    value={form.prescription_notes}
-                    onChange={(e) => setForm({ ...form, prescription_notes: e.target.value })}
-                    placeholder="Advice shown under the medication list..."
-                  />
-                </div>
-                <div className="treat-pf">
-                  <label htmlFor="tx-followup-date">Follow-up Date</label>
-                  <input
-                    id="tx-followup-date"
-                    className="field__input"
-                    type="date"
-                    value={form.follow_up_date}
-                    onChange={(e) => setForm({ ...form, follow_up_date: e.target.value })}
-                  />
-                </div>
-                <div className="treat-pf">
-                  <label htmlFor="tx-followup-time">Follow-up Time</label>
-                  <input
-                    id="tx-followup-time"
-                    className="field__input"
-                    type="time"
-                    step={60}
-                    required={Boolean(form.follow_up_date)}
-                    value={form.follow_up_time}
-                    onChange={(e) => setForm({ ...form, follow_up_time: e.target.value })}
-                  />
-                </div>
-                <div className="treat-pf">
-                  <textarea
-                    id="tx-followup-notes"
-                    className="field__input"
-                    rows={2}
-                    value={form.follow_up_notes}
-                    onChange={(e) => setForm({ ...form, follow_up_notes: e.target.value })}
-                    placeholder="Instructions for the follow-up visit..."
-                  />
-                </div>
-              </div>
-              <div className="treat-actions-row">
-                <Button variant="primary" loading={saving} onClick={handleSave}>
-                  {editing ? "Update Treatment" : "Create Treatment"}
-                </Button>
-                <Button variant="secondary" onClick={() => { setShowForm(false); setEditing(null); setForm(EMPTY); }}>
-                  Cancel
-                </Button>
-              </div>
-            </Card>
-          )}
+          {showForm && treatmentFormCard}
 
           {treatments.length === 0 && !showForm && (
             <EmptyState
