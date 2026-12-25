@@ -136,6 +136,9 @@ export function roleOwnsPath(pathname: string, user: RoleUser): boolean {
   if (pathname.startsWith("/lab")) {
     return (user.role as string) === "lab_technician";
   }
+  if (pathname.startsWith("/pharmacy")) {
+    return ["pharmacist","admin","coordinator"].includes(user.role as string) && (user.role !== "admin" || user.is_superuser);
+  }
   // Appointment detail pages are shared by every signed-in role. The list,
   // booking, and rescheduling routes below remain patient-only.
   if (/^\/appointments\/\d+\/?$/.test(pathname)) return true;
@@ -186,19 +189,23 @@ export function RequireGuest({ children }: { children?: ReactNode }) {
  */
 export function RequireRole({
   role,
+  roles,
   children,
 }: {
-  role: Role;
+  role?: Role;
+  roles?: Role[];
   children?: ReactNode;
 }) {
   const { status, user } = useSession();
   const location = useLocation();
+  const allowed = roles ?? (role ? [role] : []);
 
   if (status === "booting") return <BootScreen />;
   if (status !== "authed" || !user) {
     return loginWithFrom(location.pathname, location.search);
   }
-  if (user.role !== role || (role === "admin" && !user.is_superuser)) {
+  const roleOk = allowed.includes(user.role as Role) && (!allowed.includes("admin") || user.role !== "admin" || user.is_superuser);
+  if (!roleOk) {
     return <Navigate to={homeForRole(user)} replace />;
   }
   // Doctor subtree before first-login setup is finished → only the setup
