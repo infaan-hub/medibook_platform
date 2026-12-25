@@ -1197,7 +1197,7 @@ function HcRecord({ record, appointmentId, onAttach }: { record: HealthRecord; a
    DOCTOR MEDICAL TREATMENT (main screen)
    ====================================== */
 
-export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId }: { mode?: "page" | "new"; ipdAdmissionId?: number }) {
+export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ipdAdmission }: { mode?: "page" | "new"; ipdAdmissionId?: number; ipdAdmission?: any }) {
   const { t } = useTranslation();
   const { notify } = useToast();
   const isIpd = Boolean(ipdAdmissionId);
@@ -2030,11 +2030,11 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId }: 
     <div className="page doctor-workspace">
       <div className="doctor-page-header">
         <div>
-          <button type="button" className="treat-back-btn" onClick={() => setSelectedId(null)}>
+          <button type="button" className="treat-back-btn" onClick={() => (isIpd ? (window.location.href = "/doctor/ipd") : setSelectedId(null))}>
             <ArrowLeft size={16} /> Back to patients
           </button>
           <p className="doctor-eyebrow">Treatment Records</p>
-          <h1>{profile ? profile.email : `Patient #${selectedId}`}</h1>
+          {!isIpd && <h1>{profile ? profile.email : `Patient #${selectedId}`}</h1>}
           {!isIpd && <p>Manage diagnosis, prescriptions, and follow-ups.</p>}
         </div>
         <div className="treat-actions-row">
@@ -2051,6 +2051,26 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId }: 
           </Button>
         </div>
       </div>
+
+      {isIpd && ipdAdmission && (
+        <Card className="admin-table-card">
+          <div className="admin-card-heading">
+            <div>
+              <p className="admin-eyebrow">Doctor / IPD / Medical treatment</p>
+              <h2>Inpatient: {ipdAdmission.patient_name}</h2>
+              <p>IPD medical treatment - information is saved for this inpatient admission (not an appointment).</p>
+            </div>
+            <span className={`admin-status-pill ${ipdAdmission.status === "admitted" ? "is-confirmed" : "is-cancelled"}`}>{ipdAdmission.status === "admitted" ? "Admitted" : "Discharged / Gone"}</span>
+          </div>
+          <div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
+            <div><div style={{ fontSize: 12, color: "#64748b" }}>MRN</div><div style={{ fontWeight: 600 }}>{ipdAdmission.patient_mrn}</div></div>
+            <div><div style={{ fontSize: 12, color: "#64748b" }}>Admission #</div><div style={{ fontWeight: 600 }}>{ipdAdmission.admission_number}</div></div>
+            <div><div style={{ fontSize: 12, color: "#64748b" }}>Admission date</div><div>{(() => { const v = ipdAdmission.admission_date; if (!v) return "-"; const d = new Date(v); return Number.isNaN(d.getTime()) ? String(v).slice(0,10) : d.toLocaleDateString(); })()}</div></div>
+            <div><div style={{ fontSize: 12, color: "#64748b" }}>Room / Bed</div><div>{[ipdAdmission.room, ipdAdmission.bed].filter(Boolean).join(" / ") || "-"}</div></div>
+            <div><div style={{ fontSize: 12, color: "#64748b" }}>Referring doctor</div><div>{ipdAdmission.referring_doctor_name || "-"}</div></div>
+          </div>
+        </Card>
+      )}
 
       {reportError && <ErrorState message={reportError} />}
       {detailError && <ErrorState message={detailError} onRetry={() => selectedId && loadPatient(selectedId)} />}

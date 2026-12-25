@@ -214,32 +214,7 @@ export function IpdDoctorMedicalTreatmentScreen() {
   }, [admissionId]);
   if (error) return <div className="admin-workspace"><ErrorState message={error} /></div>;
   if (!patientId) return <div className="admin-workspace"><Skeleton lines={8} /></div>;
-  return (
-    <div>
-      {admission ? (
-        <div className="admin-workspace" style={{ paddingBottom: 0 }}>
-          <Card className="admin-table-card">
-            <div className="admin-card-heading">
-              <div>
-                <p className="admin-eyebrow">Doctor / IPD / Medical treatment</p>
-                <h2>Inpatient: {admission.patient_name}</h2>
-                <p>IPD medical treatment - information is saved for this inpatient admission (not an appointment).</p>
-              </div>
-              <span className={`admin-status-pill ${admission.status === "admitted" ? "is-confirmed" : "is-cancelled"}`}>{admission.status === "admitted" ? "Admitted" : "Discharged / Gone"}</span>
-            </div>
-            <div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
-              <div><div style={{ fontSize: 12, color: "#64748b" }}>MRN</div><div style={{ fontWeight: 600 }}>{admission.patient_mrn}</div></div>
-              <div><div style={{ fontSize: 12, color: "#64748b" }}>Admission #</div><div style={{ fontWeight: 600 }}>{admission.admission_number}</div></div>
-              <div><div style={{ fontSize: 12, color: "#64748b" }}>Admission date</div><div>{fmtDate(admission.admission_date)}</div></div>
-              <div><div style={{ fontSize: 12, color: "#64748b" }}>Room / Bed</div><div>{[admission.room, admission.bed].filter(Boolean).join(" / ") || "-"}</div></div>
-              <div><div style={{ fontSize: 12, color: "#64748b" }}>Referring doctor</div><div>{admission.referring_doctor_name || "-"}</div></div>
-            </div>
-          </Card>
-        </div>
-      ) : null}
-      <DoctorMedicalTreatmentScreen mode="page" ipdAdmissionId={admissionId} />
-    </div>
-  );
+  return <DoctorMedicalTreatmentScreen mode="page" ipdAdmissionId={admissionId} ipdAdmission={admission} />;
 }
 
 export function IpdDoctorHistoryScreen() {
