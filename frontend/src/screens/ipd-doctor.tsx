@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { Activity, ArrowLeft, FileText, FlaskConical, History, Plus, Stethoscope } from "lucide-react";
 import { useToast } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
-import { getIpdAdmission, type IpdAdmission } from "../api/ipd";
+import { dischargeIpdAdmission, getIpdAdmission, type IpdAdmission } from "../api/ipd";
 import { listVitals, type Vital } from "../api/vitals";
 import { listLabOrders, type LabOrder } from "../api/lab-orders";
 import { DoctorMedicalTreatmentScreen } from "./doctor-medical-treatment";
@@ -26,11 +26,13 @@ function fmtDateTime(value: string | null | undefined): string {
 export function IpdDoctorPatientDetailScreen() {
   const { id } = useParams();
   const admissionId = Number(id);
+  const { notify } = useToast();
   const [admission, setAdmission] = useState<IpdAdmission | null>(null);
   const [vitals, setVitals] = useState<Vital[]>([]);
   const [labs, setLabs] = useState<LabOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [discharging, setDischarging] = useState(false);
 
   const load = useCallback(async () => {
     if (!Number.isInteger(admissionId) || admissionId <= 0) {
@@ -61,6 +63,21 @@ export function IpdDoctorPatientDetailScreen() {
 
   useEffect(() => { void load(); }, [load]);
 
+  async function onDischarge() {
+    if (!admission) return;
+    if (!window.confirm("Discharge this patient from IPD?")) return;
+    setDischarging(true);
+    try {
+      await dischargeIpdAdmission(admission.id);
+      notify("success", "Patient discharged from IPD.");
+      await load();
+    } catch (e: any) {
+      notify("error", e?.message ?? "Could not discharge patient.");
+    } finally {
+      setDischarging(false);
+    }
+  }
+
   if (loading) return <div className="admin-workspace"><Skeleton lines={8} /></div>;
   if (error) return <div className="admin-workspace"><ErrorState message={error} onRetry={() => void load()} /></div>;
   if (!admission) return <div className="admin-workspace"><EmptyState title="Admission not found" description="This inpatient record was not found." /></div>;
@@ -89,7 +106,10 @@ export function IpdDoctorPatientDetailScreen() {
             <h2>Inpatient information</h2>
             <p>Admission and patient details.</p>
           </div>
-          <span className={`admin-status-pill ${admission.status === "admitted" ? "is-confirmed" : "is-cancelled"}`}>{admission.status === "admitted" ? "Admitted" : "Discharged / Gone"}</span>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <span className={`admin-status-pill ${admission.status === "admitted" ? "is-confirmed" : "is-cancelled"}`}>{admission.status === "admitted" ? "Admitted" : "Discharged / Gone"}</span>
+            {admission.status === "admitted" ? <button className="admin-outline-button" type="button" disabled={discharging} onClick={() => void onDischarge()}>{discharging ? "Discharging..." : "Discharge"}</button> : null}
+          </div>
         </div>
         <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
           <div><div style={{ fontSize: 12, color: "#64748b" }}>Patient name</div><div style={{ fontWeight: 600 }}>{admission.patient_name}</div></div>

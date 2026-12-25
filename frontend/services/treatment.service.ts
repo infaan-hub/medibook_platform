@@ -214,6 +214,21 @@ export async function processFollowUpBooking(treatmentId: number): Promise<boole
   const date = treatment.follow_up_date.toISOString().slice(0, 10);
   const diagnosis = treatment.diagnosis;
   const patientId = treatment.patient_id;
+  // IPD: if patient is currently admitted, send follow-up to nurses (not a patient appointment).
+  const activeAdmission = await prisma.ipdAdmission.findFirst({ where: { patient_id: patientId, status: "admitted" }, select: { id: true, admission_number: true } });
+  if (activeAdmission) {
+    const nurses = await prisma.user.findMany({ where: { role: "nurse" }, select: { id: true } });
+    const when = `${date} ${String(treatment.follow_up_time).slice(0, 5)}`;
+    const msg = `IPD follow-up (${activeAdmission.admission_number}): patient #${patientId} is scheduled for ${when}. Please attend to this inpatient follow-up.`;
+    await Promise.all(nurses.map((n) => notify(n.id, "system", msg).catch(() => undefined)));
+    await prisma.medicalTreatment.update({
+      where: { id: treatmentId },
+      data: { follow_up_booking_status: "done", follow_up_appointment_id: null },
+    });
+    broadcastTreatmentUpdated(treatmentId, [doctor.user_id, ...nurses.map((n) => n.id)], "done");
+    return true;
+  }
+
   let result: Awaited<ReturnType<typeof createFollowUpAppointment>> | null = null;
   let failure: unknown = null;
 
