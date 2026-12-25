@@ -93,74 +93,87 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
 
         <div className="admin-dashboard-grid" style={{ marginTop: 16 }}>
           <Card className="admin-chart-card">
-            <div className="admin-card-heading"><div><h2>Activity chart</h2><p>Stock, expiry and dispensing summary.</p></div></div>
+            <div className="admin-card-heading"><div><h2>Activity overview</h2><p>Daily pharmacy operations at a glance.</p></div></div>
             {(() => {
               const rows = [
-                { label: "Medicines", value: Number(dash?.medicines ?? 0), color: "#0f766e" },
-                { label: "Low stock", value: Number(dash?.low_stock ?? 0), color: "#f59e0b" },
-                { label: "Expired", value: Number(dash?.expired_batches ?? 0), color: "#ef4444" },
-                { label: "Expiring", value: Number(dash?.expiring_soon ?? 0), color: "#f97316" },
-                { label: "Dispenses", value: Number(dash?.dispenses_today ?? 0), color: "#3b82f6" },
-                { label: "Pending bills", value: Number(dash?.pending_bills ?? 0), color: "#8b5cf6" },
+                { label: "Medicines", value: Number(dash?.medicines ?? 0), color: "#14b8a6", soft: "#ccfbf1" },
+                { label: "Low stock", value: Number(dash?.low_stock ?? 0), color: "#f59e0b", soft: "#fef3c7" },
+                { label: "Expired", value: Number(dash?.expired_batches ?? 0), color: "#ef4444", soft: "#fee2e2" },
+                { label: "Expiring", value: Number(dash?.expiring_soon ?? 0), color: "#fb7185", soft: "#ffe4e6" },
+                { label: "Dispenses", value: Number(dash?.dispenses_today ?? 0), color: "#3b82f6", soft: "#dbeafe" },
+                { label: "Bills due", value: Number(dash?.pending_bills ?? 0), color: "#8b5cf6", soft: "#ede9fe" },
               ];
               const max = Math.max(1, ...rows.map(r => r.value));
-              const W = 560, H = 260, padX = 36, padY = 20, baseY = H - 34;
-              const chartW = W - padX * 2;
-              const barW = Math.min(52, (chartW / rows.length) - 18);
-              return <div style={{ width: "100%", overflowX: "auto" }}>
-                <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", minWidth: 420, height: 280, display: "block" }}>
-                  {[0,0.25,0.5,0.75,1].map((t) => {
-                    const y = padY + (1-t) * (baseY - padY);
-                    return <g key={t}><line x1={padX} y1={y} x2={W-padX} y2={y} stroke="#e2e8f0" strokeDasharray="4 4" /><text x={8} y={y+4} fontSize="10" fill="#94a3b8">{Math.round(max*t)}</text></g>;
-                  })}
-                  {rows.map((r, i) => {
-                    const h = Math.max(r.value > 0 ? 4 : 0, (r.value / max) * (baseY - padY));
-                    const x = padX + i * (chartW / rows.length) + ((chartW / rows.length) - barW) / 2;
-                    const y = baseY - h;
+              const W = 620, H = 300, left = 42, right = 20, top = 20, bottom = 44;
+              const iw = W - left - right, ih = H - top - bottom;
+              const step = iw / rows.length;
+              const bw = Math.min(56, step - 28);
+              return <div>
+                <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: 300, display: "block" }}>
+                  <defs>
+                    {rows.map((r,i)=>(<linearGradient key={i} id={`phg-${i}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={r.color} stopOpacity="0.95"/><stop offset="100%" stopColor={r.color} stopOpacity="0.35"/></linearGradient>))}
+                  </defs>
+                  {[0,1,2,3,4].map((i)=>{ const t=i/4; const y=top + ih - t*ih; const v=Math.round(max*t); return <g key={i}><line x1={left} y1={y} x2={W-right} y2={y} stroke="#e2e8f0" strokeDasharray={i===0?"":"5 5"} /><text x={left-8} y={y+4} textAnchor="end" fontSize="11" fill="#94a3b8">{v}</text></g>; })}
+                  {rows.map((r,i)=>{
+                    const h = (r.value/max)*ih;
+                    const x = left + i*step + (step-bw)/2;
+                    const y = top + ih - h;
                     return <g key={r.label}>
-                      <rect x={x} y={y} width={barW} height={h} rx="8" fill={r.color} opacity="0.9" />
-                      <text x={x + barW/2} y={y - 6} textAnchor="middle" fontSize="11" fontWeight="700" fill="#334155">{r.value}</text>
-                      <text x={x + barW/2} y={H - 10} textAnchor="middle" fontSize="10" fill="#64748b">{r.label}</text>
+                      <rect x={x} y={top} width={bw} height={ih} rx="12" fill={r.soft} opacity="0.45" />
+                      <rect x={x} y={y} width={bw} height={Math.max(r.value>0?6:0,h)} rx="12" fill={`url(#phg-${i})`} />
+                      <circle cx={x+bw/2} cy={Math.max(top+10,y)} r="3" fill={r.color} />
+                      <text x={x+bw/2} y={y-10} textAnchor="middle" fontSize="12" fontWeight="700" fill="#0f172a">{r.value}</text>
+                      <text x={x+bw/2} y={H-14} textAnchor="middle" fontSize="11" fill="#64748b">{r.label}</text>
                     </g>;
                   })}
-                  <line x1={padX} y1={baseY} x2={W-padX} y2={baseY} stroke="#cbd5e1" />
                 </svg>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 4 }}>
+                  {rows.map(r => <div key={r.label} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#475569" }}><span style={{ width: 10, height: 10, borderRadius: 3, background: r.color }} />{r.label}</div>)}
+                </div>
               </div>;
             })()}
           </Card>
 
           <Card className="admin-chart-card">
-            <div className="admin-card-heading"><div><h2>Stock health diagram</h2><p>Distribution of inventory status.</p></div></div>
+            <div className="admin-card-heading"><div><h2>Inventory status</h2><p>Stock health and risk distribution.</p></div></div>
             {(() => {
+              const healthy = Math.max(0, Number(dash?.medicines ?? 0) - Number(dash?.low_stock ?? 0));
               const parts = [
-                { label: "Healthy stock", value: Math.max(0, Number(dash?.medicines ?? 0) - Number(dash?.low_stock ?? 0)), color: "#10b981" },
+                { label: "Healthy stock", value: healthy, color: "#10b981" },
                 { label: "Low stock", value: Number(dash?.low_stock ?? 0), color: "#f59e0b" },
+                { label: "Expiring soon", value: Number(dash?.expiring_soon ?? 0), color: "#fb7185" },
                 { label: "Expired batches", value: Number(dash?.expired_batches ?? 0), color: "#ef4444" },
-                { label: "Expiring soon", value: Number(dash?.expiring_soon ?? 0), color: "#f97316" },
               ];
               const total = parts.reduce((a,b)=>a+b.value,0);
-              const r = 78, c = 2 * Math.PI * r;
-              let offset = 0;
-              const segs = parts.map(p => { const frac = total ? p.value/total : 0; const dashLen = frac * c; const seg = { ...p, dashLen, offset }; offset += dashLen; return seg; });
-              const healthyPct = total ? Math.round((parts[0].value / Math.max(1, Number(dash?.medicines ?? 0))) * 100) : 100;
-              return <div style={{ display: "grid", gridTemplateColumns: "220px 1fr", gap: 16, alignItems: "center" }}>
-                <svg viewBox="0 0 200 200" style={{ width: 200, height: 200, margin: "0 auto" }}>
-                  <circle cx="100" cy="100" r={r} fill="none" stroke="#e2e8f0" strokeWidth="22" />
-                  {total > 0 ? segs.map((p) => (
-                    <circle key={p.label} cx="100" cy="100" r={r} fill="none" stroke={p.color} strokeWidth="22"
-                      strokeDasharray={`${p.dashLen} ${c - p.dashLen}`} strokeDashoffset={-p.offset} transform="rotate(-90 100 100)" />
-                  )) : <circle cx="100" cy="100" r={r} fill="none" stroke="#10b981" strokeWidth="22" />}
-                  <text x="100" y="96" textAnchor="middle" fontSize="24" fontWeight="800" fill="#0f172a">{total > 0 ? healthyPct : 100}%</text>
-                  <text x="100" y="116" textAnchor="middle" fontSize="11" fill="#64748b">healthy</text>
-                </svg>
-                <div style={{ display: "grid", gap: 10 }}>
-                  {parts.map(p => (
-                    <div key={p.label} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}><span style={{ width: 10, height: 10, borderRadius: 999, background: p.color, display: "inline-block" }} /><span style={{ color: "#334155", fontSize: 14 }}>{p.label}</span></div>
-                      <strong style={{ color: "#0f172a" }}>{p.value}</strong>
-                    </div>
-                  ))}
-                  <div style={{ marginTop: 8, paddingTop: 10, borderTop: "1px solid #e2e8f0", fontSize: 12, color: "#64748b" }}>Total tracked medicines: <b style={{ color: "#0f172a" }}>{dash?.medicines ?? 0}</b></div>
+              const r = 84, c = 2 * Math.PI * r;
+              let off = 0;
+              const healthPct = (dash?.medicines ?? 0) > 0 ? Math.round((healthy / Math.max(1, Number(dash?.medicines ?? 0))) * 100) : 100;
+              return <div style={{ display: "grid", gridTemplateColumns: "minmax(180px,220px) 1fr", gap: 18, alignItems: "center" }}>
+                <div style={{ position: "relative" }}>
+                  <svg viewBox="0 0 220 220" style={{ width: "100%", maxWidth: 220, display: "block", margin: "0 auto" }}>
+                    <defs><filter id="phShadow"><feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#0f172a" floodOpacity="0.12"/></filter></defs>
+                    <circle cx="110" cy="110" r={r} fill="none" stroke="#eef2f7" strokeWidth="24" />
+                    {(total > 0 ? parts : [{...parts[0], value:1}]).map((p,idx) => {
+                      const frac = total > 0 ? p.value/total : (idx===0?1:0);
+                      const len = frac * c;
+                      const seg = <circle key={p.label} cx="110" cy="110" r={r} fill="none" stroke={p.color} strokeWidth="24" strokeLinecap="butt"
+                        strokeDasharray={`${len} ${c-len}`} strokeDashoffset={-off} transform="rotate(-90 110 110)" filter="url(#phShadow)" />;
+                      off += len;
+                      return seg;
+                    })}
+                    <circle cx="110" cy="110" r="58" fill="white" />
+                    <text x="110" y="104" textAnchor="middle" fontSize="30" fontWeight="800" fill="#0f172a">{healthPct}%</text>
+                    <text x="110" y="126" textAnchor="middle" fontSize="12" fill="#64748b">Stock health</text>
+                  </svg>
+                </div>
+                <div style={{ display: "grid", gap: 12 }}>
+                  {parts.map(p => {
+                    const pct = total > 0 ? Math.round((p.value/total)*100) : (p.label==="Healthy stock"?100:0);
+                    return <div key={p.label}>
+                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 6 }}><span style={{ display: "flex", alignItems: "center", gap: 8, color: "#334155" }}><span style={{ width: 10, height: 10, borderRadius: 999, background: p.color }} />{p.label}</span><span style={{ fontWeight: 700, color: "#0f172a" }}>{p.value} <span style={{ color: "#94a3b8", fontWeight: 500 }}>({pct}%)</span></span></div>
+                      <div style={{ height: 8, background: "#e2e8f0", borderRadius: 999, overflow: "hidden" }}><div style={{ width: `${pct}%`, height: "100%", background: p.color, borderRadius: 999 }} /></div>
+                    </div>;
+                  })}
                 </div>
               </div>;
             })()}
