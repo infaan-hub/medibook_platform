@@ -1196,6 +1196,7 @@ function HcRecord({ record, appointmentId, onAttach }: { record: HealthRecord; a
 export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId }: { mode?: "page" | "new"; ipdAdmissionId?: number }) {
   const { t } = useTranslation();
   const { notify } = useToast();
+  const isIpd = Boolean(ipdAdmissionId);
   const navigate = useNavigate();
   const [finishingVisit, setFinishingVisit] = useState(false);
 
@@ -2033,7 +2034,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId }: 
           <p>Manage diagnosis, prescriptions, and follow-ups.</p>
         </div>
         <div className="treat-actions-row">
-          {contextVisit && !contextVisit.deleted_at && (
+          {!isIpd && contextVisit && !contextVisit.deleted_at && (
             (contextVisit.status === "accepted" && Boolean(contextVisit.consultation_started_at)) ||
             (contextVisit.appointment_type === "EMERGENCY" && contextVisit.status === "in_progress")
           ) && (
@@ -2073,7 +2074,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId }: 
                     </option>
                   ))}
               </select>
-              {contextVisit ? (
+              {!isIpd && contextVisit ? (
                 <p className="form-note">
                   <strong>Selected visit: Appointment #{contextVisit.appointment_id}</strong>
                   {` · ${contextVisit.appointment_date} · ${contextVisit.start_time.slice(0, 5)}-${contextVisit.end_time.slice(0, 5)} · ${contextVisit.appointment_type === "EMERGENCY" ? "Emergency" : "Normal"} · `}
@@ -2105,7 +2106,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId }: 
             onSave={() => void handleSaveVital()}
             onCancel={handleCancelVital}
             onDelete={(id) => void handleDeleteVital(id)}
-            appointmentId={contextAppointmentId}
+            appointmentId={isIpd ? null : contextAppointmentId}
             onAttach={(id) => void handleAttachVital(id)}
           />
 
@@ -2126,7 +2127,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId }: 
             onAdvance={(id, status) => void handleAdvanceLab(id, status)}
             onSaveResult={(id, payload) => void handleSaveLabResult(id, payload)}
             onDelete={(id) => void handleDeleteLab(id)}
-            appointmentId={contextAppointmentId}
+            appointmentId={isIpd ? null : contextAppointmentId}
             onAttach={(id) => void handleAttachLab(id)}
           />
 
@@ -2150,7 +2151,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId }: 
             ) : (
               <div className="treat-patient-list">
                 {records.map((record) => (
-                  <HcRecord key={record.id} record={record} appointmentId={contextAppointmentId} onAttach={(id) => void handleAttachReport(id)} />
+                  <HcRecord key={record.id} record={record} appointmentId={isIpd ? null : contextAppointmentId} onAttach={(id) => void handleAttachReport(id)} />
                 ))}
               </div>
             )}
@@ -2235,7 +2236,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId }: 
                     onEdit={handleEdit}
                     onDelete={handleDelete}
                     onCancelFollowUp={(r) => void handleCancelFollowUp(r)}
-                    appointmentId={contextAppointmentId}
+                    appointmentId={isIpd ? null : contextAppointmentId}
                     onAttach={(id) => void handleAttachTreatment(id)}
                   />
                 ))}
