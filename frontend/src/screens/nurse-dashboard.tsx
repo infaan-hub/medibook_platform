@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { Activity, CheckCircle2, Clock3, HeartPulse, Stethoscope, Users } from "lucide-react";
 import { getWalkInQueue, type WalkInQueueItem } from "../api/reception";
 import { createVital } from "../api/vitals";
+import { listLabOrders, type LabOrder } from "../api/lab-orders";
+import { collectLabSample } from "../api/ipd";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
 import { useToast } from "../state/app-context";
 import { useRealtimeSync } from "../realtime/socket";
@@ -60,6 +62,7 @@ function BarChart({ items }: { items: { label: string; value: number; color: str
 export function NurseDashboardScreen({ section = "dashboard" }: { section?: "dashboard" | "triage" | "vitals" }) {
   const { notify } = useToast();
   const [queue, setQueue] = useState<WalkInQueueItem[]>([]);
+  const [vitalOrders, setVitalOrders] = useState<(LabOrder & { patient_name?: string; admission_id?: number | null })[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<WalkInQueueItem | null>(null);
@@ -70,7 +73,18 @@ export function NurseDashboardScreen({ section = "dashboard" }: { section?: "das
 
   const load = useCallback(async () => {
     setLoading(true);
-    try { const res = await getWalkInQueue(); setQueue((res.data ?? []) as any); setError(null); }
+    try {
+      const res = await getWalkInQueue();
+      const q = (res.data ?? []) as any[];
+      setQueue(q);
+      const patientIds = Array.from(new Set(q.map((x:any) => x?.patient?.id).filter(Boolean)));
+      const orders = await Promise.all(patientIds.map(async (pid:number) => {
+        const r = await listLabOrders(pid).catch(() => ({ data: [] as any[] }));
+        return (((r as any).data ?? []) as any[]).filter((l) => ["Systolic (mmHg)","Diastolic (mmHg)","Pulse (bpm)","Temperature (?C)","SpO2 (%)","Glucose (mg/dL)","Weight (kg)","Height (cm)","Systolic","Diastolic","Pulse","Temperature","SpO2","Glucose","Weight","Height"].includes(String(l.test_name)));
+      }));
+      setVitalOrders(orders.flat() as any);
+      setError(null);
+    }
     catch (e: any) { setError(e?.message ?? "Failed to load queue."); }
     finally { setLoading(false); }
   }, []);
@@ -86,6 +100,11 @@ export function NurseDashboardScreen({ section = "dashboard" }: { section?: "das
   }, [queue]);
 
   function num(v: string) { return v === "" ? undefined : Number(v); }
+
+  async function markVitalOrderDone(id: number) {
+    try { await collectLabSample(id, "collected"); notify("success", "Vital order marked collected."); await load(); }
+    catch (e:any) { notify("error", e?.message ?? "Could not update vital order."); }
+  }
 
   async function submitVitals(e: FormEvent) {
     e.preventDefault();
@@ -152,7 +171,7 @@ export function NurseDashboardScreen({ section = "dashboard" }: { section?: "das
 
       <div className="admin-dashboard-grid">
         {(section === "dashboard" || section === "triage") && <Card className="admin-chart-card">
-          <div className="admin-card-heading"><div><h2>Triage queue</h2><p>Select a patient to record vitals.</p></div><Activity size={19} /></div>
+          <div className="admin-card-heading"><div><h2>Triage queue</h2><p>Walk-in patients (not admitted). Select a patient to record vitals.</p></div><Activity size={19} /></div>
           {queue.length === 0 ? <EmptyState title="No patients in queue" description="Walk-in/checked-in patients will appear here." /> : (
             <div style={{ display: "grid", gap: 8 }}>
               {queue.map((item) => (
@@ -169,7 +188,23 @@ export function NurseDashboardScreen({ section = "dashboard" }: { section?: "das
           )}
         </Card>}
 
-        {section === "vitals" && <Card className="admin-chart-card">
+        {(section === "triage") && <Card className="admin-chart-card">
+          <div className="admin-card-heading"><div><h2>Doctor-ordered vital orders</h2><p>Vital lab orders for walk-in/queue patients. Record vitals and mark collected.</p></div><HeartPulse size={19} /></div>
+          {vitalOrders.length === 0 ? <EmptyState title="No vital orders" description="Doctor-ordered vital lab orders for walk-in patients will appear here." /> : (
+            <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Test</th><th>Patient</th><th>Status</th><th>Action</th></tr></thead><tbody>
+              {vitalOrders.map((l:any) => (
+                <tr key={l.id}>
+                  <td>{l.test_name}</td>
+                  <td>{l.patient_name || ("Patient #" + l.patient)}</td>
+                  <td>{(l.sample_status === "collected" || l.status === "resulted") ? "Completed" : "Pending"}</td>
+                  <td>{(l.sample_status !== "collected" && l.status !== "resulted" && l.status !== "cancelled") ? <button className="admin-primary-button" type="button" onClick={() => void markVitalOrderDone(l.id)}>Mark collected</button> : <span className="admin-status-pill is-confirmed">Done</span>}</td>
+                </tr>
+              ))}
+            </tbody></table></div>
+          )}
+        </Card>}
+
+                {(section === "triage" || section === "vitals") && <Card className="admin-chart-card">
           <div className="admin-card-heading"><div><h2>Record vitals</h2><p>Capture triage details and hand off to doctor.</p></div><HeartPulse size={19} /></div>
           <p style={{ marginBottom: 10, fontSize: 13, opacity: .8 }}>Selected patient: <b>{selected?.patient ? `${selected.patient.first_name} ${selected.patient.last_name}` : "Select a patient from queue"}</b></p>
           <form onSubmit={submitVitals}>
