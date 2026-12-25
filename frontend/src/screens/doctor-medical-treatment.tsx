@@ -1696,15 +1696,15 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
         </div>
 
         {patientsError && <ErrorState message={patientsError} onRetry={loadPatients} />}
-        {patientsLoading && <Skeleton lines={4} />}
-        {!patientsLoading && patients.length === 0 && (
+        {mode !== "new" && patientsLoading && <Skeleton lines={4} />}
+        {mode !== "new" && !patientsLoading && patients.length === 0 && (
           <EmptyState
             icon={<User size={28} />}
             title="No patients found"
             description="No patients have appointments with you yet."
           />
         )}
-        {!patientsLoading && patients.length > 0 && (
+        {mode !== "new" && !patientsLoading && patients.length > 0 && (
           <div className="treat-patient-list">
             {patients.map((p) => (
               <div key={p.id} className="treat-patient-sel-wrap">
@@ -1790,7 +1790,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page" }: { mode?: "page" 
       {detailError && <ErrorState message={detailError} onRetry={() => selectedId && loadPatient(selectedId)} />}
       {detailLoading && <Skeleton lines={4} />}
 
-      {!detailLoading && profile && (
+      {mode !== "new" && !detailLoading && profile && (
         <>
           <PatientInfo profile={profile} onUpdated={setProfile} />
 
