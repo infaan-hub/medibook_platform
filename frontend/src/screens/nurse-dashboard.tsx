@@ -11,6 +11,56 @@ function MetricCard({ label, value, icon, tone, detail }: { label: string; value
   return <Card className="admin-metric"><span className={`admin-metric__icon ${tone}`}>{icon}</span><span className="admin-metric__label">{label}</span><strong>{value}</strong><span className="admin-metric__detail">{detail}</span></Card>;
 }
 
+function DonutChart({ parts }: { parts: { label: string; value: number; color: string }[] }) {
+  const total = parts.reduce((s, p) => s + p.value, 0) || 1;
+  const radius = 54;
+  const circ = 2 * Math.PI * radius;
+  let offset = 0;
+  return (
+    <div style={{ display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap" }}>
+      <svg width="140" height="140" viewBox="0 0 140 140" aria-label="Queue composition chart">
+        <circle cx="70" cy="70" r={radius} fill="none" stroke="#e5e7eb" strokeWidth="16" />
+        {parts.map((p) => {
+          const dash = (p.value / total) * circ;
+          const seg = <circle key={p.label} cx="70" cy="70" r={radius} fill="none" stroke={p.color} strokeWidth="16" strokeDasharray={`${dash} ${circ - dash}`} strokeDashoffset={-offset} transform="rotate(-90 70 70)" />;
+          offset += dash;
+          return seg;
+        })}
+        <text x="70" y="66" textAnchor="middle" fontSize="20" fontWeight="700" fill="#0f172a">{parts.reduce((s,p)=>s+p.value,0)}</text>
+        <text x="70" y="84" textAnchor="middle" fontSize="10" fill="#64748b">Total</text>
+      </svg>
+      <div style={{ display: "grid", gap: 8, minWidth: 160 }}>
+        {parts.map((p) => (
+          <div key={p.label} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+            <span style={{ width: 10, height: 10, borderRadius: 999, background: p.color, display: "inline-block" }} />
+            <span style={{ flex: 1, color: "#475569" }}>{p.label}</span>
+            <b style={{ color: "#0f172a" }}>{p.value}</b>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BarChart({ items }: { items: { label: string; value: number; color: string }[] }) {
+  const max = Math.max(1, ...items.map((i) => i.value));
+  return (
+    <div style={{ display: "grid", gap: 12 }}>
+      {items.map((item) => (
+        <div key={item.label}>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 6 }}>
+            <span style={{ color: "#475569" }}>{item.label}</span>
+            <b style={{ color: "#0f172a" }}>{item.value}</b>
+          </div>
+          <div style={{ height: 12, background: "#e5e7eb", borderRadius: 999, overflow: "hidden" }}>
+            <div style={{ width: `${(item.value / max) * 100}%`, height: "100%", background: item.color, borderRadius: 999, transition: "width .3s ease" }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function NurseDashboardScreen({ section = "dashboard" }: { section?: "dashboard" | "triage" | "vitals" }) {
   const { notify } = useToast();
   const [queue, setQueue] = useState<WalkInQueueItem[]>([]);
@@ -34,7 +84,9 @@ export function NurseDashboardScreen({ section = "dashboard" }: { section?: "das
   const stats = useMemo(() => {
     const waiting = queue.filter((x) => ["pending","confirmed","checked_in"].includes(x.status)).length;
     const ready = queue.filter((x) => x.status === "checked_in").length;
-    return { total: queue.length, waiting, ready };
+    const completed = queue.filter((x) => x.status === "completed").length;
+    const pending = queue.filter((x) => x.status === "pending" || x.status === "confirmed").length;
+    return { total: queue.length, waiting, ready, completed, pending };
   }, [queue]);
 
   function num(v: string) { return v === "" ? undefined : Number(v); }
@@ -87,6 +139,26 @@ export function NurseDashboardScreen({ section = "dashboard" }: { section?: "das
         <MetricCard label="Checked in" value={stats.ready} detail="Ready for vitals/handoff" tone="admin-metric__icon--teal" icon={<CheckCircle2 size={19} />} />
         <MetricCard label="Triage mode" value={section === "vitals" ? "Vitals" : "Queue"} detail="Nurse workflow" tone="admin-metric__icon--violet" icon={<Stethoscope size={19} />} />
       </div>
+
+      {section === "dashboard" && <div className="admin-dashboard-grid">
+        <Card className="admin-chart-card">
+          <div className="admin-card-heading"><div><h2>Queue composition</h2><p>Current patient flow status.</p></div><Activity size={19} /></div>
+          <DonutChart parts={[
+            { label: "Waiting / pending", value: stats.pending, color: "#f59e0b" },
+            { label: "Checked in", value: stats.ready, color: "#14b8a6" },
+            { label: "Completed", value: stats.completed, color: "#3b82f6" },
+          ]} />
+        </Card>
+        <Card className="admin-chart-card">
+          <div className="admin-card-heading"><div><h2>Triage workload</h2><p>Patients by nurse action state.</p></div><Stethoscope size={19} /></div>
+          <BarChart items={[
+            { label: "Queue total", value: stats.total, color: "#3b82f6" },
+            { label: "Waiting triage", value: stats.waiting, color: "#f59e0b" },
+            { label: "Checked in", value: stats.ready, color: "#14b8a6" },
+            { label: "Completed", value: stats.completed, color: "#8b5cf6" },
+          ]} />
+        </Card>
+      </div>}
 
       <div className="admin-dashboard-grid">
         {(section === "dashboard" || section === "triage") && <Card className="admin-chart-card">
