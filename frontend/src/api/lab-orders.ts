@@ -11,8 +11,15 @@ export type LabResultFlag = "low" | "normal" | "high" | "unknown" | null;
 export interface LabOrder {
   id: number;
   patient: number;
+  patient_name?: string | null;
+  patient_username?: string | null;
+  patient_phone?: string;
   doctor: number;
   appointment: number | null;
+  appointment_date?: string | null;
+  appointment_start_time?: string | null;
+  appointment_end_time?: string | null;
+  appointment_status?: string | null;
   status: LabOrderStatus;
   test_name: string;
   result_due_date: string | null;
@@ -58,6 +65,11 @@ export function listLabOrders(patientId?: number): Promise<Envelope<LabOrder[]>>
 /** GET /api/lab-orders/mine/ — the signed-in patient's orders and results. */
 export function myLabOrders(): Promise<Envelope<LabOrder[]>> {
   return apiGet<LabOrder[]>("/lab-orders/mine/");
+}
+
+/** GET /api/lab-orders/<id>/ — one order with its full details. */
+export function getLabOrder(id: number): Promise<Envelope<LabOrder>> {
+  return apiGet<LabOrder>(`/lab-orders/${id}/`);
 }
 
 /** POST /api/lab-orders/ — doctor orders a test. */

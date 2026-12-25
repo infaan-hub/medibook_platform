@@ -1,10 +1,21 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { Activity, CheckCircle2, Clock3, FileText, FlaskConical, Printer } from "lucide-react";
+import {
+  Activity,
+  CalendarDays,
+  CheckCircle2,
+  ChevronRight,
+  Clock3,
+  FileText,
+  FlaskConical,
+  Printer,
+  User as UserIcon,
+} from "lucide-react";
 import { listLabOrders, updateLabOrder, type LabOrder } from "../api/lab-orders";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
 import { useToast } from "../state/app-context";
 import { useRealtimeSync } from "../realtime/socket";
+import { flagLabel, isVitalsPanelTest, resultLabel, statusLabel } from "../lib/lab-orders";
 
 function flag(order: LabOrder) {
   const v = Number(order.result_value);
@@ -104,10 +115,76 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
         <MetricCard label="Cancelled" value={stats.cancelled} detail="Cancelled orders" tone="admin-metric__icon--violet" icon={<Activity size={19} />} />
       </div>}
 
-      <div className="admin-dashboard-grid">
+      <div className={`admin-dashboard-grid${section === "orders" ? " admin-dashboard-grid--single" : ""}`}>
         {(section === "dashboard" || section === "orders") && <Card className="admin-chart-card">
-          <div className="admin-card-heading"><div><h2>Lab order queue</h2><p>Doctor-ordered tests waiting for lab action.</p></div><FlaskConical size={19} /></div>
-          {rows.length === 0 ? <EmptyState title="No lab orders" description="Doctor-ordered lab tests will appear here." /> : (
+          <div className="admin-card-heading">
+            <div>
+              <h2>{section === "orders" ? "Lab orders" : "Lab order queue"}</h2>
+              <p>
+                {section === "orders"
+                  ? "Open an order to review what was ordered, enter its result, and confirm it."
+                  : "Doctor-ordered tests waiting for lab action."}
+              </p>
+            </div>
+            {section === "orders" ? (
+              <span className="lab-count-badge">
+                {rows.length} order{rows.length === 1 ? "" : "s"}
+              </span>
+            ) : (
+              <FlaskConical size={19} />
+            )}
+          </div>
+          {rows.length === 0 ? (
+            <EmptyState title="No lab orders" description="Doctor-ordered lab tests will appear here." />
+          ) : section === "orders" ? (
+            <div className="lab-order-list">
+              {rows.map((o) => {
+                const isVitals = isVitalsPanelTest(o.test_name);
+                const flagText = flagLabel(o);
+                return (
+                  <Link
+                    key={o.id}
+                    to={`/lab/orders/${o.id}`}
+                    className="lab-order-card"
+                    aria-label={`Open lab order #${o.id} for ${o.test_name}`}
+                  >
+                    <span className={`lab-order-card__icon${isVitals ? " lab-order-card__icon--vitals" : ""}`}>
+                      {isVitals ? <Activity size={19} /> : <FlaskConical size={19} />}
+                    </span>
+                    <span className="lab-order-card__main">
+                      <span className="lab-order-card__title">
+                        <strong>{o.test_name}</strong>
+                        <span className={`lab-status lab-status--${o.status}`}>{statusLabel(o.status)}</span>
+                        {flagText ? (
+                          <span className={`lab-flag lab-flag--${o.flag ?? "unknown"}`}>{flagText}</span>
+                        ) : null}
+                      </span>
+                      <span className="lab-order-card__meta">
+                        <span><UserIcon size={13} /> {o.patient_name || `Patient #${o.patient}`}</span>
+                        <span>
+                          <CalendarDays size={13} />{" "}
+                          {o.result_due_date ? `Due ${o.result_due_date}` : "No due date"}
+                        </span>
+                        {o.ordered_by ? <span>Ordered by Dr. {o.ordered_by}</span> : null}
+                        <span>Order #{o.id}</span>
+                      </span>
+                      <span className="lab-order-card__result">
+                        {o.result_value ? (
+                          <>Result: <b>{resultLabel(o)}</b></>
+                        ) : (
+                          "Result pending"
+                        )}
+                        {o.result_notes ? <span>· {o.result_notes}</span> : null}
+                      </span>
+                    </span>
+                    <span className="lab-order-card__go">
+                      View order <ChevronRight size={16} />
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : (
             <div style={{ display: "grid", gap: 8, maxHeight: 520, overflow: "auto" }}>
               {rows.map((o) => (
                 <button key={o.id} type="button" onClick={() => pick(o)} style={{ textAlign: "left", padding: 12, border: selected?.id === o.id ? "2px solid #2563eb" : "1px solid #e5e7eb", borderRadius: 10, background: "#fff" }}>
@@ -115,7 +192,7 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
                     <b>{o.test_name}</b>
                     <span className={`admin-status ${o.status === "resulted" ? "admin-status--good" : "admin-status--pending"}`}>{o.status}</span>
                   </div>
-                  <div style={{ fontSize: 12, opacity: .75, marginTop: 4 }}>Patient: {(o as any).patient_name || o.patient} • Order #{o.id}</div>
+                  <div style={{ fontSize: 12, opacity: .75, marginTop: 4 }}>Patient: {o.patient_name || o.patient} • Order #{o.id}</div>
                   <div style={{ fontSize: 12, opacity: .75 }}>Result: {o.result_value || "Pending"} {o.unit || ""}</div>
                 </button>
               ))}

@@ -227,12 +227,27 @@ describe("labResultFlag", () => {
 describe("labOrderDto", () => {
   const user = { id: 3, first_name: "Asha", last_name: "Moshi" } as User;
   const doctor = { id: 5, user } as unknown as Doctor & { user: User };
+  const patientUser = {
+    id: 7,
+    username: "amina",
+    first_name: "Amina",
+    last_name: "Juma",
+    phone: "+255700000000",
+    email: "amina@example.com",
+  } as unknown as User;
+  const appointment = {
+    id: 12,
+    appointment_date: new Date("2026-10-05T00:00:00Z"),
+    start_time: "09:00:00",
+    end_time: "09:30:00",
+    status: "accepted",
+  };
 
   const order = {
     id: 21,
     patient_id: 7,
     doctor_id: 5,
-    appointment_id: null,
+    appointment_id: 12,
     status: "resulted",
     test_name: "Fasting glucose",
     result_due_date: new Date("2026-10-05T00:00:00Z"),
@@ -247,6 +262,8 @@ describe("labOrderDto", () => {
     created_at: new Date("2026-09-29T09:00:00Z"),
     updated_at: new Date("2026-09-30T09:00:00Z"),
     doctor,
+    patient: patientUser,
+    appointment,
   } as unknown as LabOrder & { doctor: Doctor & { user: User } };
 
   it("serializes the order with its computed flag and who ordered it", () => {
@@ -263,6 +280,26 @@ describe("labOrderDto", () => {
     expect(dto.ordered_at).toBe("2026-09-29T09:00:00.000Z");
   });
 
+  it("includes the patient and linked appointment context for the detail view", () => {
+    const dto = labOrderDto(order);
+    expect(dto.patient_name).toBe("Amina Juma");
+    expect(dto.patient_username).toBe("amina");
+    expect(dto.patient_phone).toBe("+255700000000");
+    expect(dto.appointment).toBe(12);
+    expect(dto.appointment_date).toBe("2026-10-05");
+    expect(dto.appointment_start_time).toBe("09:00:00");
+    expect(dto.appointment_end_time).toBe("09:30:00");
+    expect(dto.appointment_status).toBe("accepted");
+  });
+
+  it("falls back to the username when the patient has no full name", () => {
+    const dto = labOrderDto({
+      ...order,
+      patient: { ...patientUser, first_name: "", last_name: "" },
+    } as unknown as LabOrder & { doctor: Doctor & { user: User } });
+    expect(dto.patient_name).toBe("amina");
+  });
+
   it("leaves the flag null while the result is outstanding", () => {
     const dto = labOrderDto({
       ...order,
@@ -270,9 +307,13 @@ describe("labOrderDto", () => {
       result_value: "",
       resulted_at: null,
       doctor: undefined,
+      patient: undefined,
+      appointment: undefined,
     } as unknown as LabOrder);
     expect(dto.flag).toBeNull();
     expect(dto.resulted_at).toBeNull();
     expect(dto.ordered_by).toBeNull();
+    expect(dto.patient_name).toBeNull();
+    expect(dto.appointment_date).toBeNull();
   });
 });

@@ -7,9 +7,32 @@
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
 
-/** Ordering doctor's user is loaded so the serializer can name who ordered it. */
+/**
+ * Ordering doctor's user is loaded so the serializer can name who ordered it;
+ * the patient user + linked appointment give the lab detail screen the
+ * professional context it needs without extra requests.
+ */
 export const LAB_INCLUDE = {
   doctor: { include: { user: true } },
+  patient: {
+    select: {
+      id: true,
+      username: true,
+      first_name: true,
+      last_name: true,
+      phone: true,
+      email: true,
+    },
+  },
+  appointment: {
+    select: {
+      id: true,
+      appointment_date: true,
+      start_time: true,
+      end_time: true,
+      status: true,
+    },
+  },
 } as const;
 
 type LabOrderRow = Prisma.LabOrderGetPayload<{ include: typeof LAB_INCLUDE }>;

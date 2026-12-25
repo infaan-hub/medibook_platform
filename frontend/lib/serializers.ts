@@ -373,15 +373,38 @@ export function labResultFlag(
 
 /** labs.LabOrderSerializer — one ordered test plus its result (phase 3). */
 export function labOrderDto(
-  order: LabOrder & { doctor?: (Doctor & { user: User }) | null }
+  order: LabOrder & {
+    doctor?: (Doctor & { user: User }) | null;
+    patient?: Pick<
+      User,
+      "id" | "username" | "first_name" | "last_name" | "phone" | "email"
+    > | null;
+    appointment?: Pick<
+      Appointment,
+      "id" | "appointment_date" | "start_time" | "end_time" | "status"
+    > | null;
+  }
 ): Record<string, unknown> {
   const by = order.doctor?.user;
   const fullName = by ? `${by.first_name} ${by.last_name}`.trim() : "";
+  const patient = order.patient;
+  const patientName = patient
+    ? `${patient.first_name || ""} ${patient.last_name || ""}`.trim() ||
+      patient.username
+    : null;
+  const appointment = order.appointment;
   return {
     id: order.id,
     patient: order.patient_id,
+    patient_name: patientName,
+    patient_username: patient?.username ?? null,
+    patient_phone: patient?.phone ?? "",
     doctor: order.doctor_id,
     appointment: order.appointment_id,
+    appointment_date: appointment ? dateStr(appointment.appointment_date) : null,
+    appointment_start_time: appointment?.start_time ?? null,
+    appointment_end_time: appointment?.end_time ?? null,
+    appointment_status: appointment?.status ?? null,
     status: order.status,
     test_name: order.test_name,
     result_due_date: dateStr(order.result_due_date),
