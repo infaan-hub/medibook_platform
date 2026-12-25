@@ -753,7 +753,7 @@ function LabOrdersCard({
 
                 <div className="lab-row__acts">
                   {order.status !== "cancelled" && !editingResult && (
-                    <Link className="btn btn--ghost" to={`/lab-results/${order.id}`}>
+                    <Link className="btn btn--ghost" to={`/doctor/lab-results/${order.id}`}>
                       {order.status === "resulted" ? "View result" : "Record result"}
                     </Link>
                   )}

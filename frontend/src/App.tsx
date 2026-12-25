@@ -403,7 +403,7 @@ export default function App() {
                 <Route path="/lab/dashboard" element={<RequireRole role="lab_technician"><LabDashboardScreen section="dashboard" /></RequireRole>} />
                 <Route path="/lab/orders" element={<RequireRole role="lab_technician"><LabDashboardScreen section="orders" /></RequireRole>} />
                 <Route path="/lab/results" element={<RequireRole role="lab_technician"><LabDashboardScreen section="results" /></RequireRole>} />
-                <Route path="/lab-results/:id" element={<RequireSession><LabDashboardScreen section="results" /></RequireSession>} />
+                <Route path="/doctor/lab-results/:id" element={<RequireRole role="doctor"><LabDashboardScreen section="results" /></RequireRole>} />
                 <Route path="/coordinator/appointment" element={<RequireRole role="coordinator"><CoordinatorScreen /></RequireRole>} />
                 <Route path="/coordinator/emergency" element={<RequireRole role="coordinator"><CoordinatorScreen /></RequireRole>} />
                 <Route path="/coordinator/patient" element={<RequireRole role="coordinator"><CoordinatorScreen /></RequireRole>} /><Route path="/coordinator/psychotherapy" element={<RequireRole role="coordinator"><CoordinatorPsychotherapyScreen /></RequireRole>} />
