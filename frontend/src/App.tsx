@@ -408,12 +408,14 @@ export default function App() {
                 <Route path="/nurse/dashboard" element={<RequireRole role="nurse"><NurseDashboardScreen section="dashboard" /></RequireRole>} />
                 <Route path="/nurse/triage" element={<RequireRole role="nurse"><NurseDashboardScreen section="triage" /></RequireRole>} />
                 <Route path="/nurse/vitals" element={<RequireRole role="nurse"><NurseDashboardScreen section="vitals" /></RequireRole>} />
+                <Route path="/nurse/ipd" element={<RequireRole role="nurse"><ReceptionIpdScreen /></RequireRole>} />
                 <Route path="/lab" element={<Navigate to="/lab/dashboard" replace />} />
                 <Route path="/lab/dashboard" element={<RequireRole role="lab_technician"><LabDashboardScreen section="dashboard" /></RequireRole>} />
                 <Route path="/lab/orders/:id" element={<RequireRole role="lab_technician"><LabOrderDetailScreen /></RequireRole>} />
                 <Route path="/lab/orders" element={<RequireRole role="lab_technician"><LabDashboardScreen section="orders" /></RequireRole>} />
                 <Route path="/lab/results" element={<RequireRole role="lab_technician"><LabDashboardScreen section="results" /></RequireRole>} />
                 <Route path="/doctor/lab-results/:id" element={<RequireRole role="doctor"><LabDashboardScreen section="results" /></RequireRole>} />
+                <Route path="/doctor/ipd" element={<RequireRole role="doctor"><ReceptionIpdScreen /></RequireRole>} />
                 <Route path="/coordinator/appointment" element={<RequireRole role="coordinator"><CoordinatorScreen /></RequireRole>} />
                 <Route path="/coordinator/emergency" element={<RequireRole role="coordinator"><CoordinatorScreen /></RequireRole>} />
                 <Route path="/coordinator/patient" element={<RequireRole role="coordinator"><CoordinatorScreen /></RequireRole>} /><Route path="/coordinator/psychotherapy" element={<RequireRole role="coordinator"><CoordinatorPsychotherapyScreen /></RequireRole>} />

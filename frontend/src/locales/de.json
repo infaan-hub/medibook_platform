@@ -37,7 +37,8 @@
     "mchClinic": "Mütterklinik",
     "physiotherapy": "Physiotherapie",
     "rchService": "RCH-Dienst",
-    "receptionIpd": "IPD"
+    "receptionIpd": "IPD",
+    "ipd": "IPD"
   },
   "roles": {
     "patient": "Patient",

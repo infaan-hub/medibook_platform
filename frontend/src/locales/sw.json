@@ -37,7 +37,8 @@
     "mchClinic": "Kliniki ya mama",
     "physiotherapy": "Fizioterapia",
     "rchService": "Huduma ya RCH",
-    "receptionIpd": "IPD (Wodi ya kulazwa)"
+    "receptionIpd": "IPD (Wodi ya kulazwa)",
+    "ipd": "IPD"
   },
   "roles": {
     "patient": "Mgonjwa",

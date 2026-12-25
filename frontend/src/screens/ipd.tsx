@@ -1,7 +1,7 @@
 ﻿import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BedDouble, Building2, ClipboardPlus, Search, UserPlus, Users } from "lucide-react";
-import { useToast } from "../state/app-context";
+import { useSession, useToast } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
 import { listDoctors } from "../api/doctors";
 import {
@@ -43,6 +43,8 @@ function statusLabel(status: string): string {
 
 export function ReceptionIpdScreen() {
   const { notify } = useToast();
+  const { user } = useSession();
+  const canManage = ["reception", "coordinator", "admin"].includes(String(user?.role ?? ""));
   const [rows, setRows] = useState<IpdAdmission[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -82,11 +84,11 @@ export function ReceptionIpdScreen() {
     <div className="admin-workspace">
       <div className="admin-page-header">
         <div>
-          <p className="admin-eyebrow">Reception / IPD</p>
+          <p className="admin-eyebrow">{canManage ? "Reception / IPD" : "IPD"}</p>
           <h1>Inpatient Department (IPD)</h1>
           <p>All patients currently admitted to IPD.</p>
         </div>
-        <Link to="/ipd/admission" className="admin-primary-button"><ClipboardPlus size={16} /> Request admission</Link>
+        {canManage ? <Link to="/ipd/admission" className="admin-primary-button"><ClipboardPlus size={16} /> Request admission</Link> : null}
       </div>
 
       {error && <ErrorState message={error} onRetry={() => void load()} />}
@@ -125,7 +127,7 @@ export function ReceptionIpdScreen() {
                   <th>Doctor</th>
                   <th>Ward/Room/Bed</th>
                   <th>Status</th>
-                  <th />
+                  {canManage ? <th /> : null}
                 </tr>
               </thead>
               <tbody>
@@ -139,16 +141,18 @@ export function ReceptionIpdScreen() {
                     <td>{r.referring_doctor_name || "-"}</td>
                     <td>{[r.room, r.bed].filter(Boolean).join(" / ") || "-"}</td>
                     <td><span className="admin-status-pill is-confirmed">{statusLabel(r.status)}</span></td>
-                    <td>
-                      <button
-                        className="admin-outline-button"
-                        type="button"
-                        disabled={busyId === r.id}
-                        onClick={() => void onDischarge(r.id)}
-                      >
-                        {busyId === r.id ? "Saving..." : "Discharge"}
-                      </button>
-                    </td>
+                    {canManage ? (
+                      <td>
+                        <button
+                          className="admin-outline-button"
+                          type="button"
+                          disabled={busyId === r.id}
+                          onClick={() => void onDischarge(r.id)}
+                        >
+                          {busyId === r.id ? "Saving..." : "Discharge"}
+                        </button>
+                      </td>
+                    ) : null}
                   </tr>
                 ))}
               </tbody>

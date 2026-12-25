@@ -123,6 +123,7 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/nurse/dashboard", label: "Dashboard", labelKey: "nav.nurseDashboard", icon: <Stethoscope size={20} /> },
       { to: "/nurse/triage", label: "Triage Queue", labelKey: "nav.nurseTriage", icon: <Activity size={20} /> },
       { to: "/nurse/vitals", label: "Vitals", labelKey: "nav.nurseVitals", icon: <HeartPulse size={20} /> },
+      { to: "/nurse/ipd", label: "IPD", labelKey: "nav.ipd", icon: <BedDouble size={20} /> },
       { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
       { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserCircle size={20} /> },
     ];
@@ -144,6 +145,7 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/doctor/home-visit", label: "Home Service", labelKey: "nav.homeService", icon: <House size={20} /> },
       { to: "/doctor/emergency", label: "Emergency", labelKey: "nav.emergency", icon: <Siren size={20} /> },
       { to: "/doctor/medical-treatment", label: "Treatments", labelKey: "nav.treatments", icon: <HeartPulse size={20} /> },
+      { to: "/doctor/ipd", label: "IPD", labelKey: "nav.ipd", icon: <BedDouble size={20} /> },
       { to: "/doctor/psychotherapy", label: "Psychotherapy", labelKey: "nav.psychotherapy", icon: <Brain size={20} /> },
       { to: "/doctor/rch", label: "RCH Service", labelKey: "nav.rchService", icon: <Baby size={20} /> },
       { to: "/doctor/physiotherapy", label: "Physiotherapy", labelKey: "nav.physiotherapy", icon: <Activity size={20} /> },
