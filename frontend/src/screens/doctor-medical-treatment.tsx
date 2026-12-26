@@ -1605,7 +1605,10 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
     try {
       sessionStorage.setItem(RX_DRAFT_KEY, JSON.stringify({ form, index, returnTo: location.pathname + location.search }));
     } catch {}
-    navigate("/doctor/medical-treatment/new/set-medic", { state: { returnTo: location.pathname + location.search, index } });
+    const pickerPath = location.pathname.startsWith("/doctor/ipd/") && location.pathname.endsWith("/new")
+      ? location.pathname + "/set-medic"
+      : "/doctor/medical-treatment/new/set-medic";
+    navigate(pickerPath, { state: { returnTo: location.pathname + location.search, index } });
   }
 
   /* ---- Vitals (phase 2) ---- */
