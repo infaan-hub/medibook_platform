@@ -402,9 +402,8 @@ export function PharmacyBillingDetailScreen() {
       </Card>
 
       <Card className="admin-table-card">
-        <div className="admin-card-heading"><div><h2>Medical procedures (equipment used)</h2><p>Procedures/equipment confirmed by nurse for this patient.</p></div>
+        <div className="admin-card-heading"><div><h2>Medical procedures</h2><p>All medical procedures confirmed by nurse for this patient.</p></div>
           <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-            {canApprove && usages.length > 0 ? <button className="admin-outline-button" type="button" onClick={async()=>{ try { const r:any = await pharmacyAction({ action: "bill_equipment_usages", patient_id: (bill.dispense?.patient?.id ?? bill.patient_id) }); const bid = r?.data?.bill?.id ?? r?.bill?.id; notify("success","Equipment procedures added as bill."); if (bid) window.location.assign("/pharmacy/billing/"+bid); else await load(); } catch(e:any){ notify("error", e?.message ?? "Failed to add bill."); } }}>Add as bill</button> : null}
             {canApprove && bill.status !== "paid" && Number(bill.id) > 0 ? <button className="admin-primary-button" type="button" onClick={()=>void setStatus(bill.id, "paid")}>Approve paid</button> : null}
           </div>
         </div>
