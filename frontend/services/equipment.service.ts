@@ -144,6 +144,43 @@ const DEFAULTS: Def[] = [
   { kind: "procedure", test_name: "Other medical procedure consumables", name: "Disposable kidney dishes", description: "Clinical waste collection.", unit: "piece", price: 0 },
   { kind: "procedure", test_name: "Other medical procedure consumables", name: "Medical specimen transport bags", description: "Specimen transportation.", unit: "piece", price: 0 },
   { kind: "procedure", test_name: "Other medical procedure consumables", name: "Surgical drapes", description: "Procedure field protection.", unit: "piece", price: 0 },
+
+  // Missed / additional procedure supplies
+  { kind: "procedure", test_name: "Injection and IV cannulation supplies", name: "Insulin syringes (U-100)", description: "Single-use insulin syringe.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Injection and IV cannulation supplies", name: "Insulin pen needles", description: "Single-use pen needles for insulin pen.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Injection and IV cannulation supplies", name: "Tuberculin syringe (1 ml)", description: "Single-use 1 ml syringe.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Injection and IV cannulation supplies", name: "Butterfly needle (winged infusion set)", description: "Winged infusion set for venous access/blood draw.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Injection and IV cannulation supplies", name: "IV cannula transparent dressing (film)", description: "Transparent film dressing for cannula site.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Injection and IV cannulation supplies", name: "Heparin/saline flush syringe (prefilled)", description: "Prefilled flush syringe for line maintenance.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Injection and IV cannulation supplies", name: "IV burette set (pediatric)", description: "Burette infusion set for controlled pediatric dosing.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Injection and IV cannulation supplies", name: "Blood transfusion set", description: "Giving set for blood transfusion.", unit: "piece", price: 0 },
+
+  { kind: "procedure", test_name: "Wound dressing and surgical supplies", name: "Povidone-iodine swabs", description: "Antiseptic swab for skin/wound prep.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Wound dressing and surgical supplies", name: "Chlorhexidine swabs", description: "Antiseptic swab for skin prep.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Wound dressing and surgical supplies", name: "Non-adherent dressing (paraffin gauze)", description: "Non-adherent wound dressing.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Wound dressing and surgical supplies", name: "Steri-strips (wound closure strips)", description: "Adhesive strips for wound closure.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Wound dressing and surgical supplies", name: "Suture removal blade/kit (disposable)", description: "Disposable suture removal blade/kit.", unit: "piece", price: 0 },
+
+  { kind: "procedure", test_name: "Catheterization and urinary supplies", name: "Catheter leg bag straps", description: "Straps for securing catheter leg bag.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Catheterization and urinary supplies", name: "Catheter valve/spigot", description: "Valve/spigot for catheter drainage control.", unit: "piece", price: 0 },
+
+  { kind: "procedure", test_name: "Blood collection and laboratory procedure supplies", name: "Blood culture bottles", description: "Bottles for blood culture specimen.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Blood collection and laboratory procedure supplies", name: "EDTA blood collection tube", description: "Vacutainer tube (EDTA) for hematology.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Blood collection and laboratory procedure supplies", name: "Citrate blood collection tube", description: "Vacutainer tube (citrate) for coagulation tests.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Blood collection and laboratory procedure supplies", name: "Fluoride blood collection tube", description: "Vacutainer tube (fluoride) for glucose testing.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Blood collection and laboratory procedure supplies", name: "Heparin blood collection tube", description: "Vacutainer tube (heparin) for chemistry.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Blood collection and laboratory procedure supplies", name: "Safety blood collection set", description: "Safety set for blood collection.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Blood collection and laboratory procedure supplies", name: "Specimen labels/barcode labels", description: "Labels for specimen identification.", unit: "piece", price: 0 },
+
+  { kind: "procedure", test_name: "Respiratory and oxygen therapy supplies", name: "Nebulizer mask (adult/child)", description: "Nebulizer mask for inhalation therapy.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Respiratory and oxygen therapy supplies", name: "Oropharyngeal airway", description: "Airway adjunct for airway management.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Respiratory and oxygen therapy supplies", name: "Yankauer suction tip", description: "Suction tip for oral suctioning.", unit: "piece", price: 0 },
+
+  { kind: "procedure", test_name: "Other medical procedure consumables", name: "Nasogastric (NG) tube", description: "Tube for gastric feeding/drainage.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Other medical procedure consumables", name: "Disposable ECG electrodes", description: "Single-use ECG electrodes.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Other medical procedure consumables", name: "Umbilical cord clamp", description: "Clamp for umbilical cord.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Other medical procedure consumables", name: "Sterile water ampoules", description: "Sterile water for procedures/irrigation as appropriate.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Other medical procedure consumables", name: "Disposable vaginal speculum", description: "Single-use speculum for examination.", unit: "piece", price: 0 },
 ];
 
 export async function ensureDefaults() {
