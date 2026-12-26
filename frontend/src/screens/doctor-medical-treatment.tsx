@@ -96,7 +96,8 @@ interface MedRow {
   medication: string;
   medicine_id?: number | null;
   dosage: string;
-  usage: string;
+  usage_dose: string;
+  usage_times: string;
   frequency: string;
   route: string;
   dosage_mode: string; // package | units
@@ -121,7 +122,8 @@ const EMPTY_ROW: MedRow = {
   medication: "",
   medicine_id: null,
   dosage: "",
-  usage: "",
+  usage_dose: "",
+  usage_times: "",
   frequency: "",
   route: "",
   dosage_mode: "units",
@@ -150,7 +152,7 @@ function toPrescriptionItems(rows: MedRow[]): PrescriptionItemInput[] {
       medication: row.medication.trim(),
       medicine_id: row.medicine_id ?? null,
       dosage: row.dosage.trim(),
-      usage: row.usage.trim(),
+      usage: (row.usage_dose.trim() && row.usage_times.trim()) ? `${row.usage_dose.trim()} x ${row.usage_times.trim()}` : (row.usage_dose.trim() || row.usage_times.trim() || ""),
       frequency: row.frequency.trim(),
       route: row.route.trim(),
       dosage_mode: row.dosage_mode || "",
@@ -162,11 +164,14 @@ function toPrescriptionItems(rows: MedRow[]): PrescriptionItemInput[] {
 }
 
 function rowFromItem(item: any): MedRow {
+  const usage = String(item.usage || "");
+  const m = usage.match(/^\s*(\d+)\s*[xX*]\s*(\d+)\s*$/);
   return {
     medication: item.medication || "",
     medicine_id: item.medicine_id ?? null,
     dosage: item.dosage || "",
-    usage: item.usage || "",
+    usage_dose: m ? m[1] : (usage || ""),
+    usage_times: m ? m[2] : "",
     frequency: item.frequency || "",
     route: item.route || "",
     dosage_mode: item.dosage_mode || "units",
@@ -1837,8 +1842,8 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
           <div className="rx-list">
             {form.items.map((row, index) => (
               <div className="rx-row" key={`rx-${index}`}>
-                <div className="rx-row__grid">
-                  <label className="rx-field">
+                <div className="rx-row__grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, alignItems: "end" }}>
+                  <label className="rx-field" style={{ minWidth: 0 }}>
                     <span>Medication</span>
                     <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                       <input
@@ -1866,28 +1871,16 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
                       type="text"
                       value={row.dosage}
                       onChange={(e) => updateRow(index, { dosage: e.target.value })}
-                      placeholder="Auto-filled from medicine strength"
+                      placeholder="Auto-filled strength"
                     />
                   </label>
                   <label className="rx-field">
                     <span>Usage (N x N)</span>
-                    <input
-                      className="field__input"
-                      type="text"
-                      value={row.usage}
-                      onChange={(e) => updateRow(index, { usage: e.target.value })}
-                      placeholder="e.g. 1 x 3"
-                    />
-                  </label>
-                  <label className="rx-field">
-                    <span>Frequency</span>
-                    <input
-                      className="field__input"
-                      type="text"
-                      value={row.frequency}
-                      onChange={(e) => updateRow(index, { frequency: e.target.value })}
-                      placeholder="3 times daily"
-                    />
+                    <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                      <input className="field__input" type="number" min={0} value={row.usage_dose} onChange={(e) => updateRow(index, { usage_dose: e.target.value })} placeholder="1" style={{ minWidth: 0 }} />
+                      <span style={{ fontSize: 12, color: "#64748b" }}>x</span>
+                      <input className="field__input" type="number" min={0} value={row.usage_times} onChange={(e) => updateRow(index, { usage_times: e.target.value })} placeholder="3" style={{ minWidth: 0 }} />
+                    </div>
                   </label>
                   <label className="rx-field">
                     <span>Dosage mode</span>
@@ -1898,37 +1891,15 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
                   </label>
                   <label className="rx-field rx-field--num">
                     <span>Quantity</span>
-                    <input
-                      className="field__input"
-                      type="number"
-                      min={0}
-                      value={row.quantity}
-                      onChange={(e) => updateRow(index, { quantity: e.target.value })}
-                      placeholder="0"
-                    />
+                    <input className="field__input" type="number" min={0} value={row.quantity} onChange={(e) => updateRow(index, { quantity: e.target.value })} placeholder="0" />
                   </label>
                   <label className="rx-field rx-field--num">
                     <span>Days</span>
-                    <input
-                      className="field__input"
-                      type="number"
-                      min={1}
-                      max={365}
-                      value={row.duration_days}
-                      onChange={(e) => updateRow(index, { duration_days: e.target.value })}
-                      placeholder="7"
-                    />
+                    <input className="field__input" type="number" min={1} max={365} value={row.duration_days} onChange={(e) => updateRow(index, { duration_days: e.target.value })} placeholder="7" />
                   </label>
                   <label className="rx-field rx-field--num">
                     <span>Refills (optional)</span>
-                    <input
-                      className="field__input"
-                      type="number"
-                      min={0}
-                      max={12}
-                      value={row.refills}
-                      onChange={(e) => updateRow(index, { refills: e.target.value })}
-                    />
+                    <input className="field__input" type="number" min={0} max={12} value={row.refills} onChange={(e) => updateRow(index, { refills: e.target.value })} />
                   </label>
                 </div>
                 <label className="rx-field">
