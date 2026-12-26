@@ -193,7 +193,7 @@ export async function confirmPrescriptionItem(actor: AuthUser, body: any) {
   assertPharmacy(actor);
   const itemId = Number(body?.prescription_item_id ?? body?.item_id);
   if (!Number.isFinite(itemId) || itemId <= 0) throw badRequest("Prescription item is required.");
-  const item = await prisma.prescriptionItem.findUnique({ where: { id: itemId } }) as any;
+  const item = await prisma.prescriptionItem.findUnique({ where: { id: itemId }, include: { prescription: true } }) as any;
   if (!item) throw notFound("Prescription item not found.");
   const medId = item.medicine_id ? Number(item.medicine_id) : (body?.medicine_id ? Number(body.medicine_id) : null);
   if (!medId) throw badRequest("No medicine linked to this prescription item.");
@@ -213,12 +213,22 @@ export async function confirmPrescriptionItem(actor: AuthUser, body: any) {
   if (!batch) throw badRequest("No batch with enough stock for " + med.name + ".");
   const nextUnits = Math.max(0, (med.quantity || 0) - qtyUnits);
   const nextPackages = med.package_size && med.package_size > 0 ? Math.floor(nextUnits / med.package_size) : (med.total_packages ?? null);
-  await prisma.$transaction(async (tx) => {
+  const unitPrice = Math.max(0, n((med as any).selling_price));
+  const lineTotal = unitPrice * qtyUnits;
+  const patientId = item.prescription?.patient_id ?? null;
+  const result = await prisma.$transaction(async (tx) => {
     await tx.pharmacyBatch.update({ where: { id: batch.id }, data: { quantity: { decrement: qtyUnits } } });
     await tx.medicine.update({ where: { id: medId }, data: { quantity: { decrement: qtyUnits }, ...(nextPackages !== null ? { total_packages: nextPackages } : {}) } as any });
     await tx.stockMovement.create({ data: { medicine_id: medId, type: "OUT", quantity: qtyUnits, notes: "Prescription dispense (item #" + itemId + ", " + requested + " " + mode + ")" } as any });
     await tx.prescriptionItem.update({ where: { id: itemId }, data: { dispensed_qty: { increment: qtyUnits }, dispensed_at: new Date() } as any });
+    const dispense = await tx.pharmacyDispense.create({ data: {
+      type: "OPD", status: "dispensed", patient_id: patientId, prescription_id: item.prescription_id ?? null,
+      dispensed_by: actor.id, notes: "Confirmed prescription item #" + itemId,
+      items: { create: [{ medicine_id: medId, batch_id: batch.id, quantity: qtyUnits, unit_price: unitPrice, total_price: lineTotal }] },
+    } as any });
+    const bill = await tx.pharmacyBill.create({ data: { dispense_id: dispense.id, patient_id: patientId, total_amount: lineTotal, paid_amount: 0, status: "unpaid" } as any });
+    return { dispense, bill };
   });
-  await audit(actor, "prescription.dispensed", "prescription_item", itemId, { medicine: med.name, quantity: qtyUnits, mode, requested });
-  return { ok: true, medicine_id: medId, quantity: qtyUnits, mode, requested };
+  await audit(actor, "prescription.dispensed", "prescription_item", itemId, { medicine: med.name, quantity: qtyUnits, mode, requested, bill_id: (result as any)?.bill?.id });
+  return { ok: true, medicine_id: medId, quantity: qtyUnits, mode, requested, bill: (result as any).bill };
 }
