@@ -1840,22 +1840,22 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
                 <div className="rx-row__grid">
                   <label className="rx-field">
                     <span>Medication</span>
-                    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                    <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                       <input
                         className="field__input"
                         type="text"
                         value={row.medication}
                         onChange={(e) => updateRow(index, { medication: e.target.value, medicine_id: null })}
                         placeholder="Select or type medicine"
-                        style={{ flex: 1 }}
+                        style={{ flex: 1, minWidth: 0 }}
                       />
                       <button
                         type="button"
                         className="admin-outline-button"
-                        style={{ whiteSpace: "nowrap", padding: "10px 14px", borderRadius: 10, minHeight: 44 }}
+                        style={{ whiteSpace: "nowrap", padding: "6px 10px", borderRadius: 8, fontSize: 12, lineHeight: 1.2, height: 36, flexShrink: 0 }}
                         onClick={() => openMedPicker(index)}
                       >
-                        Select medicine
+                        Select
                       </button>
                     </div>
                   </label>
