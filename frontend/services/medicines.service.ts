@@ -208,27 +208,29 @@ export async function addStock(actor: AuthUser, medicineId: number, body: any) {
   if (!med) throw notFound("Medicine not found.");
   const unit = med.unit_of_measure || med.unit || "";
   let qty = 0;
+  // Detail-page add-stock: piece-package inputs only for each/tablet/capsule. strip uses simple quantity.
   if (PIECE_UNITS.includes(unit)) {
     const total_packages = toInt(body?.total_packages);
     if (total_packages === null || total_packages < 0) throw badRequest("Total packages must be a whole number >= 0.");
-    const pieces_per_package = toInt(body?.package_size ?? body?.pieces_per_package);
+    const pieces_per_package = toInt(body?.pieces_per_package ?? body?.package_size);
     if (pieces_per_package === null || pieces_per_package < 1) throw badRequest("Pieces per package must be a whole number >= 1.");
     qty = total_packages * (pieces_per_package as number);
   } else {
     const q = toInt(body?.quantity ?? body?.quantity_to_add ?? body?.add_stock);
-    if (q === null || q <= 0) throw badRequest("Quantity to add must be a whole number greater than zero.");
+    if (q === null || q < 0) throw badRequest("Quantity to add must be a whole number >= 0.");
     qty = q;
   }
   if (qty <= 0) throw badRequest("Quantity to submit must be greater than zero.");
+  if (qty > 500000) throw badRequest("Quantity must not exceed 500000.");
   const batch_number = str(body?.batch_no, 80);
   if (!batch_number) throw badRequest("Batch number is required.");
   const exp = new Date(String(body?.expiry_date ?? ""));
   if (Number.isNaN(exp.getTime())) throw badRequest("Valid expiry date is required.");
-  if (exp < startOfToday()) throw badRequest("Expiry date must not be in the past.");
+  if (exp <= startOfToday()) throw badRequest("Expiry date must be in the future.");
   const batch = await prisma.pharmacyBatch.create({
     data: { medicine_id: med.id, batch_number, expiry_date: exp, quantity: qty, received_qty: qty },
   });
-  await prisma.stockMovement.create({ data: { medicine_id: med.id, type: "IN", quantity: qty, notes: "Stock added" } });
+  await prisma.stockMovement.create({ data: { medicine_id: med.id, type: "IN", quantity: qty, notes: "Stock added (BATCH-" + batch_number + ")" } });
   await generateUnitBarcodes(med.id, qty, batch.id);
   await prisma.medicine.update({ where: { id: med.id }, data: { quantity: { increment: qty } } });
   return { medicine: med, batch, quantity: qty };

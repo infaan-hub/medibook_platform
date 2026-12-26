@@ -91,6 +91,7 @@ export function MedicinesListScreen() {
 
 export function MedicineNewScreen() {
   const { notify } = useToast();
+  const { user } = useSession();
   const navigate = useNavigate();
   const [form, setForm] = useState<any>({ name: "", strength: "", generic_name: "", description: "", requires_prescription: false, unit_of_measure: "tablet", category_id: "", price_per_unit: "", total_packages: "", package_size: "", quantity: "", batch_no: "", expiry_date: "", package_cost: "", cost_per_unit: "" });
   const [categories, setCategories] = useState<any[]>([]);
@@ -136,33 +137,38 @@ export function MedicineNewScreen() {
       <div className="admin-page-header">
         <div>
           <p className="admin-eyebrow">Medicines</p>
-          <h1>Add medicine</h1>
+          <h1>Add / update medicine</h1>
           <p>Register a medicine. Type-specific fields appear after the unit of measure is selected.</p>
         </div>
-        <Link className="admin-outline-button" to="/medicines">Back to catalogue</Link>
+        <Link className="admin-outline-button" to="/pharmacy/catalogue">Back to catalogue</Link>
       </div>
       <form onSubmit={onSubmit}>
         <Card className="admin-chart-card">
           <div className="admin-card-heading"><div><h2>Common fields</h2><p>All medicine types.</p></div></div>
           <div className="admin-form-grid">
-            <TextField id="mname" label="Name" value={form.name} onChange={(e) => set({ name: e.target.value })} required />
-            <TextField id="str" label="Strength" value={form.strength} onChange={(e) => set({ strength: e.target.value })} />
+            {user?.role === "admin" ? <div className="admin-field"><span>Pharmacy (admin only)</span><input value={String((user as any)?.pharmacy_name || "Own pharmacy (auto)") } readOnly /></div> : null}
+            <TextField id="mname" label="Medicine name" value={form.name} onChange={(e) => set({ name: e.target.value })} required />
+            <TextField id="str" label="Strength" value={form.strength} onChange={(e) => set({ strength: e.target.value })} hint="e.g. 500 mg" />
             <TextField id="gname" label="Generic (active ingredient)" value={form.generic_name} onChange={(e) => set({ generic_name: e.target.value })} />
-            <TextField id="desc" label="Description" value={form.description} onChange={(e) => set({ description: e.target.value })} />
-            <label className="admin-field"><span>Unit of measure</span>
-              <select value={form.unit_of_measure} onChange={(e) => set({ unit_of_measure: e.target.value })}>
-                {UNIT_CHOICES.map((u: string) => <option key={u} value={u}>{u}</option>)}
-              </select>
-            </label>
             <label className="admin-field"><span>Category</span>
               <select value={form.category_id} onChange={(e) => set({ category_id: e.target.value })}>
                 <option value="">-</option>
                 {categories.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </label>
-            <label className="admin-field"><span>Requires Rx</span>
+            <label className="admin-field"><span>Unit of measure</span>
+              <select value={form.unit_of_measure} onChange={(e) => set({ unit_of_measure: e.target.value })}>
+                {UNIT_CHOICES.map((u: string) => <option key={u} value={u}>{u}</option>)}
+              </select>
+            </label>
+            <TextField id="bn" label="Batch number" value={form.batch_no} onChange={(e) => set({ batch_no: e.target.value })} hint="Required when opening stock > 0 (scan or type)" />
+            <label className="admin-field"><span>Expiry date</span><input type="date" value={form.expiry_date} onChange={(e) => set({ expiry_date: e.target.value })} /><small>Required when opening stock &gt; 0 (must not be past)</small></label>
+            <label className="admin-field"><span>Requires approved prescription (Rx)</span>
               <input type="checkbox" checked={!!form.requires_prescription} onChange={(e) => set({ requires_prescription: e.target.checked })} />
             </label>
+            <TextField id="desc" label="Description" value={form.description} onChange={(e) => set({ description: e.target.value })} />
+            <div className="admin-field"><span>Photo</span><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled /><small>PNG/JPEG/WEBP/GIF, max 5 MB (uploaded after create).</small></div>
+            <div className="admin-field"><span>Barcode</span><input readOnly value="Auto-generated (12-digit) on create" /></div>
           </div>
         </Card>
         {isPackaged ? (
@@ -184,16 +190,12 @@ export function MedicineNewScreen() {
               <TextField id="cpu" label="Cost per unit" type="number" value={form.cost_per_unit} onChange={(e) => set({ cost_per_unit: e.target.value })} />
               <TextField id="qty2" label="Quantity received" type="number" value={form.quantity} onChange={(e) => set({ quantity: e.target.value })} required />
             </div>
-            <p>Opening stock = quantity received.</p>
+            <div className="admin-form-grid" style={{marginTop:12}}>
+              <div className="admin-field"><span>Opening stock (computed)</span><input readOnly value={String(Number(form.quantity||0))} /></div>
+            </div>
           </Card>
         )}
-        <Card className="admin-chart-card">
-          <div className="admin-card-heading"><div><h2>Batch / expiry</h2><p>Required when opening stock is greater than zero.</p></div></div>
-          <div className="admin-form-grid">
-            <TextField id="bn" label="Batch number" value={form.batch_no} onChange={(e) => set({ batch_no: e.target.value })} />
-            <label className="admin-field"><span>Expiry date</span><input type="date" value={form.expiry_date} onChange={(e) => set({ expiry_date: e.target.value })} /></label>
-          </div>
-        </Card>
+        
         <div style={{ marginTop: 12 }}><button className="admin-primary-button" type="submit">Create medicine</button></div>
       </form>
     </div>
@@ -223,13 +225,15 @@ export function MedicineDetailScreen() {
   if (!med) return <div className="admin-workspace"><Skeleton lines={4} /></div>;
 
   const unit = med.unit_of_measure || med.unit || "";
-  const isPackaged = PIECE_UNITS.includes(unit);
+  // Detail-page add-stock: piece-package inputs only for each/tablet/capsule. strip uses simple quantity.
+  const isPieceUnit = PIECE_UNITS.includes(unit);
+  const computedQty = isPieceUnit ? (Number(stockForm.total_packages || 0) * Number(stockForm.package_size || 0)) : Number(stockForm.quantity || 0);
   const onAddStock = async (e: any) => {
     e.preventDefault();
     const payload: any = { batch_no: stockForm.batch_no, expiry_date: stockForm.expiry_date };
-    if (isPackaged) {
+    if (isPieceUnit) {
       payload.total_packages = Number(stockForm.total_packages);
-      payload.package_size = Number(stockForm.package_size);
+      payload.pieces_per_package = Number(stockForm.package_size);
     } else {
       payload.quantity = Number(stockForm.quantity);
     }
@@ -259,16 +263,18 @@ export function MedicineDetailScreen() {
         <div><b>Batch/expiry:</b> {(med.batches || []).map((b: any) => b.batch_number + " (" + new Date(b.expiry_date).toLocaleDateString() + ")").join(", ") || "-"}</div>
       </Card>
       <Card className="admin-chart-card">
-        <div className="admin-card-heading"><div><h2>Add stock</h2><p>Batch number and expiry are required.</p></div></div>
+        <div className="admin-card-heading"><div><h2>Add stock</h2><p>Batch number and expiry are required. Expiry must be in the future.</p></div></div>
         <form onSubmit={onAddStock}>
-          {isPackaged ? (
+          {isPieceUnit ? (
             <div className="admin-form-grid">
               <TextField id="tp" label="Total packages" type="number" value={stockForm.total_packages} onChange={(e) => setStockForm({ ...stockForm, total_packages: e.target.value })} required />
-              <TextField id="pp" label="Units per package" type="number" value={stockForm.package_size} onChange={(e) => setStockForm({ ...stockForm, package_size: e.target.value })} required />
+              <TextField id="pp" label="Pieces per package" type="number" value={stockForm.package_size} onChange={(e) => setStockForm({ ...stockForm, package_size: e.target.value })} required />
+              <div className="admin-field"><span>Quantity to submit (computed)</span><input readOnly value={String(computedQty)} /></div>
             </div>
           ) : (
             <div className="admin-form-grid">
               <TextField id="q" label="Quantity to add" type="number" value={stockForm.quantity} onChange={(e) => setStockForm({ ...stockForm, quantity: e.target.value })} required />
+              <div className="admin-field"><span>Quantity to submit (computed)</span><input readOnly value={String(computedQty)} /></div>
             </div>
           )}
           <TextField id="bn" label="Batch number" value={stockForm.batch_no} onChange={(e) => setStockForm({ ...stockForm, batch_no: e.target.value })} required />
