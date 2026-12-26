@@ -268,9 +268,10 @@ export async function recordEquipmentUsage(actor: AuthUser, id: number, body: an
   const total_price = unit_price * qty;
   const context = str(body?.context, 60);
   const notes = str(body?.notes, 500);
+  const patient_id = body?.patient_id ? Math.floor(Number(body.patient_id)) : null;
   const result = await prisma.$transaction(async (tx) => {
     const updated = await tx.mediEquipment.update({ where: { id }, data: { stock: { decrement: qty } } });
-    const usage = await tx.mediEquipmentUsage.create({ data: { equipment_id: id, quantity: qty, unit_price, total_price, used_by: (actor as any).id ?? null, context, notes } });
+    const usage = await tx.mediEquipmentUsage.create({ data: { equipment_id: id, quantity: qty, unit_price, total_price, used_by: (actor as any).id ?? null, patient_id: Number.isFinite(patient_id as any) && (patient_id as any) > 0 ? patient_id : null, context, notes } as any });
     return { equipment: updated, usage };
   });
   return result;
