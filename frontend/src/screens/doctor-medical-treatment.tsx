@@ -95,6 +95,7 @@ function fmtGender(g: string): string {
 interface MedRow {
   medication: string;
   medicine_id?: number | null;
+  medicine_unit?: string;
   dosage: string;
   usage_dose: string;
   usage_times: string;
@@ -121,6 +122,7 @@ interface TForm {
 const EMPTY_ROW: MedRow = {
   medication: "",
   medicine_id: null,
+  medicine_unit: "",
   dosage: "",
   usage_dose: "",
   usage_times: "",
@@ -1274,8 +1276,9 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
               const row = { ...(items[idx] || { ...EMPTY_ROW }) };
               row.medication = med.name || row.medication;
               row.medicine_id = med.id ?? null;
+              row.medicine_unit = String(med.unit_of_measure || med.unit || "");
               row.dosage = med.strength || row.dosage || "";
-              row.dosage_mode = ["each","tablet","capsule","strip"].includes(String(med.unit_of_measure || med.unit || "")) ? (row.dosage_mode || "units") : "units";
+              row.dosage_mode = ["each","tablet","capsule","strip"].includes(String(med.unit_of_measure || med.unit || "").toLowerCase()) ? (row.dosage_mode || "units") : "units";
               items[idx] = row;
               return { ...current, items };
             });
@@ -1884,10 +1887,16 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
                   </label>
                   <label className="rx-field">
                     <span>Dosage mode</span>
-                    <select className="field__input" value={row.dosage_mode || "units"} onChange={(e) => updateRow(index, { dosage_mode: e.target.value })}>
-                      <option value="units">Units</option>
-                      <option value="package">Package</option>
-                    </select>
+                    {(["each","tablet","capsule","strip"].includes(String(row.medicine_unit || "").toLowerCase())) ? (
+                      <select className="field__input" value={row.dosage_mode || "units"} onChange={(e) => updateRow(index, { dosage_mode: e.target.value })}>
+                        <option value="units">Units</option>
+                        <option value="package">Package</option>
+                      </select>
+                    ) : (
+                      <select className="field__input" value="units" onChange={(e) => updateRow(index, { dosage_mode: "units" })}>
+                        <option value="units">Units</option>
+                      </select>
+                    )}
                   </label>
                   <label className="rx-field rx-field--num">
                     <span>Quantity</span>

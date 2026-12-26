@@ -201,11 +201,17 @@ export async function confirmPrescriptionItem(actor: AuthUser, body: any) {
   if (!med) throw notFound("Medicine not found.");
   const requested = Math.max(1, i(body?.quantity ?? item.quantity ?? 1));
   const mode = String(body?.dosage_mode ?? item.dosage_mode ?? "units").toLowerCase();
-  // package => convert packages to base units; units => base units directly
+  const unit = String((med as any).unit_of_measure || (med as any).unit || "").toLowerCase();
+  const packagedTypes = ["each", "tablet", "capsule", "strip"];
+  const isPackaged = packagedTypes.includes(unit);
+  // package => convert packages to base units (only for packaged types). units => base units directly.
   let qtyUnits = requested;
-  if (mode === "package") {
+  if (mode === "package" && isPackaged) {
     if (!med.package_size || med.package_size <= 0) throw badRequest("Package size is not set for " + med.name + ". Use units mode.");
     qtyUnits = requested * med.package_size;
+  } else {
+    // For non-packaged medicine types, always treat as units.
+    qtyUnits = requested;
   }
   if ((med.quantity || 0) < qtyUnits) throw badRequest("Insufficient stock for " + med.name + ". Available: " + (med.quantity || 0) + " units.");
   // decrement medicine stock and a matching batch (FEFO)
