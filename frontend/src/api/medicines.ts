@@ -6,6 +6,9 @@ export function listMedicines(q?: string) {
 export function listCategories() {
   return apiGet<any[]>("/medicines/categories");
 }
+export function createCategory(payload: any) {
+  return apiPost<any>("/medicines/categories", payload);
+}
 export function createMedicine(payload: any) {
   return apiPost<any>("/medicines", payload);
 }

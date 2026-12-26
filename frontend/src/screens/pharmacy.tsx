@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useToast, useSession } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
 import { createDispense, expiryReport, listBills, listDispenses, listInventory, listMedicines, listPharmacyPrescriptions, payBill, pharmacyAudit, pharmacyDashboard, pharmacyReports, saveBatch } from "../api/pharmacy";
+import { createCategory, listCategories } from "../api/medicines";
 
 function money(v:any){ return "TSh " + new Intl.NumberFormat(undefined,{maximumFractionDigits:0}).format(Math.round(Number(v||0))); }
 function d(v:any){ if(!v) return "-"; const x=new Date(v); return Number.isNaN(x.getTime())?String(v):x.toLocaleDateString(); }
@@ -28,6 +29,12 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
   const [batchForm, setBatchForm] = useState<any>({ medicine_id:"", batch_number:"", expiry_date:"", quantity:"0", received_qty:"0", location:"", supplier:"", purchase_price:"0" });
   const [dispenseForm, setDispenseForm] = useState<any>({ type: section === "dispensing-ipd" ? "IPD" : "OPD", patient_id:"", admission_id:"", prescription_id:"", notes:"", medicine_id:"", batch_id:"", quantity:"1", unit_price:"" });
   const [dispenseItems, setDispenseItems] = useState<any[]>([]);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [catName, setCatName] = useState("");
+
+  const loadCategories = useCallback(async () => {
+    try { const r = await listCategories(); const body: any = r as any; setCategories(body?.data ?? body ?? []); } catch {}
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -56,7 +63,7 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
     } catch (e:any) { setError(e?.message ?? "Failed to load pharmacy data."); }
     finally { setLoading(false); }
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(); void loadCategories(); }, [load, loadCategories]);
 
   const filteredMedicines = useMemo(() => { const s=q.trim().toLowerCase(); if(!s) return medicines; return medicines.filter((m:any)=>[m.name,m.generic_name,m.category,m.manufacturer].some((v:any)=>String(v||"").toLowerCase().includes(s))); }, [medicines,q]);
   const stockRows = useMemo(() => medicines.map((m:any)=>({ ...m, stock: (m.batches||[]).reduce((a:number,b:any)=>a+(b.quantity||0),0) })), [medicines]);
@@ -272,6 +279,21 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
         <Card className="admin-table-card"><div className="admin-card-heading"><div><h2>Stock report</h2></div></div><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Medicine</th><th>Stock</th><th>Reorder level</th></tr></thead><tbody>{(reports?.stock||[]).map((r:any)=>(<tr key={r.id}><td>{r.name}</td><td>{r.stock}</td><td>{r.reorder_level}</td></tr>))}</tbody></table></div></Card>
         <Card className="admin-chart-card"><div className="admin-card-heading"><div><h2>Financial report</h2></div></div><div className="admin-form-grid"><div><div className="admin-eyebrow">Bills</div><div>{reports?.billing?._count ?? 0}</div></div><div><div className="admin-eyebrow">Total billed</div><div>{money(reports?.billing?._sum?.total_amount ?? 0)}</div></div><div><div className="admin-eyebrow">Total paid</div><div>{money(reports?.billing?._sum?.paid_amount ?? 0)}</div></div></div></Card>
       </div>}
+
+      {section === "categories" && (
+        <Card className="admin-table-card">
+          <div className="admin-card-heading"><div><h2>Categories</h2><p>View and add medicine categories.</p></div></div>
+          {canManage ? (
+            <form onSubmit={async (e:any)=>{ e.preventDefault(); if(!catName.trim()) return; try { await createCategory({ name: catName.trim() }); setCatName(""); notify("success","Category added."); await loadCategories(); } catch(err:any){ notify("error", err?.message || "Could not add category."); } }} style={{display:"flex",gap:8,alignItems:"end",flexWrap:"wrap",marginBottom:16}}>
+              <label className="admin-field" style={{minWidth:260}}><span>Category name</span><input value={catName} onChange={(e)=>setCatName(e.target.value)} placeholder="e.g. Antibiotics" /></label>
+              <button className="admin-primary-button" type="submit">Add category</button>
+            </form>
+          ) : null}
+          {categories.length === 0 ? <EmptyState title="No categories" description="No medicine categories yet." /> : (
+            <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Name</th></tr></thead><tbody>{categories.map((c:any)=>(<tr key={c.id}><td>{c.name}</td></tr>))}</tbody></table></div>
+          )}
+        </Card>
+      )}
 
       {section === "audit" && <Card className="admin-table-card"><div className="admin-card-heading"><div><h2>Audit and approvals</h2><p>Track pharmacy transactions.</p></div></div>
         {audit.length===0 ? <EmptyState title="No audit logs" description="Pharmacy actions will appear here." /> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Time</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead><tbody>{audit.map((a:any)=>(<tr key={a.id}><td>{dt(a.created_at)}</td><td>{a.action}</td><td>{a.entity_type} #{a.entity_id||"-"}</td><td style={{maxWidth:420,whiteSpace:"pre-wrap"}}>{a.details||"-"}</td></tr>))}</tbody></table></div>}

@@ -264,7 +264,7 @@ export function MedicineDetailScreen() {
         category_id: m?.category_id ? String(m.category_id) : "",
         requires_prescription: !!m?.requires_prescription,
         selling_price: m?.selling_price ?? "",
-        reorder_level: m?.reorder_level ?? 10,
+
       });
       setCategories(dataOf<any[]>(catRes));
       setError(null);
@@ -314,7 +314,6 @@ export function MedicineDetailScreen() {
         category_id: edit.category_id === "" ? null : Number(edit.category_id),
         requires_prescription: !!edit.requires_prescription,
         selling_price: edit.selling_price === "" ? undefined : Number(edit.selling_price),
-        reorder_level: edit.reorder_level === "" ? undefined : Number(edit.reorder_level),
       };
       await updateMedicine(Number(id), payload);
       notify("success", "Medicine updated.");
@@ -362,7 +361,6 @@ export function MedicineDetailScreen() {
           <div><b>Requires Rx:</b> {med.requires_prescription ? "Yes" : "No"}</div>
           <div><b>Selling price:</b> {moneyTsh(med.selling_price)}</div>
           <div><b>Stock:</b> {med.stock ?? med.quantity ?? 0}</div>
-          <div><b>Reorder level:</b> {med.reorder_level ?? 0}</div>
           <div><b>Barcode:</b> {med.barcode || "-"}</div>
         </div>
         <div style={{marginTop:10}}><b>Description:</b> {med.description || "-"}</div>
@@ -393,7 +391,6 @@ export function MedicineDetailScreen() {
                 </select>
               </label>
               <TextField id="esp" label="Selling price (TSh)" type="number" value={String(edit.selling_price)} onChange={(e) => setEdit({ ...edit, selling_price: e.target.value })} />
-              <TextField id="erl" label="Reorder level" type="number" value={String(edit.reorder_level)} onChange={(e) => setEdit({ ...edit, reorder_level: e.target.value })} />
               <label className="admin-field"><span>Requires approved prescription (Rx)</span>
                 <input type="checkbox" checked={!!edit.requires_prescription} onChange={(e) => setEdit({ ...edit, requires_prescription: e.target.checked })} />
               </label>

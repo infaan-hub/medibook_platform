@@ -56,6 +56,7 @@ import {
   GraduationCap,
   Brain,
   Baby,
+  Folder,
 } from "lucide-react";
 
 const DESKTOP_BP = 1200;
@@ -151,6 +152,7 @@ export function navItemsFor(user: User | null): NavItem[] {
     return [
       { to: "/pharmacy/dashboard", label: "Dashboard", labelKey: "nav.pharmacyDashboard", icon: <LayoutDashboard size={20} /> },
       { to: "/pharmacy/catalogue", label: "Medicine Catalogue", labelKey: "nav.pharmacyCatalogue", icon: <ClipboardList size={20} /> },
+      { to: "/pharmacy/categories", label: "Categories", labelKey: "nav.pharmacyCategories", icon: <Folder size={20} /> },
       { to: "/pharmacy/inventory", label: "Inventory", labelKey: "nav.pharmacyInventory", icon: <FileText size={20} /> },
       { to: "/pharmacy/prescriptions", label: "Prescriptions", labelKey: "nav.pharmacyPrescriptions", icon: <Stethoscope size={20} /> },
       { to: "/pharmacy/dispensing/opd", label: "OPD Dispensing", labelKey: "nav.pharmacyOpd", icon: <UserCircle size={20} /> },

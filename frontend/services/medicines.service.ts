@@ -94,6 +94,15 @@ export async function listCategories(_actor: AuthUser) {
   return prisma.category.findMany({ orderBy: { name: "asc" } });
 }
 
+export async function createCategory(actor: AuthUser, body: any) {
+  assertManage(actor);
+  const name = str(body?.name, 120);
+  if (!name) throw badRequest("Category name is required.");
+  const exists = await prisma.category.findFirst({ where: { name: { equals: name, mode: "insensitive" } } });
+  if (exists) throw badRequest("Category already exists.");
+  return prisma.category.create({ data: { name } });
+}
+
 export async function listMedicines(actor: AuthUser, q?: string) {
   const where: any = {};
   if (q && q.trim()) {

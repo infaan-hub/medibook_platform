@@ -438,6 +438,7 @@ export default function App() {
                 <Route path="/lab/orders" element={<RequireRole role="lab_technician"><LabDashboardScreen section="orders" /></RequireRole>} />
                 <Route path="/lab/results" element={<RequireRole role="lab_technician"><LabDashboardScreen section="results" /></RequireRole>} />
             <Route path="/pharmacy/dashboard" element={<RequireRole roles={["pharmacist","admin","coordinator","doctor","nurse","reception"]}><PharmacyScreen section="dashboard" /></RequireRole>} />
+            <Route path="/pharmacy/categories" element={<RequireRole roles={["pharmacist","admin","coordinator"]}><PharmacyScreen section="categories" /></RequireRole>} />
             <Route path="/pharmacy/catalogue" element={<RequireRole roles={["pharmacist","doctor","nurse","coordinator"]}><PharmacyScreen section="catalogue" /></RequireRole>} />
             <Route path="/pharmacy/catalogue/new/generic" element={<RequireRole roles={["pharmacist","admin"]}><GenericPickerScreen /></RequireRole>} />
             <Route path="/pharmacy/catalogue/new" element={<RequireRole roles={["pharmacist","admin"]}><MedicineNewScreen /></RequireRole>} />
