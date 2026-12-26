@@ -241,7 +241,25 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
         </Card>
       </>}
 
-      {section === "prescriptions" && <Card className="admin-table-card"><div className="admin-card-heading"><div><h2>Prescription management</h2><p>OPD and IPD prescriptions from doctors. Confirm to dispense and reduce stock.</p></div></div>
+      {section === "nurse-prescriptions" && <Card className="admin-table-card"><div className="admin-card-heading"><div><h2>Prescriptions</h2><p>All prescriptions. Open to review and confirm.</p></div></div>
+        {prescriptions.filter((p:any)=>(p.items||[]).some((it:any)=>!(Math.max(0, Number(it.quantity||0)-Number(it.dispensed_qty||0))<=0 && Number(it.quantity||0)>0))).length===0 ? <EmptyState title="No pending prescriptions" description="Confirmed prescriptions are in Billing." /> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Date</th><th>Patient</th><th>Doctor</th><th>Items</th><th></th></tr></thead><tbody>
+          {prescriptions.filter((p:any)=>(p.items||[]).some((it:any)=>!(Math.max(0, Number(it.quantity||0)-Number(it.dispensed_qty||0))<=0 && Number(it.quantity||0)>0))).map((p:any)=>(
+            <tr key={p.id}><td>{dt(p.created_at)}</td><td>{p.patient_name}</td><td>{p.doctor_name||"-"}</td><td>{(p.items||[]).map((it:any)=>it.medicine?.name || it.medication || "Medicine").join(", ")}</td><td><Link className="admin-outline-button" to={"/nurse/prescriptions/"+p.id}>Open</Link></td></tr>
+          ))}
+        </tbody></table></div>}
+      </Card>}
+
+      {section === "nurse-prescription-detail" && <Card className="admin-table-card"><div className="admin-card-heading"><div><h2>Prescription details</h2><p>Review and confirm to complete.</p></div><Link className="admin-outline-button" to="/nurse/prescriptions">Back</Link></div>
+        {(() => { const pid = Number((window.location.pathname.match(/\/nurse\/prescriptions\/(\d+)/)||[])[1]); const p = prescriptions.find((x:any)=>Number(x.id)===pid); if(!p) return <EmptyState title="Prescription not found" description="This prescription is not available." />; const pending = (p.items||[]).filter((it:any)=>!(Math.max(0, Number(it.quantity||0)-Number(it.dispensed_qty||0))<=0 && Number(it.quantity||0)>0)); return (<div>
+          <div style={{marginBottom:12}}><b>Patient:</b> {p.patient_name} &nbsp; <b>Doctor:</b> {p.doctor_name||"-"} &nbsp; <b>Date:</b> {dt(p.created_at)}</div>
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Medicine</th><th>Dosage</th><th>Usage</th><th>Qty</th><th>Mode</th><th>Status</th></tr></thead><tbody>{(p.items||[]).map((it:any)=>{ const remaining = Math.max(0, Number(it.quantity||0)-Number(it.dispensed_qty||0)); const done = remaining <= 0 && Number(it.quantity||0)>0; return <tr key={it.id}><td>{it.medicine?.name || it.medication || "Medicine"}</td><td>{it.dosage||"-"}</td><td>{it.usage || it.frequency || "-"}</td><td>{it.quantity ?? "-"}</td><td>{it.dosage_mode || "units"}</td><td>{done ? "Dispensed" : "Pending"}</td></tr>; })}</tbody></table></div>
+          <div style={{marginTop:16}}>
+            {pending.length===0 ? <span className="admin-status-pill is-confirmed">Completed</span> : <button className="admin-primary-button" type="button" onClick={async()=>{ try { for (const it of pending) { await pharmacyAction({ action: "confirm_prescription_item", prescription_item_id: it.id, quantity: Math.max(0, Number(it.quantity||0)-Number(it.dispensed_qty||0)) || it.quantity || 1, dosage_mode: it.dosage_mode || "units" }); } notify("success","Prescription confirmed and completed."); await load(); window.location.assign("/nurse/prescriptions"); } catch(err:any){ notify("error", err?.message || "Could not confirm prescription."); } }}>Confirm & Complete</button>}
+          </div>
+        </div>); })()}
+      </Card>}
+
+            {section === "prescriptions" && <Card className="admin-table-card"><div className="admin-card-heading"><div><h2>Prescription management</h2><p>OPD and IPD prescriptions from doctors. Confirm to dispense and reduce stock.</p></div></div>
         {prescriptions.filter((p:any)=>(p.items||[]).some((it:any)=>!(Math.max(0, Number(it.quantity||0)-Number(it.dispensed_qty||0))<=0 && Number(it.quantity||0)>0))).length===0 ? <EmptyState title="No pending prescriptions" description="Confirmed prescriptions are in Billing." /> : <div style={{display:"grid",gap:12}}>
           {prescriptions.filter((p:any)=>(p.items||[]).some((it:any)=>!(Math.max(0, Number(it.quantity||0)-Number(it.dispensed_qty||0))<=0 && Number(it.quantity||0)>0))).map((p:any)=>(
             <div key={p.id} style={{border:"1px solid #e5e7eb",borderRadius:12,padding:12}}>
@@ -300,7 +318,7 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
       </div>}
 
       {section === "billing" && <Card className="admin-table-card"><div className="admin-card-heading"><div><h2>Pharmacy billing</h2><p>Medicine charges and payments.</p></div></div>
-        {bills.length===0 ? <EmptyState title="No bills" description="Dispense bills will appear here." /> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Date</th><th>Patient</th><th>Total</th><th>Paid</th><th>Status</th><th>Action</th></tr></thead><tbody>{bills.map((b:any)=>(<tr key={b.id}><td>{dt(b.created_at)}</td><td><Link to={"/pharmacy/billing/"+b.id} style={{color:"#0f766e",fontWeight:700,textDecoration:"none"}}>{b.dispense?.patient ? ((b.dispense.patient.first_name||"")+" "+(b.dispense.patient.last_name||"")).trim() || b.dispense.patient.username : ("Bill #"+b.id)}</Link></td><td>{money(b.total_amount)}</td><td>{money(b.paid_amount)}</td><td>{b.status}</td><td style={{display:"flex",gap:8,flexWrap:"wrap"}}><Link className="admin-outline-button" to={"/pharmacy/billing/"+b.id}>View</Link>{b.status!=="paid" ? (canManage ? <button className="admin-primary-button" type="button" onClick={()=>void onPay(b.id, Number(b.total_amount)-Number(b.paid_amount))}>Record payment</button> : <span className="admin-status-pill is-pending">Pending</span>) : <span className="admin-status-pill is-confirmed">Paid</span>}</td></tr>))}</tbody></table></div>}
+        {bills.length===0 ? <EmptyState title="No bills" description="Dispense bills will appear here." /> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Date</th><th>Patient</th><th>Total</th><th>Paid</th><th>Status</th><th>Action</th></tr></thead><tbody>{bills.map((b:any)=>(<tr key={b.id}><td>{dt(b.created_at)}</td><td><Link to={"/pharmacy/billing/"+b.id} style={{color:"#0f766e",fontWeight:700,textDecoration:"none"}}>{b.dispense?.patient ? ((b.dispense.patient.first_name||"")+" "+(b.dispense.patient.last_name||"")).trim() || b.dispense.patient.username : ("Bill #"+b.id)}</Link></td><td>{money(b.total_amount)}</td><td>{money(b.paid_amount)}</td><td>{b.status}</td><td style={{display:"flex",gap:8,flexWrap:"wrap"}}><Link className="admin-outline-button" to={"/pharmacy/billing/"+b.id}>View</Link>{b.status!=="paid" ? (canManage ? <button className="admin-primary-button" type="button" onClick={()=>void onPay(b.id, Number(b.total_amount)-Number(b.paid_amount))}>Record payment</button> : <span className="admin-status-pill is-pending">{canManage && (String(b.dispense?.type || "").toUpperCase() === "IPD" || b.dispense?.admission_id != null) ? "IPD approval required" : "Pending"}</span>) : <span className="admin-status-pill is-confirmed">Paid</span>}</td></tr>))}</tbody></table></div>}
       </Card>}
 
       {section === "reports" && <div className="admin-dashboard-grid">
@@ -393,7 +411,7 @@ export function PharmacyBillingDetailScreen() {
       </Card>
 
       <Card className="admin-table-card">
-        <div className="admin-card-heading"><div><h2>Bills / payment status</h2><p>Reception can approve as paid or unpaid.</p></div></div>
+        <div className="admin-card-heading"><div><h2>Bills / payment status</h2><p>Pharmacists can approve walk-in and appointment bills. IPD bills require approval from reception or an administrator.</p></div></div>
         <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Bill</th><th>Date</th><th>Total</th><th>Paid</th><th>Status</th><th>Action</th></tr></thead>
           <tbody>{patientBills.map((b:any)=>{
             const isIpd = String(b.dispense?.type || "").toUpperCase() === "IPD" || !!b.dispense?.admission_id;

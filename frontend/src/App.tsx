@@ -433,6 +433,8 @@ export default function App() {
                     <Route path="/nurse/ipd" element={<RequireRole role="nurse"><ReceptionIpdScreen /></RequireRole>} />
             <Route path="/nurse/ipd/:id" element={<RequireRole role="nurse"><IpdNursePatientDetailScreen /></RequireRole>} />
             <Route path="/nurse/ipd/:id/results" element={<RequireRole role="nurse"><IpdDoctorResultsScreen /></RequireRole>} />
+            <Route path="/nurse/prescriptions/:id" element={<RequireRole role="nurse"><PharmacyScreen section="nurse-prescription-detail" /></RequireRole>} />
+            <Route path="/nurse/prescriptions" element={<RequireRole role="nurse"><PharmacyScreen section="nurse-prescriptions" /></RequireRole>} />
             <Route path="/nurse/tasks" element={<RequireRole role="nurse"><NurseTasksScreen /></RequireRole>} />
             <Route path="/nurse/notes" element={<RequireRole role="nurse"><NurseNotesScreen /></RequireRole>} />
             <Route path="/nurse/treatment-tasks/:id" element={<RequireRole role="nurse"><NurseTreatmentTaskScreen /></RequireRole>} />

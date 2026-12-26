@@ -175,9 +175,6 @@ export async function payBill(actor: AuthUser, body: any) {
   // allow explicit status set (reception approval) or amount payment
   let status = String(body?.status || "").toLowerCase();
   const isIpd = String(bill?.dispense?.type || "").toUpperCase() === "IPD" || !!bill?.dispense?.admission_id;
-  if (status === "paid" && role === "pharmacist" && isIpd) {
-    throw badRequest("Pharmacist cannot approve paid for IPD patients.");
-  }
   let paid = Number(bill.paid_amount || 0);
   if (status === "paid") { paid = Number(bill.total_amount || 0); }
   else if (status === "unpaid") { paid = 0; }
@@ -185,6 +182,9 @@ export async function payBill(actor: AuthUser, body: any) {
     const amount = Math.max(0, n(body?.amount));
     paid = Math.min(Number(bill.total_amount || 0), paid + amount);
     status = paid <= 0 ? "unpaid" : paid >= Number(bill.total_amount || 0) ? "paid" : "partial";
+  }
+  if (status === "paid" && role === "pharmacist" && isIpd) {
+    throw badRequest("Pharmacist cannot approve paid for IPD patients.");
   }
   const row = await prisma.pharmacyBill.update({ where: { id }, data: { paid_amount: paid, status, payment_method: s(body?.payment_method,40), paid_at: status === "paid" ? new Date() : null } });
   await audit(actor, "bill.payment", "bill", id, { paid_amount: paid, status });
@@ -223,7 +223,8 @@ export async function auditLogs(actor: AuthUser) {
 
 
 export async function confirmPrescriptionItem(actor: AuthUser, body: any) {
-  assertPharmacy(actor);
+  const role = String((actor as any)?.role || "");
+  if (!["pharmacist","admin","nurse"].includes(role)) throw badRequest("Not allowed.");
   const itemId = Number(body?.prescription_item_id ?? body?.item_id);
   if (!Number.isFinite(itemId) || itemId <= 0) throw badRequest("Prescription item is required.");
   const item = await prisma.prescriptionItem.findUnique({ where: { id: itemId }, include: { prescription: true } }) as any;
