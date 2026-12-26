@@ -16,3 +16,11 @@ export function pharmacyReports() { return apiGet<any>("/pharmacy/?scope=reports
 export function pharmacyAudit() { return apiGet<any[]>("/pharmacy/?scope=audit"); }
 
 export function pharmacyAction(payload:any) { return apiPost<any>("/pharmacy/", payload); }
+
+export function listEquipmentUsages(params: { patient_id?: number; used_by?: number } = {}) {
+  const qs = new URLSearchParams();
+  if (params.patient_id) qs.set('patient_id', String(params.patient_id));
+  if (params.used_by) qs.set('used_by', String(params.used_by));
+  const q = qs.toString();
+  return apiGet<any[]>("/pharmacy/?scope=equipment_usages" + (q ? "&"+q : ""));
+}

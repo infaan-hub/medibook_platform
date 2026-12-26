@@ -306,3 +306,12 @@ export async function confirmPrescriptionItem(actor: AuthUser, body: any) {
   await audit(actor, "prescription.dispensed", "prescription_item", itemId, { medicine: med.name, quantity: qtyUnits, mode, requested, bill_id: (result as any)?.bill?.id });
   return { ok: true, medicine_id: medId, quantity: qtyUnits, mode, requested, bill: (result as any).bill };
 }
+
+
+export async function listEquipmentUsages(actor: AuthUser, opts: { patient_id?: number; used_by?: number } = {}) {
+  assertView(actor);
+  const where:any = {};
+  if (opts.patient_id) where.patient_id = Math.floor(Number(opts.patient_id));
+  if (opts.used_by) where.used_by = Math.floor(Number(opts.used_by));
+  return prisma.mediEquipmentUsage.findMany({ where, include: { equipment: true }, orderBy: { created_at: "desc" }, take: 200 } as any);
+}

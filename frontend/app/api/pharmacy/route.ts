@@ -18,6 +18,7 @@ export const GET = handler(async ({ req, user }) => {
   if (scope === "bill") { const id = Number(qs.get("id")); if (!Number.isFinite(id)) throw badRequest("Invalid id."); return ok(await svc.getBillDetail(user, id)); }
   if (scope === "expiry") return ok(await svc.expiryReport(user));
   if (scope === "reports") return ok(await svc.reports(user));
+  if (scope === "equipment_usages") return ok(await svc.listEquipmentUsages(user, { patient_id: Number(qs.get("patient_id") || 0) || undefined, used_by: Number(qs.get("used_by") || 0) || undefined }));
   if (scope === "audit") return ok(await svc.auditLogs(user));
   throw badRequest("Unknown scope.");
 });

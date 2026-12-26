@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { useToast } from "../state/app-context";
+import { useToast, useSession } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
 import { listIpdAdmissions } from "../api/ipd";
 import { listEquipment } from "../api/equipment";
 import { pharmacyAction } from "../api/pharmacy";
-import { listPharmacyPrescriptions } from "../api/pharmacy";
+import { listPharmacyPrescriptions, listEquipmentUsages } from "../api/pharmacy";
 
 function dataOf<T>(res: any): T { return (res as any)?.data ?? (res as any); }
 function money(v: any) { return "TSh " + new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(Math.round(Number(v || 0))); }
@@ -70,27 +70,34 @@ export function NurseProcedureScreen() {
 
 export function NurseProcedureDetailScreen() {
   const { id } = useParams();
+  const { user } = useSession();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [patientName, setPatientName] = useState<string>("");
   const [admission, setAdmission] = useState<any>(null);
   const [prescriptions, setPrescriptions] = useState<any[]>([]);
+  const [usages, setUsages] = useState<any[]>([]);
   const load = useCallback(async () => {
     if (!id) return;
     setLoading(true);
     try {
-      const [admRes, presRes]: any[] = await Promise.all([listIpdAdmissions().catch(()=>({data:[]})), listPharmacyPrescriptions().catch(()=>({data:[]}))]);
+      const [admRes, presRes, usageRes]: any[] = await Promise.all([
+        listIpdAdmissions().catch(()=>({data:[]})),
+        listPharmacyPrescriptions().catch(()=>({data:[]})),
+        listEquipmentUsages({ patient_id: Number(id), used_by: (user as any)?.id ? Number((user as any).id) : undefined }).catch(()=>({data:[]}))
+      ]);
       const admissions = dataOf<any[]>(admRes) || [];
       const adm = admissions.find((a:any)=> String(a.patient_id) === String(id) && String(a.status||"").toLowerCase() !== "discharged") || admissions.find((a:any)=> String(a.patient_id) === String(id)) || null;
       setAdmission(adm);
       const pres = (dataOf<any[]>(presRes) || []).filter((p:any)=> String(p.patient_id) === String(id));
       setPrescriptions(pres);
+      setUsages(dataOf<any[]>(usageRes) || []);
       const name = adm ? pname(adm.patient, "Patient #"+id) : (pres[0]?.patient_name || ("Patient #"+id));
       setPatientName(name);
       setError(null);
     } catch (e:any) { setError(e?.message ?? "Failed to load."); }
     finally { setLoading(false); }
-  }, [id]);
+  }, [id, (user as any)?.id]);
   useEffect(() => { void load(); }, [load]);
   if (loading) return <div className="admin-workspace"><Skeleton lines={5} /></div>;
   if (error) return <div className="admin-workspace"><ErrorState message={error} onRetry={() => void load()} /></div>;
@@ -120,6 +127,16 @@ export function NurseProcedureDetailScreen() {
               const pending = (p.items||[]).some((it:any)=>!(Math.max(0, Number(it.quantity||0)-Number(it.dispensed_qty||0))<=0 && Number(it.quantity||0)>0));
               return <tr key={p.id}><td>{new Date(p.created_at).toLocaleString()}</td><td>#{p.id}</td><td>{(p.items||[]).map((it:any)=>it.medicine?.name || it.medication || "Medicine").join(", ") || "-"}</td><td>{pending ? "Pending" : "Dispensed"}</td></tr>;
             })}</tbody>
+          </table></div>
+        )}
+      </Card>
+      <Card className="admin-table-card">
+        <div className="admin-card-heading"><div><h2>Medical procedures (confirmed)</h2><p>Equipment requests/procedures you confirmed for this patient.</p></div></div>
+        {usages.length === 0 ? <EmptyState title="No confirmed procedures" description="Confirmed equipment requests for this patient will appear here." /> : (
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Date</th><th>Context</th><th>Equipment</th><th>Qty</th><th>Total</th></tr></thead>
+            <tbody>{usages.map((u:any)=> (
+              <tr key={u.id}><td>{new Date(u.created_at).toLocaleString()}</td><td>{u.context || "-"}</td><td>{u.equipment?.name || ("#"+u.equipment_id)}</td><td>{u.quantity}</td><td>{money(u.total_price)}</td></tr>
+            ))}</tbody>
           </table></div>
         )}
       </Card>
@@ -161,10 +178,8 @@ export function NurseProcedureRequestScreen() {
       const items = selected.map((e:any)=>({ equipment_id: e.id, quantity: Number(qty[e.id]) }));
       const admissionId = new URLSearchParams(window.location.search).get("admission");
       const res:any = await pharmacyAction({ action: "confirm_equipment_request", patient_id: patientId, context, admission_id: admissionId ? Number(admissionId) : undefined, notes: "Requested for procedure ("+context+") - patient #" + patientId + (patientName ? " " + patientName : ""), items });
-      const billId = (res as any)?.data?.bill?.id ?? (res as any)?.bill?.id;
-      notify("success", "Equipment request confirmed. Bill created.");
-      if (billId) navigate("/pharmacy/billing/" + billId);
-      else navigate("/pharmacy/billing");
+      notify("success", "Equipment request confirmed.");
+      navigate("/nurse/procedure/" + id);
     } catch (e:any) { notify("error", e?.message ?? "Could not confirm equipment request."); }
   };
   return (
