@@ -52,7 +52,9 @@ export function EquipmentListScreen() {
   const groups = useMemo(() => {
     const map = new Map<string, any[]>();
     for (const r of filtered) {
-      const key = r.kind === "test" ? ("Test: " + (r.test_name || "Other test")) : ("Vital: " + (r.test_name || "Vital supplies"));
+      const prefix = r.kind === "test" ? "Test" : r.kind === "procedure" ? "Procedure" : "Vital";
+      const fallback = r.kind === "test" ? "Other test" : r.kind === "procedure" ? "Other procedure" : "Vital supplies";
+      const key = prefix + ": " + (r.test_name || fallback);
       if (!map.has(key)) map.set(key, []);
       map.get(key)!.push(r);
     }
@@ -62,7 +64,7 @@ export function EquipmentListScreen() {
   return (
     <div className="admin-workspace">
       <div className="admin-page-header">
-        <div><p className="admin-eyebrow">Pharmacy</p><h1>Medi-Equipment (Vital & Test tools)</h1><p>Small vital-measurement and test supplies. Track stock, price and usage.</p></div>
+        <div><p className="admin-eyebrow">Pharmacy</p><h1>Medi-Equipment (Vital, Test & Procedure supplies)</h1><p>Vital-measurement, test, and medical procedure supplies. Track stock, price and usage.</p></div>
         {canManage ? <button className="admin-primary-button" type="button" onClick={() => setShowAdd((v) => !v)}>{showAdd ? "Close" : "Add equipment"}</button> : null}
       </div>
       {error ? <ErrorState message={error} onRetry={() => void load()} /> : null}
@@ -73,7 +75,7 @@ export function EquipmentListScreen() {
           <form onSubmit={onCreate}>
             <div className="admin-form-grid">
               <TextField id="eqn" label="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
-              <label className="admin-field"><span>Kind</span><select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}><option value="vital">Vital</option><option value="test">Test</option></select></label>
+              <label className="admin-field"><span>Kind</span><select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}><option value="vital">Vital</option><option value="test">Test</option><option value="procedure">Procedure</option></select></label>
               <TextField id="eqtn" label="Test name / group" value={form.test_name} onChange={(e) => setForm({ ...form, test_name: e.target.value })} hint="e.g. Pregnancy test (hCG) or Vital signs (general)" />
               <TextField id="eqd" label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
               <TextField id="equ" label="Unit" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} />
@@ -87,11 +89,11 @@ export function EquipmentListScreen() {
 
       <Card className="admin-table-card">
         <div className="admin-card-heading">
-          <div><h2>Vital & test supplies</h2><p>{filtered.length} item(s)</p></div>
+          <div><h2>Vital, test & procedure supplies</h2><p>{filtered.length} item(s)</p></div>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search equipment..." style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10 }} />
             <select value={kind} onChange={(e) => setKind(e.target.value)} style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10 }}>
-              <option value="all">All</option><option value="vital">Vital</option><option value="test">Test</option>
+              <option value="all">All</option><option value="vital">Vital</option><option value="test">Test</option><option value="procedure">Procedure</option>
             </select>
           </div>
         </div>
@@ -197,8 +199,8 @@ export function EquipmentDetailScreen() {
         <div className="admin-card-heading"><div><h2>Equipment information</h2><p>Kind, test name, price and stock.</p></div></div>
         <div className="admin-form-grid">
           <div><b>Name:</b> {row.name}</div>
-          <div><b>Kind:</b> {row.kind === "test" ? "Test" : "Vital"}</div>
-          <div><b>Test name / group:</b> {row.test_name || "-"}</div>
+          <div><b>Kind:</b> {row.kind === "test" ? "Test" : row.kind === "procedure" ? "Procedure" : "Vital"}</div>
+          <div><b>Group / test name:</b> {row.test_name || "-"}</div>
           <div><b>Unit:</b> {row.unit || "-"}</div>
           <div><b>Price:</b> {money(row.price)}</div>
           <div><b>Stock:</b> {row.stock ?? 0}</div>
@@ -213,7 +215,7 @@ export function EquipmentDetailScreen() {
           <form onSubmit={onSave}>
             <div className="admin-form-grid">
               <TextField id="en" label="Name" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} required />
-              <label className="admin-field"><span>Kind</span><select value={edit.kind} onChange={(e) => setEdit({ ...edit, kind: e.target.value })}><option value="vital">Vital</option><option value="test">Test</option></select></label>
+              <label className="admin-field"><span>Kind</span><select value={edit.kind} onChange={(e) => setEdit({ ...edit, kind: e.target.value })}><option value="vital">Vital</option><option value="test">Test</option><option value="procedure">Procedure</option></select></label>
               <TextField id="etn" label="Test name / group" value={edit.test_name} onChange={(e) => setEdit({ ...edit, test_name: e.target.value })} />
               <TextField id="ed" label="Description" value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} />
               <TextField id="eu" label="Unit" value={edit.unit} onChange={(e) => setEdit({ ...edit, unit: e.target.value })} />

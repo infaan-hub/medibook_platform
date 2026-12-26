@@ -23,7 +23,7 @@ function posInt(v: any, name: string) {
   return n;
 }
 
-type Def = { name: string; description: string; kind: "vital" | "test"; test_name?: string | null; unit: string; price: number };
+type Def = { name: string; description: string; kind: "vital" | "test" | "procedure"; test_name?: string | null; unit: string; price: number };
 
 const DEFAULTS: Def[] = [
   // Vital supplies
@@ -77,6 +77,73 @@ const DEFAULTS: Def[] = [
   { kind: "test", test_name: "Specimen collection", name: "Sterile specimen container", description: "Urine/stool specimen collection container.", unit: "piece", price: 0 },
   { kind: "test", test_name: "Specimen collection", name: "Labeled specimen bag", description: "Bag for specimen transport/labeling.", unit: "piece", price: 0 },
   { kind: "test", test_name: "Sputum collection (lab)", name: "Disposable sputum container", description: "For sputum sample collection.", unit: "piece", price: 0 },
+
+  // Medical procedure supplies and consumables
+  { kind: "procedure", test_name: "Injection and IV cannulation supplies", name: "IV Cannula (Venflon)", description: "Provides access to a peripheral vein.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Injection and IV cannulation supplies", name: "Disposable Syringes (2 ml)", description: "Disposable syringe for injection/medication administration.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Injection and IV cannulation supplies", name: "Disposable Syringes (5 ml)", description: "Disposable syringe for injection/medication administration.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Injection and IV cannulation supplies", name: "Disposable Syringes (10 ml)", description: "Disposable syringe for injection/medication administration.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Injection and IV cannulation supplies", name: "Disposable Syringes (20 ml)", description: "Disposable syringe for injection/medication administration.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Injection and IV cannulation supplies", name: "Disposable Syringes (50/60 ml)", description: "Disposable syringe for injection/medication administration.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Injection and IV cannulation supplies", name: "Injection Needles (assorted gauges/lengths)", description: "Injection needles, different gauges and lengths.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Injection and IV cannulation supplies", name: "IV Giving Set", description: "Connects an IV fluid container to the administration line.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Injection and IV cannulation supplies", name: "IV Extension Line", description: "Extends IV access tubing.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Injection and IV cannulation supplies", name: "Three-way Stopcock", description: "Controls connections in compatible IV lines.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Injection and IV cannulation supplies", name: "IV Fixation Dressing", description: "Secures and covers the cannula insertion site.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Injection and IV cannulation supplies", name: "Tourniquet", description: "Used during venous access and blood collection.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Injection and IV cannulation supplies", name: "IV Fluids (Normal saline / Ringer's lactate)", description: "IV fluids for administration (e.g. Normal saline, Ringer's lactate).", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Injection and IV cannulation supplies", name: "IV Flow Regulator", description: "Regulates fluid flow in compatible infusion systems.", unit: "piece", price: 0 },
+
+  { kind: "procedure", test_name: "Wound dressing and surgical supplies", name: "Sterile Gauze", description: "Sterile gauze for wound dressing.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Wound dressing and surgical supplies", name: "Medical Cotton Wool", description: "Medical cotton wool for dressing/procedures.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Wound dressing and surgical supplies", name: "Adhesive Plaster / Tape", description: "Adhesive plaster/tape for securing dressings.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Wound dressing and surgical supplies", name: "Wound Dressing Pads", description: "Pads for wound dressing.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Wound dressing and surgical supplies", name: "Crepe Bandages", description: "Crepe bandage for support/dressing.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Wound dressing and surgical supplies", name: "Elastic Bandages", description: "Elastic bandage for support/dressing.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Wound dressing and surgical supplies", name: "Sterile Gloves", description: "Sterile gloves for procedures.", unit: "pair", price: 0 },
+  { kind: "procedure", test_name: "Wound dressing and surgical supplies", name: "Surgical Sutures", description: "Sutures for wound closure.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Wound dressing and surgical supplies", name: "Scalpel Blades", description: "Scalpel blades for procedures.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Wound dressing and surgical supplies", name: "Dressing Packs", description: "Sterile dressing pack.", unit: "pack", price: 0 },
+
+  { kind: "procedure", test_name: "Catheterization and urinary supplies", name: "Foley Catheter", description: "Urinary catheter for drainage.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Catheterization and urinary supplies", name: "Urine Drainage Bag", description: "Bag for urine drainage.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Catheterization and urinary supplies", name: "Intermittent Catheter", description: "Intermittent urinary catheter.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Catheterization and urinary supplies", name: "Sterile Lubricating Gel", description: "Sterile lubricating gel for procedures.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Catheterization and urinary supplies", name: "Urine Specimen Container", description: "Container for urine specimen.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Catheterization and urinary supplies", name: "Nephrostomy Drainage Supplies", description: "Supplies for nephrostomy drainage.", unit: "piece", price: 0 },
+
+  { kind: "procedure", test_name: "Blood collection and laboratory procedure supplies", name: "Blood Collection Tubes", description: "Tubes for blood collection.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Blood collection and laboratory procedure supplies", name: "Vacutainer Holder", description: "Holder for vacutainer blood collection.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Blood collection and laboratory procedure supplies", name: "Blood Lancets", description: "Lancets for blood collection.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Blood collection and laboratory procedure supplies", name: "Microcollection Tubes", description: "Microcollection tubes for small-volume samples.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Blood collection and laboratory procedure supplies", name: "Specimen Containers", description: "Containers for specimens.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Blood collection and laboratory procedure supplies", name: "Alcohol Swabs", description: "Alcohol swabs for skin antisepsis before collection.", unit: "piece", price: 0 },
+
+  { kind: "procedure", test_name: "Respiratory and oxygen therapy supplies", name: "Nasal Oxygen Cannula", description: "Nasal cannula for oxygen delivery.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Respiratory and oxygen therapy supplies", name: "Oxygen Face Mask", description: "Face mask for oxygen delivery.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Respiratory and oxygen therapy supplies", name: "Nebulizer Kit", description: "Nebulizer kit for inhalation therapy.", unit: "kit", price: 0 },
+  { kind: "procedure", test_name: "Respiratory and oxygen therapy supplies", name: "Nebulizer Chamber", description: "Nebulizer chamber for inhalation therapy.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Respiratory and oxygen therapy supplies", name: "Oxygen Humidifier Bottle", description: "Humidifier bottle for oxygen therapy.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Respiratory and oxygen therapy supplies", name: "Suction Catheter", description: "Catheter for suctioning.", unit: "piece", price: 0 },
+
+  { kind: "procedure", test_name: "Other medical procedure consumables", name: "Disposable examination gloves", description: "Patient examination.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Other medical procedure consumables", name: "Disposable face masks", description: "Infection prevention.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Other medical procedure consumables", name: "Surgical gowns", description: "Procedure protection.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Other medical procedure consumables", name: "Disposable aprons", description: "Patient-care protection.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Other medical procedure consumables", name: "Surgical caps", description: "Procedure hygiene.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Other medical procedure consumables", name: "Disposable shoe covers", description: "Procedure-area hygiene.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Other medical procedure consumables", name: "Medical lubricating gel", description: "Medical procedures.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Other medical procedure consumables", name: "Antiseptic solution", description: "Skin and surface antisepsis, according to product.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Other medical procedure consumables", name: "Normal saline wound wash", description: "Wound cleansing.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Other medical procedure consumables", name: "Sharps containers", description: "Disposal of needles and sharps.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Other medical procedure consumables", name: "Clinical waste bags", description: "Healthcare waste management.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Other medical procedure consumables", name: "Disposable underpads", description: "Patient protection.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Other medical procedure consumables", name: "Adult diapers", description: "Patient care.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Other medical procedure consumables", name: "Disposable bed sheets", description: "Patient protection.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Other medical procedure consumables", name: "Tongue depressors", description: "Oral examination.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Other medical procedure consumables", name: "Disposable kidney dishes", description: "Clinical waste collection.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Other medical procedure consumables", name: "Medical specimen transport bags", description: "Specimen transportation.", unit: "piece", price: 0 },
+  { kind: "procedure", test_name: "Other medical procedure consumables", name: "Surgical drapes", description: "Procedure field protection.", unit: "piece", price: 0 },
 ];
 
 export async function ensureDefaults() {
@@ -113,7 +180,7 @@ export async function createEquipment(actor: AuthUser, body: any) {
   const name = str(body?.name, 200);
   if (!name) throw badRequest("Name is required.");
   const description = str(body?.description, 2000);
-  const kind = str(body?.kind, 20) === "test" ? "test" : "vital";
+  const k = str(body?.kind, 20); const kind = k === "test" ? "test" : k === "procedure" ? "procedure" : "vital";
   const test_name = str(body?.test_name, 120);
   const unit = str(body?.unit, 40) || "piece";
   const price = Math.max(0, Number(body?.price ?? 0) || 0);
@@ -127,7 +194,7 @@ export async function updateEquipment(actor: AuthUser, id: number, body: any) {
   if (!row) throw notFound("Equipment not found.");
   const name = str(body?.name, 200) ?? row.name;
   const description = body?.description !== undefined ? str(body.description, 2000) : row.description;
-  const kind = body?.kind !== undefined ? (str(body.kind, 20) === "test" ? "test" : "vital") : (row as any).kind;
+  const k = body?.kind !== undefined ? str(body.kind, 20) : (row as any).kind; const kind = k === "test" ? "test" : k === "procedure" ? "procedure" : "vital";
   const test_name = body?.test_name !== undefined ? str(body.test_name, 120) : (row as any).test_name;
   const unit = str(body?.unit, 40) || row.unit;
   const price = body?.price !== undefined ? Math.max(0, Number(body.price) || 0) : row.price;
