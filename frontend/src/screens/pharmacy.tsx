@@ -357,6 +357,7 @@ export function PharmacyBillingDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [bill, setBill] = useState<any>(null);
+  const [approvingAll, setApprovingAll] = useState(false);
   const load = useCallback(async () => {
     if (!id) return;
     setLoading(true);
@@ -369,6 +370,17 @@ export function PharmacyBillingDetailScreen() {
     try { await pharmacyAction({ action: "pay_bill", id: billId, status }); notify("success", "Bill marked " + status + "."); await load(); }
     catch (e:any) { notify("error", e?.message ?? "Failed to update bill."); }
   };
+  const approveAll = async (bills:any[]) => {
+    if (approvingAll || !bills.length) return;
+    setApprovingAll(true);
+    try {
+      const results = await Promise.allSettled(bills.map((b:any) => pharmacyAction({ action: "pay_bill", id: b.id, status: "paid" })));
+      const failed = results.filter((result) => result.status === "rejected").length;
+      if (failed) notify("error", `${results.length - failed} bills approved, ${failed} failed. Please review payment status.`);
+      else notify("success", "All outstanding bills marked paid.");
+      await load();
+    } finally { setApprovingAll(false); }
+  };
   if (loading) return <div className="admin-workspace"><Skeleton lines={6} /></div>;
   if (error) return <div className="admin-workspace"><ErrorState message={error} onRetry={() => void load()} /></div>;
   if (!bill) return <div className="admin-workspace"><EmptyState title="Bill not found" description="No bill." /></div>;
@@ -376,7 +388,11 @@ export function PharmacyBillingDetailScreen() {
   const patientName = patient ? (((patient.first_name||"")+" "+(patient.last_name||"")).trim() || patient.username) : "-";
   const medItems = bill.medicine_items || bill.dispense?.items || [];
   const usages = bill.equipment_usages || [];
+  const procedureBills = bill.procedure_bills || [];
   const patientBills = bill.patient_bills || [bill];
+  const medicineBills = patientBills.filter((b:any) => Number(b.id) > 0 && (b.dispense?.items || []).length > 0);
+  const outstandingBills = patientBills.filter((b:any) => Number(b.id) > 0 && b.status !== "paid");
+  const allBlocked = user?.role === "pharmacist" && outstandingBills.some((b:any) => String(b.dispense?.type || "").toUpperCase() === "IPD" || !!b.dispense?.admission_id);
   return (
     <div className="admin-workspace">
       <div className="admin-page-header">
@@ -393,7 +409,18 @@ export function PharmacyBillingDetailScreen() {
       </div>
 
       <Card className="admin-table-card">
-        <div className="admin-card-heading"><div><h2>Medicine expenses (stock used)</h2><p>All dispensed/confirmed prescription medicines for this patient.</p></div></div>
+        <div className="admin-card-heading"><div><h2>Medicine expenses (stock used)</h2><p>All dispensed/confirmed prescription medicines for this patient.</p></div>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+            {canApprove && medicineBills.filter((b:any) => b.status !== "paid").map((b:any) => {
+              const isIpd = String(b.dispense?.type || "").toUpperCase() === "IPD" || !!b.dispense?.admission_id;
+              return user?.role === "pharmacist" && isIpd ? <span key={b.id}>IPD bill #{b.id} requires reception approval</span> : (
+                <button key={b.id} className="admin-primary-button" type="button" onClick={()=>void setStatus(b.id, "paid")}>
+                  Approve paid{medicineBills.length > 1 ? ` #${b.id}` : ""}
+                </button>
+              );
+            })}
+          </div>
+        </div>
         {medItems.length === 0 ? <EmptyState title="No medicine items" description="No medicine expenses." /> : (
           <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Medicine</th><th>Qty</th><th>Unit price</th><th>Total</th></tr></thead>
             <tbody>{medItems.map((it:any, idx:number)=>(<tr key={it.id ?? idx}><td>{it.medicine?.name || it.medicine_id}</td><td>{it.quantity}</td><td>{money(it.unit_price)}</td><td>{money(it.total_price)}</td></tr>))}</tbody>
@@ -404,7 +431,15 @@ export function PharmacyBillingDetailScreen() {
       <Card className="admin-table-card">
         <div className="admin-card-heading"><div><h2>Medical procedures</h2><p>All medical procedures confirmed by nurse for this patient.</p></div>
           <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-            {canApprove && bill.status !== "paid" && Number(bill.id) > 0 ? <button className="admin-primary-button" type="button" onClick={()=>void setStatus(bill.id, "paid")}>Approve paid</button> : null}
+            {canApprove && procedureBills.filter((b:any) => b.status !== "paid").map((b:any) => {
+              const isIpd = String(b.dispense?.type || "").toUpperCase() === "IPD" || !!b.dispense?.admission_id;
+              const blocked = user?.role === "pharmacist" && isIpd;
+              return blocked ? <span key={b.id}>IPD bill #{b.id} requires reception approval</span> : (
+                <button key={b.id} className="admin-primary-button" type="button" onClick={()=>void setStatus(b.id, "paid")}>
+                  Approve paid{procedureBills.length > 1 ? ` #${b.id}` : ""}
+                </button>
+              );
+            })}
           </div>
         </div>
         {usages.length === 0 ? <EmptyState title="No equipment usage" description="No equipment usage recorded for this patient." /> : (
@@ -415,7 +450,10 @@ export function PharmacyBillingDetailScreen() {
       </Card>
 
       <Card className="admin-table-card">
-        <div className="admin-card-heading"><div><h2>Bills / payment status</h2><p>Pharmacists can approve walk-in and appointment bills. IPD bills require approval from reception or an administrator.</p></div></div>
+        <div className="admin-card-heading"><div><h2>Bills / payment status</h2><p>Approve paid to mark all medicine and medical procedure bills above as paid.</p></div>
+          {canApprove && outstandingBills.length > 0 && <button className="admin-primary-button" type="button" disabled={approvingAll || allBlocked} onClick={()=>void approveAll(outstandingBills)}>{approvingAll ? "Approving…" : "Approve paid"}</button>}
+          {canApprove && allBlocked && <span>IPD bills require reception or administrator approval.</span>}
+        </div>
         <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Bill</th><th>Date</th><th>Total</th><th>Paid</th><th>Status</th><th>Action</th></tr></thead>
           <tbody>{patientBills.map((b:any)=>{
             const isIpd = String(b.dispense?.type || "").toUpperCase() === "IPD" || !!b.dispense?.admission_id;

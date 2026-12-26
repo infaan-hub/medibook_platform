@@ -162,6 +162,10 @@ export async function getBillDetail(actor: AuthUser, id: number) {
   const patientId = (bill as any).patient_id ?? (bill as any).dispense?.patient_id ?? null;
   // all bills for this patient (total prescriptions/dispenses billed)
   const patientBills = patientId ? await prisma.pharmacyBill.findMany({ where: { patient_id: patientId }, include: { dispense: { include: { items: { include: { medicine: true } } } } }, orderBy: { created_at: "desc" } }) : [bill];
+  const billIds = patientBills.map((b:any) => b.id).filter((id:number) => id > 0);
+  const procedureEvents = billIds.length ? await prisma.pharmacyAuditLog.findMany({ where: { entity_type: "bill", entity_id: { in: billIds }, action: { in: ["equipment.billed", "equipment.request_confirmed"] } }, select: { entity_id: true } }) : [];
+  const procedureBillIds = new Set(procedureEvents.map((event) => event.entity_id));
+  const procedureBills = patientBills.filter((b:any) => procedureBillIds.has(b.id) || b.dispense?.notes === "Equipment procedures bill");
   const medicineItems = patientBills.flatMap((b:any) => (b.dispense?.items || []).map((it:any) => ({ ...it, bill_id: b.id, bill_status: b.status, created_at: b.created_at })));
   const equipmentUsagesRaw = patientId ? await prisma.mediEquipmentUsage.findMany({ where: { patient_id: patientId } as any, include: { equipment: true }, orderBy: { created_at: "desc" }, take: 200 }).catch(() => []) : [];
   const nurseIds = Array.from(new Set((equipmentUsagesRaw as any[]).map(r=>r.used_by).filter((v:any)=>Number.isFinite(Number(v)) && Number(v)>0)));
@@ -172,7 +176,7 @@ export async function getBillDetail(actor: AuthUser, id: number) {
   const eqTotal = (equipmentUsages as any[]).reduce((a:number, u:any)=>a + Number(u.total_price || 0), 0);
   const billedTotal = patientBills.reduce((a:number,b:any)=>a + Number(b.total_amount||0),0);
   const paidTotal = patientBills.reduce((a:number,b:any)=>a + Number(b.paid_amount||0),0);
-  return { ...bill, patient_bills: patientBills, medicine_items: medicineItems, equipment_usages: equipmentUsages, totals: { medicine: medTotal, equipment: eqTotal, grand: medTotal + eqTotal, billed: billedTotal, paid: paidTotal, balance: Math.max(0, billedTotal - paidTotal) } };
+  return { ...bill, patient_bills: patientBills, procedure_bills: procedureBills, medicine_items: medicineItems, equipment_usages: equipmentUsages, totals: { medicine: medTotal, equipment: eqTotal, grand: medTotal + eqTotal, billed: billedTotal, paid: paidTotal, balance: Math.max(0, billedTotal - paidTotal) } };
 }
 
 export async function payBill(actor: AuthUser, body: any) {
