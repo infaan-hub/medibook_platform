@@ -380,7 +380,7 @@ export function PharmacyBillingDetailScreen() {
   return (
     <div className="admin-workspace">
       <div className="admin-page-header">
-        <div><p className="admin-eyebrow">Pharmacy Billing</p><h1>Bill #{bill.id} - {patientName}</h1><p>Total bill for prescriptions/dispensed medicines and equipment used by this patient.</p></div>
+        <div><p className="admin-eyebrow">Pharmacy Billing</p><h1>{Number(bill.id) > 0 ? ("Bill #"+bill.id+" - ") : ""}{patientName}</h1><p>Total bill for prescriptions/dispensed medicines and equipment used by this patient.</p></div>
         <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
           <Link className="admin-outline-button" to="/pharmacy/billing">Back to billing</Link>
         </div>
@@ -402,10 +402,15 @@ export function PharmacyBillingDetailScreen() {
       </Card>
 
       <Card className="admin-table-card">
-        <div className="admin-card-heading"><div><h2>Equipment usage expenses</h2><p>Equipment used by this patient.</p></div></div>
+        <div className="admin-card-heading"><div><h2>Medical procedures (equipment used)</h2><p>Procedures/equipment confirmed by nurse for this patient.</p></div>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+            {canApprove && usages.length > 0 ? <button className="admin-outline-button" type="button" onClick={async()=>{ try { const r:any = await pharmacyAction({ action: "bill_equipment_usages", patient_id: (bill.dispense?.patient?.id ?? bill.patient_id) }); const bid = r?.data?.bill?.id ?? r?.bill?.id; notify("success","Equipment procedures added as bill."); if (bid) window.location.assign("/pharmacy/billing/"+bid); else await load(); } catch(e:any){ notify("error", e?.message ?? "Failed to add bill."); } }}>Add as bill</button> : null}
+            {canApprove && bill.status !== "paid" && Number(bill.id) > 0 ? <button className="admin-primary-button" type="button" onClick={()=>void setStatus(bill.id, "paid")}>Approve paid</button> : null}
+          </div>
+        </div>
         {usages.length === 0 ? <EmptyState title="No equipment usage" description="No equipment usage recorded for this patient." /> : (
-          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Equipment</th><th>Qty</th><th>Unit price</th><th>Total</th><th>When</th></tr></thead>
-            <tbody>{usages.map((u:any)=>(<tr key={u.id}><td>{u.equipment?.name || u.equipment_id}</td><td>{u.quantity}</td><td>{money(u.unit_price)}</td><td>{money(u.total_price)}</td><td>{dt(u.created_at)}</td></tr>))}</tbody>
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Date</th><th>Nurse</th><th>Context</th><th>Equipment</th><th>Qty</th><th>Unit price</th><th>Total</th></tr></thead>
+            <tbody>{usages.map((u:any)=>(<tr key={u.id}><td>{dt(u.created_at)}</td><td>{u.nurse_name || (u.used_by ? ("User #"+u.used_by) : "-")}</td><td>{u.context || "-"}</td><td>{u.equipment?.name || u.equipment_id}</td><td>{u.quantity}</td><td>{money(u.unit_price)}</td><td>{money(u.total_price)}</td></tr>))}</tbody>
           </table></div>
         )}
       </Card>
