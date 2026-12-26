@@ -15,6 +15,7 @@ export const GET = handler(async ({ req, user }) => {
   if (scope === "prescriptions") return ok(await svc.listPrescriptions(user));
   if (scope === "dispenses") return ok(await svc.listDispenses(user, qs.get("type") || undefined));
   if (scope === "bills") return ok(await svc.listBills(user));
+  if (scope === "bill") { const id = Number(qs.get("id")); if (!Number.isFinite(id)) throw badRequest("Invalid id."); return ok(await svc.getBillDetail(user, id)); }
   if (scope === "expiry") return ok(await svc.expiryReport(user));
   if (scope === "reports") return ok(await svc.reports(user));
   if (scope === "audit") return ok(await svc.auditLogs(user));

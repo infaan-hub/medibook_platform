@@ -145,16 +145,40 @@ export async function listBills(actor: AuthUser) {
   return prisma.pharmacyBill.findMany({ include: { dispense: { include: { patient: { select: { id:true, first_name:true, last_name:true, username:true } } } } }, orderBy: { created_at: "desc" }, take: 200 });
 }
 
+export async function getBillDetail(actor: AuthUser, id: number) {
+  assertView(actor);
+  const bill = await prisma.pharmacyBill.findUnique({
+    where: { id },
+    include: {
+      dispense: { include: { patient: { select: { id:true, first_name:true, last_name:true, username:true } }, items: { include: { medicine: true } } } },
+    },
+  });
+  if (!bill) throw notFound("Bill not found.");
+  const patientId = (bill as any).patient_id ?? (bill as any).dispense?.patient_id ?? null;
+  const equipmentUsages = patientId ? await prisma.mediEquipmentUsage.findMany({ where: { patient_id: patientId } as any, include: { equipment: true }, orderBy: { created_at: "desc" }, take: 200 }).catch(() => []) : [];
+  const medTotal = (bill as any).dispense?.items?.reduce((a:number, it:any)=>a + Number(it.total_price || 0), 0) ?? 0;
+  const eqTotal = (equipmentUsages as any[]).reduce((a:number, u:any)=>a + Number(u.total_price || 0), 0);
+  return { ...bill, equipment_usages: equipmentUsages, totals: { medicine: medTotal, equipment: eqTotal, grand: medTotal + eqTotal } };
+}
+
 export async function payBill(actor: AuthUser, body: any) {
-  assertPharmacy(actor);
+  const role = String((actor as any)?.role || "");
+  if (!["pharmacist","admin","reception"].includes(role)) throw badRequest("Not allowed.");
   const id = Number(body?.id);
   const bill = await prisma.pharmacyBill.findUnique({ where: { id } });
   if (!bill) throw notFound("Bill not found.");
-  const amount = Math.max(0, n(body?.amount));
-  const paid = Math.min(bill.total_amount, bill.paid_amount + amount);
-  const status = paid <= 0 ? "unpaid" : paid >= bill.total_amount ? "paid" : "partial";
-  const row = await prisma.pharmacyBill.update({ where: { id }, data: { paid_amount: paid, status, payment_method: s(body?.payment_method,40), paid_at: paid > 0 ? new Date() : null } });
-  await audit(actor, "bill.payment", "bill", id, { amount, paid_amount: paid, status });
+  // allow explicit status set (reception approval) or amount payment
+  let status = String(body?.status || "").toLowerCase();
+  let paid = Number(bill.paid_amount || 0);
+  if (status === "paid") { paid = Number(bill.total_amount || 0); }
+  else if (status === "unpaid") { paid = 0; }
+  else {
+    const amount = Math.max(0, n(body?.amount));
+    paid = Math.min(Number(bill.total_amount || 0), paid + amount);
+    status = paid <= 0 ? "unpaid" : paid >= Number(bill.total_amount || 0) ? "paid" : "partial";
+  }
+  const row = await prisma.pharmacyBill.update({ where: { id }, data: { paid_amount: paid, status, payment_method: s(body?.payment_method,40), paid_at: status === "paid" ? new Date() : null } });
+  await audit(actor, "bill.payment", "bill", id, { paid_amount: paid, status });
   return row;
 }
 

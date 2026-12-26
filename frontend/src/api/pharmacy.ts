@@ -9,6 +9,7 @@ export function listPharmacyPrescriptions() { return apiGet<any[]>("/pharmacy/?s
 export function listDispenses(type?: string) { return apiGet<any[]>("/pharmacy/?scope=dispenses" + (type ? "&type=" + encodeURIComponent(type) : "")); }
 export function createDispense(payload:any) { return apiPost<any>("/pharmacy/", { action:"dispense", ...payload }); }
 export function listBills() { return apiGet<any[]>("/pharmacy/?scope=bills"); }
+export function getBillDetail(id: number) { return apiGet<any>("/pharmacy/?scope=bill&id=" + id); }
 export function payBill(payload:any) { return apiPost<any>("/pharmacy/", { action:"pay_bill", ...payload }); }
 export function expiryReport() { return apiGet<any>("/pharmacy/?scope=expiry"); }
 export function pharmacyReports() { return apiGet<any>("/pharmacy/?scope=reports"); }

@@ -1634,6 +1634,7 @@ model MediEquipmentUsage {
   unit_price    Float    @default(0)
   total_price   Float    @default(0)
   used_by       Int?
+  patient_id    Int?
   context       String?  @db.VarChar(60) // e.g. vital, lab, nurse
   notes         String?
   created_at    DateTime @default(now())

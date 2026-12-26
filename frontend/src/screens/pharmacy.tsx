@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useToast, useSession } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
-import { createDispense, expiryReport, listBills, listDispenses, listInventory, listMedicines, listPharmacyPrescriptions, payBill, pharmacyAction, pharmacyAudit, pharmacyDashboard, pharmacyReports, saveBatch } from "../api/pharmacy";
+import { createDispense, expiryReport, getBillDetail, listBills, listDispenses, listInventory, listMedicines, listPharmacyPrescriptions, payBill, pharmacyAction, pharmacyAudit, pharmacyDashboard, pharmacyReports, saveBatch } from "../api/pharmacy";
 import { createCategory, listCategories } from "../api/medicines";
 
 function money(v:any){ return "TSh " + new Intl.NumberFormat(undefined,{maximumFractionDigits:0}).format(Math.round(Number(v||0))); }
@@ -263,7 +263,7 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
                       <td>{it.dosage_mode || "units"}</td>
                       <td>{it.medicine?.quantity ?? "-"}</td>
                       <td>{done ? "Dispensed" : (Number(it.dispensed_qty||0) > 0 ? "Partial" : "Pending")}</td>
-                      <td>{canManage && !done && it.medicine_id ? <button className="admin-primary-button" type="button" onClick={async()=>{ try { await pharmacyAction({ action: "confirm_prescription_item", prescription_item_id: it.id, quantity: remaining || it.quantity || 1, dosage_mode: it.dosage_mode || "units" }); notify("success","Medication confirmed and stock reduced."); await load(); } catch(err:any){ notify("error", err?.message || "Could not confirm."); } }}>Confirm</button> : (done ? <span className="admin-status-pill is-confirmed">Done</span> : null)}</td>
+                      <td>{canManage && !done && it.medicine_id ? <button className="admin-primary-button" type="button" onClick={async()=>{ try { await pharmacyAction({ action: "confirm_prescription_item", prescription_item_id: it.id, quantity: remaining || it.quantity || 1, dosage_mode: it.dosage_mode || "units" }); notify("success","Medication confirmed and stock reduced. Bill created."); await load(); window.location.assign("/pharmacy/billing"); } catch(err:any){ notify("error", err?.message || "Could not confirm."); } }}>Confirm</button> : (done ? <span className="admin-status-pill is-confirmed">Done</span> : null)}</td>
                     </tr>;
                   })}</tbody>
                 </table>
@@ -300,7 +300,7 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
       </div>}
 
       {section === "billing" && <Card className="admin-table-card"><div className="admin-card-heading"><div><h2>Pharmacy billing</h2><p>Medicine charges and payments.</p></div></div>
-        {bills.length===0 ? <EmptyState title="No bills" description="Dispense bills will appear here." /> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Date</th><th>Patient</th><th>Total</th><th>Paid</th><th>Status</th><th>Action</th></tr></thead><tbody>{bills.map((b:any)=>(<tr key={b.id}><td>{dt(b.created_at)}</td><td>{b.dispense?.patient ? ((b.dispense.patient.first_name||"")+" "+(b.dispense.patient.last_name||"")).trim() || b.dispense.patient.username : "-"}</td><td>{money(b.total_amount)}</td><td>{money(b.paid_amount)}</td><td>{b.status}</td><td>{b.status!=="paid" ? (canManage ? <button className="admin-primary-button" type="button" onClick={()=>void onPay(b.id, Number(b.total_amount)-Number(b.paid_amount))}>Record payment</button> : <span className="admin-status-pill is-pending">Pending</span>) : <span className="admin-status-pill is-confirmed">Paid</span>}</td></tr>))}</tbody></table></div>}
+        {bills.length===0 ? <EmptyState title="No bills" description="Dispense bills will appear here." /> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Date</th><th>Patient</th><th>Total</th><th>Paid</th><th>Status</th><th>Action</th></tr></thead><tbody>{bills.map((b:any)=>(<tr key={b.id}><td>{dt(b.created_at)}</td><td><Link to={"/pharmacy/billing/"+b.id} style={{color:"#0f766e",fontWeight:700,textDecoration:"none"}}>{b.dispense?.patient ? ((b.dispense.patient.first_name||"")+" "+(b.dispense.patient.last_name||"")).trim() || b.dispense.patient.username : ("Bill #"+b.id)}</Link></td><td>{money(b.total_amount)}</td><td>{money(b.paid_amount)}</td><td>{b.status}</td><td style={{display:"flex",gap:8,flexWrap:"wrap"}}><Link className="admin-outline-button" to={"/pharmacy/billing/"+b.id}>View</Link>{b.status!=="paid" ? (canManage ? <button className="admin-primary-button" type="button" onClick={()=>void onPay(b.id, Number(b.total_amount)-Number(b.paid_amount))}>Record payment</button> : <span className="admin-status-pill is-pending">Pending</span>) : <span className="admin-status-pill is-confirmed">Paid</span>}</td></tr>))}</tbody></table></div>}
       </Card>}
 
       {section === "reports" && <div className="admin-dashboard-grid">
@@ -328,4 +328,68 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
       </Card>}
     </>}
   </div>;
+}
+
+
+export function PharmacyBillingDetailScreen() {
+  const { id } = useParams();
+  const { notify } = useToast();
+  const { user } = useSession();
+  const canApprove = ["pharmacist","admin","reception"].includes(String((user as any)?.role || ""));
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [bill, setBill] = useState<any>(null);
+  const load = useCallback(async () => {
+    if (!id) return;
+    setLoading(true);
+    try { const res: any = await getBillDetail(Number(id)); setBill(res?.data ?? res); setError(null); }
+    catch (e:any) { setError(e?.message ?? "Failed to load bill."); }
+    finally { setLoading(false); }
+  }, [id]);
+  useEffect(() => { void load(); }, [load]);
+  const setStatus = async (status: "paid"|"unpaid") => {
+    try { await pharmacyAction({ action: "pay_bill", id: Number(id), status }); notify("success", "Bill marked " + status + "."); await load(); }
+    catch (e:any) { notify("error", e?.message ?? "Failed to update bill."); }
+  };
+  if (loading) return <div className="admin-workspace"><Skeleton lines={6} /></div>;
+  if (error) return <div className="admin-workspace"><ErrorState message={error} onRetry={() => void load()} /></div>;
+  if (!bill) return <div className="admin-workspace"><EmptyState title="Bill not found" description="No bill." /></div>;
+  const patient = bill.dispense?.patient;
+  const patientName = patient ? (((patient.first_name||"")+" "+(patient.last_name||"")).trim() || patient.username) : "-";
+  const items = bill.dispense?.items || [];
+  const usages = bill.equipment_usages || [];
+  return (
+    <div className="admin-workspace">
+      <div className="admin-page-header">
+        <div><p className="admin-eyebrow">Pharmacy Billing</p><h1>Bill #{bill.id}</h1><p>Patient: {patientName} ? Status: {bill.status}</p></div>
+        <div style={{display:"flex",gap:8}}>
+          <Link className="admin-outline-button" to="/pharmacy/billing">Back to billing</Link>
+          {canApprove && bill.status !== "paid" ? <button className="admin-primary-button" type="button" onClick={()=>void setStatus("paid")}>Mark paid</button> : null}
+          {canApprove && bill.status !== "unpaid" ? <button className="admin-outline-button" type="button" onClick={()=>void setStatus("unpaid")}>Mark unpaid</button> : null}
+        </div>
+      </div>
+      <div className="admin-dashboard-grid">
+        <Card className="admin-stat-card"><span className="admin-eyebrow">Medicine total</span><strong>{money(bill.totals?.medicine ?? bill.total_amount ?? 0)}</strong></Card>
+        <Card className="admin-stat-card"><span className="admin-eyebrow">Equipment total</span><strong>{money(bill.totals?.equipment ?? 0)}</strong></Card>
+        <Card className="admin-stat-card"><span className="admin-eyebrow">Grand total</span><strong>{money((bill.totals?.grand ?? bill.total_amount) ?? 0)}</strong></Card>
+        <Card className="admin-stat-card"><span className="admin-eyebrow">Status</span><strong>{bill.status}</strong></Card>
+      </div>
+      <Card className="admin-table-card">
+        <div className="admin-card-heading"><div><h2>Medicine expenses</h2><p>Medicines dispensed/confirmed for this bill.</p></div></div>
+        {items.length === 0 ? <EmptyState title="No medicine items" description="No items." /> : (
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Medicine</th><th>Qty</th><th>Unit price</th><th>Total</th></tr></thead>
+            <tbody>{items.map((it:any)=>(<tr key={it.id}><td>{it.medicine?.name || it.medicine_id}</td><td>{it.quantity}</td><td>{money(it.unit_price)}</td><td>{money(it.total_price)}</td></tr>))}</tbody>
+          </table></div>
+        )}
+      </Card>
+      <Card className="admin-table-card">
+        <div className="admin-card-heading"><div><h2>Equipment usage expenses</h2><p>Equipment used by this patient (when recorded with patient).</p></div></div>
+        {usages.length === 0 ? <EmptyState title="No equipment usage" description="No equipment usage recorded for this patient." /> : (
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Equipment</th><th>Qty</th><th>Unit price</th><th>Total</th><th>When</th></tr></thead>
+            <tbody>{usages.map((u:any)=>(<tr key={u.id}><td>{u.equipment?.name || u.equipment_id}</td><td>{u.quantity}</td><td>{money(u.unit_price)}</td><td>{money(u.total_price)}</td><td>{dt(u.created_at)}</td></tr>))}</tbody>
+          </table></div>
+        )}
+      </Card>
+    </div>
+  );
 }

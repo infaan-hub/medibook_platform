@@ -134,6 +134,7 @@ const NurseNotesScreen = lazyWithRetry(() => import("./screens/nurse-notes").the
 const NurseTreatmentTaskScreen = lazyWithRetry(() => import("./screens/nurse-treatment-task").then((m) => ({ default: m.NurseTreatmentTaskScreen })));
 const NurseTreatmentAssessScreen = lazyWithRetry(() => import("./screens/nurse-treatment-task").then((m) => ({ default: m.NurseTreatmentAssessScreen })));
 const PharmacyScreen = lazyWithRetry(() => import("./screens/pharmacy").then((m) => ({ default: m.PharmacyScreen })));
+const PharmacyBillingDetailScreen = lazyWithRetry(() => import("./screens/pharmacy").then((m) => ({ default: m.PharmacyBillingDetailScreen })));
 const MedicinesListScreen = lazyWithRetry(() => import("./screens/medicines").then((m) => ({ default: m.MedicinesListScreen })));
 const MedicineNewScreen = lazyWithRetry(() => import("./screens/medicines").then((m) => ({ default: m.MedicineNewScreen })));
 const GenericPickerScreen = lazyWithRetry(() => import("./screens/medicines").then((m) => ({ default: m.GenericPickerScreen })));
