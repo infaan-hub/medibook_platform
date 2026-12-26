@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
+import { TANZANIA_GENERICS } from "../data/tanzania-generics";
 import { useToast, useSession } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
 import {
@@ -89,16 +90,37 @@ export function MedicinesListScreen() {
   );
 }
 
+const DRAFT_KEY = "medibook.medicineDraft";
+const emptyMedicineForm = () => ({ name: "", strength: "", generic_name: "", description: "", requires_prescription: false, unit_of_measure: "tablet", category_id: "", price_per_unit: "", total_packages: "", package_size: "", quantity: "", batch_no: "", expiry_date: "", package_cost: "", cost_per_unit: "" });
+
 export function MedicineNewScreen() {
   const { notify } = useToast();
   const { user } = useSession();
   const navigate = useNavigate();
-  const [form, setForm] = useState<any>({ name: "", strength: "", generic_name: "", description: "", requires_prescription: false, unit_of_measure: "tablet", category_id: "", price_per_unit: "", total_packages: "", package_size: "", quantity: "", batch_no: "", expiry_date: "", package_cost: "", cost_per_unit: "" });
+  const location = useLocation();
+  const [form, setForm] = useState<any>(() => {
+    try {
+      const raw = sessionStorage.getItem(DRAFT_KEY);
+      if (raw) return { ...emptyMedicineForm(), ...JSON.parse(raw) };
+    } catch {}
+    return emptyMedicineForm();
+  });
   const [categories, setCategories] = useState<any[]>([]);
 
   useEffect(() => {
     listCategories().then((r: any) => setCategories(dataOf<any[]>(r)));
   }, []);
+
+  // When returning from generic picker, apply selection and clear the state.
+  useEffect(() => {
+    const sel = (location.state as any)?.selectedGeneric;
+    if (sel) {
+      setForm((f: any) => ({ ...f, generic_name: String(sel) }));
+      try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...form, generic_name: String(sel) })); } catch {}
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state]);
 
   const unit = form.unit_of_measure;
   const isPackaged = PACKAGED_UNITS.includes(unit);
@@ -126,7 +148,8 @@ export function MedicineNewScreen() {
     try {
       await createMedicine(payload);
       notify("success", "Medicine created.");
-      navigate("/medicines");
+      try { sessionStorage.removeItem(DRAFT_KEY); } catch {}
+      navigate(location.pathname.startsWith("/pharmacy") ? "/pharmacy/catalogue" : "/medicines");
     } catch (err: any) {
       notify("error", err?.message ?? "Could not create medicine.");
     }
@@ -149,7 +172,15 @@ export function MedicineNewScreen() {
             {user?.role === "admin" ? <div className="admin-field"><span>Pharmacy (admin only)</span><input value={String((user as any)?.pharmacy_name || "Own pharmacy (auto)") } readOnly /></div> : null}
             <TextField id="mname" label="Medicine name" value={form.name} onChange={(e) => set({ name: e.target.value })} required />
             <TextField id="str" label="Strength" value={form.strength} onChange={(e) => set({ strength: e.target.value })} hint="e.g. 500 mg" />
-            <TextField id="gname" label="Generic (active ingredient)" value={form.generic_name} onChange={(e) => set({ generic_name: e.target.value })} />
+            <div className="admin-field">
+              <span>Generic (active ingredient)</span>
+              <div style={{display:"flex",gap:8,alignItems:"center"}}>
+                <input id="gname" value={form.generic_name} readOnly placeholder="Select generic..." style={{flex:1,padding:"10px 12px",border:"1px solid #dbe3ef",borderRadius:10,background:"#f8fafc"}} />
+                <button type="button" className="admin-outline-button" onClick={() => { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(form)); } catch {}; const base = location.pathname.startsWith("/pharmacy") ? "/pharmacy/catalogue/new/generic" : "/medicines/new/generic"; navigate(base, { state: { returnTo: location.pathname } }); }}>Select</button>
+                {form.generic_name ? <button type="button" className="admin-outline-button" onClick={() => set({ generic_name: "" })}>Clear</button> : null}
+              </div>
+              <small>Select from Tanzania generic medicines reference list.</small>
+            </div>
             <label className="admin-field"><span>Category</span>
               <select value={form.category_id} onChange={(e) => set({ category_id: e.target.value })}>
                 <option value="">-</option>
@@ -442,6 +473,58 @@ export function CheckoutScreen() {
           <div style={{ marginTop: 12 }}><button className="admin-primary-button" type="submit">Record sale</button></div>
         </Card>
       </form>
+    </div>
+  );
+}
+
+
+export function GenericPickerScreen() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo = (location.state as any)?.returnTo || "/pharmacy/catalogue/new";
+  const [q, setQ] = useState("");
+  const [cat, setCat] = useState("All");
+  const categories = ["All", ...Array.from(new Set(TANZANIA_GENERICS.map((g) => g.category)))];
+  const ql = q.trim().toLowerCase();
+  const filtered = TANZANIA_GENERICS.filter((g) => (cat === "All" || g.category === cat) && (!ql || g.name.toLowerCase().includes(ql) || g.category.toLowerCase().includes(ql)));
+
+  return (
+    <div className="admin-workspace">
+      <div className="admin-page-header">
+        <div>
+          <p className="admin-eyebrow">Medicines</p>
+          <h1>Select generic (active ingredient)</h1>
+          <p>Tanzania generic medicines reference list. Select one to return to the form.</p>
+        </div>
+        <button type="button" className="admin-outline-button" onClick={() => navigate(returnTo)}>Back to form</button>
+      </div>
+      <Card className="admin-table-card">
+        <div className="admin-card-heading">
+          <div><h2>Generics</h2><p>{filtered.length} shown</p></div>
+          <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search generic..." style={{padding:"10px 12px",border:"1px solid #dbe3ef",borderRadius:10}} />
+            <select value={cat} onChange={(e) => setCat(e.target.value)} style={{padding:"10px 12px",border:"1px solid #dbe3ef",borderRadius:10}}>
+              {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
+        </div>
+        {filtered.length === 0 ? <EmptyState title="No match" description="Try a different search." /> : (
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead><tr><th>Generic name</th><th>Category</th><th></th></tr></thead>
+              <tbody>
+                {filtered.map((g) => (
+                  <tr key={g.category + "::" + g.name}>
+                    <td><b>{g.name}</b></td>
+                    <td>{g.category}</td>
+                    <td><button type="button" className="admin-primary-button" onClick={() => navigate(returnTo, { state: { selectedGeneric: g.name } })}>Select</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
     </div>
   );
 }

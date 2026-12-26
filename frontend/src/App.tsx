@@ -136,6 +136,7 @@ const NurseTreatmentAssessScreen = lazyWithRetry(() => import("./screens/nurse-t
 const PharmacyScreen = lazyWithRetry(() => import("./screens/pharmacy").then((m) => ({ default: m.PharmacyScreen })));
 const MedicinesListScreen = lazyWithRetry(() => import("./screens/medicines").then((m) => ({ default: m.MedicinesListScreen })));
 const MedicineNewScreen = lazyWithRetry(() => import("./screens/medicines").then((m) => ({ default: m.MedicineNewScreen })));
+const GenericPickerScreen = lazyWithRetry(() => import("./screens/medicines").then((m) => ({ default: m.GenericPickerScreen })));
 const MedicineDetailScreen = lazyWithRetry(() => import("./screens/medicines").then((m) => ({ default: m.MedicineDetailScreen })));
 const StockScreen = lazyWithRetry(() => import("./screens/medicines").then((m) => ({ default: m.StockScreen })));
 const CheckoutScreen = lazyWithRetry(() => import("./screens/medicines").then((m) => ({ default: m.CheckoutScreen })));
@@ -438,6 +439,7 @@ export default function App() {
                 <Route path="/lab/results" element={<RequireRole role="lab_technician"><LabDashboardScreen section="results" /></RequireRole>} />
             <Route path="/pharmacy/dashboard" element={<RequireRole roles={["pharmacist","admin","coordinator","doctor","nurse","reception"]}><PharmacyScreen section="dashboard" /></RequireRole>} />
             <Route path="/pharmacy/catalogue" element={<RequireRole roles={["pharmacist","doctor","nurse","coordinator"]}><PharmacyScreen section="catalogue" /></RequireRole>} />
+            <Route path="/pharmacy/catalogue/new/generic" element={<RequireRole roles={["pharmacist","admin"]}><GenericPickerScreen /></RequireRole>} />
             <Route path="/pharmacy/catalogue/new" element={<RequireRole roles={["pharmacist","admin"]}><MedicineNewScreen /></RequireRole>} />
             <Route path="/pharmacy/inventory" element={<RequireRole roles={["pharmacist","coordinator"]}><PharmacyScreen section="inventory" /></RequireRole>} />
             <Route path="/pharmacy/inventory/new" element={<RequireRole roles={["pharmacist"]}><PharmacyScreen section="inventory-new" /></RequireRole>} />
@@ -449,6 +451,7 @@ export default function App() {
             <Route path="/pharmacy/reports" element={<RequireRole roles={["pharmacist","coordinator","admin"]}><PharmacyScreen section="reports" /></RequireRole>} />
             <Route path="/pharmacy/audit" element={<RequireRole roles={["pharmacist","admin","coordinator"]}><PharmacyScreen section="audit" /></RequireRole>} />
             <Route path="/medicines" element={<RequireSession><MedicinesListScreen /></RequireSession>} />
+            <Route path="/medicines/new/generic" element={<RequireSession><GenericPickerScreen /></RequireSession>} />
             <Route path="/medicines/new" element={<RequireSession><MedicineNewScreen /></RequireSession>} />
             <Route path="/medicines/:id" element={<RequireSession><MedicineDetailScreen /></RequireSession>} />
             <Route path="/stock" element={<RequireSession><StockScreen /></RequireSession>} />
