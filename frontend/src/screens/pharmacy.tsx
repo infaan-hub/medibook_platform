@@ -4,7 +4,7 @@ import { useToast, useSession } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
 import { createDispense, expiryReport, listBills, listDispenses, listInventory, listMedicines, listPharmacyPrescriptions, payBill, pharmacyAudit, pharmacyDashboard, pharmacyReports, saveBatch } from "../api/pharmacy";
 
-function money(v:any){ return new Intl.NumberFormat(undefined,{style:"currency",currency:"USD",maximumFractionDigits:2}).format(Number(v||0)); }
+function money(v:any){ return "TSh " + new Intl.NumberFormat(undefined,{maximumFractionDigits:0}).format(Math.round(Number(v||0))); }
 function d(v:any){ if(!v) return "-"; const x=new Date(v); return Number.isNaN(x.getTime())?String(v):x.toLocaleDateString(); }
 function dt(v:any){ if(!v) return "-"; const x=new Date(v); return Number.isNaN(x.getTime())?String(v):x.toLocaleString(); }
 
@@ -210,7 +210,7 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
 
       {section === "catalogue" && <>
         <Card className="admin-table-card"><div className="admin-card-heading"><div><h2>Medicine catalogue</h2><p>All registered medicines.</p></div><div style={{display:"flex",gap:8,alignItems:"center"}}><input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search medicines..." style={{padding:"10px 12px",border:"1px solid #dbe3ef",borderRadius:10}} />{canManage && <Link className="admin-primary-button" to="/pharmacy/catalogue/new">Add medicine</Link>}</div></div>
-          {filteredMedicines.length===0 ? <EmptyState title="No medicines" description="Add medicines to the catalogue." /> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Name</th><th>Category</th><th>Strength/Form</th><th>Stock</th><th>Reorder</th><th>Price</th></tr></thead><tbody>{stockRows.filter((m:any)=>filteredMedicines.some((f:any)=>f.id===m.id)).map((m:any)=>(<tr key={m.id}><td><b>{m.name}</b><div style={{fontSize:12,color:"#64748b"}}>{m.generic_name||""}</div></td><td>{m.category||"-"}</td><td>{[m.strength,m.form].filter(Boolean).join(" ")||"-"}</td><td>{m.stock}</td><td>{m.reorder_level}</td><td>{money(m.selling_price)}</td></tr>))}</tbody></table></div>}
+          {filteredMedicines.length===0 ? <EmptyState title="No medicines" description="Add medicines to the catalogue." /> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Name</th><th>Category</th><th>Strength/Form</th><th>Stock</th><th>Reorder</th><th>Price</th></tr></thead><tbody>{stockRows.filter((m:any)=>filteredMedicines.some((f:any)=>f.id===m.id)).map((m:any)=>(<tr key={m.id}><td><Link to={"/pharmacy/catalogue/"+m.id} style={{color:"#0f766e",fontWeight:700,textDecoration:"none"}}>{m.name}</Link><div style={{fontSize:12,color:"#64748b"}}>{m.generic_name||""}</div></td><td>{m.category||"-"}</td><td>{[m.strength,m.form].filter(Boolean).join(" ")||"-"}</td><td>{m.stock}</td><td>{m.reorder_level}</td><td>{money(m.selling_price)}</td></tr>))}</tbody></table></div>}
         </Card>
       </>}
 

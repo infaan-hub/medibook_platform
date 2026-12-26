@@ -341,3 +341,58 @@ export async function checkout(actor: AuthUser, body: any) {
   const total = items.reduce((sum: number, it: any) => sum + (toInt(it?.quantity) ?? 0), 0);
   return { ok: true, total, items: items.map((it: any) => ({ medicine_id: toInt(it.medicine_id), quantity: toInt(it.quantity) })) };
 }
+
+
+export async function updateMedicine(actor: AuthUser, id: number, body: any) {
+  assertManage(actor);
+  const med = await prisma.medicine.findUnique({ where: { id } });
+  if (!med) throw notFound("Medicine not found.");
+  const name = str(body?.name, 200) ?? med.name;
+  if (!name) throw badRequest("Medicine name is required.");
+  const unit = str(body?.unit_of_measure, 40) || med.unit_of_measure || med.unit || "each";
+  if (!UNIT_CHOICES.includes(unit)) throw badRequest("Invalid unit of measure.");
+  let category_id = med.category_id;
+  let categoryName = med.category;
+  if (body?.category_id !== undefined) {
+    if (body?.category_id === null || String(body.category_id).trim() === "") { category_id = null; categoryName = null; }
+    else {
+      const cid = toInt(body.category_id);
+      if (cid === null) throw badRequest("Invalid category.");
+      const cat = await prisma.category.findUnique({ where: { id: cid } });
+      if (!cat) throw badRequest("Category not found.");
+      category_id = cid; categoryName = cat.name;
+    }
+  }
+  const data: any = {
+    name,
+    generic_name: body?.generic_name !== undefined ? str(body.generic_name, 200) : med.generic_name,
+    category: categoryName,
+    category_id,
+    strength: body?.strength !== undefined ? str(body.strength, 80) : med.strength,
+    unit,
+    unit_of_measure: unit,
+    requires_prescription: body?.requires_prescription !== undefined ? (body.requires_prescription === true || body.requires_prescription === "true") : med.requires_prescription,
+    description: body?.description !== undefined ? str(body.description, 2000) : med.description,
+    reorder_level: body?.reorder_level !== undefined ? Math.max(0, toInt(body.reorder_level) ?? med.reorder_level) : med.reorder_level,
+  };
+  if (body?.selling_price !== undefined || body?.price_per_unit !== undefined) {
+    const sp = toNum(body?.selling_price ?? body?.price_per_unit);
+    if (sp !== null && sp >= 0) data.selling_price = sp;
+  }
+  return prisma.medicine.update({ where: { id }, data });
+}
+
+export async function deleteMedicine(actor: AuthUser, id: number) {
+  assertManage(actor);
+  const med = await prisma.medicine.findUnique({ where: { id } });
+  if (!med) throw notFound("Medicine not found.");
+  const dispCount = await prisma.pharmacyDispenseItem.count({ where: { medicine_id: id } });
+  if (dispCount > 0) throw badRequest("Cannot delete medicine with dispense history. Deactivate it instead.");
+  await prisma.$transaction(async (tx) => {
+    await tx.medicineBarcode.deleteMany({ where: { medicine_id: id } });
+    await tx.stockMovement.deleteMany({ where: { medicine_id: id } });
+    await tx.pharmacyBatch.deleteMany({ where: { medicine_id: id } });
+    await tx.medicine.delete({ where: { id } });
+  });
+  return { id };
+}
