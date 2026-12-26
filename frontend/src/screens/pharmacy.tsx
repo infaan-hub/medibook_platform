@@ -395,20 +395,25 @@ export function PharmacyBillingDetailScreen() {
       <Card className="admin-table-card">
         <div className="admin-card-heading"><div><h2>Bills / payment status</h2><p>Reception can approve as paid or unpaid.</p></div></div>
         <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Bill</th><th>Date</th><th>Total</th><th>Paid</th><th>Status</th><th>Action</th></tr></thead>
-          <tbody>{patientBills.map((b:any)=>(
+          <tbody>{patientBills.map((b:any)=>{
+            const isIpd = String(b.dispense?.type || "").toUpperCase() === "IPD" || !!b.dispense?.admission_id;
+            const role = String((user as any)?.role || "");
+            const pharmacistBlocked = role === "pharmacist" && isIpd;
+            return (
             <tr key={b.id}>
               <td>#{b.id}</td>
               <td>{dt(b.created_at)}</td>
               <td>{money(b.total_amount)}</td>
               <td>{money(b.paid_amount)}</td>
-              <td><span className={"admin-status-pill " + (b.status === "paid" ? "is-confirmed" : "is-pending")}>{b.status === "paid" ? "Paid" : "Unpaid"}</span></td>
+              <td><span className={"admin-status-pill " + (b.status === "paid" ? "is-confirmed" : "is-pending")}>{b.status === "paid" ? "Paid" : "Unpaid"}{isIpd ? " (IPD)" : ""}</span></td>
               <td style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-                {canApprove && b.status !== "paid" ? <button className="admin-primary-button" type="button" onClick={()=>void setStatus(b.id, "paid")}>Approve paid</button> : null}
-                {canApprove && b.status === "paid" ? <button className="admin-outline-button" type="button" onClick={()=>void setStatus(b.id, "unpaid")}>Mark unpaid</button> : null}
+                {canApprove && b.status !== "paid" && !pharmacistBlocked ? <button className="admin-primary-button" type="button" onClick={()=>void setStatus(b.id, "paid")}>Approve paid</button> : null}
+                {canApprove && b.status !== "paid" && pharmacistBlocked ? <span style={{color:"#64748b",fontSize:12}}>IPD - pharmacist cannot approve</span> : null}
+                {canApprove && b.status === "paid" && !pharmacistBlocked ? <button className="admin-outline-button" type="button" onClick={()=>void setStatus(b.id, "unpaid")}>Mark unpaid</button> : null}
                 {!canApprove ? <span style={{color:"#64748b"}}>-</span> : null}
               </td>
             </tr>
-          ))}</tbody>
+          );})}</tbody>
         </table></div>
       </Card>
     </div>

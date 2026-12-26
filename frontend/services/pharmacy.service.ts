@@ -170,10 +170,14 @@ export async function payBill(actor: AuthUser, body: any) {
   const role = String((actor as any)?.role || "");
   if (!["pharmacist","admin","reception"].includes(role)) throw badRequest("Not allowed.");
   const id = Number(body?.id);
-  const bill = await prisma.pharmacyBill.findUnique({ where: { id } });
+  const bill = await prisma.pharmacyBill.findUnique({ where: { id }, include: { dispense: true } }) as any;
   if (!bill) throw notFound("Bill not found.");
   // allow explicit status set (reception approval) or amount payment
   let status = String(body?.status || "").toLowerCase();
+  const isIpd = String(bill?.dispense?.type || "").toUpperCase() === "IPD" || !!bill?.dispense?.admission_id;
+  if (status === "paid" && role === "pharmacist" && isIpd) {
+    throw badRequest("Pharmacist cannot approve paid for IPD patients.");
+  }
   let paid = Number(bill.paid_amount || 0);
   if (status === "paid") { paid = Number(bill.total_amount || 0); }
   else if (status === "unpaid") { paid = 0; }
