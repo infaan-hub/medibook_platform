@@ -242,8 +242,8 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
       </>}
 
       {section === "prescriptions" && <Card className="admin-table-card"><div className="admin-card-heading"><div><h2>Prescription management</h2><p>OPD and IPD prescriptions from doctors. Confirm to dispense and reduce stock.</p></div></div>
-        {prescriptions.length===0 ? <EmptyState title="No prescriptions" description="Doctor prescriptions will appear here." /> : <div style={{display:"grid",gap:12}}>
-          {prescriptions.map((p:any)=>(
+        {prescriptions.filter((p:any)=>(p.items||[]).some((it:any)=>!(Math.max(0, Number(it.quantity||0)-Number(it.dispensed_qty||0))<=0 && Number(it.quantity||0)>0))).length===0 ? <EmptyState title="No pending prescriptions" description="Confirmed prescriptions are in Billing." /> : <div style={{display:"grid",gap:12}}>
+          {prescriptions.filter((p:any)=>(p.items||[]).some((it:any)=>!(Math.max(0, Number(it.quantity||0)-Number(it.dispensed_qty||0))<=0 && Number(it.quantity||0)>0))).map((p:any)=>(
             <div key={p.id} style={{border:"1px solid #e5e7eb",borderRadius:12,padding:12}}>
               <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
                 <div><b>{p.patient_name}</b><div style={{fontSize:12,color:"#64748b"}}>{dt(p.created_at)} ? {p.doctor_name||"-"}</div></div>
