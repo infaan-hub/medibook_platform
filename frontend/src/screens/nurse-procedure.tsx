@@ -1,23 +1,49 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useToast } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
 import { listIpdAdmissions } from "../api/ipd";
 import { listEquipment, recordEquipmentUsage } from "../api/equipment";
+import { listPharmacyPrescriptions } from "../api/pharmacy";
 
 function dataOf<T>(res: any): T { return (res as any)?.data ?? (res as any); }
 function money(v: any) { return "TSh " + new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(Math.round(Number(v || 0))); }
+function pname(p:any, fallback:string) { if (!p) return fallback; const n = (((p.first_name||"")+" "+(p.last_name||"")).trim() || p.username); return n || fallback; }
+
+type Row = { patient_id:number; patient_name:string; source:string; admission_id?:number; needs:string[]; ref?:any };
 
 export function NurseProcedureScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [rows, setRows] = useState<any[]>([]);
+  const [rows, setRows] = useState<Row[]>([]);
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res: any = await listIpdAdmissions();
-      const items = dataOf<any[]>(res) || [];
-      setRows(items.filter((a:any)=> String(a.status || "").toLowerCase() !== "discharged"));
+      const [admRes, presRes]: any[] = await Promise.all([listIpdAdmissions().catch(()=>({data:[]})), listPharmacyPrescriptions().catch(()=>({data:[]}))]);
+      const admissions = (dataOf<any[]>(admRes) || []).filter((a:any)=> String(a.status || "").toLowerCase() !== "discharged");
+      const prescriptions = dataOf<any[]>(presRes) || [];
+      const map = new Map<number, Row>();
+      for (const a of admissions) {
+        const pid = Number(a.patient_id);
+        if (!Number.isFinite(pid) || pid <= 0) continue;
+        const name = pname(a.patient, "Patient #"+pid);
+        const existing = map.get(pid);
+        const needs = ["Treatment","Prescription","Test","Vital"];
+        if (existing) { existing.source = existing.source.includes("IPD") ? existing.source : existing.source + ", IPD"; existing.admission_id = existing.admission_id || a.id; needs.forEach(n=>{ if(!existing.needs.includes(n)) existing.needs.push(n); }); existing.ref = existing.ref || a; }
+        else map.set(pid, { patient_id: pid, patient_name: name, source: "IPD", admission_id: a.id, needs, ref: a });
+      }
+      for (const p of prescriptions) {
+        const pid = Number(p.patient_id);
+        if (!Number.isFinite(pid) || pid <= 0) continue;
+        const name = p.patient_name || ("Patient #"+pid);
+        const hasPending = (p.items||[]).some((it:any)=>!(Math.max(0, Number(it.quantity||0)-Number(it.dispensed_qty||0))<=0 && Number(it.quantity||0)>0));
+        if (!hasPending && !(p.items||[]).length) continue;
+        const existing = map.get(pid);
+        const need = "Prescription";
+        if (existing) { if(!existing.source.includes("Walk-in/OPD")) existing.source = existing.source + ", Walk-in/OPD"; if(!existing.needs.includes(need)) existing.needs.push(need); }
+        else map.set(pid, { patient_id: pid, patient_name: name, source: "Walk-in/OPD", needs: [need, "Treatment", "Test", "Vital"] });
+      }
+      setRows(Array.from(map.values()).sort((a,b)=>a.patient_name.localeCompare(b.patient_name)));
       setError(null);
     } catch (e:any) { setError(e?.message ?? "Failed to load procedures."); }
     finally { setLoading(false); }
@@ -25,16 +51,15 @@ export function NurseProcedureScreen() {
   useEffect(() => { void load(); }, [load]);
   return (
     <div className="admin-workspace">
-      <div className="admin-page-header"><div><p className="admin-eyebrow">Nurse</p><h1>Medical Procedures</h1><p>Patients with treatment/prescription/test/vital needs requiring equipment.</p></div></div>
+      <div className="admin-page-header"><div><p className="admin-eyebrow">Nurse</p><h1>Medical Procedures</h1><p>Walk-in and IPD patients with treatment, prescription, test, or vital needs requiring equipment.</p></div></div>
       {error ? <ErrorState message={error} onRetry={() => void load()} /> : null}
       <Card className="admin-table-card">
         <div className="admin-card-heading"><div><h2>Patients</h2><p>Select a patient to view needs and request equipment.</p></div></div>
-        {loading ? <Skeleton lines={5} /> : rows.length === 0 ? <EmptyState title="No patients" description="No active inpatients found." /> : (
-          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Patient</th><th>Admission</th><th>Status</th><th></th></tr></thead>
-            <tbody>{rows.map((a:any)=>{
-              const p = a.patient; const name = p ? (((p.first_name||"")+" "+(p.last_name||"")).trim() || p.username) : ("Patient #"+a.patient_id);
-              return <tr key={a.id}><td><b>{name}</b></td><td>#{a.id}</td><td>{a.status || "-"}</td><td><Link className="admin-outline-button" to={"/nurse/procedure/"+a.id}>Open</Link></td></tr>;
-            })}</tbody>
+        {loading ? <Skeleton lines={5} /> : rows.length === 0 ? <EmptyState title="No patients" description="No walk-in/IPD patients with procedure needs found." /> : (
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Patient</th><th>Source</th><th>Needs</th><th></th></tr></thead>
+            <tbody>{rows.map((r)=> (
+              <tr key={r.patient_id}><td><b>{r.patient_name}</b></td><td>{r.source}</td><td>{r.needs.join(", ")}</td><td><Link className="admin-outline-button" to={"/nurse/procedure/"+r.patient_id + (r.admission_id ? ("?admission="+r.admission_id) : "")}>Open</Link></td></tr>
+            ))}</tbody>
           </table></div>
         )}
       </Card>
@@ -46,14 +71,21 @@ export function NurseProcedureDetailScreen() {
   const { id } = useParams();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [row, setRow] = useState<any>(null);
+  const [patientName, setPatientName] = useState<string>("");
+  const [admission, setAdmission] = useState<any>(null);
+  const [prescriptions, setPrescriptions] = useState<any[]>([]);
   const load = useCallback(async () => {
     if (!id) return;
     setLoading(true);
     try {
-      const res: any = await listIpdAdmissions();
-      const items = dataOf<any[]>(res) || [];
-      setRow(items.find((a:any)=> String(a.id) === String(id)) || null);
+      const [admRes, presRes]: any[] = await Promise.all([listIpdAdmissions().catch(()=>({data:[]})), listPharmacyPrescriptions().catch(()=>({data:[]}))]);
+      const admissions = dataOf<any[]>(admRes) || [];
+      const adm = admissions.find((a:any)=> String(a.patient_id) === String(id) && String(a.status||"").toLowerCase() !== "discharged") || admissions.find((a:any)=> String(a.patient_id) === String(id)) || null;
+      setAdmission(adm);
+      const pres = (dataOf<any[]>(presRes) || []).filter((p:any)=> String(p.patient_id) === String(id));
+      setPrescriptions(pres);
+      const name = adm ? pname(adm.patient, "Patient #"+id) : (pres[0]?.patient_name || ("Patient #"+id));
+      setPatientName(name);
       setError(null);
     } catch (e:any) { setError(e?.message ?? "Failed to load."); }
     finally { setLoading(false); }
@@ -61,26 +93,34 @@ export function NurseProcedureDetailScreen() {
   useEffect(() => { void load(); }, [load]);
   if (loading) return <div className="admin-workspace"><Skeleton lines={5} /></div>;
   if (error) return <div className="admin-workspace"><ErrorState message={error} onRetry={() => void load()} /></div>;
-  if (!row) return <div className="admin-workspace"><EmptyState title="Not found" description="Patient/admission not found." /></div>;
-  const p = row.patient; const name = p ? (((p.first_name||"")+" "+(p.last_name||"")).trim() || p.username) : ("Patient #"+row.patient_id);
+  const requestTo = "/nurse/procedure/"+id+"/request" + (admission?.id ? ("?admission="+admission.id) : "");
   return (
     <div className="admin-workspace">
       <div className="admin-page-header">
-        <div><p className="admin-eyebrow">Nurse Procedure</p><h1>{name}</h1><p>Admission #{row.id} ? status {row.status || "-"}</p></div>
+        <div><p className="admin-eyebrow">Nurse Procedure</p><h1>{patientName}</h1><p>Patient #{id}{admission ? (" ? Admission #"+admission.id+" ("+(admission.status||"-")+")") : " ? Walk-in/OPD"}</p></div>
         <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
           <Link className="admin-outline-button" to="/nurse/procedure">Back</Link>
-          <Link className="admin-primary-button" to={"/nurse/procedure/"+row.id+"/request"}>Request equipment</Link>
+          <Link className="admin-primary-button" to={requestTo}>Request equipment</Link>
         </div>
       </div>
       <Card className="admin-table-card">
-        <div className="admin-card-heading"><div><h2>Clinical needs</h2><p>Treatment, prescription, test or vital activities may require equipment. Use Request equipment to select and confirm usage.</p></div></div>
-        <div style={{display:"grid",gap:8}}>
-          <div><b>Patient:</b> {name}</div>
-          <div><b>Admission ID:</b> {row.id}</div>
-          <div><b>Ward/bed:</b> {row.ward || "-"} / {row.bed_number || "-"}</div>
-          <div><b>Admission status:</b> {row.status || "-"}</div>
-          <p style={{margin:"8px 0 0",color:"#64748b"}}>When performing treatment, prescriptions, lab tests, or vitals for this patient, request/confirm equipment below so stock and expenses are tracked.</p>
+        <div className="admin-card-heading"><div><h2>Clinical needs requiring equipment</h2><p>Treatment, prescription, test, or vital activities for this patient may require equipment. Request and confirm equipment used.</p></div></div>
+        <div style={{display:"grid",gap:10}}>
+          <div><b>Patient:</b> {patientName}</div>
+          <div><b>Source:</b> {admission ? "IPD" : "Walk-in/OPD"}{admission ? (" (ward "+(admission.ward || "-")+", bed "+(admission.bed_number || "-")+")") : ""}</div>
+          <div><b>Needs:</b> Treatment, Prescription, Test, Vital</div>
         </div>
+      </Card>
+      <Card className="admin-table-card">
+        <div className="admin-card-heading"><div><h2>Prescriptions / treatment items</h2><p>Prescriptions for this patient (may require equipment during administration).</p></div></div>
+        {prescriptions.length === 0 ? <EmptyState title="No prescriptions found" description="No prescriptions found for this patient. You can still request equipment for treatment/test/vital needs." /> : (
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Date</th><th>Prescription</th><th>Items</th><th>Status</th></tr></thead>
+            <tbody>{prescriptions.map((p:any)=>{
+              const pending = (p.items||[]).some((it:any)=>!(Math.max(0, Number(it.quantity||0)-Number(it.dispensed_qty||0))<=0 && Number(it.quantity||0)>0));
+              return <tr key={p.id}><td>{new Date(p.created_at).toLocaleString()}</td><td>#{p.id}</td><td>{(p.items||[]).map((it:any)=>it.medicine?.name || it.medication || "Medicine").join(", ") || "-"}</td><td>{pending ? "Pending" : "Dispensed"}</td></tr>;
+            })}</tbody>
+          </table></div>
+        )}
       </Card>
     </div>
   );
@@ -93,16 +133,18 @@ export function NurseProcedureRequestScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [equip, setEquip] = useState<any[]>([]);
-  const [admission, setAdmission] = useState<any>(null);
+  const [patientName, setPatientName] = useState<string>("");
   const [qty, setQty] = useState<Record<number, string>>({});
   const [context, setContext] = useState("vital");
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [eqRes, admRes]: any[] = await Promise.all([listEquipment(), listIpdAdmissions()]);
+      const [eqRes, admRes, presRes]: any[] = await Promise.all([listEquipment(), listIpdAdmissions().catch(()=>({data:[]})), listPharmacyPrescriptions().catch(()=>({data:[]}))]);
       setEquip(dataOf<any[]>(eqRes) || []);
-      const items = dataOf<any[]>(admRes) || [];
-      setAdmission(items.find((a:any)=> String(a.id) === String(id)) || null);
+      const admissions = dataOf<any[]>(admRes) || [];
+      const adm = admissions.find((a:any)=> String(a.patient_id) === String(id)) || null;
+      const pres = (dataOf<any[]>(presRes) || []).find((p:any)=> String(p.patient_id) === String(id)) || null;
+      setPatientName(adm ? pname(adm.patient, "Patient #"+id) : (pres?.patient_name || ("Patient #"+id)));
       setError(null);
     }
     catch(e:any){ setError(e?.message ?? "Failed to load equipment."); }
@@ -112,9 +154,11 @@ export function NurseProcedureRequestScreen() {
   const selected = equip.filter((e:any)=> Number(qty[e.id]||0) > 0);
   const submit = async () => {
     if (selected.length === 0) { notify("error","Select at least one equipment and quantity."); return; }
+    const patientId = Number(id);
+    if (!Number.isFinite(patientId) || patientId <= 0) { notify("error","Invalid patient."); return; }
     try {
       for (const e of selected) {
-        await recordEquipmentUsage(e.id, { quantity: Number(qty[e.id]), context, patient_id: Number((admission as any)?.patient_id || 0) || undefined, notes: "Requested for procedure/admission #" + id + (admission?.patient ? " (" + (((admission.patient.first_name||"")+" "+(admission.patient.last_name||"")).trim() || admission.patient.username) + ")" : "") });
+        await recordEquipmentUsage(e.id, { quantity: Number(qty[e.id]), context, patient_id: patientId, notes: "Requested for procedure ("+context+") - patient #" + patientId + (patientName ? " " + patientName : "") });
       }
       notify("success", "Equipment request confirmed and stock updated.");
       navigate("/nurse/procedure/" + id);
@@ -123,7 +167,7 @@ export function NurseProcedureRequestScreen() {
   return (
     <div className="admin-workspace">
       <div className="admin-page-header">
-        <div><p className="admin-eyebrow">Nurse Procedure</p><h1>Request equipment</h1><p>{admission?.patient ? ((((admission.patient.first_name||"")+" "+(admission.patient.last_name||"")).trim() || admission.patient.username) + " ? ") : ""}Select equipment used for treatment/prescription/test/vital and confirm.</p></div>
+        <div><p className="admin-eyebrow">Nurse Procedure</p><h1>Request equipment</h1><p>{patientName ? (patientName + " ? ") : ""}Select equipment used for treatment/prescription/test/vital and confirm.</p></div>
         <div style={{display:"flex",gap:8}}><Link className="admin-outline-button" to={"/nurse/procedure/"+id}>Back</Link></div>
       </div>
       {error ? <ErrorState message={error} onRetry={() => void load()} /> : null}
