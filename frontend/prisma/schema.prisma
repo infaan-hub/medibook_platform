@@ -1604,6 +1604,8 @@ model MediEquipment {
   id          Int      @id @default(autoincrement())
   name        String   @db.VarChar(200)
   description String?
+  kind        String   @default("vital") @db.VarChar(20) // vital | test
+  test_name   String?  @db.VarChar(120)
   unit        String   @default("piece") @db.VarChar(40)
   price       Float    @default(0)
   stock       Int      @default(0)

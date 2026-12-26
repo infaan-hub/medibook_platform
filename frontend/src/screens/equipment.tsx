@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useSession, useToast } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
 import { addEquipmentStock, createEquipment, deleteEquipment, getEquipment, listEquipment, recordEquipmentUsage, updateEquipment } from "../api/equipment";
@@ -16,8 +16,9 @@ export function EquipmentListScreen() {
   const [error, setError] = useState<string | null>(null);
   const [rows, setRows] = useState<any[]>([]);
   const [q, setQ] = useState("");
+  const [kind, setKind] = useState("all");
   const [showAdd, setShowAdd] = useState(false);
-  const [form, setForm] = useState<any>({ name: "", description: "", unit: "piece", price: "", stock: "" });
+  const [form, setForm] = useState<any>({ name: "", description: "", kind: "vital", test_name: "", unit: "piece", price: "", stock: "" });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -33,34 +34,47 @@ export function EquipmentListScreen() {
   const onCreate = async (e: any) => {
     e.preventDefault();
     try {
-      await createEquipment({ ...form, price: Number(form.price || 0), stock: Number(form.stock || 0) });
+      await createEquipment({ ...form, price: Number(form.price || 0), stock: Number(form.stock || 0), test_name: form.test_name || null });
       notify("success", "Equipment added.");
-      setForm({ name: "", description: "", unit: "piece", price: "", stock: "" });
+      setForm({ name: "", description: "", kind: "vital", test_name: "", unit: "piece", price: "", stock: "" });
       setShowAdd(false);
       await load();
     } catch (err: any) { notify("error", err?.message ?? "Could not add equipment."); }
   };
 
-  const filtered = rows.filter((r: any) => {
+  const filtered = useMemo(() => rows.filter((r: any) => {
+    if (kind !== "all" && r.kind !== kind) return false;
     const s = q.trim().toLowerCase();
     if (!s) return true;
-    return [r.name, r.description].some((v: any) => String(v || "").toLowerCase().includes(s));
-  });
+    return [r.name, r.description, r.test_name, r.kind].some((v: any) => String(v || "").toLowerCase().includes(s));
+  }), [rows, q, kind]);
+
+  const groups = useMemo(() => {
+    const map = new Map<string, any[]>();
+    for (const r of filtered) {
+      const key = r.kind === "test" ? ("Test: " + (r.test_name || "Other test")) : ("Vital: " + (r.test_name || "Vital supplies"));
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(r);
+    }
+    return Array.from(map.entries());
+  }, [filtered]);
 
   return (
     <div className="admin-workspace">
       <div className="admin-page-header">
-        <div><p className="admin-eyebrow">Pharmacy</p><h1>Medi-Equipment (Vital tools)</h1><p>Small vital-measurement supplies. Track stock, price and usage.</p></div>
+        <div><p className="admin-eyebrow">Pharmacy</p><h1>Medi-Equipment (Vital & Test tools)</h1><p>Small vital-measurement and test supplies. Track stock, price and usage.</p></div>
         {canManage ? <button className="admin-primary-button" type="button" onClick={() => setShowAdd((v) => !v)}>{showAdd ? "Close" : "Add equipment"}</button> : null}
       </div>
       {error ? <ErrorState message={error} onRetry={() => void load()} /> : null}
 
       {showAdd && canManage ? (
         <Card className="admin-chart-card">
-          <div className="admin-card-heading"><div><h2>Add equipment</h2><p>Name, description, unit, price and opening stock.</p></div></div>
+          <div className="admin-card-heading"><div><h2>Add equipment</h2><p>Name, kind, test name, description, unit, price and opening stock.</p></div></div>
           <form onSubmit={onCreate}>
             <div className="admin-form-grid">
               <TextField id="eqn" label="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+              <label className="admin-field"><span>Kind</span><select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}><option value="vital">Vital</option><option value="test">Test</option></select></label>
+              <TextField id="eqtn" label="Test name / group" value={form.test_name} onChange={(e) => setForm({ ...form, test_name: e.target.value })} hint="e.g. Pregnancy test (hCG) or Vital signs (general)" />
               <TextField id="eqd" label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
               <TextField id="equ" label="Unit" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} />
               <TextField id="eqp" label="Price (TSh)" type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} />
@@ -73,21 +87,33 @@ export function EquipmentListScreen() {
 
       <Card className="admin-table-card">
         <div className="admin-card-heading">
-          <div><h2>Vital tools / supplies</h2><p>{filtered.length} item(s)</p></div>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search equipment..." style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10 }} />
+          <div><h2>Vital & test supplies</h2><p>{filtered.length} item(s)</p></div>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search equipment..." style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10 }} />
+            <select value={kind} onChange={(e) => setKind(e.target.value)} style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10 }}>
+              <option value="all">All</option><option value="vital">Vital</option><option value="test">Test</option>
+            </select>
+          </div>
         </div>
         {loading ? <Skeleton lines={4} /> : filtered.length === 0 ? <EmptyState title="No equipment" description="No items found." /> : (
-          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Name</th><th>Description</th><th>Unit</th><th>Price</th><th>Stock</th></tr></thead>
-            <tbody>{filtered.map((r: any) => (
-              <tr key={r.id}>
-                <td><Link to={"/pharmacy/equip/" + r.id} style={{ color: "#0f766e", fontWeight: 700, textDecoration: "none" }}>{r.name}</Link></td>
-                <td>{r.description || "-"}</td>
-                <td>{r.unit || "-"}</td>
-                <td>{money(r.price)}</td>
-                <td>{r.stock ?? 0}</td>
-              </tr>
-            ))}</tbody>
-          </table></div>
+          <div style={{ display: "grid", gap: 16 }}>
+            {groups.map(([group, items]) => (
+              <div key={group}>
+                <h3 style={{ margin: "0 0 8px" }}>{group}</h3>
+                <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Name</th><th>Description</th><th>Unit</th><th>Price</th><th>Stock</th></tr></thead>
+                  <tbody>{items.map((r: any) => (
+                    <tr key={r.id}>
+                      <td><Link to={"/pharmacy/equip/" + r.id} style={{ color: "#0f766e", fontWeight: 700, textDecoration: "none" }}>{r.name}</Link></td>
+                      <td>{r.description || "-"}</td>
+                      <td>{r.unit || "-"}</td>
+                      <td>{money(r.price)}</td>
+                      <td>{r.stock ?? 0}</td>
+                    </tr>
+                  ))}</tbody>
+                </table></div>
+              </div>
+            ))}
+          </div>
         )}
       </Card>
     </div>
@@ -99,7 +125,6 @@ export function EquipmentDetailScreen() {
   const { notify } = useToast();
   const { user } = useSession();
   const navigate = useNavigate();
-  const location = useLocation();
   const canManage = CAN_MANAGE(user);
   const base = "/pharmacy/equip";
   const [row, setRow] = useState<any>(null);
@@ -117,7 +142,7 @@ export function EquipmentDetailScreen() {
       const res = await getEquipment(Number(id));
       const m = dataOf<any>(res);
       setRow(m);
-      setEdit({ name: m.name || "", description: m.description || "", unit: m.unit || "piece", price: m.price ?? 0, active: !!m.active });
+      setEdit({ name: m.name || "", description: m.description || "", kind: m.kind || "vital", test_name: m.test_name || "", unit: m.unit || "piece", price: m.price ?? 0, active: !!m.active });
       setError(null);
     } catch (e: any) { setError(e?.message ?? "Failed to load equipment."); }
   }, [id]);
@@ -130,7 +155,7 @@ export function EquipmentDetailScreen() {
     e.preventDefault();
     setSaving(true);
     try {
-      await updateEquipment(Number(id), { ...edit, price: Number(edit.price || 0) });
+      await updateEquipment(Number(id), { ...edit, price: Number(edit.price || 0), test_name: edit.test_name || null });
       notify("success", "Equipment updated.");
       await load();
     } catch (err: any) { notify("error", err?.message ?? "Could not update."); }
@@ -145,12 +170,8 @@ export function EquipmentDetailScreen() {
 
   const onAddStock = async (e: any) => {
     e.preventDefault();
-    try {
-      await addEquipmentStock(Number(id), { quantity: Number(stockQty) });
-      notify("success", "Stock added.");
-      setStockQty("");
-      await load();
-    } catch (err: any) { notify("error", err?.message ?? "Could not add stock."); }
+    try { await addEquipmentStock(Number(id), { quantity: Number(stockQty) }); notify("success", "Stock added."); setStockQty(""); await load(); }
+    catch (err: any) { notify("error", err?.message ?? "Could not add stock."); }
   };
 
   const onUse = async (e: any) => {
@@ -158,8 +179,7 @@ export function EquipmentDetailScreen() {
     try {
       await recordEquipmentUsage(Number(id), { quantity: Number(useQty), context: useContext, notes: useNotes || undefined });
       notify("success", "Usage recorded. Stock updated.");
-      setUseQty("1"); setUseNotes("");
-      await load();
+      setUseQty("1"); setUseNotes(""); await load();
     } catch (err: any) { notify("error", err?.message ?? "Could not record usage."); }
   };
 
@@ -174,9 +194,11 @@ export function EquipmentDetailScreen() {
       </div>
 
       <Card className="admin-table-card">
-        <div className="admin-card-heading"><div><h2>Equipment information</h2><p>Price and stock for this vital tool.</p></div></div>
+        <div className="admin-card-heading"><div><h2>Equipment information</h2><p>Kind, test name, price and stock.</p></div></div>
         <div className="admin-form-grid">
           <div><b>Name:</b> {row.name}</div>
+          <div><b>Kind:</b> {row.kind === "test" ? "Test" : "Vital"}</div>
+          <div><b>Test name / group:</b> {row.test_name || "-"}</div>
           <div><b>Unit:</b> {row.unit || "-"}</div>
           <div><b>Price:</b> {money(row.price)}</div>
           <div><b>Stock:</b> {row.stock ?? 0}</div>
@@ -191,6 +213,8 @@ export function EquipmentDetailScreen() {
           <form onSubmit={onSave}>
             <div className="admin-form-grid">
               <TextField id="en" label="Name" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} required />
+              <label className="admin-field"><span>Kind</span><select value={edit.kind} onChange={(e) => setEdit({ ...edit, kind: e.target.value })}><option value="vital">Vital</option><option value="test">Test</option></select></label>
+              <TextField id="etn" label="Test name / group" value={edit.test_name} onChange={(e) => setEdit({ ...edit, test_name: e.target.value })} />
               <TextField id="ed" label="Description" value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} />
               <TextField id="eu" label="Unit" value={edit.unit} onChange={(e) => setEdit({ ...edit, unit: e.target.value })} />
               <TextField id="ep" label="Price (TSh)" type="number" value={String(edit.price)} onChange={(e) => setEdit({ ...edit, price: e.target.value })} />
