@@ -222,6 +222,40 @@ export async function auditLogs(actor: AuthUser) {
 }
 
 
+export async function confirmEquipmentRequest(actor: AuthUser, body: any) {
+  const role = String((actor as any)?.role || "");
+  if (!["pharmacist","admin","nurse"].includes(role)) throw badRequest("Not allowed.");
+  const patientId = Math.floor(n(body?.patient_id));
+  if (!Number.isFinite(patientId) || patientId <= 0) throw badRequest("patient_id is required.");
+  const items = Array.isArray(body?.items) ? body.items : [];
+  const context = s(body?.context, 60) || "procedure";
+  const notes = s(body?.notes, 500);
+  const admissionId = body?.admission_id ? Math.floor(n(body.admission_id)) : null;
+  const type = admissionId ? "IPD" : (String(body?.type || "OPD").toUpperCase() === "IPD" ? "IPD" : "OPD");
+  const normalized = items.map((it:any)=>({ equipment_id: Math.floor(n(it?.equipment_id)), quantity: Math.max(0, Math.floor(n(it?.quantity))) })).filter((it:any)=>it.equipment_id>0 && it.quantity>0);
+  if (normalized.length === 0) throw badRequest("Select at least one equipment item.");
+  const result = await prisma.$transaction(async (tx) => {
+    let total = 0;
+    const usages:any[] = [];
+    for (const it of normalized) {
+      const eq: any = await tx.mediEquipment.findUnique({ where: { id: it.equipment_id } });
+      if (!eq) throw notFound("Equipment not found.");
+      if (Number(eq.stock || 0) < it.quantity) throw badRequest(`Insufficient stock for ${eq.name}.`);
+      const unitPrice = Number(eq.price || 0);
+      const lineTotal = unitPrice * it.quantity;
+      total += lineTotal;
+      const updated = await tx.mediEquipment.update({ where: { id: it.equipment_id }, data: { stock: { decrement: it.quantity } } });
+      const usage = await tx.mediEquipmentUsage.create({ data: { equipment_id: it.equipment_id, quantity: it.quantity, unit_price: unitPrice, total_price: lineTotal, used_by: (actor as any).id ?? null, patient_id: patientId, context, notes } as any });
+      usages.push({ usage, equipment: updated });
+    }
+    const dispense = await tx.pharmacyDispense.create({ data: { type, status: "dispensed", patient_id: patientId, admission_id: admissionId && admissionId > 0 ? admissionId : null, dispensed_by: (actor as any).id ?? 0, notes: notes || `Equipment request (${context})` } as any });
+    const bill = await tx.pharmacyBill.create({ data: { dispense_id: dispense.id, patient_id: patientId, total_amount: total, paid_amount: 0, status: total > 0 ? "unpaid" : "paid" } });
+    return { bill, usages, total };
+  });
+  await audit(actor, "equipment.request_confirmed", "bill", (result as any).bill?.id, { patient_id: patientId, total: (result as any).total, items: normalized.length });
+  return result;
+}
+
 export async function confirmPrescriptionItem(actor: AuthUser, body: any) {
   const role = String((actor as any)?.role || "");
   if (!["pharmacist","admin","nurse"].includes(role)) throw badRequest("Not allowed.");

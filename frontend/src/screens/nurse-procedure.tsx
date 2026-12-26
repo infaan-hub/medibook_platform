@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useToast } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
 import { listIpdAdmissions } from "../api/ipd";
-import { listEquipment, recordEquipmentUsage } from "../api/equipment";
+import { listEquipment } from "../api/equipment";
+import { pharmacyAction } from "../api/pharmacy";
 import { listPharmacyPrescriptions } from "../api/pharmacy";
 
 function dataOf<T>(res: any): T { return (res as any)?.data ?? (res as any); }
@@ -157,11 +158,13 @@ export function NurseProcedureRequestScreen() {
     const patientId = Number(id);
     if (!Number.isFinite(patientId) || patientId <= 0) { notify("error","Invalid patient."); return; }
     try {
-      for (const e of selected) {
-        await recordEquipmentUsage(e.id, { quantity: Number(qty[e.id]), context, patient_id: patientId, notes: "Requested for procedure ("+context+") - patient #" + patientId + (patientName ? " " + patientName : "") });
-      }
-      notify("success", "Equipment request confirmed and stock updated.");
-      navigate("/nurse/procedure/" + id);
+      const items = selected.map((e:any)=>({ equipment_id: e.id, quantity: Number(qty[e.id]) }));
+      const admissionId = new URLSearchParams(window.location.search).get("admission");
+      const res:any = await pharmacyAction({ action: "confirm_equipment_request", patient_id: patientId, context, admission_id: admissionId ? Number(admissionId) : undefined, notes: "Requested for procedure ("+context+") - patient #" + patientId + (patientName ? " " + patientName : ""), items });
+      const billId = (res as any)?.data?.bill?.id ?? (res as any)?.bill?.id;
+      notify("success", "Equipment request confirmed. Bill created.");
+      if (billId) navigate("/pharmacy/billing/" + billId);
+      else navigate("/pharmacy/billing");
     } catch (e:any) { notify("error", e?.message ?? "Could not confirm equipment request."); }
   };
   return (
