@@ -140,6 +140,8 @@ const GenericPickerScreen = lazyWithRetry(() => import("./screens/medicines").th
 const MedicineDetailScreen = lazyWithRetry(() => import("./screens/medicines").then((m) => ({ default: m.MedicineDetailScreen })));
 const StockScreen = lazyWithRetry(() => import("./screens/medicines").then((m) => ({ default: m.StockScreen })));
 const CheckoutScreen = lazyWithRetry(() => import("./screens/medicines").then((m) => ({ default: m.CheckoutScreen })));
+const EquipmentListScreen = lazyWithRetry(() => import("./screens/equipment").then((m) => ({ default: m.EquipmentListScreen })));
+const EquipmentDetailScreen = lazyWithRetry(() => import("./screens/equipment").then((m) => ({ default: m.EquipmentDetailScreen })));
 const IpdDoctorTreatmentNewScreen = lazyWithRetry(() => import("./screens/ipd-doctor").then((m) => ({ default: m.IpdDoctorTreatmentNewScreen })));
 const IpdDoctorMedicalTreatmentScreen = lazyWithRetry(() => import("./screens/ipd-doctor").then((m) => ({ default: m.IpdDoctorMedicalTreatmentScreen })));
 const IpdDoctorHistoryScreen = lazyWithRetry(() => import("./screens/ipd-doctor").then((m) => ({ default: m.IpdDoctorHistoryScreen })));
@@ -438,6 +440,10 @@ export default function App() {
                 <Route path="/lab/orders" element={<RequireRole role="lab_technician"><LabDashboardScreen section="orders" /></RequireRole>} />
                 <Route path="/lab/results" element={<RequireRole role="lab_technician"><LabDashboardScreen section="results" /></RequireRole>} />
             <Route path="/pharmacy/dashboard" element={<RequireRole roles={["pharmacist","admin","coordinator","doctor","nurse","reception"]}><PharmacyScreen section="dashboard" /></RequireRole>} />
+            <Route path="/pharmacy/equip" element={<RequireRole roles={["pharmacist","admin","nurse","lab_technician","doctor","coordinator"]}><EquipmentListScreen /></RequireRole>} />
+            <Route path="/pharmacy/equip/:id" element={<RequireRole roles={["pharmacist","admin","nurse","lab_technician","doctor","coordinator"]}><EquipmentDetailScreen /></RequireRole>} />
+            <Route path="/pharmacy/eqiup" element={<Navigate to="/pharmacy/equip" replace />} />
+            <Route path="/pharmacy/eqiup/:id" element={<Navigate to="/pharmacy/equip" replace />} />
             <Route path="/pharmacy/categories" element={<RequireRole roles={["pharmacist","admin","coordinator"]}><PharmacyScreen section="categories" /></RequireRole>} />
             <Route path="/pharmacy/catalogue" element={<RequireRole roles={["pharmacist","doctor","nurse","coordinator"]}><PharmacyScreen section="catalogue" /></RequireRole>} />
             <Route path="/pharmacy/catalogue/new/generic" element={<RequireRole roles={["pharmacist","admin"]}><GenericPickerScreen /></RequireRole>} />

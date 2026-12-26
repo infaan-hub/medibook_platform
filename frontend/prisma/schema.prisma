@@ -1597,3 +1597,36 @@ model PharmacyAuditLog {
   @@index([created_at])
   @@map("pharmacy_audit_log")
 }
+
+
+/// Small vital-measurement consumables/supplies sold/used via pharmacy.
+model MediEquipment {
+  id          Int      @id @default(autoincrement())
+  name        String   @db.VarChar(200)
+  description String?
+  unit        String   @default("piece") @db.VarChar(40)
+  price       Float    @default(0)
+  stock       Int      @default(0)
+  active      Boolean  @default(true)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+  usages      MediEquipmentUsage[]
+
+  @@map("medi_equipment")
+}
+
+model MediEquipmentUsage {
+  id            Int      @id @default(autoincrement())
+  equipment_id  Int
+  equipment     MediEquipment @relation(fields: [equipment_id], references: [id], onDelete: Cascade)
+  quantity      Int
+  unit_price    Float    @default(0)
+  total_price   Float    @default(0)
+  used_by       Int?
+  context       String?  @db.VarChar(60) // e.g. vital, lab, nurse
+  notes         String?
+  created_at    DateTime @default(now())
+
+  @@index([equipment_id, created_at])
+  @@map("medi_equipment_usage")
+}
