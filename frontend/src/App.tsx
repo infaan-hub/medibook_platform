@@ -1,6 +1,6 @@
 /**
  * MediBook root (PHASE 5 - React Authentication).
- * Providers â†’ routes. Guest-only screens render without the app shell;
+ * Providers -> routes. Guest-only screens render without the app shell;
  * every app screen sits behind RequireSession (+ RequireRole/RequirePatient
  * for finer role slices). Guests never reach the shell without a login.
  * The Splash hides once the boot probe resolves.
@@ -134,6 +134,11 @@ const NurseNotesScreen = lazyWithRetry(() => import("./screens/nurse-notes").the
 const NurseTreatmentTaskScreen = lazyWithRetry(() => import("./screens/nurse-treatment-task").then((m) => ({ default: m.NurseTreatmentTaskScreen })));
 const NurseTreatmentAssessScreen = lazyWithRetry(() => import("./screens/nurse-treatment-task").then((m) => ({ default: m.NurseTreatmentAssessScreen })));
 const PharmacyScreen = lazyWithRetry(() => import("./screens/pharmacy").then((m) => ({ default: m.PharmacyScreen })));
+const MedicinesListScreen = lazyWithRetry(() => import("./screens/medicines").then((m) => ({ default: m.MedicinesListScreen })));
+const MedicineNewScreen = lazyWithRetry(() => import("./screens/medicines").then((m) => ({ default: m.MedicineNewScreen })));
+const MedicineDetailScreen = lazyWithRetry(() => import("./screens/medicines").then((m) => ({ default: m.MedicineDetailScreen })));
+const StockScreen = lazyWithRetry(() => import("./screens/medicines").then((m) => ({ default: m.StockScreen })));
+const CheckoutScreen = lazyWithRetry(() => import("./screens/medicines").then((m) => ({ default: m.CheckoutScreen })));
 const IpdDoctorTreatmentNewScreen = lazyWithRetry(() => import("./screens/ipd-doctor").then((m) => ({ default: m.IpdDoctorTreatmentNewScreen })));
 const IpdDoctorMedicalTreatmentScreen = lazyWithRetry(() => import("./screens/ipd-doctor").then((m) => ({ default: m.IpdDoctorMedicalTreatmentScreen })));
 const IpdDoctorHistoryScreen = lazyWithRetry(() => import("./screens/ipd-doctor").then((m) => ({ default: m.IpdDoctorHistoryScreen })));
@@ -204,9 +209,9 @@ function hasOnboarded(): boolean {
  * The root route is deliberately unguarded.  It resolves the launch destination
  * before a guest can reach RequireSession (which would otherwise redirect to login).
  *
- *   already signed in       â†’ that role's home (no onboarding, no welcome)
- *   first ever visit        â†’ /onboarding â†’ /onboarding/welcome (sign up / sign in)
- *   signed out, seen before â†’ /login
+ *   already signed in       -> that role's home (no onboarding, no welcome)
+ *   first ever visit        -> /onboarding -> /onboarding/welcome (sign up / sign in)
+ *   signed out, seen before -> /login
  */
 function LaunchRoute() {
   const { status, user } = useSession();
@@ -275,7 +280,7 @@ export default function App() {
                   </RequireGuest>
                 }
               />
-              {/* Legacy /welcome bookmark â†’ the onboarding flow. */}
+              {/* Legacy /welcome bookmark -> the onboarding flow. */}
               <Route
                 path="/welcome"
                 element={<Navigate to="/onboarding/welcome" replace />}
@@ -433,7 +438,6 @@ export default function App() {
                 <Route path="/lab/results" element={<RequireRole role="lab_technician"><LabDashboardScreen section="results" /></RequireRole>} />
             <Route path="/pharmacy/dashboard" element={<RequireRole roles={["pharmacist","admin","coordinator","doctor","nurse","reception"]}><PharmacyScreen section="dashboard" /></RequireRole>} />
             <Route path="/pharmacy/catalogue" element={<RequireRole roles={["pharmacist","doctor","nurse","coordinator"]}><PharmacyScreen section="catalogue" /></RequireRole>} />
-            <Route path="/pharmacy/catalogue/new" element={<RequireRole roles={["pharmacist"]}><PharmacyScreen section="catalogue-new" /></RequireRole>} />
             <Route path="/pharmacy/inventory" element={<RequireRole roles={["pharmacist","coordinator"]}><PharmacyScreen section="inventory" /></RequireRole>} />
             <Route path="/pharmacy/inventory/new" element={<RequireRole roles={["pharmacist"]}><PharmacyScreen section="inventory-new" /></RequireRole>} />
             <Route path="/pharmacy/prescriptions" element={<RequireRole roles={["pharmacist","coordinator","doctor","nurse","reception"]}><PharmacyScreen section="prescriptions" /></RequireRole>} />
@@ -443,6 +447,11 @@ export default function App() {
             <Route path="/pharmacy/billing" element={<RequireRole roles={["pharmacist","reception","coordinator"]}><PharmacyScreen section="billing" /></RequireRole>} />
             <Route path="/pharmacy/reports" element={<RequireRole roles={["pharmacist","coordinator","admin"]}><PharmacyScreen section="reports" /></RequireRole>} />
             <Route path="/pharmacy/audit" element={<RequireRole roles={["pharmacist","admin","coordinator"]}><PharmacyScreen section="audit" /></RequireRole>} />
+            <Route path="/medicines" element={<RequireSession><MedicinesListScreen /></RequireSession>} />
+            <Route path="/medicines/new" element={<RequireSession><MedicineNewScreen /></RequireSession>} />
+            <Route path="/medicines/:id" element={<RequireSession><MedicineDetailScreen /></RequireSession>} />
+            <Route path="/stock" element={<RequireSession><StockScreen /></RequireSession>} />
+            <Route path="/checkout" element={<RequireSession><CheckoutScreen /></RequireSession>} />
                 <Route path="/doctor/lab-results/:id" element={<RequireRole role="doctor"><LabDashboardScreen section="results" /></RequireRole>} />
                 <Route path="/doctor/ipd" element={<RequireRole role="doctor"><ReceptionIpdScreen /></RequireRole>} />
                 <Route path="/doctor/ipd/:id" element={<RequireRole role="doctor"><IpdDoctorPatientDetailScreen /></RequireRole>} />

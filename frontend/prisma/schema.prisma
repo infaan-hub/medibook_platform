@@ -1429,6 +1429,7 @@ model IpdAssessment {
 model Medicine {
   id              Int              @id @default(autoincrement())
   name            String           @db.VarChar(200)
+  barcode         String?          @unique @db.VarChar(12)
   generic_name    String?          @db.VarChar(200)
   category        String?          @db.VarChar(120)
   form            String?          @db.VarChar(80)
@@ -1438,14 +1439,73 @@ model Medicine {
   reorder_level   Int              @default(0)
   selling_price   Float            @default(0)
   is_active       Boolean          @default(true)
+  // Medicines workflow (unit_of_measure driven type rules):
+  unit_of_measure      String?  @db.VarChar(40) // each|tablet|capsule|strip|bottle|ml|box|pack
+  requires_prescription Boolean  @default(false)
+  description          String?
+  photo                String?
+  total_packages       Int?
+  package_size         Int?
+  quantity             Int      @default(0)
+  category_id          Int?
   created_at      DateTime         @default(now())
   updated_at      DateTime         @updatedAt
   batches         PharmacyBatch[]
   dispense_items  PharmacyDispenseItem[]
+  categoryRef    Category?       @relation(fields: [category_id], references: [id], onDelete: SetNull)
+  unit_barcodes   MedicineBarcode[]
+  stock_movements StockMovement[]
 
   @@index([name])
   @@index([category])
+  @@index([unit_of_measure])
   @@map("pharmacy_medicine")
+}
+
+/// Category reference for medicines (selected via category_id on create).
+model Category {
+  id        Int      @id @default(autoincrement())
+  name      String   @db.VarChar(120) @unique
+  created_at DateTime @default(now())
+
+  medicines Medicine[]
+
+  @@map("med_category")
+}
+
+/// Stock ledger entry for a medicine (opening stock, additions, removals,
+/// counts and write-offs). type: IN | OUT | COUNT.
+model StockMovement {
+  id         Int      @id @default(autoincrement())
+  medicine_id Int
+  type       String   @db.VarChar(10) // IN | OUT | COUNT
+  quantity   Int
+  reason     String?  @db.VarChar(40)
+  notes      String?
+  actor_id   Int?
+  created_at DateTime @default(now())
+
+  medicine Medicine @relation(fields: [medicine_id], references: [id], onDelete: Cascade)
+
+  @@index([medicine_id, created_at])
+  @@map("stock_movement")
+}
+
+/// Unit barcode labels (one row per unit). `sold` marks units that have
+/// been sold, written off (DAMAGED/LOST/EXPIRED) or counted away.
+model MedicineBarcode {
+  id         Int      @id @default(autoincrement())
+  barcode    String   @unique @db.VarChar(12)
+  medicine_id Int
+  batch_id   Int?
+  sold       Boolean  @default(false)
+  created_at DateTime @default(now())
+
+  medicine Medicine @relation(fields: [medicine_id], references: [id], onDelete: Cascade)
+  batch    PharmacyBatch? @relation(fields: [batch_id], references: [id], onDelete: SetNull)
+
+  @@index([medicine_id])
+  @@map("medicine_barcode")
 }
 
 model PharmacyBatch {
@@ -1462,6 +1522,7 @@ model PharmacyBatch {
   received_at     DateTime  @default(now())
   created_at      DateTime  @default(now())
   updated_at      DateTime  @updatedAt
+  unit_barcodes   MedicineBarcode[]
 
   @@index([medicine_id])
   @@index([expiry_date])

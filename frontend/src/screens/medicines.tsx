@@ -1,0 +1,441 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useToast, useSession } from "../state/app-context";
+import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
+import {
+  addStock,
+  adjustStock,
+  checkout,
+  createMedicine,
+  getMedicine,
+  listCategories,
+  listMedicines,
+  listMovements,
+  listStock,
+} from "../api/medicines";
+
+const CAN_MANAGE = (user: any) => user?.role === "admin" || user?.role === "pharmacist";
+const PIECE_UNITS = ["each", "tablet", "capsule"];
+const PACKAGED_UNITS = ["each", "tablet", "capsule", "strip"];
+const UNIT_CHOICES = ["each", "tablet", "capsule", "strip", "bottle", "ml", "box", "pack"];
+
+function dataOf<T>(res: any): T {
+  return (res as any)?.data ?? (res as any);
+}
+
+export function MedicinesListScreen() {
+  const { notify } = useToast();
+  const { user } = useSession();
+  const canManage = CAN_MANAGE(user);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [rows, setRows] = useState<any[]>([]);
+  const [q, setQ] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await listMedicines(q || undefined);
+      setRows(dataOf<any[]>(res));
+      setError(null);
+    } catch (e: any) {
+      setError(e?.message ?? "Failed to load medicines.");
+    } finally {
+      setLoading(false);
+    }
+  }, [q]);
+  useEffect(() => { void load(); }, [load]);
+
+  return (
+    <div className="admin-workspace">
+      <div className="admin-page-header">
+        <div>
+          <p className="admin-eyebrow">Medicines</p>
+          <h1>Medicine catalogue</h1>
+          <p>Registered medicines with current stock.</p>
+        </div>
+        {canManage ? <Link className="admin-primary-button" to="/medicines/new">Add medicine</Link> : null}
+      </div>
+      {error ? <ErrorState message={error} onRetry={() => void load()} /> : null}
+      {loading ? <Skeleton lines={6} /> : (
+        <Card className="admin-table-card">
+          <div className="admin-card-heading">
+            <div>
+              <h2>Medicines</h2>
+              <p>All registered medicines.</p>
+            </div>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search medicines..." style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10 }} />
+          </div>
+          {rows.length === 0 ? <EmptyState title="No medicines" description="Add medicines to the catalogue." /> : (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead><tr><th>Name</th><th>Unit</th><th>Requires Rx</th><th>Stock</th></tr></thead>
+                <tbody>
+                  {rows.map((m: any) => (
+                    <tr key={m.id}>
+                      <td><b>{m.name}</b><div style={{ fontSize: 12, color: "#64748b" }}>{m.generic_name || "-"}</div></td>
+                      <td>{m.unit_of_measure || "-"}</td>
+                      <td>{m.requires_prescription ? "Yes" : "No"}</td>
+                      <td>{m.stock ?? 0}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      )}
+    </div>
+  );
+}
+
+export function MedicineNewScreen() {
+  const { notify } = useToast();
+  const navigate = useNavigate();
+  const [form, setForm] = useState<any>({ name: "", strength: "", generic_name: "", description: "", requires_prescription: false, unit_of_measure: "tablet", category_id: "", price_per_unit: "", total_packages: "", package_size: "", quantity: "", batch_no: "", expiry_date: "", package_cost: "", cost_per_unit: "" });
+  const [categories, setCategories] = useState<any[]>([]);
+
+  useEffect(() => {
+    listCategories().then((r: any) => setCategories(dataOf<any[]>(r)));
+  }, []);
+
+  const unit = form.unit_of_measure;
+  const isPackaged = PACKAGED_UNITS.includes(unit);
+  const set = (patch: any) => setForm((f: any) => ({ ...f, ...patch }));
+
+  const onSubmit = async (e: any) => {
+    e.preventDefault();
+    const payload: any = { name: form.name, unit_of_measure: unit, requires_prescription: !!form.requires_prescription };
+    if (form.strength) payload.strength = form.strength;
+    if (form.generic_name) payload.generic_name = form.generic_name;
+    if (form.description) payload.description = form.description;
+    if (form.category_id) payload.category_id = Number(form.category_id);
+    if (isPackaged) {
+      payload.price_per_unit = Number(form.price_per_unit);
+      payload.total_packages = Number(form.total_packages);
+      payload.package_size = Number(form.package_size);
+      if (form.package_cost) payload.package_cost = Number(form.package_cost);
+    } else {
+      payload.price_per_unit = Number(form.price_per_unit);
+      payload.quantity = Number(form.quantity);
+      if (form.cost_per_unit) payload.cost_per_unit = Number(form.cost_per_unit);
+    }
+    if (form.batch_no) payload.batch_no = form.batch_no;
+    if (form.expiry_date) payload.expiry_date = form.expiry_date;
+    try {
+      await createMedicine(payload);
+      notify("success", "Medicine created.");
+      navigate("/medicines");
+    } catch (err: any) {
+      notify("error", err?.message ?? "Could not create medicine.");
+    }
+  };
+
+  return (
+    <div className="admin-workspace">
+      <div className="admin-page-header">
+        <div>
+          <p className="admin-eyebrow">Medicines</p>
+          <h1>Add medicine</h1>
+          <p>Register a medicine. Type-specific fields appear after the unit of measure is selected.</p>
+        </div>
+        <Link className="admin-outline-button" to="/medicines">Back to catalogue</Link>
+      </div>
+      <form onSubmit={onSubmit}>
+        <Card className="admin-chart-card">
+          <div className="admin-card-heading"><div><h2>Common fields</h2><p>All medicine types.</p></div></div>
+          <div className="admin-form-grid">
+            <TextField id="mname" label="Name" value={form.name} onChange={(e) => set({ name: e.target.value })} required />
+            <TextField id="str" label="Strength" value={form.strength} onChange={(e) => set({ strength: e.target.value })} />
+            <TextField id="gname" label="Generic (active ingredient)" value={form.generic_name} onChange={(e) => set({ generic_name: e.target.value })} />
+            <TextField id="desc" label="Description" value={form.description} onChange={(e) => set({ description: e.target.value })} />
+            <label className="admin-field"><span>Unit of measure</span>
+              <select value={form.unit_of_measure} onChange={(e) => set({ unit_of_measure: e.target.value })}>
+                {UNIT_CHOICES.map((u: string) => <option key={u} value={u}>{u}</option>)}
+              </select>
+            </label>
+            <label className="admin-field"><span>Category</span>
+              <select value={form.category_id} onChange={(e) => set({ category_id: e.target.value })}>
+                <option value="">-</option>
+                {categories.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </label>
+            <label className="admin-field"><span>Requires Rx</span>
+              <input type="checkbox" checked={!!form.requires_prescription} onChange={(e) => set({ requires_prescription: e.target.checked })} />
+            </label>
+          </div>
+        </Card>
+        {isPackaged ? (
+          <Card className="admin-chart-card">
+            <div className="admin-card-heading"><div><h2>Packaging fields</h2><p>Selling price per unit, total packages, units per package.</p></div></div>
+            <div className="admin-form-grid">
+              <TextField id="pup" label={`Selling price per ${unit}`} type="number" value={form.price_per_unit} onChange={(e) => set({ price_per_unit: e.target.value })} required />
+              <TextField id="pc" label="Cost price per package" type="number" value={form.package_cost} onChange={(e) => set({ package_cost: e.target.value })} />
+              <TextField id="tp" label="Total packages" type="number" value={form.total_packages} onChange={(e) => set({ total_packages: e.target.value })} required />
+              <TextField id="pp" label={unit === "strip" ? "Strips per package" : "Pieces/Tablets/Capsules per package"} type="number" value={form.package_size} onChange={(e) => set({ package_size: e.target.value })} required />
+            </div>
+            <p>Opening stock = total packages × units per package.</p>
+          </Card>
+        ) : (
+          <Card className="admin-chart-card">
+            <div className="admin-card-heading"><div><h2>Stock fields</h2><p>Selling price per unit and quantity received.</p></div></div>
+            <div className="admin-form-grid">
+              <TextField id="pup2" label={`Selling price per ${unit}`} type="number" value={form.price_per_unit} onChange={(e) => set({ price_per_unit: e.target.value })} required />
+              <TextField id="cpu" label="Cost per unit" type="number" value={form.cost_per_unit} onChange={(e) => set({ cost_per_unit: e.target.value })} />
+              <TextField id="qty2" label="Quantity received" type="number" value={form.quantity} onChange={(e) => set({ quantity: e.target.value })} required />
+            </div>
+            <p>Opening stock = quantity received.</p>
+          </Card>
+        )}
+        <Card className="admin-chart-card">
+          <div className="admin-card-heading"><div><h2>Batch / expiry</h2><p>Required when opening stock is greater than zero.</p></div></div>
+          <div className="admin-form-grid">
+            <TextField id="bn" label="Batch number" value={form.batch_no} onChange={(e) => set({ batch_no: e.target.value })} />
+            <label className="admin-field"><span>Expiry date</span><input type="date" value={form.expiry_date} onChange={(e) => set({ expiry_date: e.target.value })} /></label>
+          </div>
+        </Card>
+        <div style={{ marginTop: 12 }}><button className="admin-primary-button" type="submit">Create medicine</button></div>
+      </form>
+    </div>
+  );
+}
+
+export function MedicineDetailScreen() {
+  const { id } = useParams<{ id: string }>();
+  const { notify } = useToast();
+  const [med, setMed] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [stockForm, setStockForm] = useState<any>({ total_packages: "", package_size: "", quantity: "", batch_no: "", expiry_date: "" });
+
+  const load = useCallback(async () => {
+    if (!id) return;
+    try {
+      const res = await getMedicine(Number(id));
+      setMed(dataOf<any>(res));
+      setError(null);
+    } catch (e: any) {
+      setError(e?.message ?? "Failed to load medicine.");
+    }
+  }, [id]);
+  useEffect(() => { void load(); }, [load]);
+
+  if (error) return <div className="admin-workspace"><ErrorState message={error} onRetry={() => void load()} /></div>;
+  if (!med) return <div className="admin-workspace"><Skeleton lines={4} /></div>;
+
+  const unit = med.unit_of_measure || med.unit || "";
+  const isPackaged = PIECE_UNITS.includes(unit);
+  const onAddStock = async (e: any) => {
+    e.preventDefault();
+    const payload: any = { batch_no: stockForm.batch_no, expiry_date: stockForm.expiry_date };
+    if (isPackaged) {
+      payload.total_packages = Number(stockForm.total_packages);
+      payload.package_size = Number(stockForm.package_size);
+    } else {
+      payload.quantity = Number(stockForm.quantity);
+    }
+    try {
+      await addStock(Number(id), payload);
+      notify("success", "Stock added.");
+      setStockForm({ total_packages: "", package_size: "", quantity: "", batch_no: "", expiry_date: "" });
+      await load();
+    } catch (err: any) {
+      notify("error", err?.message ?? "Could not add stock.");
+    }
+  };
+
+  return (
+    <div className="admin-workspace">
+      <div className="admin-page-header">
+        <div>
+          <p className="admin-eyebrow">Medicines</p>
+          <h1>{med.name}</h1>
+          <p>{[med.unit_of_measure, med.strength, med.generic_name].filter(Boolean).join(" ") || "-"}</p>
+        </div>
+        <Link className="admin-outline-button" to="/medicines">Back to catalogue</Link>
+      </div>
+      <Card className="admin-table-card">
+        <div className="admin-card-heading"><div><h2>Medicine details</h2><p>Unit: {unit} · Requires Rx: {med.requires_prescription ? "Yes" : "No"}</p></div></div>
+        <div><b>Stock:</b> {med.stock ?? med.quantity ?? 0}</div>
+        <div><b>Batch/expiry:</b> {(med.batches || []).map((b: any) => b.batch_number + " (" + new Date(b.expiry_date).toLocaleDateString() + ")").join(", ") || "-"}</div>
+      </Card>
+      <Card className="admin-chart-card">
+        <div className="admin-card-heading"><div><h2>Add stock</h2><p>Batch number and expiry are required.</p></div></div>
+        <form onSubmit={onAddStock}>
+          {isPackaged ? (
+            <div className="admin-form-grid">
+              <TextField id="tp" label="Total packages" type="number" value={stockForm.total_packages} onChange={(e) => setStockForm({ ...stockForm, total_packages: e.target.value })} required />
+              <TextField id="pp" label="Units per package" type="number" value={stockForm.package_size} onChange={(e) => setStockForm({ ...stockForm, package_size: e.target.value })} required />
+            </div>
+          ) : (
+            <div className="admin-form-grid">
+              <TextField id="q" label="Quantity to add" type="number" value={stockForm.quantity} onChange={(e) => setStockForm({ ...stockForm, quantity: e.target.value })} required />
+            </div>
+          )}
+          <TextField id="bn" label="Batch number" value={stockForm.batch_no} onChange={(e) => setStockForm({ ...stockForm, batch_no: e.target.value })} required />
+          <label className="admin-field"><span>Expiry date</span><input type="date" value={stockForm.expiry_date} onChange={(e) => setStockForm({ ...stockForm, expiry_date: e.target.value })} required /></label>
+          <div style={{ marginTop: 12 }}><button className="admin-primary-button" type="submit">Add stock</button></div>
+        </form>
+      </Card>
+    </div>
+  );
+}
+
+export function StockScreen() {
+  const { notify } = useToast();
+  const { user } = useSession();
+  const canManage = CAN_MANAGE(user);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [rows, setRows] = useState<any[]>([]);
+  const [movements, setMovements] = useState<any[]>([]);
+  const [q, setQ] = useState("");
+  const [lowOnly, setLowOnly] = useState(false);
+  const [adj, setAdj] = useState<any>({ medicine_id: "", reason: "ADJUSTMENT_IN", quantity: "", notes: "" });
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [sRes, mRes] = await Promise.all([listStock(q || undefined, lowOnly || undefined), listMovements()]);
+      setRows(dataOf<any[]>(sRes));
+      setMovements(dataOf<any[]>(mRes));
+      setError(null);
+    } catch (e: any) {
+      setError(e?.message ?? "Failed to load stock.");
+    } finally {
+      setLoading(false);
+    }
+  }, [q, lowOnly]);
+  useEffect(() => { void load(); }, [load]);
+
+  const onAdjust = async (e: any) => {
+    e.preventDefault();
+    try {
+      await adjustStock({ ...adj, medicine_id: Number(adj.medicine_id), quantity: Number(adj.quantity) });
+      notify("success", "Adjustment recorded.");
+      setAdj({ medicine_id: "", reason: "ADJUSTMENT_IN", quantity: "", notes: "" });
+      await load();
+    } catch (err: any) {
+      notify("error", err?.message ?? "Could not adjust stock.");
+    }
+  };
+
+  return (
+    <div className="admin-workspace">
+      <div className="admin-page-header"><div><p className="admin-eyebrow">Medicines</p><h1>Stock</h1><p>Stock list (low_only = quantity &lt;= 10) and movement ledger.</p></div></div>
+      {error ? <ErrorState message={error} onRetry={() => void load()} /> : null}
+      {loading ? <Skeleton lines={6} /> : (
+        <>
+          <Card className="admin-table-card">
+            <div className="admin-card-heading">
+              <div><h2>Stock list</h2><p>Current stock per medicine.</p></div>
+              <div>
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search..." style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10 }} />
+                <label><input type="checkbox" checked={lowOnly} onChange={(e) => setLowOnly(e.target.checked)} /> Low only (≤ 10)</label>
+              </div>
+            </div>
+            {rows.length === 0 ? <EmptyState title="No stock" description="No medicines found." /> : (
+              <div className="admin-table-wrap">
+                <table className="admin-table">
+                  <thead><tr><th>Medicine</th><th>Unit</th><th>Stock</th></tr></thead>
+                  <tbody>
+                    {rows.map((m: any) => (
+                      <tr key={m.id}><td><b>{m.name}</b></td><td>{m.unit_of_measure || "-"}</td><td>{m.stock ?? 0}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+          {canManage ? (
+            <Card className="admin-chart-card">
+              <div className="admin-card-heading"><div><h2>Adjust stock</h2><p>COUNT, DAMAGED, LOST, EXPIRED, ADJUSTMENT_IN, ADJUSTMENT_OUT.</p></div></div>
+              <form onSubmit={onAdjust}>
+                <div className="admin-form-grid">
+                  <label className="admin-field"><span>Medicine</span>
+                    <select value={adj.medicine_id} onChange={(e) => setAdj({ ...adj, medicine_id: e.target.value })}>
+                      <option value="">Select medicine...</option>
+                      {rows.map((m: any) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                    </select>
+                  </label>
+                  <label className="admin-field"><span>Reason</span>
+                    <select value={adj.reason} onChange={(e) => setAdj({ ...adj, reason: e.target.value })}>
+                      {["COUNT", "DAMAGED", "LOST", "EXPIRED", "ADJUSTMENT_IN", "ADJUSTMENT_OUT"].map((r) => <option key={r} value={r}>{r}</option>)}
+                    </select>
+                  </label>
+                  <TextField id="aq" label="Quantity" type="number" value={adj.quantity} onChange={(e) => setAdj({ ...adj, quantity: e.target.value })} required />
+                  <TextField id="an" label="Notes" value={adj.notes} onChange={(e) => setAdj({ ...adj, notes: e.target.value })} />
+                </div>
+                <div style={{ marginTop: 12 }}><button className="admin-primary-button" type="submit">Apply adjustment</button></div>
+              </form>
+            </Card>
+          ) : null}
+          <Card className="admin-table-card">
+            <div className="admin-card-heading"><div><h2>Movement ledger</h2><p>Stock movements.</p></div></div>
+            {movements.length === 0 ? <EmptyState title="No movements" description="Stock movements will appear here." /> : (
+              <div className="admin-table-wrap">
+                <table className="admin-table">
+                  <thead><tr><th>Time</th><th>Medicine</th><th>Type</th><th>Qty</th><th>Reason</th></tr></thead>
+                  <tbody>
+                    {movements.map((m: any) => (
+                      <tr key={m.id}>
+                        <td>{new Date(m.created_at).toLocaleString()}</td>
+                        <td>{m.medicine?.name || "-"}</td>
+                        <td>{m.type}</td>
+                        <td>{m.quantity}</td>
+                        <td>{m.reason || "-"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function CheckoutScreen() {
+  const { notify } = useToast();
+  const [rows, setRows] = useState<any[]>([]);
+  const [medId, setMedId] = useState("");
+  const [qty, setQty] = useState("1");
+  const [prescId, setPrescId] = useState("");
+  const selected = rows.find((m: any) => String(m.id) === String(medId));
+
+  useEffect(() => {
+    listStock().then((r: any) => setRows(dataOf<any[]>(r)));
+  }, []);
+
+  const onSubmit = async (e: any) => {
+    e.preventDefault();
+    try {
+      await checkout({ items: [{ medicine_id: Number(medId), quantity: Number(qty) }], prescription_id: prescId ? Number(prescId) : undefined });
+      notify("success", "Sale recorded.");
+    } catch (err: any) {
+      notify("error", err?.message ?? "Could not record sale.");
+    }
+  };
+
+  return (
+    <div className="admin-workspace">
+      <div className="admin-page-header"><div><p className="admin-eyebrow">Checkout</p><h1>Sell / checkout</h1><p>Deducts stock (batch FIFO) and marks unit labels sold.</p></div></div>
+      <form onSubmit={onSubmit}>
+        <Card className="admin-chart-card">
+          <div className="admin-form-grid">
+            <label className="admin-field"><span>Medicine</span>
+              <select value={medId} onChange={(e) => setMedId(e.target.value)}>
+                <option value="">Select medicine...</option>
+                {rows.map((m: any) => <option key={m.id} value={m.id}>{m.name} (stock {m.stock ?? 0})</option>)}
+              </select>
+            </label>
+            <TextField id="cq" label="Quantity" type="number" value={qty} onChange={(e) => setQty(e.target.value)} required />
+            {selected?.requires_prescription ? <TextField id="cp" label="Prescription ID" value={prescId} onChange={(e) => setPrescId(e.target.value)} required /> : null}
+          </div>
+          <div style={{ marginTop: 12 }}><button className="admin-primary-button" type="submit">Record sale</button></div>
+        </Card>
+      </form>
+    </div>
+  );
+}
