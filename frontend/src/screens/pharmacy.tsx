@@ -347,8 +347,8 @@ export function PharmacyBillingDetailScreen() {
     finally { setLoading(false); }
   }, [id]);
   useEffect(() => { void load(); }, [load]);
-  const setStatus = async (status: "paid"|"unpaid") => {
-    try { await pharmacyAction({ action: "pay_bill", id: Number(id), status }); notify("success", "Bill marked " + status + "."); await load(); }
+  const setStatus = async (billId:number, status: "paid"|"unpaid") => {
+    try { await pharmacyAction({ action: "pay_bill", id: billId, status }); notify("success", "Bill marked " + status + "."); await load(); }
     catch (e:any) { notify("error", e?.message ?? "Failed to update bill."); }
   };
   if (loading) return <div className="admin-workspace"><Skeleton lines={6} /></div>;
@@ -356,39 +356,60 @@ export function PharmacyBillingDetailScreen() {
   if (!bill) return <div className="admin-workspace"><EmptyState title="Bill not found" description="No bill." /></div>;
   const patient = bill.dispense?.patient;
   const patientName = patient ? (((patient.first_name||"")+" "+(patient.last_name||"")).trim() || patient.username) : "-";
-  const items = bill.dispense?.items || [];
+  const medItems = bill.medicine_items || bill.dispense?.items || [];
   const usages = bill.equipment_usages || [];
+  const patientBills = bill.patient_bills || [bill];
   return (
     <div className="admin-workspace">
       <div className="admin-page-header">
-        <div><p className="admin-eyebrow">Pharmacy Billing</p><h1>Bill #{bill.id}</h1><p>Patient: {patientName} ? Status: {bill.status}</p></div>
-        <div style={{display:"flex",gap:8}}>
+        <div><p className="admin-eyebrow">Pharmacy Billing</p><h1>Bill #{bill.id} - {patientName}</h1><p>Total bill for prescriptions/dispensed medicines and equipment used by this patient.</p></div>
+        <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
           <Link className="admin-outline-button" to="/pharmacy/billing">Back to billing</Link>
-          {canApprove && bill.status !== "paid" ? <button className="admin-primary-button" type="button" onClick={()=>void setStatus("paid")}>Mark paid</button> : null}
-          {canApprove && bill.status !== "unpaid" ? <button className="admin-outline-button" type="button" onClick={()=>void setStatus("unpaid")}>Mark unpaid</button> : null}
         </div>
       </div>
       <div className="admin-dashboard-grid">
         <Card className="admin-stat-card"><span className="admin-eyebrow">Medicine total</span><strong>{money(bill.totals?.medicine ?? bill.total_amount ?? 0)}</strong></Card>
         <Card className="admin-stat-card"><span className="admin-eyebrow">Equipment total</span><strong>{money(bill.totals?.equipment ?? 0)}</strong></Card>
-        <Card className="admin-stat-card"><span className="admin-eyebrow">Grand total</span><strong>{money((bill.totals?.grand ?? bill.total_amount) ?? 0)}</strong></Card>
-        <Card className="admin-stat-card"><span className="admin-eyebrow">Status</span><strong>{bill.status}</strong></Card>
+        <Card className="admin-stat-card"><span className="admin-eyebrow">Grand total</span><strong>{money(bill.totals?.grand ?? bill.total_amount ?? 0)}</strong></Card>
+        <Card className="admin-stat-card"><span className="admin-eyebrow">Balance</span><strong>{money(bill.totals?.balance ?? 0)}</strong></Card>
       </div>
+
       <Card className="admin-table-card">
-        <div className="admin-card-heading"><div><h2>Medicine expenses</h2><p>Medicines dispensed/confirmed for this bill.</p></div></div>
-        {items.length === 0 ? <EmptyState title="No medicine items" description="No items." /> : (
+        <div className="admin-card-heading"><div><h2>Medicine expenses (stock used)</h2><p>All dispensed/confirmed prescription medicines for this patient.</p></div></div>
+        {medItems.length === 0 ? <EmptyState title="No medicine items" description="No medicine expenses." /> : (
           <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Medicine</th><th>Qty</th><th>Unit price</th><th>Total</th></tr></thead>
-            <tbody>{items.map((it:any)=>(<tr key={it.id}><td>{it.medicine?.name || it.medicine_id}</td><td>{it.quantity}</td><td>{money(it.unit_price)}</td><td>{money(it.total_price)}</td></tr>))}</tbody>
+            <tbody>{medItems.map((it:any, idx:number)=>(<tr key={it.id ?? idx}><td>{it.medicine?.name || it.medicine_id}</td><td>{it.quantity}</td><td>{money(it.unit_price)}</td><td>{money(it.total_price)}</td></tr>))}</tbody>
           </table></div>
         )}
       </Card>
+
       <Card className="admin-table-card">
-        <div className="admin-card-heading"><div><h2>Equipment usage expenses</h2><p>Equipment used by this patient (when recorded with patient).</p></div></div>
+        <div className="admin-card-heading"><div><h2>Equipment usage expenses</h2><p>Equipment used by this patient.</p></div></div>
         {usages.length === 0 ? <EmptyState title="No equipment usage" description="No equipment usage recorded for this patient." /> : (
           <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Equipment</th><th>Qty</th><th>Unit price</th><th>Total</th><th>When</th></tr></thead>
             <tbody>{usages.map((u:any)=>(<tr key={u.id}><td>{u.equipment?.name || u.equipment_id}</td><td>{u.quantity}</td><td>{money(u.unit_price)}</td><td>{money(u.total_price)}</td><td>{dt(u.created_at)}</td></tr>))}</tbody>
           </table></div>
         )}
+      </Card>
+
+      <Card className="admin-table-card">
+        <div className="admin-card-heading"><div><h2>Bills / payment status</h2><p>Reception can approve as paid or unpaid.</p></div></div>
+        <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Bill</th><th>Date</th><th>Total</th><th>Paid</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>{patientBills.map((b:any)=>(
+            <tr key={b.id}>
+              <td>#{b.id}</td>
+              <td>{dt(b.created_at)}</td>
+              <td>{money(b.total_amount)}</td>
+              <td>{money(b.paid_amount)}</td>
+              <td><span className={"admin-status-pill " + (b.status === "paid" ? "is-confirmed" : "is-pending")}>{b.status === "paid" ? "Paid" : "Unpaid"}</span></td>
+              <td style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+                {canApprove && b.status !== "paid" ? <button className="admin-primary-button" type="button" onClick={()=>void setStatus(b.id, "paid")}>Approve paid</button> : null}
+                {canApprove && b.status === "paid" ? <button className="admin-outline-button" type="button" onClick={()=>void setStatus(b.id, "unpaid")}>Mark unpaid</button> : null}
+                {!canApprove ? <span style={{color:"#64748b"}}>-</span> : null}
+              </td>
+            </tr>
+          ))}</tbody>
+        </table></div>
       </Card>
     </div>
   );
