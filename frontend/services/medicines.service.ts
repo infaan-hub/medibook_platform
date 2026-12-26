@@ -90,7 +90,139 @@ async function applyBatchDelta(medicineId: number, current: number, newStock: nu
 // Service functions
 // ---------------------------------------------------------------------------
 
+const SEED_CATEGORIES = [
+  "Painkillers and fever medicines","Antibiotics","Malaria medicines","Antifungal medicines","Antiparasitic and deworming medicines","Gastrointestinal medicines","Allergy and respiratory medicines","Blood pressure and heart medicines","Diabetes medicines","Vitamins and supplements","Reproductive and maternal health medicines","Eye and ear medicines","Skin medicines","HIV and antiviral medicines"
+];
+
+const SEED_MEDICINES: { name: string; generic_name: string; category: string; unit_of_measure: string }[] = [
+  {name:"Paracetamol",generic_name:"Paracetamol",category:"Painkillers and fever medicines",unit_of_measure:"tablet"},
+  {name:"Ibuprofen",generic_name:"Ibuprofen",category:"Painkillers and fever medicines",unit_of_measure:"tablet"},
+  {name:"Diclofenac",generic_name:"Diclofenac",category:"Painkillers and fever medicines",unit_of_measure:"tablet"},
+  {name:"Aspirin",generic_name:"Aspirin",category:"Painkillers and fever medicines",unit_of_measure:"tablet"},
+  {name:"Naproxen",generic_name:"Naproxen",category:"Painkillers and fever medicines",unit_of_measure:"tablet"},
+  {name:"Mefenamic acid",generic_name:"Mefenamic acid",category:"Painkillers and fever medicines",unit_of_measure:"tablet"},
+  {name:"Tramadol",generic_name:"Tramadol",category:"Painkillers and fever medicines",unit_of_measure:"capsule"},
+  {name:"Morphine",generic_name:"Morphine",category:"Painkillers and fever medicines",unit_of_measure:"ml"},
+  {name:"Codeine",generic_name:"Codeine",category:"Painkillers and fever medicines",unit_of_measure:"tablet"},
+  {name:"Celecoxib",generic_name:"Celecoxib",category:"Painkillers and fever medicines",unit_of_measure:"capsule"},
+  {name:"Amoxicillin",generic_name:"Amoxicillin",category:"Antibiotics",unit_of_measure:"capsule"},
+  {name:"Amoxicillin + clavulanic acid",generic_name:"Amoxicillin + clavulanic acid",category:"Antibiotics",unit_of_measure:"tablet"},
+  {name:"Ampicillin",generic_name:"Ampicillin",category:"Antibiotics",unit_of_measure:"capsule"},
+  {name:"Azithromycin",generic_name:"Azithromycin",category:"Antibiotics",unit_of_measure:"tablet"},
+  {name:"Ciprofloxacin",generic_name:"Ciprofloxacin",category:"Antibiotics",unit_of_measure:"tablet"},
+  {name:"Metronidazole",generic_name:"Metronidazole",category:"Antibiotics",unit_of_measure:"tablet"},
+  {name:"Doxycycline",generic_name:"Doxycycline",category:"Antibiotics",unit_of_measure:"capsule"},
+  {name:"Ceftriaxone",generic_name:"Ceftriaxone",category:"Antibiotics",unit_of_measure:"bottle"},
+  {name:"Cefalexin (Cephalexin)",generic_name:"Cefalexin (Cephalexin)",category:"Antibiotics",unit_of_measure:"capsule"},
+  {name:"Erythromycin",generic_name:"Erythromycin",category:"Antibiotics",unit_of_measure:"tablet"},
+  {name:"Clindamycin",generic_name:"Clindamycin",category:"Antibiotics",unit_of_measure:"capsule"},
+  {name:"Gentamicin",generic_name:"Gentamicin",category:"Antibiotics",unit_of_measure:"bottle"},
+  {name:"Cloxacillin",generic_name:"Cloxacillin",category:"Antibiotics",unit_of_measure:"capsule"},
+  {name:"Phenoxymethylpenicillin (Penicillin V)",generic_name:"Phenoxymethylpenicillin (Penicillin V)",category:"Antibiotics",unit_of_measure:"tablet"},
+  {name:"Benzylpenicillin (Penicillin G)",generic_name:"Benzylpenicillin (Penicillin G)",category:"Antibiotics",unit_of_measure:"bottle"},
+  {name:"Cotrimoxazole (Trimethoprim/Sulfamethoxazole)",generic_name:"Cotrimoxazole (Trimethoprim/Sulfamethoxazole)",category:"Antibiotics",unit_of_measure:"tablet"},
+  {name:"Nitrofurantoin",generic_name:"Nitrofurantoin",category:"Antibiotics",unit_of_measure:"tablet"},
+  {name:"Chloramphenicol",generic_name:"Chloramphenicol",category:"Antibiotics",unit_of_measure:"capsule"},
+  {name:"Tetracycline",generic_name:"Tetracycline",category:"Antibiotics",unit_of_measure:"capsule"},
+  {name:"Artemether + Lumefantrine (ALu)",generic_name:"Artemether + Lumefantrine (ALu)",category:"Malaria medicines",unit_of_measure:"tablet"},
+  {name:"Artesunate",generic_name:"Artesunate",category:"Malaria medicines",unit_of_measure:"bottle"},
+  {name:"Quinine",generic_name:"Quinine",category:"Malaria medicines",unit_of_measure:"tablet"},
+  {name:"Sulfadoxine + pyrimethamine",generic_name:"Sulfadoxine + pyrimethamine",category:"Malaria medicines",unit_of_measure:"tablet"},
+  {name:"Dihydroartemisinin-piperaquine (DHA-PPQ)",generic_name:"Dihydroartemisinin-piperaquine (DHA-PPQ)",category:"Malaria medicines",unit_of_measure:"tablet"},
+  {name:"Primaquine",generic_name:"Primaquine",category:"Malaria medicines",unit_of_measure:"tablet"},
+  {name:"Fluconazole",generic_name:"Fluconazole",category:"Antifungal medicines",unit_of_measure:"capsule"},
+  {name:"Clotrimazole",generic_name:"Clotrimazole",category:"Antifungal medicines",unit_of_measure:"tablet"},
+  {name:"Griseofulvin",generic_name:"Griseofulvin",category:"Antifungal medicines",unit_of_measure:"tablet"},
+  {name:"Nystatin",generic_name:"Nystatin",category:"Antifungal medicines",unit_of_measure:"ml"},
+  {name:"Ketoconazole",generic_name:"Ketoconazole",category:"Antifungal medicines",unit_of_measure:"tablet"},
+  {name:"Miconazole",generic_name:"Miconazole",category:"Antifungal medicines",unit_of_measure:"box"},
+  {name:"Albendazole",generic_name:"Albendazole",category:"Antiparasitic and deworming medicines",unit_of_measure:"tablet"},
+  {name:"Mebendazole",generic_name:"Mebendazole",category:"Antiparasitic and deworming medicines",unit_of_measure:"tablet"},
+  {name:"Praziquantel",generic_name:"Praziquantel",category:"Antiparasitic and deworming medicines",unit_of_measure:"tablet"},
+  {name:"Ivermectin",generic_name:"Ivermectin",category:"Antiparasitic and deworming medicines",unit_of_measure:"tablet"},
+  {name:"Omeprazole",generic_name:"Omeprazole",category:"Gastrointestinal medicines",unit_of_measure:"capsule"},
+  {name:"Loperamide",generic_name:"Loperamide",category:"Gastrointestinal medicines",unit_of_measure:"capsule"},
+  {name:"Oral rehydration salts (ORS)",generic_name:"Oral rehydration salts (ORS)",category:"Gastrointestinal medicines",unit_of_measure:"pack"},
+  {name:"Metoclopramide",generic_name:"Metoclopramide",category:"Gastrointestinal medicines",unit_of_measure:"tablet"},
+  {name:"Ranitidine",generic_name:"Ranitidine",category:"Gastrointestinal medicines",unit_of_measure:"tablet"},
+  {name:"Hyoscine butylbromide",generic_name:"Hyoscine butylbromide",category:"Gastrointestinal medicines",unit_of_measure:"tablet"},
+  {name:"Magnesium trisilicate",generic_name:"Magnesium trisilicate",category:"Gastrointestinal medicines",unit_of_measure:"tablet"},
+  {name:"Bisacodyl",generic_name:"Bisacodyl",category:"Gastrointestinal medicines",unit_of_measure:"tablet"},
+  {name:"Lactulose",generic_name:"Lactulose",category:"Gastrointestinal medicines",unit_of_measure:"ml"},
+  {name:"Domperidone",generic_name:"Domperidone",category:"Gastrointestinal medicines",unit_of_measure:"tablet"},
+  {name:"Cetirizine",generic_name:"Cetirizine",category:"Allergy and respiratory medicines",unit_of_measure:"tablet"},
+  {name:"Salbutamol",generic_name:"Salbutamol",category:"Allergy and respiratory medicines",unit_of_measure:"bottle"},
+  {name:"Chlorpheniramine",generic_name:"Chlorpheniramine",category:"Allergy and respiratory medicines",unit_of_measure:"tablet"},
+  {name:"Prednisolone",generic_name:"Prednisolone",category:"Allergy and respiratory medicines",unit_of_measure:"tablet"},
+  {name:"Dexamethasone",generic_name:"Dexamethasone",category:"Allergy and respiratory medicines",unit_of_measure:"tablet"},
+  {name:"Aminophylline",generic_name:"Aminophylline",category:"Allergy and respiratory medicines",unit_of_measure:"tablet"},
+  {name:"Hydrocortisone",generic_name:"Hydrocortisone",category:"Allergy and respiratory medicines",unit_of_measure:"bottle"},
+  {name:"Loratadine",generic_name:"Loratadine",category:"Allergy and respiratory medicines",unit_of_measure:"tablet"},
+  {name:"Amlodipine",generic_name:"Amlodipine",category:"Blood pressure and heart medicines",unit_of_measure:"tablet"},
+  {name:"Losartan",generic_name:"Losartan",category:"Blood pressure and heart medicines",unit_of_measure:"tablet"},
+  {name:"Captopril",generic_name:"Captopril",category:"Blood pressure and heart medicines",unit_of_measure:"tablet"},
+  {name:"Hydrochlorothiazide",generic_name:"Hydrochlorothiazide",category:"Blood pressure and heart medicines",unit_of_measure:"tablet"},
+  {name:"Atenolol",generic_name:"Atenolol",category:"Blood pressure and heart medicines",unit_of_measure:"tablet"},
+  {name:"Nifedipine",generic_name:"Nifedipine",category:"Blood pressure and heart medicines",unit_of_measure:"tablet"},
+  {name:"Furosemide",generic_name:"Furosemide",category:"Blood pressure and heart medicines",unit_of_measure:"tablet"},
+  {name:"Methyldopa",generic_name:"Methyldopa",category:"Blood pressure and heart medicines",unit_of_measure:"tablet"},
+  {name:"Metformin",generic_name:"Metformin",category:"Diabetes medicines",unit_of_measure:"tablet"},
+  {name:"Glibenclamide",generic_name:"Glibenclamide",category:"Diabetes medicines",unit_of_measure:"tablet"},
+  {name:"Insulin (soluble/regular)",generic_name:"Insulin (soluble/regular)",category:"Diabetes medicines",unit_of_measure:"bottle"},
+  {name:"Gliclazide",generic_name:"Gliclazide",category:"Diabetes medicines",unit_of_measure:"tablet"},
+  {name:"Ferrous sulfate / Folic acid",generic_name:"Ferrous sulfate / Folic acid",category:"Vitamins and supplements",unit_of_measure:"tablet"},
+  {name:"Vitamin B complex",generic_name:"Vitamin B complex",category:"Vitamins and supplements",unit_of_measure:"tablet"},
+  {name:"Multivitamins",generic_name:"Multivitamins",category:"Vitamins and supplements",unit_of_measure:"tablet"},
+  {name:"Vitamin A",generic_name:"Vitamin A",category:"Vitamins and supplements",unit_of_measure:"capsule"},
+  {name:"Folic acid",generic_name:"Folic acid",category:"Vitamins and supplements",unit_of_measure:"tablet"},
+  {name:"Calcium supplements",generic_name:"Calcium supplements",category:"Vitamins and supplements",unit_of_measure:"tablet"},
+  {name:"Zinc sulfate",generic_name:"Zinc sulfate",category:"Vitamins and supplements",unit_of_measure:"tablet"},
+  {name:"Oxytocin",generic_name:"Oxytocin",category:"Reproductive and maternal health medicines",unit_of_measure:"bottle"},
+  {name:"Misoprostol",generic_name:"Misoprostol",category:"Reproductive and maternal health medicines",unit_of_measure:"tablet"},
+  {name:"Magnesium sulfate",generic_name:"Magnesium sulfate",category:"Reproductive and maternal health medicines",unit_of_measure:"bottle"},
+  {name:"Ethinylestradiol + Levonorgestrel",generic_name:"Ethinylestradiol + Levonorgestrel",category:"Reproductive and maternal health medicines",unit_of_measure:"tablet"},
+  {name:"Medroxyprogesterone (Depo injection)",generic_name:"Medroxyprogesterone (Depo injection)",category:"Reproductive and maternal health medicines",unit_of_measure:"bottle"},
+  {name:"Levonorgestrel",generic_name:"Levonorgestrel",category:"Reproductive and maternal health medicines",unit_of_measure:"tablet"},
+  {name:"Chloramphenicol eye drops/ointment",generic_name:"Chloramphenicol",category:"Eye and ear medicines",unit_of_measure:"bottle"},
+  {name:"Gentamicin eye/ear drops",generic_name:"Gentamicin",category:"Eye and ear medicines",unit_of_measure:"bottle"},
+  {name:"Ciprofloxacin eye/ear drops",generic_name:"Ciprofloxacin",category:"Eye and ear medicines",unit_of_measure:"bottle"},
+  {name:"Tetracycline eye ointment",generic_name:"Tetracycline",category:"Eye and ear medicines",unit_of_measure:"box"},
+  {name:"Hydrocortisone cream",generic_name:"Hydrocortisone",category:"Skin medicines",unit_of_measure:"box"},
+  {name:"Clotrimazole cream",generic_name:"Clotrimazole",category:"Skin medicines",unit_of_measure:"box"},
+  {name:"Benzoyl peroxide",generic_name:"Benzoyl peroxide",category:"Skin medicines",unit_of_measure:"box"},
+  {name:"Permethrin",generic_name:"Permethrin",category:"Skin medicines",unit_of_measure:"box"},
+  {name:"Silver sulfadiazine",generic_name:"Silver sulfadiazine",category:"Skin medicines",unit_of_measure:"box"},
+  {name:"Mupirocin",generic_name:"Mupirocin",category:"Skin medicines",unit_of_measure:"box"},
+  {name:"Tenofovir",generic_name:"Tenofovir",category:"HIV and antiviral medicines",unit_of_measure:"tablet"},
+  {name:"Lamivudine",generic_name:"Lamivudine",category:"HIV and antiviral medicines",unit_of_measure:"tablet"},
+  {name:"Dolutegravir",generic_name:"Dolutegravir",category:"HIV and antiviral medicines",unit_of_measure:"tablet"},
+  {name:"Efavirenz",generic_name:"Efavirenz",category:"HIV and antiviral medicines",unit_of_measure:"tablet"},
+  {name:"Zidovudine",generic_name:"Zidovudine",category:"HIV and antiviral medicines",unit_of_measure:"tablet"},
+  {name:"Abacavir",generic_name:"Abacavir",category:"HIV and antiviral medicines",unit_of_measure:"tablet"},
+  {name:"Nevirapine",generic_name:"Nevirapine",category:"HIV and antiviral medicines",unit_of_measure:"tablet"},
+  {name:"Acyclovir",generic_name:"Acyclovir",category:"HIV and antiviral medicines",unit_of_measure:"tablet"},
+  {name:"Valacyclovir",generic_name:"Valacyclovir",category:"HIV and antiviral medicines",unit_of_measure:"tablet"}
+];
+
+export async function ensureMedicineSeed(_actor: AuthUser) {
+  for (const name of SEED_CATEGORIES) {
+    const exists = await prisma.category.findFirst({ where: { name: { equals: name, mode: "insensitive" } } });
+    if (!exists) await prisma.category.create({ data: { name } });
+  }
+  const cats = await prisma.category.findMany();
+  const byCat = new Map(cats.map((c) => [c.name.toLowerCase(), c]));
+  const existing = await prisma.medicine.findMany({ select: { name: true, generic_name: true } });
+  const have = new Set(existing.map((m) => (String(m.name || "").toLowerCase() + "::" + String(m.generic_name || "").toLowerCase())));
+  for (const m of SEED_MEDICINES) {
+    const key = m.name.toLowerCase() + "::" + m.generic_name.toLowerCase();
+    if (have.has(key)) continue;
+    const cat = byCat.get(m.category.toLowerCase());
+    await prisma.medicine.create({ data: { name: m.name, generic_name: m.generic_name, category: cat?.name || m.category, category_id: cat?.id || null, unit: m.unit_of_measure, unit_of_measure: m.unit_of_measure, selling_price: 0, quantity: 0, reorder_level: 10, requires_prescription: false } });
+  }
+}
+
 export async function listCategories(_actor: AuthUser) {
+  await ensureMedicineSeed(_actor);
   return prisma.category.findMany({ orderBy: { name: "asc" } });
 }
 
