@@ -1443,7 +1443,6 @@ model Medicine {
   unit_of_measure      String?  @db.VarChar(40) // each|tablet|capsule|strip|bottle|ml|box|pack
   requires_prescription Boolean  @default(false)
   description          String?
-  photo                String?
   total_packages       Int?
   package_size         Int?
   quantity             Int      @default(0)

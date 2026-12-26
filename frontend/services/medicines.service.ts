@@ -126,7 +126,6 @@ export async function createMedicine(actor: AuthUser, body: any) {
   const strength = str(body?.strength, 80);
   const generic_name = str(body?.generic_name, 200);
   const description = str(body?.description, 2000);
-  const photo = str(body?.photo, 255);
   const requires_prescription = body?.requires_prescription === true || body?.requires_prescription === "true";
   let category_id: number | null = null;
   if (body?.category_id !== null && body?.category_id !== undefined && String(body.category_id).trim() !== "") {
@@ -177,7 +176,6 @@ export async function createMedicine(actor: AuthUser, body: any) {
       unit_of_measure: unit,
       requires_prescription,
       description,
-      photo,
       selling_price: pricePerUnit ?? 0,
       total_packages,
       package_size,

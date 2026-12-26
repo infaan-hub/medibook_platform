@@ -198,7 +198,6 @@ export function MedicineNewScreen() {
               <input type="checkbox" checked={!!form.requires_prescription} onChange={(e) => set({ requires_prescription: e.target.checked })} />
             </label>
             <TextField id="desc" label="Description" value={form.description} onChange={(e) => set({ description: e.target.value })} />
-            <div className="admin-field"><span>Photo</span><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled /><small>PNG/JPEG/WEBP/GIF, max 5 MB (uploaded after create).</small></div>
             <div className="admin-field"><span>Barcode</span><input readOnly value="Auto-generated (12-digit) on create" /></div>
           </div>
         </Card>
