@@ -116,6 +116,10 @@ export async function createDispense(actor: AuthUser, body: any) {
       total += lineTotal;
       prepared.push({ medicine_id: medicineId, batch_id: batch.id, quantity: qty, unit_price: unitPrice, total_price: lineTotal });
       await tx.pharmacyBatch.update({ where: { id: batch.id }, data: { quantity: { decrement: qty } } });
+      const nextUnits = Math.max(0, (med.quantity || 0) - qty);
+      const nextPackages = med.package_size && med.package_size > 0 ? Math.floor(nextUnits / med.package_size) : (med.total_packages ?? null);
+      await tx.medicine.update({ where: { id: medicineId }, data: { quantity: { decrement: qty }, ...(nextPackages !== null ? { total_packages: nextPackages } : {}) } as any });
+      await tx.stockMovement.create({ data: { medicine_id: medicineId, type: "OUT", quantity: qty, notes: "Pharmacy dispense" } as any });
     }
     const dispense = await tx.pharmacyDispense.create({ data: {
       type, status: "dispensed", patient_id: patientId, admission_id: body?.admission_id ? Number(body.admission_id) : null,
@@ -195,21 +199,26 @@ export async function confirmPrescriptionItem(actor: AuthUser, body: any) {
   if (!medId) throw badRequest("No medicine linked to this prescription item.");
   const med = await prisma.medicine.findUnique({ where: { id: medId } });
   if (!med) throw notFound("Medicine not found.");
-  let qty = Math.max(1, i(body?.quantity ?? item.quantity ?? 1));
+  const requested = Math.max(1, i(body?.quantity ?? item.quantity ?? 1));
   const mode = String(body?.dosage_mode ?? item.dosage_mode ?? "units").toLowerCase();
-  if (mode === "package" && med.package_size && med.package_size > 0) {
-    qty = qty * med.package_size;
+  // package => convert packages to base units; units => base units directly
+  let qtyUnits = requested;
+  if (mode === "package") {
+    if (!med.package_size || med.package_size <= 0) throw badRequest("Package size is not set for " + med.name + ". Use units mode.");
+    qtyUnits = requested * med.package_size;
   }
-  if ((med.quantity || 0) < qty) throw badRequest("Insufficient stock for " + med.name + ". Available: " + (med.quantity || 0));
+  if ((med.quantity || 0) < qtyUnits) throw badRequest("Insufficient stock for " + med.name + ". Available: " + (med.quantity || 0) + " units.");
   // decrement medicine stock and a matching batch (FEFO)
-  const batch = await prisma.pharmacyBatch.findFirst({ where: { medicine_id: medId, quantity: { gte: qty } }, orderBy: { expiry_date: "asc" } });
+  const batch = await prisma.pharmacyBatch.findFirst({ where: { medicine_id: medId, quantity: { gte: qtyUnits } }, orderBy: { expiry_date: "asc" } });
   if (!batch) throw badRequest("No batch with enough stock for " + med.name + ".");
+  const nextUnits = Math.max(0, (med.quantity || 0) - qtyUnits);
+  const nextPackages = med.package_size && med.package_size > 0 ? Math.floor(nextUnits / med.package_size) : (med.total_packages ?? null);
   await prisma.$transaction(async (tx) => {
-    await tx.pharmacyBatch.update({ where: { id: batch.id }, data: { quantity: { decrement: qty } } });
-    await tx.medicine.update({ where: { id: medId }, data: { quantity: { decrement: qty } } });
-    await tx.stockMovement.create({ data: { medicine_id: medId, type: "OUT", quantity: qty, notes: "Prescription dispense (item #" + itemId + ")" } as any });
-    await tx.prescriptionItem.update({ where: { id: itemId }, data: { dispensed_qty: { increment: qty }, dispensed_at: new Date() } as any });
+    await tx.pharmacyBatch.update({ where: { id: batch.id }, data: { quantity: { decrement: qtyUnits } } });
+    await tx.medicine.update({ where: { id: medId }, data: { quantity: { decrement: qtyUnits }, ...(nextPackages !== null ? { total_packages: nextPackages } : {}) } as any });
+    await tx.stockMovement.create({ data: { medicine_id: medId, type: "OUT", quantity: qtyUnits, notes: "Prescription dispense (item #" + itemId + ", " + requested + " " + mode + ")" } as any });
+    await tx.prescriptionItem.update({ where: { id: itemId }, data: { dispensed_qty: { increment: qtyUnits }, dispensed_at: new Date() } as any });
   });
-  await audit(actor, "prescription.dispensed", "prescription_item", itemId, { medicine: med.name, quantity: qty });
-  return { ok: true, medicine_id: medId, quantity: qty };
+  await audit(actor, "prescription.dispensed", "prescription_item", itemId, { medicine: med.name, quantity: qtyUnits, mode, requested });
+  return { ok: true, medicine_id: medId, quantity: qtyUnits, mode, requested };
 }
