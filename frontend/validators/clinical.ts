@@ -65,9 +65,13 @@ export const prescriptionItemSchema = z
       .trim()
       .min(1, REQUIRED)
       .max(200, "Ensure this string has at most 200 characters."),
+    medicine_id: nullableInt(1, 2000000000),
     dosage: z.string().max(100, "Ensure this string has at most 100 characters.").optional(),
+    usage: z.string().max(40, "Ensure this string has at most 40 characters.").optional(),
     frequency: z.string().max(100, "Ensure this string has at most 100 characters.").optional(),
     route: z.string().max(50, "Ensure this string has at most 50 characters.").optional(),
+    dosage_mode: z.string().max(20, "Ensure this string has at most 20 characters.").optional(),
+    quantity: nullableInt(0, 500000),
     duration_days: nullableInt(1, 365),
     refills: z
       .union([z.string(), z.number()])

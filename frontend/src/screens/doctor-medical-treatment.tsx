@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { formatDate as intlDate } from "../lib/intl";
 import { completeAppointment } from "../api/appointments";
 import { getPatientProfileById } from "../api/patients";
@@ -94,9 +94,13 @@ function fmtGender(g: string): string {
 
 interface MedRow {
   medication: string;
+  medicine_id?: number | null;
   dosage: string;
+  usage: string;
   frequency: string;
   route: string;
+  dosage_mode: string; // package | units
+  quantity: string;
   duration_days: string;
   refills: string;
   instructions: string;
@@ -115,9 +119,13 @@ interface TForm {
 
 const EMPTY_ROW: MedRow = {
   medication: "",
+  medicine_id: null,
   dosage: "",
+  usage: "",
   frequency: "",
   route: "",
+  dosage_mode: "units",
+  quantity: "",
   duration_days: "",
   refills: "0",
   instructions: "",
@@ -140,32 +148,32 @@ function toPrescriptionItems(rows: MedRow[]): PrescriptionItemInput[] {
     .filter((row) => row.medication.trim() !== "")
     .map((row) => ({
       medication: row.medication.trim(),
+      medicine_id: row.medicine_id ?? null,
       dosage: row.dosage.trim(),
+      usage: row.usage.trim(),
       frequency: row.frequency.trim(),
       route: row.route.trim(),
+      dosage_mode: row.dosage_mode || "",
+      quantity: row.quantity.trim() === "" ? null : Number(row.quantity),
       duration_days: row.duration_days.trim() === "" ? null : Number(row.duration_days),
       refills: row.refills.trim() === "" ? 0 : Number(row.refills),
       instructions: row.instructions.trim(),
     }));
 }
 
-function rowFromItem(item: {
-  medication: string;
-  dosage: string;
-  frequency: string;
-  route: string;
-  duration_days: number | null;
-  refills: number;
-  instructions: string;
-}): MedRow {
+function rowFromItem(item: any): MedRow {
   return {
-    medication: item.medication,
-    dosage: item.dosage,
-    frequency: item.frequency,
-    route: item.route,
-    duration_days: item.duration_days === null ? "" : String(item.duration_days),
-    refills: String(item.refills),
-    instructions: item.instructions,
+    medication: item.medication || "",
+    medicine_id: item.medicine_id ?? null,
+    dosage: item.dosage || "",
+    usage: item.usage || "",
+    frequency: item.frequency || "",
+    route: item.route || "",
+    dosage_mode: item.dosage_mode || "units",
+    quantity: item.quantity === null || item.quantity === undefined ? "" : String(item.quantity),
+    duration_days: item.duration_days === null || item.duration_days === undefined ? "" : String(item.duration_days),
+    refills: String(item.refills ?? 0),
+    instructions: item.instructions || "",
   };
 }
 
@@ -1204,6 +1212,8 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
   const { notify } = useToast();
   const isIpd = Boolean(ipdAdmissionId);
   const navigate = useNavigate();
+  const location = useLocation();
+  const RX_DRAFT_KEY = "medibook.rxDraft";
   const [finishingVisit, setFinishingVisit] = useState(false);
 
   const [patients, setPatients] = useState<PatientProfile[]>([]);
@@ -1242,6 +1252,35 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
   const [editing, setEditing] = useState<MedicalTreatment | null>(null);
   const [form, setForm] = useState<TForm>(EMPTY);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    const st: any = location.state as any;
+    if (st?.selectedMedicine) {
+      try {
+        const raw = sessionStorage.getItem(RX_DRAFT_KEY);
+        if (raw) {
+          const draft = JSON.parse(raw);
+          if (draft?.form) setForm(draft.form);
+          const idx = typeof draft?.index === "number" ? draft.index : 0;
+          const med = st.selectedMedicine;
+          setTimeout(() => {
+            setForm((current: any) => {
+              const items = [...(current.items || [])];
+              const row = { ...(items[idx] || { ...EMPTY_ROW }) };
+              row.medication = med.name || row.medication;
+              row.medicine_id = med.id ?? null;
+              row.dosage = med.strength || row.dosage || "";
+              row.dosage_mode = ["each","tablet","capsule","strip"].includes(String(med.unit_of_measure || med.unit || "")) ? (row.dosage_mode || "units") : "units";
+              items[idx] = row;
+              return { ...current, items };
+            });
+          }, 0);
+        }
+      } catch {}
+      navigate(location.pathname + location.search, { replace: true, state: {} });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state]);
   const [loadingEdit, setLoadingEdit] = useState(initialVisitContext.editId !== null);
 
   /* ---- Vitals (phase 2) ---- */
@@ -1562,6 +1601,13 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
     }));
   }
 
+  function openMedPicker(index: number) {
+    try {
+      sessionStorage.setItem(RX_DRAFT_KEY, JSON.stringify({ form, index, returnTo: location.pathname + location.search }));
+    } catch {}
+    navigate("/doctor/medical-treatment/new/set-medic", { state: { returnTo: location.pathname + location.search, index } });
+  }
+
   /* ---- Vitals (phase 2) ---- */
 
   function setVitalField(key: keyof VitalForm, value: string) {
@@ -1791,22 +1837,35 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
                 <div className="rx-row__grid">
                   <label className="rx-field">
                     <span>Medication</span>
-                    <input
-                      className="field__input"
-                      type="text"
-                      value={row.medication}
-                      onChange={(e) => updateRow(index, { medication: e.target.value })}
-                      placeholder="e.g. Amoxicillin"
-                    />
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <input
+                        className="field__input"
+                        type="text"
+                        value={row.medication}
+                        onChange={(e) => updateRow(index, { medication: e.target.value, medicine_id: null })}
+                        placeholder="Select or type medicine"
+                      />
+                      <button type="button" className="secondary-button" style={{ whiteSpace: "nowrap" }} onClick={() => openMedPicker(index)}>Select medicine</button>
+                    </div>
                   </label>
                   <label className="rx-field">
-                    <span>Dosage</span>
+                    <span>Dosage (strength)</span>
                     <input
                       className="field__input"
                       type="text"
                       value={row.dosage}
                       onChange={(e) => updateRow(index, { dosage: e.target.value })}
-                      placeholder="500 mg"
+                      placeholder="Auto-filled from medicine strength"
+                    />
+                  </label>
+                  <label className="rx-field">
+                    <span>Usage (N x N)</span>
+                    <input
+                      className="field__input"
+                      type="text"
+                      value={row.usage}
+                      onChange={(e) => updateRow(index, { usage: e.target.value })}
+                      placeholder="e.g. 1 x 3"
                     />
                   </label>
                   <label className="rx-field">
@@ -1820,13 +1879,21 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
                     />
                   </label>
                   <label className="rx-field">
-                    <span>Route</span>
+                    <span>Dosage mode</span>
+                    <select className="field__input" value={row.dosage_mode || "units"} onChange={(e) => updateRow(index, { dosage_mode: e.target.value })}>
+                      <option value="units">Units</option>
+                      <option value="package">Package</option>
+                    </select>
+                  </label>
+                  <label className="rx-field rx-field--num">
+                    <span>Quantity</span>
                     <input
                       className="field__input"
-                      type="text"
-                      value={row.route}
-                      onChange={(e) => updateRow(index, { route: e.target.value })}
-                      placeholder="oral"
+                      type="number"
+                      min={0}
+                      value={row.quantity}
+                      onChange={(e) => updateRow(index, { quantity: e.target.value })}
+                      placeholder="0"
                     />
                   </label>
                   <label className="rx-field rx-field--num">
@@ -1842,7 +1909,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
                     />
                   </label>
                   <label className="rx-field rx-field--num">
-                    <span>Refills</span>
+                    <span>Refills (optional)</span>
                     <input
                       className="field__input"
                       type="number"

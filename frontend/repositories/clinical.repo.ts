@@ -237,9 +237,13 @@ export const createPrescription = (
     notes?: string;
     items: {
       medication: string;
+      medicine_id?: number | null;
       dosage?: string;
+      usage?: string;
       frequency?: string;
       route?: string;
+      dosage_mode?: string;
+      quantity?: number | null;
       duration_days?: number | null;
       refills?: number;
       instructions?: string;
@@ -257,9 +261,13 @@ export const createPrescription = (
       items: {
         create: data.items.map((item, index) => ({
           medication: item.medication,
+          medicine_id: (item as any).medicine_id ?? null,
           dosage: item.dosage ?? "",
+          usage: (item as any).usage ?? "",
           frequency: item.frequency ?? "",
           route: item.route ?? "",
+          dosage_mode: (item as any).dosage_mode ?? "",
+          quantity: (item as any).quantity ?? null,
           duration_days: item.duration_days ?? null,
           refills: item.refills ?? 0,
           instructions: item.instructions ?? "",
@@ -273,7 +281,7 @@ export const createPrescription = (
 /** Replaces the medication lines wholesale (delete + recreate, same order). */
 export const updatePrescription = async (
   id: number,
-  data: { notes?: string; items?: { medication: string; dosage?: string; frequency?: string; route?: string; duration_days?: number | null; refills?: number; instructions?: string }[] }
+  data: { notes?: string; items?: { medication: string; medicine_id?: number | null; dosage?: string; usage?: string; frequency?: string; route?: string; dosage_mode?: string; quantity?: number | null; duration_days?: number | null; refills?: number; instructions?: string }[] }
 ): Promise<PrescriptionRow> => {
   if (data.items === undefined) {
     return prisma.prescription.update({
@@ -291,9 +299,13 @@ export const updatePrescription = async (
         items: {
           create: data.items!.map((item, index) => ({
             medication: item.medication,
+            medicine_id: (item as any).medicine_id ?? null,
             dosage: item.dosage ?? "",
+            usage: (item as any).usage ?? "",
             frequency: item.frequency ?? "",
             route: item.route ?? "",
+            dosage_mode: (item as any).dosage_mode ?? "",
+            quantity: (item as any).quantity ?? null,
             duration_days: item.duration_days ?? null,
             refills: item.refills ?? 0,
             instructions: item.instructions ?? "",

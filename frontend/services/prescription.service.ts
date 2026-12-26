@@ -22,9 +22,13 @@ import type { AuthUser } from "@/lib/auth";
 
 export interface PrescriptionItemInput {
   medication: string;
+  medicine_id?: number | null;
   dosage?: string;
+  usage?: string;
   frequency?: string;
   route?: string;
+  dosage_mode?: string;
+  quantity?: number | null;
   duration_days?: number | null;
   refills?: number;
   instructions?: string;
@@ -39,12 +43,16 @@ export interface PrescriptionItemInput {
  */
 export function normalizePrescriptionItems(
   items: PrescriptionItemInput[]
-): Required<PrescriptionItemInput>[] {
+) {
   return items.map((item) => ({
     medication: item.medication.trim(),
+    medicine_id: (item as any).medicine_id ?? null,
     dosage: (item.dosage ?? "").trim(),
+    usage: ((item as any).usage ?? "").trim(),
     frequency: (item.frequency ?? "").trim(),
     route: (item.route ?? "").trim(),
+    dosage_mode: ((item as any).dosage_mode ?? "").trim(),
+    quantity: (item as any).quantity ?? null,
     duration_days: item.duration_days ?? null,
     refills: item.refills ?? 0,
     instructions: (item.instructions ?? "").trim(),
@@ -67,8 +75,11 @@ export function prescriptionText(
   const lines = items.map((item) => {
     const drug = item.dosage ? `${item.medication} ${item.dosage}` : item.medication;
     const tail = [
+      (item as any).usage,
       item.frequency,
       item.route,
+      (item as any).dosage_mode ? `mode: ${(item as any).dosage_mode}` : "",
+      (item as any).quantity ? `qty: ${(item as any).quantity}` : "",
       item.duration_days ? `${item.duration_days} days` : "",
       item.refills ? `${item.refills} refill${item.refills === 1 ? "" : "s"}` : "",
     ].filter(Boolean);

@@ -13,3 +13,5 @@ export function payBill(payload:any) { return apiPost<any>("/pharmacy/", { actio
 export function expiryReport() { return apiGet<any>("/pharmacy/?scope=expiry"); }
 export function pharmacyReports() { return apiGet<any>("/pharmacy/?scope=reports"); }
 export function pharmacyAudit() { return apiGet<any[]>("/pharmacy/?scope=audit"); }
+
+export function pharmacyAction(payload:any) { return apiPost<any>("/pharmacy/", payload); }

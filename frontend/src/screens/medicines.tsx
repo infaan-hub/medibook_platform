@@ -638,3 +638,53 @@ export function GenericPickerScreen() {
     </div>
   );
 }
+
+
+export function MedicinePickerScreen() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo = (location.state as any)?.returnTo || "/doctor/medical-treatment/new";
+  const [q, setQ] = useState("");
+  const [rows, setRows] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    (async () => {
+      try { const r = await listMedicines(q || undefined); setRows(dataOf<any[]>(r) || []); setError(null); }
+      catch (e: any) { setError(e?.message ?? "Failed to load medicines."); }
+      finally { setLoading(false); }
+    })();
+  }, [q]);
+  const filtered = rows.filter((m: any) => {
+    const s = q.trim().toLowerCase();
+    if (!s) return true;
+    return [m.name, m.generic_name, m.strength, m.category].some((v: any) => String(v || "").toLowerCase().includes(s));
+  });
+  return (
+    <div className="admin-workspace">
+      <div className="admin-page-header">
+        <div><p className="admin-eyebrow">Prescription</p><h1>Select medicine</h1><p>Choose a medicine to return to the treatment form.</p></div>
+        <button type="button" className="admin-outline-button" onClick={() => navigate(returnTo)}>Back to form</button>
+      </div>
+      {error ? <ErrorState message={error} /> : null}
+      <Card className="admin-table-card">
+        <div className="admin-card-heading"><div><h2>Medicines</h2><p>{filtered.length} shown</p></div>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search medicine..." style={{padding:"10px 12px",border:"1px solid #dbe3ef",borderRadius:10}} />
+        </div>
+        {loading ? <Skeleton lines={4} /> : filtered.length === 0 ? <EmptyState title="No medicines" description="No medicines found." /> : (
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Name</th><th>Strength</th><th>Unit</th><th>Stock</th><th></th></tr></thead>
+            <tbody>{filtered.map((m: any) => (
+              <tr key={m.id}>
+                <td><b>{m.name}</b><div style={{fontSize:12,color:"#64748b"}}>{m.generic_name || ""}</div></td>
+                <td>{m.strength || "-"}</td>
+                <td>{m.unit_of_measure || m.unit || "-"}</td>
+                <td>{m.stock ?? m.quantity ?? 0}</td>
+                <td><button type="button" className="admin-primary-button" onClick={() => navigate(returnTo, { state: { selectedMedicine: { id: m.id, name: m.name, strength: m.strength || "", unit: m.unit || "", unit_of_measure: m.unit_of_measure || m.unit || "" } } })}>Select</button></td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+        )}
+      </Card>
+    </div>
+  );
+}

@@ -658,15 +658,23 @@ model Prescription {
 model PrescriptionItem {
   id              Int          @id @default(autoincrement())
   medication      String       @db.VarChar(200)
+  medicine_id     Int?
   /// Strength, e.g. "500 mg".
   dosage          String       @default("") @db.VarChar(100)
+  /// Usage like 1 x 3.
+  usage           String       @default("") @db.VarChar(40)
   /// How often, e.g. "3 times daily".
   frequency       String       @default("") @db.VarChar(100)
   /// Route of administration, e.g. "oral".
   route           String       @default("") @db.VarChar(50)
+  /// package | units
+  dosage_mode     String       @default("") @db.VarChar(20)
+  quantity        Int?
   duration_days   Int?
   refills         Int          @default(0)
   instructions    String       @default("")
+  dispensed_qty   Int          @default(0)
+  dispensed_at    DateTime?
   /// Display order on the card (0-based).
   sort_order      Int          @default(0)
   created_at      DateTime     @default(now())
@@ -674,6 +682,7 @@ model PrescriptionItem {
   prescription_id Int          @map("prescription_id")
 
   @@index([prescription_id])
+  @@index([medicine_id])
   @@map("prescriptions_prescriptionitem")
 }
 

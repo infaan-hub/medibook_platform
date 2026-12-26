@@ -290,15 +290,22 @@ export function treatmentDto(
 
 /** prescriptions.PrescriptionItemSerializer (one medication line). */
 export function prescriptionItemDto(item: PrescriptionItem): Record<string, unknown> {
+  const it: any = item as any;
   return {
     id: item.id,
     medication: item.medication,
+    medicine_id: it.medicine_id ?? null,
     dosage: item.dosage,
+    usage: it.usage ?? "",
     frequency: item.frequency,
     route: item.route,
+    dosage_mode: it.dosage_mode ?? "",
+    quantity: it.quantity ?? null,
     duration_days: item.duration_days,
     refills: item.refills,
     instructions: item.instructions,
+    dispensed_qty: it.dispensed_qty ?? 0,
+    dispensed_at: it.dispensed_at ? iso(it.dispensed_at) : null,
     sort_order: item.sort_order,
   };
 }

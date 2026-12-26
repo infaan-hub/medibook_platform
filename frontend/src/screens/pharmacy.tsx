@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useToast, useSession } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
-import { createDispense, expiryReport, listBills, listDispenses, listInventory, listMedicines, listPharmacyPrescriptions, payBill, pharmacyAudit, pharmacyDashboard, pharmacyReports, saveBatch } from "../api/pharmacy";
+import { createDispense, expiryReport, listBills, listDispenses, listInventory, listMedicines, listPharmacyPrescriptions, payBill, pharmacyAction, pharmacyAudit, pharmacyDashboard, pharmacyReports, saveBatch } from "../api/pharmacy";
 import { createCategory, listCategories } from "../api/medicines";
 
 function money(v:any){ return "TSh " + new Intl.NumberFormat(undefined,{maximumFractionDigits:0}).format(Math.round(Number(v||0))); }
@@ -241,8 +241,36 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
         </Card>
       </>}
 
-      {section === "prescriptions" && <Card className="admin-table-card"><div className="admin-card-heading"><div><h2>Prescription management</h2><p>OPD and IPD prescriptions from doctors.</p></div></div>
-        {prescriptions.length===0 ? <EmptyState title="No prescriptions" description="Doctor prescriptions will appear here." /> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Date</th><th>Patient</th><th>Doctor</th><th>Items</th><th>Status</th></tr></thead><tbody>{prescriptions.map((p:any)=>(<tr key={p.id}><td>{dt(p.created_at)}</td><td>{p.patient_name}</td><td>{p.doctor_name||"-"}</td><td>{(p.items||[]).map((it:any)=>it.medicine_name || it.name || "Medicine").join(", ") || "-"}</td><td>{p.status||"-"}</td></tr>))}</tbody></table></div>}
+      {section === "prescriptions" && <Card className="admin-table-card"><div className="admin-card-heading"><div><h2>Prescription management</h2><p>OPD and IPD prescriptions from doctors. Confirm to dispense and reduce stock.</p></div></div>
+        {prescriptions.length===0 ? <EmptyState title="No prescriptions" description="Doctor prescriptions will appear here." /> : <div style={{display:"grid",gap:12}}>
+          {prescriptions.map((p:any)=>(
+            <div key={p.id} style={{border:"1px solid #e5e7eb",borderRadius:12,padding:12}}>
+              <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
+                <div><b>{p.patient_name}</b><div style={{fontSize:12,color:"#64748b"}}>{dt(p.created_at)} ? {p.doctor_name||"-"}</div></div>
+                <div style={{fontSize:12,color:"#64748b"}}>Prescription #{p.id}</div>
+              </div>
+              <div className="admin-table-wrap" style={{marginTop:10}}>
+                <table className="admin-table"><thead><tr><th>Medicine</th><th>Dosage</th><th>Usage</th><th>Qty</th><th>Mode</th><th>Stock</th><th>Status</th><th></th></tr></thead>
+                  <tbody>{(p.items||[]).map((it:any)=>{
+                    const medName = it.medicine?.name || it.medication || "Medicine";
+                    const remaining = Math.max(0, Number(it.quantity||0) - Number(it.dispensed_qty||0));
+                    const done = remaining <= 0 && Number(it.quantity||0) > 0;
+                    return <tr key={it.id}>
+                      <td>{medName}{it.medicine?.strength ? <div style={{fontSize:12,color:"#64748b"}}>{it.medicine.strength}</div> : null}</td>
+                      <td>{it.dosage||"-"}</td>
+                      <td>{it.usage || it.frequency || "-"}</td>
+                      <td>{it.quantity ?? "-"}</td>
+                      <td>{it.dosage_mode || "units"}</td>
+                      <td>{it.medicine?.quantity ?? "-"}</td>
+                      <td>{done ? "Dispensed" : (Number(it.dispensed_qty||0) > 0 ? "Partial" : "Pending")}</td>
+                      <td>{canManage && !done && it.medicine_id ? <button className="admin-primary-button" type="button" onClick={async()=>{ try { await pharmacyAction({ action: "confirm_prescription_item", prescription_item_id: it.id, quantity: remaining || it.quantity || 1, dosage_mode: it.dosage_mode || "units" }); notify("success","Medication confirmed and stock reduced."); await load(); } catch(err:any){ notify("error", err?.message || "Could not confirm."); } }}>Confirm</button> : (done ? <span className="admin-status-pill is-confirmed">Done</span> : null)}</td>
+                    </tr>;
+                  })}</tbody>
+                </table>
+              </div>
+            </div>
+          ))}
+        </div>}
       </Card>}
 
       {(section === "dispensing-opd" || section === "dispensing-ipd") && <>

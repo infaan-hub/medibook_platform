@@ -29,5 +29,6 @@ export const POST = handler(async ({ req, user }) => {
   if (action === "save_batch") return ok(await svc.saveBatch(user, body));
   if (action === "dispense") return created(await svc.createDispense(user, body), "Dispensed.");
   if (action === "pay_bill") return ok(await svc.payBill(user, body));
+  if (action === "confirm_prescription_item") return ok(await svc.confirmPrescriptionItem(user, body));
   throw badRequest("Unknown action.");
 });

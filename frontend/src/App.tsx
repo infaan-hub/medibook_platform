@@ -140,6 +140,7 @@ const GenericPickerScreen = lazyWithRetry(() => import("./screens/medicines").th
 const MedicineDetailScreen = lazyWithRetry(() => import("./screens/medicines").then((m) => ({ default: m.MedicineDetailScreen })));
 const StockScreen = lazyWithRetry(() => import("./screens/medicines").then((m) => ({ default: m.StockScreen })));
 const CheckoutScreen = lazyWithRetry(() => import("./screens/medicines").then((m) => ({ default: m.CheckoutScreen })));
+const MedicinePickerScreen = lazyWithRetry(() => import("./screens/medicines").then((m) => ({ default: m.MedicinePickerScreen })));
 const EquipmentListScreen = lazyWithRetry(() => import("./screens/equipment").then((m) => ({ default: m.EquipmentListScreen })));
 const EquipmentDetailScreen = lazyWithRetry(() => import("./screens/equipment").then((m) => ({ default: m.EquipmentDetailScreen })));
 const IpdDoctorTreatmentNewScreen = lazyWithRetry(() => import("./screens/ipd-doctor").then((m) => ({ default: m.IpdDoctorTreatmentNewScreen })));
@@ -384,7 +385,8 @@ export default function App() {
                 <Route path="/doctor/personal" element={<RequireRole role="doctor"><DoctorPersonalScreen /></RequireRole>} />
                 <Route path="/doctor/appointments" element={<RequireRole role="doctor"><DoctorAppointmentsScreen /></RequireRole>} />
                 <Route path="/doctor/home-visit" element={<RequireRole role="doctor"><DoctorAppointmentsScreen /></RequireRole>} />
-                <Route path="/doctor/medical-treatment/new" element={<RequireRole role="doctor"><DoctorMedicalTreatmentScreen mode="new" /></RequireRole>} />
+                <Route path="/doctor/medical-treatment/new/set-medic" element={<RequireRole role="doctor"><MedicinePickerScreen /></RequireRole>} />
+            <Route path="/doctor/medical-treatment/new" element={<RequireRole role="doctor"><DoctorMedicalTreatmentScreen mode="new" /></RequireRole>} />
                 <Route path="/doctor/medical-treatment" element={<RequireRole role="doctor"><DoctorMedicalTreatmentScreen /></RequireRole>} />
                 <Route path="/doctor/medical-treatment/emergency" element={<RequireRole role="doctor"><DoctorMedicalTreatmentScreen /></RequireRole>} />
                 <Route path="/doctor/visit-history/:patientId" element={<RequireRole role="doctor"><VisitHistoryPage /></RequireRole>} />
@@ -468,7 +470,8 @@ export default function App() {
                 <Route path="/doctor/ipd" element={<RequireRole role="doctor"><ReceptionIpdScreen /></RequireRole>} />
                 <Route path="/doctor/ipd/:id" element={<RequireRole role="doctor"><IpdDoctorPatientDetailScreen /></RequireRole>} />
                 <Route path="/doctor/ipd/:id/medical-treatment" element={<RequireRole role="doctor"><IpdDoctorMedicalTreatmentScreen /></RequireRole>} />
-                <Route path="/doctor/ipd/:id/new" element={<RequireRole role="doctor"><IpdDoctorTreatmentNewScreen /></RequireRole>} />
+                <Route path="/doctor/ipd/:id/new/set-medic" element={<RequireRole role="doctor"><MedicinePickerScreen /></RequireRole>} />
+            <Route path="/doctor/ipd/:id/new" element={<RequireRole role="doctor"><IpdDoctorTreatmentNewScreen /></RequireRole>} />
                 <Route path="/doctor/ipd/:id/history" element={<RequireRole role="doctor"><IpdDoctorHistoryScreen /></RequireRole>} />
             <Route path="/doctor/ipd/:id/results" element={<RequireRole role="doctor"><IpdDoctorResultsScreen /></RequireRole>} />
                 <Route path="/coordinator/appointment" element={<RequireRole role="coordinator"><CoordinatorScreen /></RequireRole>} />

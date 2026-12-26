@@ -83,11 +83,14 @@ export async function listPrescriptions(actor: AuthUser) {
     include: { items: true, patient: { select: { id:true, first_name:true, last_name:true, username:true } }, doctor: { include: { user: { select: { first_name:true, last_name:true } } } } },
     orderBy: { created_at: "desc" }, take: 200,
   });
+  const medIds = Array.from(new Set(rows.flatMap((p:any) => (p.items||[]).map((it:any)=>it.medicine_id)).filter(Boolean)));
+  const meds = medIds.length ? await prisma.medicine.findMany({ where: { id: { in: medIds as number[] } }, select: { id:true, name:true, strength:true, unit:true, unit_of_measure:true, quantity:true, package_size:true } }) : [];
+  const medById = new Map(meds.map((m:any)=>[m.id,m]));
   return rows.map((p:any) => ({
-    id: p.id, patient_id: p.patient_id, patient_name: (p.patient?.first_name || "") + " " + (p.patient?.last_name || "").trim() || p.patient?.username || ("Patient #" + p.patient_id),
+    id: p.id, patient_id: p.patient_id, patient_name: ((p.patient?.first_name || "") + " " + (p.patient?.last_name || "")).trim() || p.patient?.username || ("Patient #" + p.patient_id),
     doctor_name: p.doctor?.user ? ("Dr. " + (p.doctor.user.first_name || "") + " " + (p.doctor.user.last_name || "")).trim() : null,
-    status: p.status, notes: p.notes, created_at: p.created_at,
-    items: p.items,
+    status: (p as any).status, notes: p.notes, created_at: p.created_at,
+    items: (p.items||[]).map((it:any) => ({ ...it, medicine: it.medicine_id ? medById.get(it.medicine_id) || null : null })),
   }));
 }
 
@@ -179,4 +182,34 @@ export async function reports(actor: AuthUser) {
 export async function auditLogs(actor: AuthUser) {
   assertView(actor);
   return prisma.pharmacyAuditLog.findMany({ orderBy: { created_at: "desc" }, take: 200 });
+}
+
+
+export async function confirmPrescriptionItem(actor: AuthUser, body: any) {
+  assertPharmacy(actor);
+  const itemId = Number(body?.prescription_item_id ?? body?.item_id);
+  if (!Number.isFinite(itemId) || itemId <= 0) throw badRequest("Prescription item is required.");
+  const item = await prisma.prescriptionItem.findUnique({ where: { id: itemId } }) as any;
+  if (!item) throw notFound("Prescription item not found.");
+  const medId = item.medicine_id ? Number(item.medicine_id) : (body?.medicine_id ? Number(body.medicine_id) : null);
+  if (!medId) throw badRequest("No medicine linked to this prescription item.");
+  const med = await prisma.medicine.findUnique({ where: { id: medId } });
+  if (!med) throw notFound("Medicine not found.");
+  let qty = Math.max(1, i(body?.quantity ?? item.quantity ?? 1));
+  const mode = String(body?.dosage_mode ?? item.dosage_mode ?? "units").toLowerCase();
+  if (mode === "package" && med.package_size && med.package_size > 0) {
+    qty = qty * med.package_size;
+  }
+  if ((med.quantity || 0) < qty) throw badRequest("Insufficient stock for " + med.name + ". Available: " + (med.quantity || 0));
+  // decrement medicine stock and a matching batch (FEFO)
+  const batch = await prisma.pharmacyBatch.findFirst({ where: { medicine_id: medId, quantity: { gte: qty } }, orderBy: { expiry_date: "asc" } });
+  if (!batch) throw badRequest("No batch with enough stock for " + med.name + ".");
+  await prisma.$transaction(async (tx) => {
+    await tx.pharmacyBatch.update({ where: { id: batch.id }, data: { quantity: { decrement: qty } } });
+    await tx.medicine.update({ where: { id: medId }, data: { quantity: { decrement: qty } } });
+    await tx.stockMovement.create({ data: { medicine_id: medId, type: "OUT", quantity: qty, notes: "Prescription dispense (item #" + itemId + ")" } as any });
+    await tx.prescriptionItem.update({ where: { id: itemId }, data: { dispensed_qty: { increment: qty }, dispensed_at: new Date() } as any });
+  });
+  await audit(actor, "prescription.dispensed", "prescription_item", itemId, { medicine: med.name, quantity: qty });
+  return { ok: true, medicine_id: medId, quantity: qty };
 }
