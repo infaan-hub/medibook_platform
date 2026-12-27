@@ -104,7 +104,7 @@ export function IpdNursePatientDetailScreen() {
           <h1>{admission.patient_name}</h1>
           <p>{admission.admission_number} ? {admission.patient_mrn}</p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to="/nurse/ipd" className="admin-outline-button"><ArrowLeft size={16} /> Back to IPD</Link></div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to={window.location.pathname.startsWith("/reception/ipd") ? "/reception/ipd" : "/nurse/ipd"} className="admin-outline-button"><ArrowLeft size={16} /> Back to IPD</Link></div>
       </div>
 
       <div className="admin-dashboard-grid">

@@ -158,30 +158,30 @@ export function ReceptionIpdScreen() {
               <thead>
                 <tr>
                   <th>Admission #</th>
-                  {!(user?.role === "nurse" || user?.role === "doctor") ? <th>MRN</th> : null}
+                  {(user?.role !== "nurse" && user?.role !== "doctor" && user?.role !== "reception") ? <th>MRN</th> : null}
                   <th>Patient</th>
                   {user?.role !== "nurse" ? <th>Admission date</th> : null}
                   <th>Type</th>
-                  {!(user?.role === "nurse" || user?.role === "doctor") ? <th>Doctor</th> : null}
+                  {(user?.role !== "nurse" && user?.role !== "doctor" && user?.role !== "reception") ? <th>Doctor</th> : null}
                   <th>Ward/Room/Bed</th>
-                  {!(user?.role === "nurse" || user?.role === "doctor") ? <th>Status</th> : null}
+                  {(user?.role !== "nurse" && user?.role !== "doctor" && user?.role !== "reception") ? <th>Status</th> : null}
                   {canManage ? <th /> : null}
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r) => {
-                  const detailTo = user?.role === "doctor" ? `/doctor/ipd/${r.id}` : user?.role === "nurse" ? `/nurse/ipd/${r.id}` : null;
-                  const rowClickable = (user?.role === "nurse" || user?.role === "doctor") && !!detailTo;
+                  const detailTo = user?.role === "doctor" ? `/doctor/ipd/${r.id}` : user?.role === "nurse" ? `/nurse/ipd/${r.id}` : user?.role === "reception" ? `/reception/ipd/${r.id}` : null;
+                  const rowClickable = (user?.role === "nurse" || user?.role === "doctor" || user?.role === "reception") && !!detailTo;
                   return (
                   <tr key={r.id} className={rowClickable ? "doctor-prescription-list__row" : undefined} role={rowClickable ? "link" : undefined} tabIndex={rowClickable ? 0 : undefined} onClick={rowClickable ? () => navigate(detailTo!) : undefined} onKeyDown={rowClickable ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate(detailTo!); } } : undefined}>
                     <td><b>{r.admission_number}</b></td>
-                    {!(user?.role === "nurse" || user?.role === "doctor") ? <td>{r.patient_mrn}</td> : null}
+                    {(user?.role !== "nurse" && user?.role !== "doctor" && user?.role !== "reception") ? <td>{r.patient_mrn}</td> : null}
                     <td>{r.patient_name}</td>
                     {user?.role !== "nurse" ? <td>{fmtDate(r.admission_date)}</td> : null}
                     <td style={{ textTransform: "capitalize" }}>{String(r.admission_type).replace("_", "-")}</td>
-                    {!(user?.role === "nurse" || user?.role === "doctor") ? <td>{r.referring_doctor_name || "-"}</td> : null}
+                    {(user?.role !== "nurse" && user?.role !== "doctor" && user?.role !== "reception") ? <td>{r.referring_doctor_name || "-"}</td> : null}
                     <td>{[r.room, r.bed].filter(Boolean).join(" / ") || "-"}</td>
-                    {!(user?.role === "nurse" || user?.role === "doctor") ? <td><span className="admin-status-pill is-confirmed">{statusLabel(r.status)}</span></td> : null}
+                    {(user?.role !== "nurse" && user?.role !== "doctor" && user?.role !== "reception") ? <td><span className="admin-status-pill is-confirmed">{statusLabel(r.status)}</span></td> : null}
                     {canManage ? (
                       <td style={{ display: "flex", gap: 8, alignItems: "center" }}>
                         <button
