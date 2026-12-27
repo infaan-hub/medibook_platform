@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { apiGet, apiPost } from "../api/client";
 import { useSession, useToast } from "../state/app-context";
 import { VisitReceipts } from "../components/VisitReceipts";
@@ -14,6 +14,11 @@ const newKey = () => crypto.randomUUID();
 
 export function VisitBillingScreen() {
   const { id } = useParams();
+  return <VisitBillingContent key={id ?? "list"} id={id} />;
+}
+
+function VisitBillingContent({ id }: { id?: string }) {
+  const navigate = useNavigate();
   const { user } = useSession();
   const { notify } = useToast();
   const cashier = user?.role === "reception" || user?.role === "admin";
@@ -86,19 +91,21 @@ export function VisitBillingScreen() {
           </div>
           {rows.length === 0 ? <EmptyState icon={<Receipt size={28} />} title="No visit bills found" description={q ? "Try a different search." : "Visit bills will appear here."} /> : (
             <div className="admin-table-wrap">
-              <table className="admin-table">
-                <thead><tr><th>Visit</th><th>Patient ID</th><th>Total</th><th>Balance</th><th>Status</th><th>Action</th></tr></thead>
+              <table className="admin-table doctor-prescription-list__table">
+                <thead><tr><th>Visit</th><th>Patient ID</th><th>Total</th><th>Balance</th><th>Status</th></tr></thead>
                 <tbody>
-                  {rows.map((b: any) => (
-                    <tr key={b.id}>
-                      <td>{b.kind} #{b.admission_id ?? b.appointment_id}</td>
-                      <td>{b.patient_id}</td>
-                      <td>{tsh(b.total)}</td>
-                      <td>{tsh(b.balance)}</td>
-                      <td>{b.payment_status} · {b.percent}% {b.review_required ? "· Review required" : ""} {b.status === "closed" ? "· Closed" : ""}</td>
-                      <td><Link className="admin-table-action admin-table-action--quiet" to={"/billing/visits/" + b.id}>Open</Link></td>
-                    </tr>
-                  ))}
+                  {rows.map((b: any) => {
+                    const to = "/billing/visits/" + b.id;
+                    return (
+                      <tr key={b.id} className="doctor-prescription-list__row" role="link" tabIndex={0} onClick={() => navigate(to)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate(to); } }}>
+                        <td>{b.kind} #{b.admission_id ?? b.appointment_id}</td>
+                        <td>{b.patient_id}</td>
+                        <td>{tsh(b.total)}</td>
+                        <td>{tsh(b.balance)}</td>
+                        <td>{b.payment_status} · {b.percent}% {b.review_required ? "· Review required" : ""} {b.status === "closed" ? "· Closed" : ""}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
