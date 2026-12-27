@@ -5226,3 +5226,17 @@ button.treat-rec-link:disabled { opacity: 0.55; cursor: not-allowed; }
   .treat-visit-select-card { padding: 10px !important; }
   .treat-visit-select-card__label { font-size: 12px; }
 }
+
+/* Doctor prescription detail - compact on phones */
+@media (max-width: 560px) {
+  .doctor-prescription-detail__list { gap: 10px !important; }
+  .doctor-prescription-detail__item { padding: 10px !important; border-radius: 10px !important; }
+  .doctor-prescription-detail__meta { gap: 6px !important; }
+  .doctor-prescription-detail__meta b { font-size: 14px; }
+}
+@media (max-width: 420px) {
+  .doctor-prescription-detail__item { padding: 8px !important; }
+  .doctor-prescription-detail__meta b { font-size: 13px; }
+  .doctor-prescription-detail__item .admin-table th,
+  .doctor-prescription-detail__item .admin-table td { padding: 8px 6px; font-size: 11px; white-space: nowrap; }
+}

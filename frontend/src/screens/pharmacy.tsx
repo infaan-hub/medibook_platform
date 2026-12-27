@@ -318,10 +318,10 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
               <Link className="admin-outline-button" to="/doctor/prescriptions">Back</Link>
             </div>
             {items.length === 0 ? <EmptyState title="No prescriptions found" description="This patient has no prescriptions to show." /> : (
-              <div style={{display:"grid",gap:12}}>
+              <div className="doctor-prescription-detail__list" style={{display:"grid",gap:12}}>
                 {items.map((p:any) => (
-                  <div key={p.id} style={{border:"1px solid #e5e7eb",borderRadius:12,padding:12}}>
-                    <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
+                  <div key={p.id} className="doctor-prescription-detail__item" style={{border:"1px solid #e5e7eb",borderRadius:12,padding:12}}>
+                    <div className="doctor-prescription-detail__meta" style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
                       <div><b>{p.patient_name}</b><div style={{fontSize:12,color:"#64748b"}}>{dt(p.created_at)} · {p.doctor_name||"-"}</div></div>
                       <div style={{fontSize:12,color:"#64748b"}}>Prescription #{p.id}</div>
                     </div>
