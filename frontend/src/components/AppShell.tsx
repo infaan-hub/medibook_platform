@@ -212,7 +212,6 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/doctor/physiotherapy", label: "Physiotherapy", labelKey: "nav.physiotherapy", icon: <Activity size={20} /> },
       { to: "/doctor/prescriptions", label: "Pharmacy Prescriptions", labelKey: "nav.pharmacyPrescriptions", icon: <ClipboardList size={20} /> },
       { to: "/doctor/medicine-availability", label: "Medicine Availability", labelKey: "nav.pharmacyCatalogue", icon: <FileText size={20} /> },
-      { to: "/doctor/medicines", label: "Medicines", icon: <ClipboardList size={20} /> },
       { to: "/doctor/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
     ];
   }
