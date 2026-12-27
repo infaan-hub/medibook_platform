@@ -713,7 +713,6 @@ export function DoctorDashboardScreen() {
         <div>
           <p className="doctor-eyebrow">{t("doctor.dashboardTitle")}</p>
           <h1>{new Date().getHours() < 12 ? t("home.greeting.morning") : new Date().getHours() < 18 ? t("home.greeting.afternoon") : t("home.greeting.evening")}{profile ? `, Dr. ${profile.first_name}` : ""}</h1>
-          <p>{t("doctor.dashboardSubtitle")}</p>
         </div>
         <div className="doctor-header-actions">
           <Link to="/doctor/availability" className="doctor-outline-button"><Settings2 size={16} /> {t("doctor.availability")}</Link>
