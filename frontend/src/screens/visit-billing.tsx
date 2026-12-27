@@ -357,23 +357,11 @@ function VisitBillingContent({ id }: { id?: string }) {
           <Card className="admin-chart-card">
             <div className="admin-card-heading"><div><h2>Add charge</h2><p>Add a billable charge to this visit.</p></div></div>
             <form onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); void submit({ action: "charge", category: f.get("category"), label: f.get("label"), quantity: Number(f.get("qty")), unit_price: Number(f.get("price")), request_key: newKey() }); }} style={{ display: "grid", gap: 10 }}>
-              <label className="admin-field"><span>Category</span><select name="category">{["consultation", "lab", "procedure", "bed", "other"].map(c => <option key={c}>{c}</option>)}</select></label>
+              <label className="admin-field"><span>Category</span><select name="category">{["consultation", "lab", "procedure", "bed", "other", "medicine", "vital"].map(c => <option key={c}>{c}</option>)}</select></label>
               <label className="admin-field"><span>Description</span><input name="label" required placeholder="Description" /></label>
               <label className="admin-field"><span>Quantity</span><input name="qty" type="number" min="1" defaultValue="1" required /></label>
               <label className="admin-field"><span>Unit price (TSh)</span><input name="price" type="number" min="0" step="1" required placeholder="Unit TSh" /></label>
               <div><button className="admin-primary-button" disabled={busy}>Add charge</button></div>
-            </form>
-          </Card>
-
-          <Card className="admin-chart-card">
-            <div className="admin-card-heading"><div><h2>Record payment / deposit</h2><p>Record a payment against this bill.</p></div></div>
-            <form onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); paymentKey.current ||= newKey(); void submit({ action: "payment", amount: Number(f.get("amount")), method: f.get("method"), request_key: paymentKey.current }).then(ok => { if (ok) paymentKey.current = ""; }); }} style={{ display: "grid", gap: 10 }}>
-              <label className="admin-field"><span>Amount (TSh)</span><input name="amount" type="number" min="1" max={data.balance} step="1" required placeholder="TSh received" /></label>
-              <label className="admin-field"><span>Method</span><select name="method">{["cash", "mobile_money", "card", "bank", "insurance"].map(m => <option key={m}>{m}</option>)}</select></label>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <button className="admin-primary-button" disabled={busy || data.balance <= 0 || data.review_required}>Record payment</button>
-                <button type="button" className="admin-outline-button" disabled={busy || data.pending > 0 || data.balance > 0 || data.review_required} onClick={() => void submit({ action: "close" })}>Close bill</button>
-              </div>
             </form>
           </Card>
         </div>
