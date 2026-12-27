@@ -413,7 +413,7 @@ export async function addManualVisitCharge(actor: AuthUser, id: number, body: an
   const label = String(body?.label ?? "").trim().slice(0, 200);
   const key = String(body?.request_key ?? "");
   const quantity = Number(body?.quantity ?? 1);
-  if (!["consultation", "lab", "procedure", "bed", "other"].includes(category) || !label || !/^[a-zA-Z0-9_-]{8,100}$/.test(key) || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 10000) throw badRequest("Enter a valid charge.");
+  if (!["consultation", "lab", "procedure", "bed", "other", "medicine", "vital"].includes(category) || !label || !/^[a-zA-Z0-9_-]{8,100}$/.test(key) || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 10000) throw badRequest("Enter a valid charge.");
   const price = money(body?.unit_price);
   return prisma.$transaction(async tx => {
     const account = await lockAccount(tx, id);

@@ -28,6 +28,10 @@ export function IpdNursePatientDetailScreen() {
   const [vitalForm, setVitalForm] = useState({ systolic_bp: "", diastolic_bp: "", pulse_bpm: "", temperature_c: "", spo2_percent: "", glucose_mg_dl: "" });
   const [bill, setBill] = useState<any>(null);
   const [billBusy, setBillBusy] = useState(false);
+  const [chargeCategory, setChargeCategory] = useState<string | null>(null);
+  const [chargeLabel, setChargeLabel] = useState("");
+  const [chargeAmount, setChargeAmount] = useState("");
+  const [savingCharge, setSavingCharge] = useState(false);
   const isReceptionView = typeof window !== "undefined" && window.location.pathname.startsWith("/reception/ipd");
 
   const load = useCallback(async () => {
@@ -151,34 +155,73 @@ export function IpdNursePatientDetailScreen() {
             <div className="admin-card-heading">
               <div>
                 <h2>Bill summary</h2>
-                <p>Charges for this admission/patient.</p>
+                <p>Charges for this admission/patient. Add charges where needed.</p>
               </div>
             </div>
             {(() => {
               const charges = Array.isArray((bill as any)?.charges) ? (bill as any).charges : [];
               const sum = (pred: (c: any) => boolean) => charges.filter(pred).reduce((n: number, c: any) => n + (c.total != null ? Number(c.total) : Number(c.quantity || 0) * Number(c.unit_price || 0)), 0);
-              const consultation = sum((c) => c.category === "consultation" || /consult/i.test(String(c.label || "")));
-              const bed = sum((c) => c.category === "ipd_bed" || /bed/i.test(String(c.label || "")));
-              const tests = sum((c) => c.category === "lab" || /test|lab/i.test(String(c.label || "")));
-              const vital = sum((c) => c.category === "vital" || /vital/i.test(String(c.label || "")));
-              const procedure = sum((c) => c.category === "procedure" || /procedure/i.test(String(c.label || "")));
-              const medical = sum((c) => c.category === "medicine" || /medicine|drug/i.test(String(c.label || "")));
+              const rows = [
+                { key: "medicine", label: "Total medical bill", category: "medicine", amount: sum((c) => c.category === "medicine" || /medicine|drug/i.test(String(c.label || ""))), defaultLabel: "Medicine" },
+                { key: "procedure", label: "Total medical procedure", category: "procedure", amount: sum((c) => c.category === "procedure" || /procedure/i.test(String(c.label || ""))), defaultLabel: "Medical procedure" },
+                { key: "consultation", label: "Total consultation fee", category: "consultation", amount: sum((c) => c.category === "consultation" || /consult/i.test(String(c.label || ""))), defaultLabel: "Consultation fee" },
+                { key: "bed", label: "Total bed fee bill", category: "bed", amount: sum((c) => c.category === "bed" || c.category === "ipd_bed" || /bed/i.test(String(c.label || ""))), defaultLabel: "Bed fee" },
+                { key: "lab", label: "Tests fee", category: "lab", amount: sum((c) => c.category === "lab" || /test|lab/i.test(String(c.label || ""))), defaultLabel: "Test fee" },
+                { key: "vital", label: "Vital fee", category: "vital", amount: sum((c) => c.category === "vital" || /vital/i.test(String(c.label || ""))), defaultLabel: "Vital fee" },
+              ];
               const total = Number((bill as any)?.total ?? sum(() => true));
               const balance = Number((bill as any)?.balance ?? 0);
               const money = (v: number) => "TSh " + Number(v || 0).toLocaleString();
               const canPay = !!bill && balance > 0 && (bill as any)?.status === "open";
               const canDischarge = !!admission && admission.status === "admitted" && (!bill || balance <= 0);
+              const saveCharge = async (category: string, fallbackLabel: string) => {
+                if (!bill?.id) { notify("error", "No bill account found for this admission."); return; }
+                const amount = Number(chargeAmount);
+                if (!Number.isFinite(amount) || amount < 0) { notify("error", "Enter a valid amount."); return; }
+                const label = (chargeLabel || fallbackLabel).trim();
+                if (!label) { notify("error", "Enter a label."); return; }
+                setSavingCharge(true);
+                try {
+                  await apiPost("/visit-billing/", { action: "charge", id: bill.id, category, label, unit_price: Math.round(amount), quantity: 1, request_key: crypto.randomUUID().replace(/-/g, "").slice(0, 32) });
+                  notify("success", "Charge added.");
+                  setChargeCategory(null); setChargeLabel(""); setChargeAmount("");
+                  await load();
+                } catch (e: any) { notify("error", e?.message ?? "Could not add charge."); }
+                finally { setSavingCharge(false); }
+              };
               return (
                 <>
-                  <div className="ipd-info-grid">
-                    <div className="ipd-info-item"><span className="ipd-info-item__label">Total medical bill</span><strong className="ipd-info-item__value">{money(medical)}</strong></div>
-                    <div className="ipd-info-item"><span className="ipd-info-item__label">Total medical procedure</span><strong className="ipd-info-item__value">{money(procedure)}</strong></div>
-                    <div className="ipd-info-item"><span className="ipd-info-item__label">Total consultation fee</span><strong className="ipd-info-item__value">{money(consultation)}</strong></div>
-                    <div className="ipd-info-item"><span className="ipd-info-item__label">Total bed fee bill</span><strong className="ipd-info-item__value">{money(bed)}</strong></div>
-                    <div className="ipd-info-item"><span className="ipd-info-item__label">Tests fee</span><strong className="ipd-info-item__value">{money(tests)}</strong></div>
-                    <div className="ipd-info-item"><span className="ipd-info-item__label">Vital fee</span><strong className="ipd-info-item__value">{money(vital)}</strong></div>
+                  <div style={{ display: "grid", gap: 10 }}>
+                    {rows.map((r) => (
+                      <div key={r.key} style={{ border: "1px solid #e5edf5", borderRadius: 10, padding: "10px 12px", background: "#fbfdff" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+                          <div>
+                            <div className="ipd-info-item__label">{r.label}</div>
+                            <strong className="ipd-info-item__value">{money(r.amount)}</strong>
+                          </div>
+                          <button type="button" className="admin-outline-button" style={{ padding: "6px 10px", fontSize: 12 }} disabled={!bill?.id} onClick={() => {
+                            if (chargeCategory === r.key) { setChargeCategory(null); return; }
+                            setChargeCategory(r.key); setChargeLabel(r.defaultLabel); setChargeAmount("");
+                          }}>{chargeCategory === r.key ? "Cancel" : "Add charge"}</button>
+                        </div>
+                        {chargeCategory === r.key && (
+                          <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap", alignItems: "end" }}>
+                            <label className="admin-field" style={{ flex: "1 1 180px", margin: 0 }}>
+                              <span>Label</span>
+                              <input value={chargeLabel} onChange={(e) => setChargeLabel(e.target.value)} placeholder={r.defaultLabel} />
+                            </label>
+                            <label className="admin-field" style={{ flex: "0 1 160px", margin: 0 }}>
+                              <span>Amount (TSh)</span>
+                              <input value={chargeAmount} onChange={(e) => setChargeAmount(e.target.value)} placeholder="0" inputMode="numeric" />
+                            </label>
+                            <button type="button" className="admin-primary-button" disabled={savingCharge || !bill?.id} onClick={() => void saveCharge(r.category, r.defaultLabel)}>{savingCharge ? "Saving..." : "Save"}</button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
                   </div>
-                  <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid #e5edf5", display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+
+                  <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid #e5edf5", display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
                     <div>
                       <div className="ipd-info-item__label">Total bill</div>
                       <div style={{ fontSize: 18, fontWeight: 700, color: "#0f172a" }}>{money(total)}</div>
@@ -210,10 +253,11 @@ export function IpdNursePatientDetailScreen() {
                           finally { setBillBusy(false); }
                         }}>{billBusy ? "Saving..." : "Discharge"}</button>
                       ) : (
-                        <span style={{ fontSize: 13, color: "#64748b" }}>{admission?.status === "discharged" ? "Patient discharged" : "No bill action available"}</span>
+                        <span style={{ fontSize: 13, color: "#64748b" }}>{admission?.status === "discharged" ? "Patient discharged" : !bill?.id ? "No bill account found for this admission." : "No bill action available"}</span>
                       )}
                     </div>
                   </div>
+                  {!bill?.id ? <div style={{ marginTop: 10, fontSize: 12, color: "#b45309" }}>No visit bill account is linked to this admission yet. Charges can be added once a bill account exists.</div> : null}
                 </>
               );
             })()}
