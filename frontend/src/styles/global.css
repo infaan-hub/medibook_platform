@@ -5396,3 +5396,36 @@ button.treat-rec-link:disabled { opacity: 0.55; cursor: not-allowed; }
   .visit-receipts-card { padding: 10px !important; }
   .visit-receipts-table th, .visit-receipts-table td { padding: 7px 5px; font-size: 11px; }
 }
+
+.pharmacy-bill-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.pharmacy-bill-stat-card {
+  padding: 14px 16px !important;
+  min-width: 0;
+}
+.pharmacy-bill-stat-card .admin-eyebrow { margin-bottom: 6px; display: block; }
+.pharmacy-bill-stat-card strong { font-size: 1.1rem; line-height: 1.2; display: block; }
+
+@media (max-width: 900px) {
+  .pharmacy-bill-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+}
+@media (max-width: 560px) {
+  .pharmacy-bill-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .pharmacy-bill-stat-card { padding: 10px 12px !important; }
+  .pharmacy-bill-stat-card .admin-eyebrow { font-size: 10px; margin-bottom: 4px; }
+  .pharmacy-bill-stat-card strong { font-size: 0.95rem; }
+  .pharmacy-procedure-table th, .pharmacy-procedure-table td { padding: 8px 6px; font-size: 12px; white-space: nowrap; }
+  .pharmacy-procedure-table td:first-child, .pharmacy-procedure-table th:first-child { white-space: normal; }
+}
+@media (max-width: 420px) {
+  .pharmacy-bill-stats { gap: 6px; }
+  .pharmacy-bill-stat-card { padding: 8px 10px !important; }
+  .pharmacy-bill-stat-card strong { font-size: 0.88rem; }
+  .pharmacy-procedure-table th, .pharmacy-procedure-table td { padding: 7px 4px; font-size: 11px; }
+}
+@media (max-width: 560px) {
+  .pharmacy-procedure-table .admin-primary-button { min-height: 32px !important; padding: 0 10px !important; font-size: 11px !important; white-space: nowrap; }
+}
