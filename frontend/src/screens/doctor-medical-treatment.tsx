@@ -2160,14 +2160,14 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
                   ))}
               </select>
               {!isIpd && contextVisit ? (
-                <p className="form-note">
+                <p className="form-note treat-visit-select-card__hint">
                   <strong>Selected visit: Appointment #{contextVisit.appointment_id}</strong>
                   {` · ${contextVisit.appointment_date} · ${contextVisit.start_time.slice(0, 5)}-${contextVisit.end_time.slice(0, 5)} · ${contextVisit.appointment_type === "EMERGENCY" ? "Emergency" : "Normal"} · `}
                   {contextVisit.consultation_started_at ? "Consultation in progress" : contextVisit.status === "done" ? "Completed visit" : contextVisit.status}
                   {". Vitals, lab orders, treatment and attached reports will be saved to this appointment."}
                 </p>
               ) : contextAppointmentId ? (
-                <p className="form-note">
+                <p className="form-note treat-visit-select-card__hint">
                   Appointment #{contextAppointmentId} was opened from Start consultation. Clinical records will be attached to this visit.
                 </p>
               ) : (
