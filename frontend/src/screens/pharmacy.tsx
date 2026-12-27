@@ -220,8 +220,20 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
       </>}
 
       {section === "catalogue" && <>
-        <Card className="admin-table-card"><div className="admin-card-heading"><div><h2>Medicine catalogue</h2><p>All registered medicines.</p></div><div style={{display:"flex",gap:8,alignItems:"center"}}><input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search medicines..." style={{padding:"10px 12px",border:"1px solid #dbe3ef",borderRadius:10}} />{canManage && <Link className="admin-primary-button" to="/pharmacy/catalogue/new">Add medicine</Link>}</div></div>
-          {filteredMedicines.length===0 ? <EmptyState title="No medicines" description="Add medicines to the catalogue." /> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Name</th><th>Category</th><th>Strength/Form</th><th>Stock</th><th>Reorder</th><th>Price</th></tr></thead><tbody>{stockRows.filter((m:any)=>filteredMedicines.some((f:any)=>f.id===m.id)).map((m:any)=>(<tr key={m.id}><td><Link to={(pathname.startsWith("/doctor/") ? "/doctor/medicine-availability/" : "/pharmacy/catalogue/")+m.id} style={{color:"#0f766e",fontWeight:700,textDecoration:"none"}}>{m.name}</Link><div style={{fontSize:12,color:"#64748b"}}>{m.generic_name||""}</div></td><td>{m.category||"-"}</td><td>{[m.strength,m.form].filter(Boolean).join(" ")||"-"}</td><td>{m.stock}</td><td>{m.reorder_level}</td><td>{money(m.selling_price)}</td></tr>))}</tbody></table></div>}
+        <Card className={`admin-table-card ${pathname.startsWith("/doctor/") ? "doctor-medicine-availability" : ""}`}><div className="admin-card-heading"><div><h2>Medicine catalogue</h2><p>All registered medicines.</p></div><div style={{display:"flex",gap:8,alignItems:"center"}}><input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search medicines..." style={{padding:"10px 12px",border:"1px solid #dbe3ef",borderRadius:10}} />{canManage && <Link className="admin-primary-button" to="/pharmacy/catalogue/new">Add medicine</Link>}</div></div>
+          {filteredMedicines.length===0 ? <EmptyState title="No medicines" description="Add medicines to the catalogue." /> : <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead><tr><th>Name</th><th>Category</th><th>Strength/Form</th><th>Stock</th><th>Reorder</th><th>Price</th></tr></thead>
+              <tbody>{stockRows.filter((m:any)=>filteredMedicines.some((f:any)=>f.id===m.id)).map((m:any)=><tr key={m.id}>
+                <td><Link to={(pathname.startsWith("/doctor/") ? "/doctor/medicine-availability/" : "/pharmacy/catalogue/")+m.id} style={{color:"#0f766e",fontWeight:700,textDecoration:"none"}}>{m.name}</Link><div style={{fontSize:12,color:"#64748b"}}>{m.generic_name||""}</div></td>
+                <td data-label="Category">{m.category||"-"}</td>
+                <td data-label="Strength/Form">{[m.strength,m.form].filter(Boolean).join(" ")||"-"}</td>
+                <td data-label="Stock">{m.stock}</td>
+                <td data-label="Reorder">{m.reorder_level}</td>
+                <td data-label="Price">{money(m.selling_price)}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>}
         </Card>
       </>}
 
@@ -329,19 +341,19 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
                       <div style={{fontSize:12,color:"#64748b"}}>Prescription #{p.id}</div>
                     </div>
                     <div className="admin-table-wrap" style={{marginTop:10}}>
-                      <table className="admin-table"><thead><tr><th>Medicine</th><th>Dosage</th><th>Usage</th><th>Qty</th><th>Mode</th><th>Stock</th><th>Status</th></tr></thead>
+                      <table className="admin-table doctor-prescription-detail__table"><thead><tr><th>Medicine</th><th>Dosage</th><th>Usage</th><th>Qty</th><th>Mode</th><th>Stock</th><th>Status</th></tr></thead>
                         <tbody>{(p.items||[]).map((it:any)=>{
                           const medName = it.medicine?.name || it.medication || "Medicine";
                           const remaining = Math.max(0, Number(it.quantity||0) - Number(it.dispensed_qty||0));
                           const done = remaining <= 0 && Number(it.quantity||0) > 0;
                           return <tr key={it.id}>
                             <td>{medName}{it.medicine?.strength ? <div style={{fontSize:12,color:"#64748b"}}>{it.medicine.strength}</div> : null}</td>
-                            <td>{it.dosage||"-"}</td>
-                            <td>{it.usage || it.frequency || "-"}</td>
-                            <td>{it.quantity ?? "-"}</td>
-                            <td>{it.dosage_mode || "units"}</td>
-                            <td>{it.medicine?.quantity ?? "-"}</td>
-                            <td>{done ? "Dispensed" : (Number(it.dispensed_qty||0) > 0 ? "Partial" : "Pending")}</td>
+                            <td data-label="Dosage">{it.dosage||"-"}</td>
+                            <td data-label="Usage">{it.usage || it.frequency || "-"}</td>
+                            <td data-label="Qty">{it.quantity ?? "-"}</td>
+                            <td data-label="Mode">{it.dosage_mode || "units"}</td>
+                            <td data-label="Stock">{it.medicine?.quantity ?? "-"}</td>
+                            <td data-label="Status">{done ? "Dispensed" : (Number(it.dispensed_qty||0) > 0 ? "Partial" : "Pending")}</td>
                           </tr>;
                         })}</tbody>
                       </table>

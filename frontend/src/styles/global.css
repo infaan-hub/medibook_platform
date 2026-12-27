@@ -5245,6 +5245,89 @@ button.treat-rec-link:disabled { opacity: 0.55; cursor: not-allowed; }
 .doctor-prescription-list__row:hover { background: #f8fafc; }
 .doctor-prescription-list__row:focus-visible { outline: 2px solid #0a9f94; outline-offset: -2px; }
 
+@media (max-width: 600px) {
+  .doctor-medicine-availability { min-width: 0; }
+  .doctor-medicine-availability .admin-card-heading {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .doctor-medicine-availability .admin-card-heading input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .doctor-medicine-availability .admin-table-wrap { overflow: visible; }
+  .doctor-medicine-availability .admin-table,
+  .doctor-medicine-availability .admin-table tbody { display: block; width: 100%; }
+  .doctor-medicine-availability .admin-table thead { display: none; }
+  .doctor-medicine-availability .admin-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px 8px;
+    padding: 10px 0;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .doctor-medicine-availability .admin-table td {
+    display: block;
+    grid-column: span 2;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    font-size: 12px;
+    line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .doctor-medicine-availability .admin-table td:first-child { grid-column: 1 / -1; }
+  .doctor-medicine-availability .admin-table td:nth-child(2),
+  .doctor-medicine-availability .admin-table td:nth-child(3) { grid-column: span 3; }
+  .doctor-medicine-availability .admin-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: #64748b;
+    font-size: 10px;
+    font-weight: 600;
+  }
+}
+
+@media (max-width: 560px) {
+  .doctor-prescription-detail__item { min-width: 0; }
+  .doctor-prescription-detail__item .admin-table-wrap { overflow: visible; }
+  .doctor-prescription-detail__table,
+  .doctor-prescription-detail__table tbody { display: block; width: 100%; }
+  .doctor-prescription-detail__table thead { display: none; }
+  .doctor-prescription-detail__table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px 8px;
+    padding: 8px 0;
+    border-top: 1px solid #e5e7eb;
+  }
+  .doctor-prescription-detail__item .doctor-prescription-detail__table td {
+    display: block;
+    min-width: 0;
+    padding: 2px 0;
+    border: 0;
+    font-size: 12px;
+    line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .doctor-prescription-detail__table td:first-child {
+    grid-column: 1 / -1;
+    font-weight: 600;
+  }
+  .doctor-prescription-detail__table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: #64748b;
+    font-size: 10px;
+    font-weight: 500;
+    margin-bottom: 2px;
+  }
+}
+
 @media (max-width: 560px) {
   .doctor-prescription-list__table th,
   .doctor-prescription-list__table td { padding: 10px 8px; font-size: 12px; }
