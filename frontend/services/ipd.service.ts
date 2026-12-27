@@ -375,6 +375,11 @@ export async function updateAdmission(actor: AuthUser, id: number, body: any) {
     const other = await prisma.ipdAdmission.findFirst({ where: { patient_id: existing.patient_id, status: "admitted", id: { not: id } }, select: { id: true } });
     if (other) throw conflict("This patient already has an active admission.");
   }
+  // IPD cannot discharge until all bills for the patient are paid.
+  if (data.status === "discharged") {
+    const unpaid = await prisma.pharmacyBill.findMany({ where: { patient_id: existing.patient_id, status: { not: "paid" } }, select: { id: true } });
+    if (unpaid.length > 0) throw badRequest("IPD cannot discharge until all patient bills are paid.");
+  }
 
   const row = await prisma.ipdAdmission.update({ where: { id }, data, include: includeFull });
   broadcastPlatformDataUpdated("ipd");
