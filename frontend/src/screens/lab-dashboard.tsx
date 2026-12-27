@@ -333,10 +333,7 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
         <h1>{title}</h1>
         <p>{subtitle}</p>
       </div>
-      <div className="admin-header-actions">
-        <Link to="/lab/orders" className="admin-outline-button"><FileText size={16} /> Orders</Link>
-        <Link to="/lab/results" className="admin-primary-button"><FlaskConical size={16} /> Results</Link>
-      </div>
+      <div className="admin-header-actions" />
     </div>
 
     {error && <ErrorState message={error} onRetry={() => void load()} />}
