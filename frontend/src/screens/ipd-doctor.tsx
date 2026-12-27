@@ -118,33 +118,33 @@ export function IpdDoctorPatientDetailScreen() {
         </div>
       </div>
 
-      <Card className="admin-table-card">
-        <div className="admin-card-heading">
+      <Card className="admin-table-card ipd-info-card">
+        <div className="admin-card-heading ipd-info-card__heading">
           <div>
             <h2>Inpatient information</h2>
             <p>Admission and patient details.</p>
           </div>
-          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <div className="ipd-info-card__actions">
             <span className={`admin-status-pill ${admission.status === "admitted" ? "is-confirmed" : "is-cancelled"}`}>{admission.status === "admitted" ? "Admitted" : "Discharged / Gone"}</span>
             {admission.status === "admitted" && (admission.discharge_request_status === "pending" || admission.discharge_request_status === "pending_reception") ? <span className="admin-status-pill is-pending">Waiting reception approval</span> : null}
             {admission.status === "admitted" && admission.discharge_request_status === "pending_doctor" ? <span className="admin-status-pill is-pending">Nurse requested discharge</span> : null}
             {admission.status === "admitted" && (admission.discharge_request_status === "rejected" || admission.discharge_request_status === "rejected_by_reception" || admission.discharge_request_status === "rejected_by_doctor") ? <span className="admin-status-pill is-cancelled">Discharge rejected</span> : null}
-            {admission.status === "admitted" && admission.discharge_request_status === "pending_doctor" ? (<><button className="admin-primary-button" type="button" disabled={decisionBusy} onClick={() => void onDoctorApprove()}>Accept discharge request</button><button className="admin-outline-button" type="button" disabled={decisionBusy} onClick={() => void onDoctorReject()}>Reject</button></>) : null}
-            {admission.status === "admitted" && !["pending","pending_doctor","pending_reception"].includes(String(admission.discharge_request_status ?? "")) ? <button className="admin-outline-button" type="button" disabled={requestingDischarge} onClick={() => void onRequestDischarge()}>{requestingDischarge ? "Requesting..." : "Request discharge"}</button> : null}
+            {admission.status === "admitted" && admission.discharge_request_status === "pending_doctor" ? (<><button className="admin-primary-button ipd-info-card__btn" type="button" disabled={decisionBusy} onClick={() => void onDoctorApprove()}>Accept discharge request</button><button className="admin-outline-button ipd-info-card__btn" type="button" disabled={decisionBusy} onClick={() => void onDoctorReject()}>Reject</button></>) : null}
+            {admission.status === "admitted" && !["pending","pending_doctor","pending_reception"].includes(String(admission.discharge_request_status ?? "")) ? <button className="admin-outline-button ipd-info-card__btn" type="button" disabled={requestingDischarge} onClick={() => void onRequestDischarge()}>{requestingDischarge ? "Requesting..." : "Request discharge"}</button> : null}
           </div>
         </div>
-        <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
-          <div><div style={{ fontSize: 12, color: "#64748b" }}>Patient name</div><div style={{ fontWeight: 600 }}>{admission.patient_name}</div></div>
-          <div><div style={{ fontSize: 12, color: "#64748b" }}>Patient MRN</div><div style={{ fontWeight: 600 }}>{admission.patient_mrn}</div></div>
-          <div><div style={{ fontSize: 12, color: "#64748b" }}>Admission number</div><div style={{ fontWeight: 600 }}>{admission.admission_number}</div></div>
-          <div><div style={{ fontSize: 12, color: "#64748b" }}>Admission date</div><div>{fmtDate(admission.admission_date)}</div></div>
-          <div><div style={{ fontSize: 12, color: "#64748b" }}>Admission type</div><div style={{ textTransform: "capitalize" }}>{String(admission.admission_type).replace("_", "-")}</div></div>
-          <div><div style={{ fontSize: 12, color: "#64748b" }}>Referring doctor</div><div>{admission.referring_doctor_name || "-"}</div></div>
-          <div><div style={{ fontSize: 12, color: "#64748b" }}>Room</div><div>{admission.room || "-"}</div></div>
-          <div><div style={{ fontSize: 12, color: "#64748b" }}>Bed</div><div>{admission.bed || "-"}</div></div>
-          <div><div style={{ fontSize: 12, color: "#64748b" }}>Status</div><div>{admission.status === "admitted" ? "Admitted" : "Discharged / Gone"}</div></div>
+        <div className="ipd-info-grid">
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Patient name</span><strong className="ipd-info-item__value">{admission.patient_name}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Patient MRN</span><strong className="ipd-info-item__value">{admission.patient_mrn}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Admission number</span><strong className="ipd-info-item__value">{admission.admission_number}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Admission date</span><strong className="ipd-info-item__value">{fmtDate(admission.admission_date)}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Admission type</span><strong className="ipd-info-item__value" style={{ textTransform: "capitalize" }}>{String(admission.admission_type || "-").replace(/_/g, " ")}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Referring doctor</span><strong className="ipd-info-item__value">{admission.referring_doctor_name || "-"}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Room</span><strong className="ipd-info-item__value">{admission.room || "-"}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Bed</span><strong className="ipd-info-item__value">{admission.bed || "-"}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Status</span><strong className="ipd-info-item__value">{admission.status === "admitted" ? "Admitted" : "Discharged / Gone"}</strong></div>
         </div>
-        {admission.notes ? <div style={{ marginTop: 12 }}><div style={{ fontSize: 12, color: "#64748b" }}>Notes</div><div>{admission.notes}</div></div> : null}
+        {admission.notes ? <div style={{ marginTop: 12 }}><div className="ipd-info-item__label">Notes</div><div style={{ fontSize: 14, color: "#0f172a" }}>{admission.notes}</div></div> : null}
       </Card>
 
       <div className="admin-dashboard-grid">
