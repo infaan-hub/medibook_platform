@@ -31,7 +31,7 @@ import {
 } from "../api/reports";
 import type { Appointment, DoctorProfile, PatientProfile } from "../api/types";
 import { Badge, Button, Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
-import { GraduationCap, Brain, Baby } from "lucide-react";
+import { GraduationCap } from "lucide-react";
 import { useToast } from "../state/app-context";
 import { useRealtimeEvent, useRealtimeSync } from "../realtime/socket";
 import {
@@ -576,16 +576,6 @@ export function DoctorDashboardScreen() {
   );
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [psycho, setPsycho] = useState<any[]>([]);
-  const refreshPsychotherapy = useCallback(() => {
-    void apiGet<any[]>("/psychotherapy").then((res) => setPsycho(res.data ?? [])).catch(() => {});
-  }, []);
-  useEffect(() => {
-    refreshPsychotherapy();
-  }, [refreshPsychotherapy]);
-  useRealtimeEvent((event) => {
-    if (event === "platform.data.updated") refreshPsychotherapy();
-  });
 
   /* ---- Practice summary report (§34) ---- */
   const [summaryBusy, setSummaryBusy] = useState<"download" | "view" | null>(null);
@@ -716,13 +706,6 @@ export function DoctorDashboardScreen() {
   const done = appointments.filter((a) => a.status === "done");
   const cancelled = appointments.filter((a) => a.status === "cancelled" || a.status === "rejected");
   const visibleAppointments = [...todayAppts, ...pending.filter((item) => !todayAppts.some((today) => today.id === item.id))].slice(0, 5);
-  const psychotherapySessions = psycho.flatMap((item) => item.sessions ?? []);
-  const completedPsychotherapySessions = psychotherapySessions.filter((session: any) => session.status === "completed").length;
-  const upcomingPsychotherapySessions = psychotherapySessions.filter((session: any) => session.status === "scheduled").length;
-  const expiredPsychotherapySessions = psychotherapySessions.filter((session: any) => session.status === "expired").length;
-  const psychotherapyProgress = psychotherapySessions.length
-    ? Math.round((completedPsychotherapySessions / psychotherapySessions.length) * 100)
-    : 0;
 
   return (
     <div className="page doctor-workspace">
@@ -733,7 +716,6 @@ export function DoctorDashboardScreen() {
           <p>{t("doctor.dashboardSubtitle")}</p>
         </div>
         <div className="doctor-header-actions">
-          <Link to="/doctor/rch" className="doctor-outline-button"><Baby size={16} /> {t("doctor.rchService")}</Link>
           <Link to="/doctor/availability" className="doctor-outline-button"><Settings2 size={16} /> {t("doctor.availability")}</Link>
           <Link to="/doctor/appointments?tab=pending" className="doctor-primary-button"><CalendarDays size={16} /> {t("doctor.reviewRequests")}</Link>
         </div>
@@ -802,12 +784,6 @@ export function DoctorAppointmentsScreen() {
   });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [psycho, setPsycho] = useState<any[]>([]);
-  useEffect(() => {
-    let active = true;
-    apiGet<any[]>("/psychotherapy").then((res) => { if (active) setPsycho(res.data ?? []); }).catch(() => {});
-    return () => { active = false; };
-  }, []);
   /** Waiting room (phase 11): today's queue keyed by appointment id. */
   const [queueByAppointment, setQueueByAppointment] = useState<Map<number, QueueSlot>>(
     new Map()
