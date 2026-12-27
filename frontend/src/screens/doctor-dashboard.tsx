@@ -450,7 +450,7 @@ function AppointmentRow({
           </Button>
         )}
         {appointment.status !== "done" && appointment.status !== "cancelled" && appointment.status !== "rejected" && (
-          <Link to={`/appointments/${appointment.id}`} className="appt-card__detail-link">
+          <Link to={`/doctor/appointments/${appointment.id}`} className="appt-card__detail-link">
             <Button variant="ghost">
               <ArrowUpRight size={14} /> {t("appointments.details")}
             </Button>

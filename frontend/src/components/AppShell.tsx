@@ -199,21 +199,21 @@ export function navItemsFor(user: User | null): NavItem[] {
   }
   if (user?.role === "doctor") {
     return [
-      { to: "/work/visits", label: "Clinical visits", icon: <ClipboardList size={20} /> },
       { to: "/doctor/dashboard", label: "Dashboard", labelKey: "nav.dashboard", icon: <LayoutDashboard size={20} /> },
       { to: "/doctor/personal", label: "My card", labelKey: "nav.myCard", icon: <UserIcon size={20} /> },
       { to: "/doctor/appointments", label: "Appointments", labelKey: "nav.appointments", icon: <Calendar size={20} /> },
       { to: "/doctor/home-visit", label: "Home Service", labelKey: "nav.homeService", icon: <House size={20} /> },
       { to: "/doctor/emergency", label: "Emergency", labelKey: "nav.emergency", icon: <Siren size={20} /> },
       { to: "/doctor/medical-treatment", label: "Treatments", labelKey: "nav.treatments", icon: <HeartPulse size={20} /> },
+      { to: "/doctor/work/visits", label: "Clinical visits", icon: <ClipboardList size={20} /> },
       { to: "/doctor/ipd", label: "IPD", labelKey: "nav.ipd", icon: <BedDouble size={20} /> },
       { to: "/doctor/psychotherapy", label: "Psychotherapy", labelKey: "nav.psychotherapy", icon: <Brain size={20} /> },
       { to: "/doctor/rch", label: "RCH Service", labelKey: "nav.rchService", icon: <Baby size={20} /> },
       { to: "/doctor/physiotherapy", label: "Physiotherapy", labelKey: "nav.physiotherapy", icon: <Activity size={20} /> },
-      { to: "/pharmacy/prescriptions", label: "Pharmacy Prescriptions", labelKey: "nav.pharmacyPrescriptions", icon: <ClipboardList size={20} /> },
-      { to: "/pharmacy/catalogue", label: "Medicine Availability", labelKey: "nav.pharmacyCatalogue", icon: <FileText size={20} /> },
-      { to: "/medicines", label: "Medicines", icon: <ClipboardList size={20} /> },
-      { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
+      { to: "/doctor/prescriptions", label: "Pharmacy Prescriptions", labelKey: "nav.pharmacyPrescriptions", icon: <ClipboardList size={20} /> },
+      { to: "/doctor/medicine-availability", label: "Medicine Availability", labelKey: "nav.pharmacyCatalogue", icon: <FileText size={20} /> },
+      { to: "/doctor/medicines", label: "Medicines", icon: <ClipboardList size={20} /> },
+      { to: "/doctor/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
     ];
   }
   return [
@@ -260,7 +260,7 @@ export function bottomNavItemsFor(user: User | null): NavItem[] {
       { to: "/doctor/personal", label: "My card", labelKey: "nav.myCard", icon: <UserIcon size={20} /> },
       { to: "/doctor/appointments", label: "Appointments", labelKey: "nav.appointments", icon: <Calendar size={20} /> },
       { to: "/doctor/emergency", label: "Emergency", labelKey: "nav.emergency", icon: <Siren size={20} /> },
-      { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserIcon size={20} /> },
+      { to: "/doctor/profile", label: "Profile", labelKey: "nav.profile", icon: <UserIcon size={20} /> },
     ];
   }
   return [

@@ -241,7 +241,7 @@ export function MedicineDetailScreen() {
   const location = useLocation();
   const navigate = useNavigate();
   const canManage = CAN_MANAGE(user);
-  const base = location.pathname.startsWith("/pharmacy") ? "/pharmacy/catalogue" : "/medicines";
+  const base = location.pathname.startsWith("/doctor/") ? "/doctor/medicine-availability" : location.pathname.startsWith("/pharmacy") ? "/pharmacy/catalogue" : "/medicines";
   const [med, setMed] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   const [stockForm, setStockForm] = useState<any>({ total_packages: "", package_size: "", quantity: "", batch_no: "", expiry_date: "" });

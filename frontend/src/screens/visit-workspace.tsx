@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import { apiGet } from "../api/client";
 import { checkIn } from "../api/queue";
 import { useSession, useToast } from "../state/app-context";
@@ -38,6 +38,7 @@ export function AppointmentCheckInScreen() {
 
 export function VisitWorkspaceScreen() {
   const { user } = useSession();
+  const { pathname } = useLocation();
   const role = String(user?.role || "");
   const [rows, setRows] = useState<any[] | null>(null);
   const [error, setError] = useState("");
@@ -48,7 +49,7 @@ export function VisitWorkspaceScreen() {
   }
   useEffect(()=>{ void load(); }, [role]);
   function destination(row:any) {
-    if (role === "doctor") return row.admission_id ? "/doctor/ipd/"+row.admission_id : "/appointments/"+row.appointment_id;
+    if (role === "doctor") return row.admission_id ? "/doctor/ipd/"+row.admission_id : "/doctor/appointments/"+row.appointment_id;
     if (role === "nurse") return "/nurse/procedure/"+row.patient_id+(row.admission_id ? "?admission="+row.admission_id : "?appointment="+row.appointment_id);
     if (role === "lab_technician") return "/lab/orders";
     if (role === "pharmacist") return "/pharmacy/prescriptions";
@@ -56,6 +57,7 @@ export function VisitWorkspaceScreen() {
   }
   const visible = (rows || []).filter(r=>kind === "all" || r.kind === kind);
   const titles: Record<string,string> = { doctor:"Clinical visits", nurse:"Nursing worklist", lab_technician:"Lab worklist", pharmacist:"Pharmacy worklist", reception:"Patient flow", coordinator:"Patient flow and billing overview", admin:"Visit oversight" };
+  if (role === "doctor" && pathname === "/work/visits") return <Navigate to="/doctor/work/visits" replace />;
   return <div className="admin-workspace"><h1>{titles[role] || "Visit workspace"}</h1>
     <p>Open encounters and the next actions for your role.</p>
     <nav style={{display:"flex",gap:12,flexWrap:"wrap"}}>{(roleLinks[role] || []).map(([label,to])=><Link key={to} className="admin-outline-button" to={to}>{label}</Link>)}</nav>

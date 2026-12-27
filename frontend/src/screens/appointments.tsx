@@ -1432,7 +1432,7 @@ export function AppointmentDetailScreen() {
     }
     if (event === "appointment.deleted" && Number(payload.id) === Number(id)) {
       notify("info", t("appointments.deletedByOtherToast"));
-      navigate("/appointments");
+      navigate(isDoctor ? "/doctor/appointments" : "/appointments");
     }
   });
 
@@ -1465,7 +1465,7 @@ export function AppointmentDetailScreen() {
     try {
       await cancelAppointment(Number(id), cancelReason);
       notify("success", t("appointments.cancelledToast"));
-      navigate("/appointments");
+      navigate(isDoctor ? "/doctor/appointments" : "/appointments");
     } catch (e) {
       if (snapshot) setAppointment(snapshot);
       setError(message(e));
@@ -1481,7 +1481,7 @@ export function AppointmentDetailScreen() {
     try {
       await deleteAppointment(Number(id));
       notify("success", t("appointments.deletedToast"));
-      navigate("/appointments");
+      navigate(isDoctor ? "/doctor/appointments" : "/appointments");
     } catch (e) {
       setError(message(e));
     } finally {

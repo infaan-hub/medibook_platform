@@ -393,6 +393,14 @@ export default function App() {
                 <Route path="/doctor/dashboard" element={<RequireRole role="doctor"><DoctorDashboardScreen /></RequireRole>} />
                 <Route path="/doctor/personal" element={<RequireRole role="doctor"><DoctorPersonalScreen /></RequireRole>} />
                 <Route path="/doctor/appointments" element={<RequireRole role="doctor"><DoctorAppointmentsScreen /></RequireRole>} />
+                <Route path="/doctor/appointments/:id" element={<RequireRole role="doctor"><AppointmentDetailScreen /></RequireRole>} />
+                <Route path="/doctor/work/visits" element={<RequireRole role="doctor"><VisitWorkspaceScreen /></RequireRole>} />
+                <Route path="/doctor/prescriptions" element={<RequireRole role="doctor"><PharmacyScreen section="prescriptions" /></RequireRole>} />
+                <Route path="/doctor/medicine-availability" element={<RequireRole role="doctor"><PharmacyScreen section="catalogue" /></RequireRole>} />
+                <Route path="/doctor/medicine-availability/:id" element={<RequireRole role="doctor"><MedicineDetailScreen /></RequireRole>} />
+                <Route path="/doctor/medicines" element={<RequireRole role="doctor"><MedicinesListScreen /></RequireRole>} />
+                <Route path="/doctor/notifications" element={<RequireRole role="doctor"><NotificationsScreen /></RequireRole>} />
+                <Route path="/doctor/profile" element={<RequireRole role="doctor"><ProfileScreen /></RequireRole>} />
                 <Route path="/doctor/home-visit" element={<RequireRole role="doctor"><DoctorAppointmentsScreen /></RequireRole>} />
                 <Route path="/doctor/medical-treatment/new/set-medic" element={<RequireRole role="doctor"><MedicinePickerScreen /></RequireRole>} />
             <Route path="/doctor/medical-treatment/new" element={<RequireRole role="doctor"><DoctorMedicalTreatmentScreen mode="new" /></RequireRole>} />
