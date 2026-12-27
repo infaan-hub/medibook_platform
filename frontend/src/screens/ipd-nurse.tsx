@@ -150,6 +150,36 @@ export function IpdNursePatientDetailScreen() {
           </div>
         </Card>
 
+        {!isReceptionView && (
+          <Card className="admin-chart-card">
+            <div className="admin-card-heading"><div><h2>Patient assessment</h2><p>Record assessment before completing this task.</p></div><ClipboardList size={19} /></div>
+            <form onSubmit={submitAssessment}>
+              <div className="admin-form-grid">
+                <TextField id="allergies" label="Allergies" value={form.allergies} onChange={(e) => setForm({ ...form, allergies: e.target.value })} />
+                <TextField id="pain_score" label="Pain score (0-10)" value={form.pain_score} onChange={(e) => setForm({ ...form, pain_score: e.target.value })} />
+                <label className="admin-field"><span>Fall risk</span>
+                  <select value={form.fall_risk} onChange={(e) => setForm({ ...form, fall_risk: e.target.value })}>
+                    <option value="no">No</option>
+                    <option value="yes">Yes</option>
+                  </select>
+                </label>
+                <label className="admin-field"><span>Mobility</span>
+                  <select value={form.mobility} onChange={(e) => setForm({ ...form, mobility: e.target.value })}>
+                    <option value="independent">Independent</option>
+                    <option value="assisted">Assisted</option>
+                    <option value="bedbound">Bedbound</option>
+                  </select>
+                </label>
+                <label className="admin-field" style={{ gridColumn: "1 / -1" }}><span>Assessment notes</span>
+                  <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={3} />
+                </label>
+              </div>
+              <div style={{ marginTop: 12 }}><button className="admin-primary-button" type="submit" disabled={savingAssessment || admission.status !== "admitted"}>{savingAssessment ? "Saving..." : "Save assessment"}</button></div>
+            </form>
+          </Card>
+        )}
+      </div>
+
         {isReceptionView && (
           <Card className="admin-chart-card ipd-info-card">
             <div className="admin-card-heading">
@@ -263,36 +293,6 @@ export function IpdNursePatientDetailScreen() {
             })()}
           </Card>
         )}
-
-        {!isReceptionView && (
-          <Card className="admin-chart-card">
-            <div className="admin-card-heading"><div><h2>Patient assessment</h2><p>Record assessment before completing this task.</p></div><ClipboardList size={19} /></div>
-            <form onSubmit={submitAssessment}>
-              <div className="admin-form-grid">
-                <TextField id="allergies" label="Allergies" value={form.allergies} onChange={(e) => setForm({ ...form, allergies: e.target.value })} />
-                <TextField id="pain_score" label="Pain score (0-10)" value={form.pain_score} onChange={(e) => setForm({ ...form, pain_score: e.target.value })} />
-                <label className="admin-field"><span>Fall risk</span>
-                  <select value={form.fall_risk} onChange={(e) => setForm({ ...form, fall_risk: e.target.value })}>
-                    <option value="no">No</option>
-                    <option value="yes">Yes</option>
-                  </select>
-                </label>
-                <label className="admin-field"><span>Mobility</span>
-                  <select value={form.mobility} onChange={(e) => setForm({ ...form, mobility: e.target.value })}>
-                    <option value="independent">Independent</option>
-                    <option value="assisted">Assisted</option>
-                    <option value="bedbound">Bedbound</option>
-                  </select>
-                </label>
-                <label className="admin-field" style={{ gridColumn: "1 / -1" }}><span>Assessment notes</span>
-                  <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={3} />
-                </label>
-              </div>
-              <div style={{ marginTop: 12 }}><button className="admin-primary-button" type="submit" disabled={savingAssessment || admission.status !== "admitted"}>{savingAssessment ? "Saving..." : "Save assessment"}</button></div>
-            </form>
-          </Card>
-        )}
-      </div>
 
       {!window.location.pathname.startsWith("/reception/ipd") && (<>
       <Card className="admin-chart-card">
