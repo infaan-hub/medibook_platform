@@ -496,10 +496,10 @@ export function PharmacyBillingDetailScreen() {
   if (!bill) return <div className="admin-workspace"><EmptyState title="Bill not found" description="No bill." /></div>;
   const patient = bill.dispense?.patient;
   const patientName = patient ? (((patient.first_name||"")+" "+(patient.last_name||"")).trim() || patient.username) : "-";
-  const medItems = bill.medicine_items || bill.dispense?.items || [];
-  const usages = bill.equipment_usages || [];
-  const procedureBills = bill.procedure_bills || [];
-  const patientBills = bill.patient_bills || [bill];
+  const medItems = (bill.medicine_items || bill.dispense?.items || []).filter((it:any) => Number(it.paid_amount || 0) < Number(it.total_price || 0));
+  const usages = (bill.equipment_usages || []).filter((u:any) => Number(u.paid_amount || 0) < Number(u.total_price || 0));
+  const procedureBills = (bill.procedure_bills || []).filter((b:any) => b?.status !== "paid");
+  const patientBills = (bill.patient_bills || [bill]).filter((b:any) => b?.status !== "paid");
   const outstandingBills = patientBills.filter((b:any) => Number(b.id) > 0 && b.status !== "paid");
   const billed = Number(bill.totals?.billed ?? 0);
   const paid = Number(bill.totals?.paid ?? 0);
@@ -527,7 +527,7 @@ export function PharmacyBillingDetailScreen() {
       </div>
 
       <Card className="admin-table-card">
-        <div className="admin-card-heading"><div><h2>Medicine expenses (stock used)</h2><p>All dispensed/confirmed prescription medicines for this patient.</p></div></div>
+        <div className="admin-card-heading"><div><h2>Medicine expenses (stock used)</h2><p>Unpaid dispensed/confirmed prescription medicines for this patient.</p></div></div>
         {medItems.length === 0 ? <EmptyState title="No medicine items" description="No medicine expenses." /> : (
           <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Medicine</th><th>Qty</th><th>Unit price</th><th>Total</th><th>Payment</th></tr></thead>
             <tbody>{medItems.map((it:any, idx:number)=>(<tr key={it.id ?? idx}><td>{it.medicine?.name || it.medicine_id}</td><td>{it.quantity}</td><td>{money(it.unit_price)}</td><td>{money(it.total_price)}</td><td>{lineAction("medicine", it, !!it.bill_id, !!it.bill_is_ipd)}</td></tr>))}</tbody>
@@ -536,7 +536,7 @@ export function PharmacyBillingDetailScreen() {
       </Card>
 
       <Card className="admin-table-card">
-        <div className="admin-card-heading"><div><h2>Medical procedures</h2><p>All medical procedures confirmed by nurse for this patient.</p></div></div>
+        <div className="admin-card-heading"><div><h2>Medical procedures</h2><p>Unpaid medical procedures confirmed by nurse for this patient.</p></div></div>
         {usages.length === 0 ? <EmptyState title="No equipment usage" description="No equipment usage recorded for this patient." /> : (
           <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Date</th><th>Nurse</th><th>Context</th><th>Equipment</th><th>Qty</th><th>Unit price</th><th>Total</th><th>Payment</th></tr></thead>
             <tbody>{usages.map((u:any)=>(<tr key={u.id}><td>{dt(u.created_at)}</td><td>{u.nurse_name || (u.used_by ? ("User #"+u.used_by) : "-")}</td><td>{u.context || "-"}</td><td>{u.equipment?.name || u.equipment_id}</td><td>{u.quantity}</td><td>{money(u.unit_price)}</td><td>{money(u.total_price)}</td><td>{lineAction("equipment", u, !!u.bill_id, u.bill?.dispense?.type === "IPD" || u.bill?.dispense?.admission_id != null)}</td></tr>))}</tbody>

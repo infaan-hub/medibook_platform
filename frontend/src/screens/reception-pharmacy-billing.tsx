@@ -22,7 +22,8 @@ type PatientRow = {
 };
 
 function rowTo(row: any) {
-  return row?.legacy_bill_id ? `/pharmacy/billing/${row.legacy_bill_id}` : `/billing/visits/${row.account_id}`;
+  if (row?.account_id && Number(row.account_id) > 0) return `/billing/visits/${row.account_id}`;
+  return `/pharmacy/billing/${row.legacy_bill_id}`;
 }
 
 function groupByPatient(rows: any[]): PatientRow[] {

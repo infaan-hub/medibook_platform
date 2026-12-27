@@ -183,7 +183,7 @@ function VisitBillingContent({ id }: { id?: string }) {
           <table className="admin-table visit-bill-charges-table">
             <thead><tr><th>Charge</th><th>Category</th><th>Qty</th><th>Price</th><th>Action</th></tr></thead>
             <tbody>
-              {(Array.isArray(data.charges) ? data.charges : []).map((c: any) => (
+              {(Array.isArray(data.charges) ? data.charges : []).filter((c: any) => { const total = Number(c.total ?? 0); const paid = Number(c.paid ?? 0); return !(Number.isFinite(total) && total > 0 && paid >= total); }).map((c: any) => (
                 <tr key={c.id}>
                   <td>{c.label}</td>
                   <td>{c.category}</td>
