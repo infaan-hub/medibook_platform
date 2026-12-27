@@ -459,8 +459,6 @@ export default function App() {
             <Route path="/nurse/procedure/:id/request" element={<RequireRole role="nurse"><NurseProcedureRequestScreen /></RequireRole>} />
             <Route path="/nurse/procedure/:id" element={<RequireRole role="nurse"><NurseProcedureDetailScreen /></RequireRole>} />
             <Route path="/nurse/procedure" element={<RequireRole role="nurse"><NurseProcedureScreen /></RequireRole>} />
-            <Route path="/nurse/prescriptions/:id" element={<RequireRole role="nurse"><PharmacyScreen section="nurse-prescription-detail" /></RequireRole>} />
-            <Route path="/nurse/prescriptions" element={<RequireRole role="nurse"><PharmacyScreen section="nurse-prescriptions" /></RequireRole>} />
             <Route path="/nurse/tasks" element={<RequireRole role="nurse"><NurseTasksScreen /></RequireRole>} />
             <Route path="/nursing/vital-task/:id" element={<RequireRole role="nurse"><NurseVitalTaskScreen /></RequireRole>} />
             <Route path="/nurse/vital-tasks/:id" element={<RequireRole role="nurse"><NurseVitalTaskScreen /></RequireRole>} />

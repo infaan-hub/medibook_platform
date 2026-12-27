@@ -416,7 +416,27 @@ export async function listEquipmentUsages(actor: AuthUser, opts: { patient_id?: 
   const where:any = {};
   if (opts.patient_id) where.patient_id = Math.floor(Number(opts.patient_id));
   if (opts.used_by) where.used_by = Math.floor(Number(opts.used_by));
-  const rows:any[] = await prisma.mediEquipmentUsage.findMany({ where, include: { equipment: true, bill: { include: { dispense: true } } }, orderBy: { created_at: "desc" }, take: 200 } as any);
+  let rows:any[] = [];
+  try {
+    rows = await prisma.mediEquipmentUsage.findMany({ where, include: { equipment: true, bill: { include: { dispense: true } } }, orderBy: { created_at: "desc" }, take: 200 } as any);
+  } catch (e: any) {
+    // finalized_at/finalized_by columns may not exist yet if migration not applied
+    const base = await prisma.mediEquipmentUsage.findMany({ where, include: { equipment: true, bill: { include: { dispense: true } } }, orderBy: { created_at: "desc" }, take: 200 } as any).catch(() => null);
+    if (base) rows = base;
+    else {
+      // last resort: raw query without finalized columns
+      const conds: string[] = [];
+      const vals: any[] = [];
+      if (opts.patient_id) { vals.push(Math.floor(Number(opts.patient_id))); conds.push(`"patient_id" = $${vals.length}`); }
+      if (opts.used_by) { vals.push(Math.floor(Number(opts.used_by))); conds.push(`"used_by" = $${vals.length}`); }
+      const whereSql = conds.length ? `WHERE ${conds.join(" AND ")}` : "";
+      rows = await prisma.$queryRawUnsafe(`SELECT * FROM "medi_equipment_usage" ${whereSql} ORDER BY "created_at" DESC LIMIT 200`, ...vals) as any[];
+      const eqIds = Array.from(new Set(rows.map((r:any)=>r.equipment_id).filter(Boolean)));
+      const eqs = eqIds.length ? await prisma.mediEquipment.findMany({ where: { id: { in: eqIds as any } } as any }) : [];
+      const eqMap = new Map((eqs as any[]).map((e:any)=>[e.id,e]));
+      rows = rows.map((r:any)=>({ ...r, equipment: eqMap.get(r.equipment_id) || null, bill: null, finalized_at: null, finalized_by: null }));
+    }
+  }
   const cutoff = Date.now() - 2 * 24 * 60 * 60 * 1000;
   const visible = rows.filter((r:any) => !r.finalized_at || new Date(r.finalized_at).getTime() >= cutoff);
   const ids = Array.from(new Set(visible.map(r=>r.used_by).filter((v:any)=>Number.isFinite(Number(v)) && Number(v)>0)));
@@ -434,12 +454,19 @@ export async function finalizeEquipmentUsage(actor: AuthUser, body: any) {
   if (actor.role !== "nurse" && actor.role !== "admin") throw forbidden("Only nurses can finalize procedures.");
   const id = Math.floor(Number(body?.id ?? 0));
   if (!id) throw badRequest("Invalid equipment usage.");
-  const existing: any = await prisma.mediEquipmentUsage.findUnique({ where: { id } as any });
-  if (!existing) throw notFound("Procedure not found.");
-  if (existing.finalized_at) return prisma.mediEquipmentUsage.findUnique({ where: { id } as any, include: { equipment: true } as any });
-  return prisma.mediEquipmentUsage.update({
-    where: { id } as any,
-    data: { finalized_at: new Date(), finalized_by: actor.id } as any,
-    include: { equipment: true } as any,
-  });
+  try {
+    const existing: any = await prisma.mediEquipmentUsage.findUnique({ where: { id } as any });
+    if (!existing) throw notFound("Procedure not found.");
+    if ((existing as any).finalized_at) return prisma.mediEquipmentUsage.findUnique({ where: { id } as any, include: { equipment: true } as any });
+    return await prisma.mediEquipmentUsage.update({
+      where: { id } as any,
+      data: { finalized_at: new Date(), finalized_by: actor.id } as any,
+      include: { equipment: true } as any,
+    });
+  } catch (e: any) {
+    if (e?.code === "P2022" || String(e?.message || "").includes("finalized_at")) {
+      throw badRequest("Finalize is not available yet (database migration pending). Please apply the latest migration.");
+    }
+    throw e;
+  }
 }
