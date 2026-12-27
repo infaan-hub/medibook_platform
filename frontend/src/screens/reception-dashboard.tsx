@@ -235,15 +235,15 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
 
       {(section === "walk-in" || section === "quick") && <Card className="admin-table-card">
         <div className="admin-card-heading"><div><h2>Walk-in registration</h2><p>Select a patient, then assign a doctor to create the visit and bill.</p></div>
-          <Link to="/reception/quick/new" className="admin-primary-button"><UserPlus size={16} /> New patient</Link></div>
-        <form onSubmit={onSearch} style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-          <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search name, phone or username" />
+          <Link to="/reception/quick/new" className="admin-primary-button" style={{ color: "#fff" }}><UserPlus size={16} /> New patient</Link></div>
+        <form onSubmit={onSearch} style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
+          <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search name, phone or username" style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10, flex: 1, minWidth: 0 }} />
           <button className="admin-outline-button" type="submit"><Search size={15} /> Search</button>
         </form>
         {patients.length === 0 ? <EmptyState title="No patients found" /> : <table className="admin-table">
           <thead><tr><th>Patient</th><th>Contact</th><th>Action</th></tr></thead>
           <tbody>{patients.map(p=><tr key={p.id}><td>{p.first_name} {p.last_name}</td><td>{p.phone || p.email || "-"}</td>
-            <td><Link className="admin-primary-button" to={`/reception/walk-in/doctor?patient=${p.id}&name=${encodeURIComponent([p.first_name,p.last_name].filter(Boolean).join(" "))}`}>Assign doctor</Link></td></tr>)}</tbody>
+            <td><Link className="admin-primary-button" style={{ color: "#fff" }} to={`/reception/walk-in/doctor?patient=${p.id}&name=${encodeURIComponent([p.first_name,p.last_name].filter(Boolean).join(" "))}`}>Assign doctor</Link></td></tr>)}</tbody>
         </table>}
       </Card>}
 
