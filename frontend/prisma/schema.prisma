@@ -1569,6 +1569,7 @@ model PharmacyDispenseItem {
   quantity      Int
   unit_price    Float            @default(0)
   total_price   Float            @default(0)
+  paid_amount   Float            @default(0)
 
   @@index([dispense_id])
   @@index([medicine_id])
@@ -1578,6 +1579,7 @@ model PharmacyDispenseItem {
 model PharmacyBill {
   id            Int              @id @default(autoincrement())
   dispense_id   Int              @unique
+  equipment_usages MediEquipmentUsage[]
   dispense      PharmacyDispense @relation(fields: [dispense_id], references: [id], onDelete: Cascade)
   patient_id    Int?
   total_amount  Float            @default(0)
@@ -1633,6 +1635,9 @@ model MediEquipmentUsage {
   quantity      Int
   unit_price    Float    @default(0)
   total_price   Float    @default(0)
+  paid_amount   Float    @default(0)
+  bill_id       Int?
+  bill          PharmacyBill? @relation(fields: [bill_id], references: [id], onDelete: SetNull)
   used_by       Int?
   patient_id    Int?
   context       String?  @db.VarChar(60) // e.g. vital, lab, nurse
@@ -1640,5 +1645,6 @@ model MediEquipmentUsage {
   created_at    DateTime @default(now())
 
   @@index([equipment_id, created_at])
+  @@index([bill_id])
   @@map("medi_equipment_usage")
 }
