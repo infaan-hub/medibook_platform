@@ -100,6 +100,64 @@ export async function listVisitBills(actor: AuthUser) {
   return rows.map(row => ({ id: row.id, patient_id: row.patient_id, kind: row.kind, appointment_id: row.appointment_id, admission_id: row.admission_id, status: row.status, review_required: row.review_required, ...summarizeBill(row) }));
 }
 
+/** Patient-facing bill history, including receipts for the signed-in patient. */
+export async function myVisitBills(actor: AuthUser, id?: number) {
+  if (actor.role !== "patient") throw forbidden();
+  if (id) {
+    const account = await prisma.visitAccount.findFirst({ where: { id, patient_id: actor.id }, include: { charges: { orderBy: { id: "asc" } }, payments: { orderBy: { id: "asc" } } } });
+    if (!account) throw notFound("Visit bill not found.");
+    return { ...account, ...summarizeBill(account) };
+  }
+  const rows = await prisma.visitAccount.findMany({ where: { patient_id: actor.id }, include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });
+  return rows.map(a => ({ id: a.id, kind: a.kind, appointment_id: a.appointment_id, admission_id: a.admission_id, status: a.status, ...summarizeBill(a) }));
+}
+
+/** Encounter worklists for staff. Clinical views return workflow status only. */
+export async function staffVisitWorklist(actor: AuthUser) {
+  if (!["doctor", "nurse", "lab_technician", ...billingRoles].includes(actor.role)) throw forbidden();
+  let where: any = { status: "open" };
+  let tasks: Array<{ id: number; appointment_id: number | null; admission_id: number | null }> = [];
+  if (actor.role === "doctor") {
+    const doctor = await prisma.doctor.findUnique({ where: { user_id: actor.id }, select: { id: true } });
+    if (!doctor) return [];
+    const [appointments, admissions] = await Promise.all([
+      prisma.appointment.findMany({ where: { doctor_id: doctor.id, deleted_at: null }, select: { id: true } }),
+      prisma.ipdAdmission.findMany({ where: { referring_doctor_id: doctor.id, status: "admitted" }, select: { id: true } }),
+    ]);
+    where.OR = [{ appointment_id: { in: appointments.map(a => a.id) } }, { admission_id: { in: admissions.map(a => a.id) } }];
+  } else if (actor.role === "lab_technician") {
+    const orders = await prisma.labOrder.findMany({
+      where: { status: { in: ["ordered", "in_progress"] } },
+      select: { id: true, appointment_id: true, ipd_admission_id: true },
+    });
+    tasks = orders.map(o => ({ id: o.id, appointment_id: o.appointment_id, admission_id: o.ipd_admission_id }));
+    where.OR = [
+      { appointment_id: { in: orders.flatMap(o => o.appointment_id ? [o.appointment_id] : []) } },
+      { admission_id: { in: orders.flatMap(o => o.ipd_admission_id ? [o.ipd_admission_id] : []) } },
+    ];
+  } else if (actor.role === "pharmacist") {
+    const prescriptions = await prisma.prescription.findMany({
+      where: { appointment_id: { not: null } },
+      select: { id: true, appointment_id: true, items: { select: { quantity: true, dispensed_qty: true } } },
+    });
+    const pending = prescriptions.filter(p => p.items.some(i => (i.quantity ?? 0) > i.dispensed_qty));
+    tasks = pending.map(p => ({ id: p.id, appointment_id: p.appointment_id, admission_id: null }));
+    where.appointment_id = { in: pending.flatMap(p => p.appointment_id ? [p.appointment_id] : []) };
+  }
+  const accounts = await prisma.visitAccount.findMany({ where, include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });
+  const patients = await prisma.user.findMany({ where: { id: { in: [...new Set(accounts.map(a => a.patient_id))] } }, select: { id: true, first_name: true, last_name: true, username: true } });
+  const names = new Map(patients.map(p => [p.id, [p.first_name, p.last_name].filter(Boolean).join(" ") || p.username]));
+  return accounts.map(a => ({
+    id: a.id, patient_id: a.patient_id, patient_name: names.get(a.patient_id) || "Patient",
+    kind: a.kind, appointment_id: a.appointment_id, admission_id: a.admission_id, status: a.status,
+    payment_status: summarizeBill(a).payment_status,
+    ...(["lab_technician", "pharmacist"].includes(actor.role) ? {
+      task_ids: tasks.filter(t => (a.appointment_id && t.appointment_id === a.appointment_id) || (a.admission_id && t.admission_id === a.admission_id)).map(t => t.id),
+    } : {}),
+    ...(billingRoles.includes(actor.role) ? { totals: summarizeBill(a) } : {}),
+  }));
+}
+
 export async function listPendingCheckIns(actor: AuthUser) {
   if (!cashierRoles.includes(actor.role)) throw forbidden();
   const today = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
@@ -162,6 +220,22 @@ export async function closeVisitBill(actor: AuthUser, id: number) {
     if (account.appointment_id) {
       const appointment = await tx.appointment.findUnique({ where: { id: account.appointment_id } });
       if (appointment && !["done", "cancelled", "rejected"].includes(appointment.status)) throw conflict("Complete the clinical visit before closing its bill.");
+    }
+    if (account.appointment_id || account.admission_id) {
+      const lab = await tx.labOrder.findFirst({ where: {
+        ...(account.admission_id ? { ipd_admission_id: account.admission_id } : { appointment_id: account.appointment_id }),
+        status: { in: ["ordered", "in_progress"] },
+      }, select: { id: true } });
+      if (lab) throw conflict("Complete or cancel pending lab orders before closing the bill.");
+    }
+    if (account.appointment_id) {
+      const prescriptions = await tx.prescription.findMany({
+        where: { appointment_id: account.appointment_id },
+        select: { items: { select: { quantity: true, dispensed_qty: true } } },
+      });
+      if (prescriptions.some((p: any) => p.items.some((i: any) => (i.quantity ?? 0) > i.dispensed_qty))) {
+        throw conflict("Complete pending dispensing before closing the bill.");
+      }
     }
     for (const charge of account.charges) {
       if (!charge.source_key.startsWith("pharmacy_bill:")) continue;

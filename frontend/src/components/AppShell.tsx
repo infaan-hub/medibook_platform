@@ -81,6 +81,7 @@ export function navItemsFor(user: User | null): NavItem[] {
   if (user?.role === "admin" && user.is_superuser) {
     return [
       { to: "/admin", label: "Overview", labelKey: "nav.overview", icon: <LayoutDashboard size={20} /> },
+      { to: "/work/visits", label: "Visit oversight", icon: <ClipboardList size={20} /> },
       { to: "/admin/users", label: "Users", labelKey: "nav.users", icon: <UsersIcon size={20} /> },
       { to: "/admin/users/new", label: "Add user", labelKey: "nav.addUser", icon: <UserPlus size={20} /> },
       { to: "/admin/doctors", label: "Doctors", labelKey: "nav.doctors", icon: <Stethoscope size={20} /> },
@@ -98,8 +99,18 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/medicines", label: "Medicines", icon: <ClipboardList size={20} /> },
     ];
   }
+  if (user?.role === "admin") {
+    return [
+      { to: "/work/visits", label: "Visit oversight", icon: <ClipboardList size={20} /> },
+      { to: "/billing/visits", label: "Billing and tariffs", icon: <FileText size={20} /> },
+      { to: "/admin/appointments", label: "Appointments", icon: <Calendar size={20} /> },
+      { to: "/notifications", label: "Notifications", icon: <Bell size={20} /> },
+      { to: "/profile", label: "Profile", icon: <UserCircle size={20} /> },
+    ];
+  }
   if (user?.role === "coordinator") {
     return [
+      { to: "/work/visits", label: "Patient flow", icon: <ClipboardList size={20} /> },
       { to: "/coordinator/dashboard", label: "Coordinator dashboard", labelKey: "nav.coordinatorDashboard", icon: <LayoutDashboard size={20} /> },
       { to: "/coordinator/lab", label: "Lab", icon: <FlaskConical size={20} /> },
       { to: "/coordinator/doctors", label: "Doctors", labelKey: "nav.doctors", icon: <Stethoscope size={20} /> },
@@ -124,6 +135,8 @@ export function navItemsFor(user: User | null): NavItem[] {
   }
   if ((user?.role as string) === "reception") {
     return [
+      { to: "/reception/check-in", label: "Appointment check-in", icon: <Calendar size={20} /> },
+      { to: "/work/visits", label: "Patient flow", icon: <ClipboardList size={20} /> },
       { to: "/reception/dashboard", label: "Dashboard", labelKey: "nav.receptionDashboard", icon: <ClipboardList size={20} /> },
       { to: "/reception/quick", label: "Quick Patient", labelKey: "nav.receptionQuick", icon: <UserPlus size={20} /> },
       { to: "/reception/walk-in", label: "Walk-in", labelKey: "nav.receptionWalkIn", icon: <Stethoscope size={20} /> },
@@ -140,6 +153,7 @@ export function navItemsFor(user: User | null): NavItem[] {
   }
   if ((user?.role as string) === "nurse") {
     return [
+      { to: "/work/visits", label: "Nursing worklist", icon: <ClipboardList size={20} /> },
       { to: "/nurse/dashboard", label: "Dashboard", labelKey: "nav.nurseDashboard", icon: <Stethoscope size={20} /> },
       { to: "/nurse/triage", label: "Triage Queue", labelKey: "nav.nurseTriage", icon: <Activity size={20} /> },
       { to: "/nurse/ipd", label: "IPD", labelKey: "nav.ipd", icon: <BedDouble size={20} /> },
@@ -154,6 +168,7 @@ export function navItemsFor(user: User | null): NavItem[] {
   }
   if ((user?.role as string) === "pharmacist") {
     return [
+      { to: "/work/visits", label: "Pharmacy worklist", icon: <ClipboardList size={20} /> },
       { to: "/pharmacy/dashboard", label: "Dashboard", labelKey: "nav.pharmacyDashboard", icon: <LayoutDashboard size={20} /> },
       { to: "/pharmacy/catalogue", label: "Medicine Catalogue", labelKey: "nav.pharmacyCatalogue", icon: <ClipboardList size={20} /> },
       { to: "/pharmacy/categories", label: "Categories", labelKey: "nav.pharmacyCategories", icon: <Folder size={20} /> },
@@ -174,6 +189,7 @@ export function navItemsFor(user: User | null): NavItem[] {
   }
   if ((user?.role as string) === "lab_technician") {
     return [
+      { to: "/work/visits", label: "Lab worklist", icon: <ClipboardList size={20} /> },
       { to: "/lab/dashboard", label: "Dashboard", labelKey: "nav.labDashboard", icon: <FileText size={20} /> },
       { to: "/lab/orders", label: "Orders", labelKey: "nav.labOrders", icon: <ClipboardList size={20} /> },
       { to: "/lab/results", label: "Results", labelKey: "nav.labResults", icon: <Activity size={20} /> },
@@ -183,6 +199,7 @@ export function navItemsFor(user: User | null): NavItem[] {
   }
   if (user?.role === "doctor") {
     return [
+      { to: "/work/visits", label: "Clinical visits", icon: <ClipboardList size={20} /> },
       { to: "/doctor/dashboard", label: "Dashboard", labelKey: "nav.dashboard", icon: <LayoutDashboard size={20} /> },
       { to: "/doctor/personal", label: "My card", labelKey: "nav.myCard", icon: <UserIcon size={20} /> },
       { to: "/doctor/appointments", label: "Appointments", labelKey: "nav.appointments", icon: <Calendar size={20} /> },
@@ -204,6 +221,10 @@ export function navItemsFor(user: User | null): NavItem[] {
     { to: "/doctors", label: "Doctors", labelKey: "nav.doctors", icon: <Stethoscope size={20} /> },
     { to: "/home-visit/doctor", label: "Home Service", labelKey: "nav.homeService", icon: <House size={20} /> },
     { to: "/appointments", label: "Appointments", labelKey: "nav.appointments", icon: <Calendar size={20} /> },
+    ...(user?.role === "patient" ? [
+      { to: "/my/bills", label: "My bills", icon: <ClipboardList size={20} /> },
+      { to: "/my/receipts", label: "My receipts", icon: <FileText size={20} /> },
+    ] : []),
     { to: "/emergency", label: "Emergency", labelKey: "nav.emergency", icon: <Siren size={20} /> },
     { to: "/settings", label: "Medical", labelKey: "nav.medical", icon: <HeartPulse size={20} /> },
     { to: "/psychotherapy", label: "Psychotherapy", labelKey: "nav.psychotherapy", icon: <Brain size={20} /> },

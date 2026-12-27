@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
 import { useToast, useSession } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
 import { expiryReport, getBillDetail, listBills, listDispenses, listInventory, listMedicines, listPharmacyPrescriptions, payBill, pharmacyAction, pharmacyAudit, pharmacyDashboard, pharmacyReports, saveBatch } from "../api/pharmacy";
@@ -10,6 +10,7 @@ function d(v:any){ if(!v) return "-"; const x=new Date(v); return Number.isNaN(x
 function dt(v:any){ if(!v) return "-"; const x=new Date(v); return Number.isNaN(x.getTime())?String(v):x.toLocaleString(); }
 
 export function PharmacyScreen({ section = "dashboard" }: { section?: string }) {
+  const { search } = useLocation();
   const { notify } = useToast();
   const { user } = useSession();
   const canManage = (user?.role as string) === 'pharmacist';
@@ -53,7 +54,9 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
       setDash((dRes as any).data ?? null);
       setMedicines(((mRes as any).data ?? []) as any[]);
       setInventory(((iRes as any).data ?? []) as any[]);
-      setPrescriptions(((pRes as any).data ?? []) as any[]);
+      const prescriptionId = section === "prescriptions" ? new URLSearchParams(search).get("prescription") : null;
+      const rows = ((pRes as any).data ?? []) as any[];
+      setPrescriptions(prescriptionId ? rows.filter(p => String(p.id) === prescriptionId) : rows);
       setDispenses(((dispRes as any).data ?? []) as any[]);
       setBills(((bRes as any).data ?? []) as any[]);
       setExpiry(((eRes as any).data ?? {expired:[],expiring_soon:[]}) as any);
@@ -62,7 +65,7 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
       setError(null);
     } catch (e:any) { setError(e?.message ?? "Failed to load pharmacy data."); }
     finally { setLoading(false); }
-  }, []);
+  }, [section, search]);
   useEffect(() => { void load(); void loadCategories(); }, [load, loadCategories]);
 
   const filteredMedicines = useMemo(() => { const s=q.trim().toLowerCase(); if(!s) return medicines; return medicines.filter((m:any)=>[m.name,m.generic_name,m.category,m.manufacturer].some((v:any)=>String(v||"").toLowerCase().includes(s))); }, [medicines,q]);

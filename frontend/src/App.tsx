@@ -138,6 +138,9 @@ const NurseTreatmentTaskScreen = lazyWithRetry(() => import("./screens/nurse-tre
 const NurseTreatmentAssessScreen = lazyWithRetry(() => import("./screens/nurse-treatment-task").then((m) => ({ default: m.NurseTreatmentAssessScreen })));
 const PharmacyScreen = lazyWithRetry(() => import("./screens/pharmacy").then((m) => ({ default: m.PharmacyScreen })));
 const VisitBillingScreen = lazyWithRetry(() => import("./screens/visit-billing").then((m) => ({ default: m.VisitBillingScreen })));
+const MyVisitBillsScreen = lazyWithRetry(() => import("./screens/my-visit-bills").then(m => ({ default: m.MyVisitBillsScreen })));
+const VisitWorkspaceScreen = lazyWithRetry(() => import("./screens/visit-workspace").then(m => ({ default: m.VisitWorkspaceScreen })));
+const AppointmentCheckInScreen = lazyWithRetry(() => import("./screens/visit-workspace").then(m => ({ default: m.AppointmentCheckInScreen })));
 const PharmacyBillingDetailScreen = lazyWithRetry(() => import("./screens/pharmacy").then((m) => ({ default: m.PharmacyBillingDetailScreen })));
 const MedicinesListScreen = lazyWithRetry(() => import("./screens/medicines").then((m) => ({ default: m.MedicinesListScreen })));
 const MedicineNewScreen = lazyWithRetry(() => import("./screens/medicines").then((m) => ({ default: m.MedicineNewScreen })));
@@ -468,6 +471,11 @@ export default function App() {
             <Route path="/pharmacy/expiry" element={<RequireRole roles={["pharmacist","coordinator"]}><PharmacyScreen section="expiry" /></RequireRole>} />
             <Route path="/pharmacy/billing" element={<RequireRole roles={["pharmacist","reception","coordinator","admin"]}><PharmacyScreen section="billing" /></RequireRole>} />
             <Route path="/billing/visits" element={<RequireRole roles={["pharmacist","reception","coordinator","admin"]}><VisitBillingScreen /></RequireRole>} />
+            <Route path="/my/bills" element={<RequireRole role="patient"><MyVisitBillsScreen /></RequireRole>} />
+            <Route path="/my/bills/:id" element={<RequireRole role="patient"><MyVisitBillsScreen /></RequireRole>} />
+            <Route path="/my/receipts" element={<RequireRole role="patient"><MyVisitBillsScreen receipts /></RequireRole>} />
+            <Route path="/work/visits" element={<RequireRole roles={["doctor","nurse","lab_technician","pharmacist","reception","coordinator","admin"]}><VisitWorkspaceScreen /></RequireRole>} />
+            <Route path="/reception/check-in" element={<RequireRole roles={["reception","admin"]}><AppointmentCheckInScreen /></RequireRole>} />
             <Route path="/billing/visits/:id" element={<RequireRole roles={["pharmacist","reception","coordinator","admin"]}><VisitBillingScreen /></RequireRole>} />
             <Route path="/pharmacy/billing/:id" element={<RequireRole roles={["pharmacist","reception","coordinator","admin"]}><PharmacyBillingDetailScreen /></RequireRole>} />
             <Route path="/pharmacy/reports" element={<RequireRole roles={["pharmacist","coordinator","admin"]}><PharmacyScreen section="reports" /></RequireRole>} />

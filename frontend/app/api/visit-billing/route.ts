@@ -11,6 +11,8 @@ function idOf(value: unknown) {
 export const GET = handler(async ({ req, user }) => {
   if (!user) throw unauthorized();
   const query = new URL(req.url).searchParams;
+  if (query.get("scope") === "mine") return ok(await billing.myVisitBills(user, query.has("id") ? idOf(query.get("id")) : undefined));
+  if (query.get("scope") === "worklist") return ok(await billing.staffVisitWorklist(user));
   if (query.get("scope") === "checkins") return ok(await billing.listPendingCheckIns(user));
   if (query.get("scope") === "tariffs") {
     if (user.role !== "admin") throw unauthorized();

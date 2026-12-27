@@ -416,7 +416,7 @@ export async function listEquipmentUsages(actor: AuthUser, opts: { patient_id?: 
   const where:any = {};
   if (opts.patient_id) where.patient_id = Math.floor(Number(opts.patient_id));
   if (opts.used_by) where.used_by = Math.floor(Number(opts.used_by));
-  const rows:any[] = await prisma.mediEquipmentUsage.findMany({ where, include: { equipment: true }, orderBy: { created_at: "desc" }, take: 200 } as any);
+  const rows:any[] = await prisma.mediEquipmentUsage.findMany({ where, include: { equipment: true, bill: { include: { dispense: true } } }, orderBy: { created_at: "desc" }, take: 200 } as any);
   const ids = Array.from(new Set(rows.map(r=>r.used_by).filter((v:any)=>Number.isFinite(Number(v)) && Number(v)>0)));
   const users = ids.length ? await prisma.user.findMany({ where: { id: { in: ids as any } }, select: { id:true, first_name:true, last_name:true, username:true, role:true } as any }) : [];
   const um = new Map(users.map((u:any)=>[u.id, (((u.first_name||"")+" "+(u.last_name||"")).trim() || u.username || ("User #"+u.id))]));

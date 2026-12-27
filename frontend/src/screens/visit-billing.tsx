@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { apiGet, apiPost } from "../api/client";
 import { checkIn } from "../api/queue";
 import { useSession, useToast } from "../state/app-context";
+import { VisitReceipts } from "../components/VisitReceipts";
 
 const tsh = (v: number) => "TSh " + Number(v || 0).toLocaleString();
 const fetchBill = (id?: string) => apiGet<any>("/visit-billing/" + (id ? "?id=" + encodeURIComponent(id) : ""));
@@ -65,6 +66,10 @@ export function VisitBillingScreen() {
     <h1>{data.kind} bill #{data.id}</h1>
     <p>{[data.patient?.first_name, data.patient?.last_name].filter(Boolean).join(" ") || data.patient?.username} · {data.admission_id ? "Admission #"+data.admission_id : "Appointment #"+data.appointment_id} · {data.status}</p>
     <h2>{data.payment_status} · {data.percent}% paid</h2>
+    {data.kind === "IPD" && user?.role === "reception" && <p>
+      {open ? "Settle and close this bill before discharge. " : "Bill closed. "}
+      <Link to="/reception/ipd">Open IPD admissions</Link>
+    </p>}
     {data.review_required && <section><p>Imported active visit. Reconcile existing receipts and any unlinked charges before approving this bill.</p>
       {user?.role === "admin" && <button disabled={busy} onClick={()=>{if(window.confirm("Have you reconciled all historical charges and payments for this visit?")) void submit({action:"review"});}}>Confirm reconciliation</button>}
     </section>}
@@ -90,9 +95,6 @@ export function VisitBillingScreen() {
       </form>
       <button disabled={busy || data.pending > 0 || data.balance > 0 || data.review_required} onClick={()=>void submit({action:"close"})}>Close bill</button>
     </>}
-    <h2>Receipts</h2>
-    {data.payments.map((p:any)=><div key={p.id}><p>Receipt #{p.id} · {new Date(p.created_at).toLocaleString()} · {p.method} · {tsh(p.amount)}</p>
-      <button onClick={()=>{ const w=window.open("","_blank"); if(!w) return; w.document.title="Receipt #"+p.id; const pre=w.document.createElement("pre"); pre.textContent="MediBook\nReceipt #"+p.id+"\nVisit bill #"+data.id+"\nPatient ID "+data.patient_id+"\n"+new Date(p.created_at).toLocaleString()+"\n"+p.method+"\n"+tsh(p.amount)+"\nCurrent balance "+tsh(data.balance); w.document.body.appendChild(pre); w.print(); }}>Print receipt</button>
-    </div>)}
+    <VisitReceipts payments={data.payments} accountId={data.id} patientId={data.patient_id} balance={data.balance} />
   </div>;
 }
