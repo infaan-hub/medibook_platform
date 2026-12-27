@@ -9,6 +9,7 @@ import { APPOINTMENT_INCLUDE } from "@/repositories/appointments.repo";
 import { isSlotAvailable } from "@/services/schedule.service";
 import { notify, broadcastAppointmentEvent, broadcastPlatformDataUpdated } from "@/lib/notify";
 import type { AuthUser } from "@/lib/auth";
+import { openAppointmentBill } from "./visit-billing.service";
 
 function todayUtc() {
   const now = new Date();
@@ -85,7 +86,8 @@ export async function createWalkInAppointment(req: Request, actor: AuthUser, bod
   } catch { /* ignore */ }
 
   const date = new Date(`${appointmentDate}T00:00:00.000Z`);
-  const appt = await prisma.appointment.create({
+  const appt = await prisma.$transaction(async tx => {
+  const row = await tx.appointment.create({
     data: {
       patient_id: patientId,
       doctor_id: doctorId,
@@ -99,6 +101,9 @@ export async function createWalkInAppointment(req: Request, actor: AuthUser, bod
       checked_in_at: new Date(),
     },
     include: APPOINTMENT_INCLUDE,
+  });
+  await openAppointmentBill(tx, row.id);
+  return row;
   });
 
   await notify(patientId, `You were checked in for a walk-in visit with Dr. ${doctor.user.first_name} ${doctor.user.last_name}.`, "Walk-in check-in").catch(() => {});

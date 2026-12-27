@@ -17,6 +17,8 @@ import * as appointments from "@/repositories/appointments.repo";
 import * as doctors from "@/repositories/doctors.repo";
 import { getPatientProfile } from "@/repositories/users.repo";
 import type { AuthUser } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+import { openAppointmentBill } from "./visit-billing.service";
 
 /* ------------------------------- Pure helpers ------------------------------ */
 
@@ -161,7 +163,7 @@ export async function checkIn(user: AuthUser, body: unknown) {
   const isOwnerDoctor =
     user.role === "doctor" &&
     (await doctors.findDoctorByUserId(user.id))?.id === appointment.doctor_id;
-  if (!isOwnerPatient && !isOwnerDoctor) {
+  if (!isOwnerPatient && !isOwnerDoctor && !["reception", "admin"].includes(user.role)) {
     throw forbidden("You do not have permission to check in for this appointment.");
   }
 
@@ -185,8 +187,10 @@ export async function checkIn(user: AuthUser, body: unknown) {
     });
   }
 
-  const updated = await appointments.updateAppointment(appointment.id, {
-    checked_in_at: new Date(),
+  const updated = await prisma.$transaction(async tx => {
+    const row = await tx.appointment.update({ where: { id: appointment.id }, data: { checked_in_at: new Date() }, include: appointments.APPOINTMENT_INCLUDE });
+    await openAppointmentBill(tx, row.id);
+    return row;
   });
   const doctor = await doctors.findDoctorById(updated.doctor_id);
   broadcastAppointmentEvent(updated, "appointment.updated", [updated.patient_id, doctor?.user_id]);

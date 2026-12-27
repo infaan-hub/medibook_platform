@@ -1648,3 +1648,55 @@ model MediEquipmentUsage {
   @@index([bill_id])
   @@map("medi_equipment_usage")
 }
+
+/// One financial account per appointment (including walk-ins) or admission.
+model VisitAccount {
+  id             Int      @id @default(autoincrement())
+  patient_id     Int
+  kind           String   @db.VarChar(20) // OPD | WALK_IN | IPD
+  appointment_id Int?    @unique
+  admission_id   Int?     @unique
+  status         String   @default("open") @db.VarChar(20)
+  review_required Boolean @default(false)
+  created_at     DateTime @default(now())
+  closed_at      DateTime?
+  charges        VisitCharge[]
+  payments       VisitPayment[]
+  @@index([patient_id, created_at])
+  @@map("visit_account")
+}
+
+model VisitTariff {
+  code       String @id @db.VarChar(80)
+  label      String @db.VarChar(200)
+  unit_price Int
+  active     Boolean @default(true)
+  @@map("visit_tariff")
+}
+
+model VisitCharge {
+  id          Int @id @default(autoincrement())
+  account_id  Int
+  account     VisitAccount @relation(fields: [account_id], references: [id], onDelete: Restrict)
+  source_key  String @unique @db.VarChar(120)
+  category    String @db.VarChar(30)
+  label       String @db.VarChar(200)
+  quantity    Int @default(1)
+  unit_price  Int? // null means the tariff still needs to be entered
+  created_at  DateTime @default(now())
+  @@index([account_id])
+  @@map("visit_charge")
+}
+
+model VisitPayment {
+  id          Int @id @default(autoincrement())
+  account_id  Int
+  account     VisitAccount @relation(fields: [account_id], references: [id], onDelete: Restrict)
+  request_key String @unique @db.VarChar(100)
+  amount      Int
+  method      String @db.VarChar(30)
+  received_by Int
+  created_at  DateTime @default(now())
+  @@index([account_id])
+  @@map("visit_payment")
+}

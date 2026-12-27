@@ -7,6 +7,7 @@
  * Status: admitted | discharged.
  */
 import { prisma } from "@/lib/db";
+import { ensureVisitAccount } from "./visit-billing.service";
 import { badRequest, notFound, conflict, forbidden, ValidationError } from "@/lib/errors";
 import { notify, broadcastPlatformDataUpdated } from "@/lib/notify";
 import type { AuthUser } from "@/lib/auth";
@@ -284,7 +285,8 @@ export async function createAdmission(actor: AuthUser, body: any) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const admissionNumber = await nextAdmissionNumber(new Date());
     try {
-      const row = await prisma.ipdAdmission.create({
+      const row = await prisma.$transaction(async tx => {
+      const created = await tx.ipdAdmission.create({
         data: {
           admission_number: admissionNumber,
           patient_id: patientId,
@@ -299,6 +301,9 @@ export async function createAdmission(actor: AuthUser, body: any) {
           discharged_at: status === "discharged" ? new Date() : null,
         },
         include: includeFull,
+      });
+      if (created.status === "admitted") await ensureVisitAccount(tx, { admissionId: created.id });
+      return created;
       });
       await notify(patientId, `You have been admitted to IPD (${row.admission_number}).`, "IPD admission").catch(() => {});
       broadcastPlatformDataUpdated("ipd");
@@ -375,13 +380,21 @@ export async function updateAdmission(actor: AuthUser, id: number, body: any) {
     const other = await prisma.ipdAdmission.findFirst({ where: { patient_id: existing.patient_id, status: "admitted", id: { not: id } }, select: { id: true } });
     if (other) throw conflict("This patient already has an active admission.");
   }
-  // IPD cannot discharge until all bills for the patient are paid.
+  // Discharge checks this admission's financial account only.
   if (data.status === "discharged") {
-    const unpaid = await prisma.pharmacyBill.findMany({ where: { patient_id: existing.patient_id, status: { not: "paid" } }, select: { id: true } });
-    if (unpaid.length > 0) throw badRequest("IPD cannot discharge until all patient bills are paid.");
+    const account = await prisma.visitAccount.findUnique({ where: { admission_id: id } });
+    if (account && account.status !== "closed") throw badRequest("Close the admission bill before discharge.");
+    if (!account) {
+      const unpaid = await prisma.pharmacyBill.findMany({ where: { dispense: { admission_id: id }, status: { not: "paid" } }, select: { id: true } });
+      if (unpaid.length) throw badRequest("Settle this admission's pharmacy bills before discharge.");
+    }
   }
 
-  const row = await prisma.ipdAdmission.update({ where: { id }, data, include: includeFull });
+  const row = await prisma.$transaction(async tx => {
+    const updated = await tx.ipdAdmission.update({ where: { id }, data, include: includeFull });
+    if (data.status === "admitted") await ensureVisitAccount(tx, { admissionId: id });
+    return updated;
+  });
   broadcastPlatformDataUpdated("ipd");
   return serializeAdmission(row);
 }

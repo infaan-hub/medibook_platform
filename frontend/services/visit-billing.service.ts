@@ -1,0 +1,241 @@
+import { prisma } from "@/lib/db";
+import { badRequest, conflict, forbidden, notFound } from "@/lib/errors";
+import type { AuthUser } from "@/lib/auth";
+import { summarizeBill } from "@/lib/visit-billing-math";
+
+type Tx = any;
+type Context = { appointmentId?: number | null; admissionId?: number | null };
+const billingRoles = ["reception", "admin", "coordinator", "pharmacist"];
+const cashierRoles = ["reception", "admin"];
+const validId = (id: unknown) => Number.isSafeInteger(Number(id)) && Number(id) > 0 ? Number(id) : null;
+const money = (value: unknown) => {
+  const n = Number(value);
+  if (!Number.isSafeInteger(n) || n < 0 || n > 2_000_000_000) throw badRequest("Enter a valid whole TSh amount.");
+  return n;
+};
+
+/** Called inside the clinical write transaction. Unique references make retries safe. */
+export async function ensureVisitAccount(tx: Tx, context: Context) {
+  const appointmentId = validId(context.appointmentId);
+  const admissionId = validId(context.admissionId);
+  if (!!appointmentId === !!admissionId) throw badRequest("Select one appointment or admission.");
+  if (admissionId) {
+    const admission = await tx.ipdAdmission.findUnique({ where: { id: admissionId } });
+    if (!admission || admission.status !== "admitted") throw conflict("Admission is not active.");
+    return tx.visitAccount.upsert({ where: { admission_id: admissionId }, update: {}, create: { patient_id: admission.patient_id, kind: "IPD", admission_id: admissionId } });
+  }
+  const appointment = await tx.appointment.findUnique({ where: { id: appointmentId } });
+  if (!appointment || appointment.deleted_at || ["cancelled", "rejected", "expired"].includes(appointment.status)) throw conflict("Appointment is unavailable.");
+  return tx.visitAccount.upsert({ where: { appointment_id: appointmentId }, update: {}, create: { patient_id: appointment.patient_id, kind: appointment.appointment_type === "WALK_IN" ? "WALK_IN" : "OPD", appointment_id: appointmentId } });
+}
+
+/** Null price means pricing is pending and prevents settlement. */
+export async function addVisitCharge(tx: Tx, context: Context, input: {
+  source: string; category: string; label: string; quantity?: number; price?: number | null; tariff?: string;
+}) {
+  const account = await ensureVisitAccount(tx, context);
+  await tx.$queryRaw`SELECT id FROM visit_account WHERE id = ${account.id} FOR UPDATE`;
+  const current = await tx.visitAccount.findUnique({ where: { id: account.id } });
+  const existing = await tx.visitCharge.findUnique({ where: { source_key: input.source } });
+  if (existing) {
+    if (existing.account_id !== account.id) throw conflict("Charge belongs to another visit.");
+    return existing;
+  }
+  if (current?.status !== "open") throw conflict("This visit bill is closed.");
+  const tariff = input.tariff ? await tx.visitTariff.findUnique({ where: { code: input.tariff } }) : null;
+  const price = input.price ?? (tariff?.active ? tariff.unit_price : null);
+  return tx.visitCharge.create({ data: { account_id: account.id, source_key: input.source, category: input.category, label: input.label.slice(0, 200), quantity: input.quantity ?? 1, unit_price: price == null ? null : money(price) } });
+}
+
+export async function openAppointmentBill(tx: Tx, appointmentId: number) {
+  return addVisitCharge(tx, { appointmentId }, { source: `consultation:${appointmentId}`, category: "consultation", label: "Consultation", tariff: "consultation" });
+}
+
+/** Resolve only an unambiguous active encounter; never guess between visits. */
+export async function resolveVisitContext(tx: Tx, patientId: number, context: Context = {}) {
+  if (context.appointmentId && context.admissionId) throw badRequest("Choose an appointment or admission.");
+  if (context.admissionId) {
+    const admission = await tx.ipdAdmission.findUnique({ where: { id: context.admissionId } });
+    if (!admission || admission.patient_id !== patientId || admission.status !== "admitted") throw badRequest("Select this patient's active admission.");
+    return context;
+  }
+  if (context.appointmentId) {
+    const appointment = await tx.appointment.findUnique({ where: { id: context.appointmentId } });
+    if (!appointment || appointment.patient_id !== patientId || appointment.deleted_at || ["cancelled", "rejected", "expired"].includes(appointment.status)) throw badRequest("Select this patient's appointment.");
+    return context;
+  }
+  const admissions = await tx.ipdAdmission.findMany({ where: { patient_id: patientId, status: "admitted" }, take: 2 });
+  const appointments = await tx.appointment.findMany({ where: { patient_id: patientId, checked_in_at: { not: null }, status: { in: ["accepted", "in_progress"] }, deleted_at: null }, take: 2 });
+  if (admissions.length + appointments.length !== 1) throw badRequest("Select the patient's appointment or admission for billing.");
+  return admissions.length ? { admissionId: admissions[0].id } : { appointmentId: appointments[0].id };
+}
+
+export async function linkPharmacyCharge(tx: Tx, patientId: number, context: Context, billId: number, label: string, amount: number, category = "medicine") {
+  const resolved = await resolveVisitContext(tx, patientId, context);
+  return addVisitCharge(tx, resolved, { source: `pharmacy_bill:${billId}`, category, label, price: Math.round(amount) });
+}
+
+export const labTariffCode = (name: string) => "lab:" + name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "_").slice(0, 76);
+
+export async function cancelLabCharge(tx: Tx, labId: number) {
+  const charge = await tx.visitCharge.findUnique({ where: { source_key: `lab_order:${labId}` } });
+  if (!charge) return;
+  const account = await lockAccount(tx, charge.account_id);
+  if (account.payments.length) throw conflict("Reconcile the payment before cancelling this billed test.");
+  await tx.visitCharge.update({ where: { id: charge.id }, data: { unit_price: 0, label: ("Cancelled: " + charge.label).slice(0, 200) } });
+}
+
+export async function visitBillDetail(actor: AuthUser, id: number) {
+  if (!billingRoles.includes(actor.role)) throw forbidden();
+  await syncBedCharges(id);
+  const account = await prisma.visitAccount.findUnique({ where: { id }, include: { charges: { orderBy: { id: "asc" } }, payments: { orderBy: { id: "asc" } } } });
+  if (!account) throw notFound("Visit bill not found.");
+  const patient = await prisma.user.findUnique({ where: { id: account.patient_id }, select: { id: true, first_name: true, last_name: true, username: true } });
+  return { ...account, patient, ...summarizeBill(account) };
+}
+
+export async function listVisitBills(actor: AuthUser) {
+  if (!billingRoles.includes(actor.role)) throw forbidden();
+  const rows = await prisma.visitAccount.findMany({ include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });
+  return rows.map(row => ({ id: row.id, patient_id: row.patient_id, kind: row.kind, appointment_id: row.appointment_id, admission_id: row.admission_id, status: row.status, review_required: row.review_required, ...summarizeBill(row) }));
+}
+
+export async function listPendingCheckIns(actor: AuthUser) {
+  if (!cashierRoles.includes(actor.role)) throw forbidden();
+  const today = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
+  return prisma.appointment.findMany({
+    where: { appointment_date: new Date(today + "T00:00:00Z"), status: "accepted", checked_in_at: null, deleted_at: null },
+    select: { id: true, start_time: true, patient: { select: { first_name: true, last_name: true, username: true } } },
+    orderBy: { start_time: "asc" }, take: 200,
+  });
+}
+
+async function lockAccount(tx: Tx, id: number) {
+  await tx.$queryRaw`SELECT id FROM visit_account WHERE id = ${id} FOR UPDATE`;
+  const account = await tx.visitAccount.findUnique({ where: { id }, include: { charges: true, payments: true } });
+  if (!account) throw notFound("Visit bill not found.");
+  if (account.status !== "open") throw conflict("This visit bill is closed.");
+  return account;
+}
+
+export async function recordVisitPayment(actor: AuthUser, id: number, body: any) {
+  if (!cashierRoles.includes(actor.role)) throw forbidden("Reception or an administrator must record payments.");
+  const amount = money(body?.amount);
+  const key = String(body?.request_key ?? "");
+  const method = String(body?.method ?? "");
+  if (!amount || !/^[a-zA-Z0-9_-]{8,100}$/.test(key) || !["cash", "mobile_money", "card", "insurance", "bank"].includes(method)) throw badRequest("Enter a payment amount, method and reference.");
+  await syncBedCharges(id);
+  return prisma.$transaction(async tx => {
+    const account = await lockAccount(tx, id);
+    if (account.review_required) throw conflict("An administrator must reconcile this imported bill first.");
+    const prior = await tx.visitPayment.findUnique({ where: { request_key: key } });
+    if (prior) {
+      if (prior.account_id !== id || prior.amount !== amount || prior.method !== method) throw conflict("Payment reference already used.");
+      return prior;
+    }
+    const totals = summarizeBill(account);
+    if (amount > totals.balance) throw badRequest("Payment exceeds the priced balance.");
+    return tx.visitPayment.create({ data: { account_id: id, request_key: key, amount, method, received_by: actor.id } });
+  });
+}
+
+export async function priceVisitCharge(actor: AuthUser, id: number, chargeId: number, value: unknown) {
+  if (!cashierRoles.includes(actor.role)) throw forbidden();
+  const price = money(value);
+  return prisma.$transaction(async tx => {
+    await lockAccount(tx, id);
+    const charge = await tx.visitCharge.findFirst({ where: { id: chargeId, account_id: id } });
+    if (!charge) throw notFound("Charge not found.");
+    if (charge.unit_price !== null) throw conflict("A priced charge cannot be overwritten.");
+    return tx.visitCharge.update({ where: { id: chargeId }, data: { unit_price: price } });
+  });
+}
+
+export async function closeVisitBill(actor: AuthUser, id: number) {
+  if (!cashierRoles.includes(actor.role)) throw forbidden();
+  await syncBedCharges(id);
+  return prisma.$transaction(async tx => {
+    const account = await lockAccount(tx, id);
+    if (account.review_required) throw conflict("An administrator must reconcile this imported bill first.");
+    const totals = summarizeBill(account);
+    if (totals.pending || totals.balance > 0) throw conflict("Price all charges and settle the balance before closing.");
+    if (account.appointment_id) {
+      const appointment = await tx.appointment.findUnique({ where: { id: account.appointment_id } });
+      if (appointment && !["done", "cancelled", "rejected"].includes(appointment.status)) throw conflict("Complete the clinical visit before closing its bill.");
+    }
+    for (const charge of account.charges) {
+      if (!charge.source_key.startsWith("pharmacy_bill:")) continue;
+      const billId = Number(charge.source_key.split(":")[1]);
+      const bill = await tx.pharmacyBill.findUnique({ where: { id: billId }, include: { dispense: { include: { items: true } }, equipment_usages: true } });
+      if (!bill) continue;
+      for (const line of bill.dispense.items) await tx.pharmacyDispenseItem.update({ where: { id: line.id }, data: { paid_amount: line.total_price } });
+      for (const line of bill.equipment_usages) await tx.mediEquipmentUsage.update({ where: { id: line.id }, data: { paid_amount: line.total_price } });
+      await tx.pharmacyBill.update({ where: { id: billId }, data: { status: "paid", paid_amount: bill.total_amount, paid_at: new Date() } });
+    }
+    return tx.visitAccount.update({ where: { id }, data: { status: "closed", closed_at: new Date() } });
+  });
+}
+
+export async function reviewImportedBill(actor: AuthUser, id: number) {
+  if (actor.role !== "admin") throw forbidden();
+  return prisma.$transaction(async tx => {
+    const account = await lockAccount(tx, id);
+    if (!account.review_required) return account;
+    return tx.visitAccount.update({ where: { id }, data: { review_required: false } });
+  });
+}
+
+export async function voidVisitCharge(actor: AuthUser, id: number, chargeId: number, reason: unknown) {
+  if (actor.role !== "admin") throw forbidden();
+  const note = String(reason ?? "").trim().slice(0, 120);
+  if (!note) throw badRequest("Enter a reason for voiding the charge.");
+  return prisma.$transaction(async tx => {
+    const account = await lockAccount(tx, id);
+    if (account.payments.length) throw conflict("Charges cannot be voided after payment. Reconcile the payment first.");
+    const charge = await tx.visitCharge.findFirst({ where: { id: chargeId, account_id: id } });
+    if (!charge) throw notFound("Charge not found.");
+    if (charge.source_key.startsWith("pharmacy_bill:")) throw conflict("Reverse the pharmacy dispense before adjusting this charge.");
+    return tx.visitCharge.update({ where: { id: chargeId }, data: { unit_price: 0, label: `Voided: ${note}`.slice(0, 200) } });
+  });
+}
+
+/** Charge one calendar day in Tanzania for each admitted day, including today. */
+export async function syncBedCharges(id: number) {
+  const account = await prisma.visitAccount.findUnique({ where: { id } });
+  if (!account || account.kind !== "IPD" || account.status !== "open" || !account.admission_id) return;
+  const admission = await prisma.ipdAdmission.findUnique({ where: { id: account.admission_id } });
+  if (!admission || admission.status !== "admitted") return;
+  const today = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
+  const start = new Date(admission.admission_date.toISOString().slice(0, 10) + "T00:00:00Z");
+  const end = new Date(today + "T00:00:00Z");
+  if ((end.getTime() - start.getTime()) / 86400000 > 3650) throw badRequest("Admission date requires billing review.");
+  await prisma.$transaction(async tx => {
+    for (let day = start.getTime(); day <= end.getTime(); day += 86400000) {
+      const date = new Date(day).toISOString().slice(0, 10);
+      await addVisitCharge(tx, { admissionId: account.admission_id }, { source: `bed:${account.admission_id}:${date}`, category: "bed", label: `Bed charge ${date}`, tariff: "bed_day" });
+    }
+  });
+}
+
+export async function addManualVisitCharge(actor: AuthUser, id: number, body: any) {
+  if (!cashierRoles.includes(actor.role)) throw forbidden();
+  const category = String(body?.category ?? "");
+  const label = String(body?.label ?? "").trim().slice(0, 200);
+  const key = String(body?.request_key ?? "");
+  const quantity = Number(body?.quantity ?? 1);
+  if (!["consultation", "lab", "procedure", "bed", "other"].includes(category) || !label || !/^[a-zA-Z0-9_-]{8,100}$/.test(key) || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 10000) throw badRequest("Enter a valid charge.");
+  const price = money(body?.unit_price);
+  return prisma.$transaction(async tx => {
+    const account = await lockAccount(tx, id);
+    return addVisitCharge(tx, { appointmentId: account.appointment_id, admissionId: account.admission_id }, { source: `manual:${key}`, category, label, quantity, price });
+  });
+}
+
+export async function upsertVisitTariff(actor: AuthUser, body: any) {
+  if (actor.role !== "admin") throw forbidden();
+  const code = String(body?.code ?? "").trim().toLowerCase();
+  const label = String(body?.label ?? "").trim().slice(0, 200);
+  if (!/^[a-z0-9:_-]{1,80}$/.test(code) || !label) throw badRequest("Enter a tariff code and label.");
+  const unit_price = money(body?.unit_price);
+  return prisma.visitTariff.upsert({ where: { code }, update: { label, unit_price, active: body?.active !== false }, create: { code, label, unit_price, active: body?.active !== false } });
+}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { useToast, useSession } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
 import { expiryReport, getBillDetail, listBills, listDispenses, listInventory, listMedicines, listPharmacyPrescriptions, payBill, pharmacyAction, pharmacyAudit, pharmacyDashboard, pharmacyReports, saveBatch } from "../api/pharmacy";
@@ -71,7 +71,7 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
   async function onSaveBatch(e:any){ e.preventDefault(); try { await saveBatch({ ...batchForm, medicine_id:Number(batchForm.medicine_id), quantity:Number(batchForm.quantity||0), received_qty:Number(batchForm.received_qty||batchForm.quantity||0), purchase_price:Number(batchForm.purchase_price||0) }); notify("success","Batch saved."); setBatchForm({ medicine_id:"", batch_number:"", expiry_date:"", quantity:"0", received_qty:"0", location:"", supplier:"", purchase_price:"0" }); await load(); } catch(err:any){ notify("error", err?.message ?? "Could not save batch."); } }
 
 
-  async function onPay(billId:number, total:number){ const amount = window.prompt("Amount to pay", String(total)); if(amount==null) return; try { await payBill({ id: billId, amount: Number(amount), payment_method: "cash" }); notify("success","Payment recorded."); await load(); } catch(err:any){ notify("error", err?.message ?? "Could not record payment."); } }
+  async function onPay(billId:number, total:number){ const linked = bills.find(b=>b.id===billId)?.visit_account_id; if(linked) { window.location.assign("/billing/visits/"+linked); return; } const amount = window.prompt("Amount to pay", String(total)); if(amount==null) return; try { await payBill({ id: billId, amount: Number(amount), payment_method: "cash" }); notify("success","Payment recorded."); await load(); } catch(err:any){ notify("error", err?.message ?? "Could not record payment."); } }
 
   const titleMap:any = { dashboard:"Pharmacy Dashboard", catalogue:"Medicine Catalogue", inventory:"Inventory Management", "inventory-new":"Add batch", prescriptions:"Prescription Management", expiry:"Expiry Management", billing:"Pharmacy Billing", "billing-opd":"Outpatient Billing", reports:"Reports and Analytics", audit:"Audit and Approvals" };
   const subtitleMap:any = { dashboard:"Daily pharmacy overview.", catalogue:"All registered medicines.", inventory:"Quantities, batches and locations.", "inventory-new":"Add or update a stock batch.", prescriptions:"OPD and IPD prescriptions.", expiry:"Expiring and expired medicines.", billing:"Medicine charges and payments.", "billing-opd":"Outpatient billing (OPD) only.", reports:"Stock, dispensing and financial reports.", audit:"Track pharmacy transactions." };
@@ -334,6 +334,7 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
 
 export function PharmacyBillingDetailScreen() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { notify } = useToast();
   const { user } = useSession();
   const canApprove = ["pharmacist","admin","reception"].includes(String((user as any)?.role || ""));
@@ -350,6 +351,7 @@ export function PharmacyBillingDetailScreen() {
     finally { setLoading(false); }
   }, [id]);
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (bill?.visit_account_id) navigate("/billing/visits/"+bill.visit_account_id, { replace: true }); }, [bill?.visit_account_id, navigate]);
   const setStatus = async (billId:number, status: "paid"|"unpaid") => {
     try { await pharmacyAction({ action: "pay_bill", id: billId, status }); notify("success", "Bill marked " + status + "."); await load(); }
     catch (e:any) { notify("error", e?.message ?? "Failed to update bill."); }

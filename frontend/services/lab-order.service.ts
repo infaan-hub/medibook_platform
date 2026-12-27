@@ -17,6 +17,8 @@ import * as doctors from "@/repositories/doctors.repo";
 import { getPatientProfile } from "@/repositories/users.repo";
 import type { AuthUser } from "@/lib/auth";
 import type { LabOrderStatus } from "@prisma/client";
+import { prisma } from "@/lib/db";
+import { addVisitCharge, cancelLabCharge, labTariffCode, resolveVisitContext } from "./visit-billing.service";
 
 /* ------------------------------- Pure helpers ------------------------------ */
 
@@ -197,17 +199,22 @@ export async function createLabOrder(user: AuthUser, body: unknown) {
     ipdAdmissionId = Number.isInteger(n) && n > 0 ? n : null;
   }
 
-  const row = await labs.createLabOrder({
+  const row = await prisma.$transaction(async tx => {
+  const context = await resolveVisitContext(tx, target.patientId, { appointmentId, admissionId: ipdAdmissionId });
+  const created = await labs.createLabOrder({
     doctor_id: doctor.id,
     patient_id: target.patientId,
-    appointment_id: appointmentId,
-    ipd_admission_id: ipdAdmissionId,
+    appointment_id: context.appointmentId ?? null,
+    ipd_admission_id: context.admissionId ?? null,
     test_name: input.test_name,
     result_due_date: new Date(`${input.result_due_date}T00:00:00Z`),
     unit: input.unit ?? "",
     reference_min: input.reference_min ?? null,
     reference_max: input.reference_max ?? null,
     notes: input.notes ?? "",
+  });
+  await addVisitCharge(tx, context, { source: `lab_order:${created.id}`, category: "lab", label: input.test_name, tariff: labTariffCode(input.test_name) });
+  return created;
   });
   broadcastPlatformDataUpdated("patient-history");
   return { data: labOrderDto(row), message: "Lab order placed." };
@@ -246,7 +253,9 @@ export async function patchLabOrder(user: AuthUser, id: number, body: unknown) {
   if (patchTouchesLabResult(input) && isConfirmedResultLocked(row, now)) {
     throw conflict(lockedResultMessage(row.resulted_at));
   }
-  const updated = await labs.updateLabOrder(id, {
+  const updated = await prisma.$transaction(async tx => {
+  if (input.status === "cancelled") await cancelLabCharge(tx, id);
+  return labs.updateLabOrder(id, {
     ...(input.appointment !== undefined ? { appointment_id: input.appointment } : {}),
     ...(input.status !== undefined ? { status } : {}),
     ...(input.result_value !== undefined ? { result_value: input.result_value } : {}),
@@ -258,6 +267,7 @@ export async function patchLabOrder(user: AuthUser, id: number, body: unknown) {
     ...(input.status !== undefined
       ? { resulted_at: stampResultedAt(status, row.resulted_at, now) }
       : {}),
+  });
   });
   broadcastPlatformDataUpdated("patient-history");
   return { data: labOrderDto(updated), message: "Lab order updated." };
