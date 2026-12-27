@@ -1,14 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
+﻿import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Activity, ArrowLeft, HeartPulse } from "lucide-react";
+import { Activity, ArrowLeft, ClipboardList, HeartPulse } from "lucide-react";
 import { useToast } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
-import { getIpdAdmission, requestIpdDischarge, type IpdAdmission } from "../api/ipd";
-import { createVital, listVitals, type Vital } from "../api/vitals";
+import { createIpdAssessment, getIpdAdmission, listIpdAssessments, requestIpdDischarge, type IpdAdmission, type IpdAssessment } from "../api/ipd";
+import { listVitals, type Vital } from "../api/vitals";
 
 function fmtDate(value: string | null | undefined): string { if (!value) return "-"; const d = new Date(value); if (Number.isNaN(d.getTime())) return String(value).slice(0, 10); return d.toLocaleDateString(); }
 function fmtDateTime(value: string | null | undefined): string { if (!value) return "-"; const d = new Date(value); if (Number.isNaN(d.getTime())) return String(value); return d.toLocaleString(); }
-function num(v: string) { return v === "" ? undefined : Number(v); }
 
 export function IpdNursePatientDetailScreen() {
   const { id } = useParams();
@@ -16,11 +15,12 @@ export function IpdNursePatientDetailScreen() {
   const { notify } = useToast();
   const [admission, setAdmission] = useState<IpdAdmission | null>(null);
   const [vitals, setVitals] = useState<Vital[]>([]);
+  const [assessments, setAssessments] = useState<IpdAssessment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [requestingDischarge, setRequestingDischarge] = useState(false);
-  const [savingVital, setSavingVital] = useState(false);
-  const [vitalForm, setVitalForm] = useState({ systolic_bp: "", diastolic_bp: "", pulse_bpm: "", temperature_c: "", spo2_percent: "", weight_kg: "", height_cm: "", glucose_mg_dl: "", notes: "" });
+  const [savingAssessment, setSavingAssessment] = useState(false);
+  const [form, setForm] = useState({ allergies: "", pain_score: "", fall_risk: "no", mobility: "independent", notes: "" });
 
   const load = useCallback(async () => {
     if (!Number.isInteger(admissionId) || admissionId <= 0) { setError("Invalid admission."); setLoading(false); return; }
@@ -29,10 +29,12 @@ export function IpdNursePatientDetailScreen() {
       const res = await getIpdAdmission(admissionId);
       const adm = (res.data as any) ?? null;
       setAdmission(adm);
-      if (adm?.patient_id) {
-        const vRes = await listVitals(adm.patient_id, adm.id).catch(() => ({ data: [] as any[] }));
-        setVitals(((vRes as any).data ?? []) as any[]);
-      }
+      const [vRes, aRes] = await Promise.all([
+        adm?.patient_id ? listVitals(adm.patient_id, adm.id).catch(() => ({ data: [] as any[] })) : Promise.resolve({ data: [] as any[] }),
+        listIpdAssessments(admissionId).catch(() => ({ data: [] as any[] })),
+      ]);
+      setVitals((((vRes as any).data ?? []) as any[]));
+      setAssessments((((aRes as any).data ?? []) as any[]));
       setError(null);
     } catch (e: any) { setError(e?.message ?? "Failed to load inpatient."); }
     finally { setLoading(false); }
@@ -40,7 +42,24 @@ export function IpdNursePatientDetailScreen() {
   useEffect(() => { void load(); }, [load]);
 
   async function onRequestDischarge() { if (!admission) return; if (!window.confirm("Send a discharge request for this patient?")) return; setRequestingDischarge(true); try { await requestIpdDischarge(admission.id); notify("success", "Discharge request sent to doctor for approval."); await load(); } catch (e: any) { notify("error", e?.message ?? "Could not request discharge."); } finally { setRequestingDischarge(false); } }
-  async function submitVital(e: React.FormEvent) { e.preventDefault(); if (!admission) return; setSavingVital(true); try { await createVital({ patient: admission.patient_id, ipd_admission: admission.id, systolic_bp: num(vitalForm.systolic_bp), diastolic_bp: num(vitalForm.diastolic_bp), pulse_bpm: num(vitalForm.pulse_bpm), temperature_c: num(vitalForm.temperature_c), spo2_percent: num(vitalForm.spo2_percent), weight_kg: num(vitalForm.weight_kg), height_cm: num(vitalForm.height_cm), glucose_mg_dl: num(vitalForm.glucose_mg_dl), notes: vitalForm.notes } as any); notify("success","Vitals recorded."); setVitalForm({ systolic_bp:"", diastolic_bp:"", pulse_bpm:"", temperature_c:"", spo2_percent:"", weight_kg:"", height_cm:"", glucose_mg_dl:"", notes:"" }); await load(); } catch (err:any) { notify("error", err?.message ?? "Could not save vitals."); } finally { setSavingVital(false); } }
+
+  async function submitAssessment(e: React.FormEvent) {
+    e.preventDefault();
+    if (!admission) return;
+    setSavingAssessment(true);
+    try {
+      await createIpdAssessment({
+        admission_id: admission.id,
+        patient_id: admission.patient_id,
+        template_type: "patient_intake",
+        data: { allergies: form.allergies, pain_score: form.pain_score, fall_risk: form.fall_risk, mobility: form.mobility, notes: form.notes },
+      } as any);
+      notify("success", "Assessment saved.");
+      setForm({ allergies: "", pain_score: "", fall_risk: "no", mobility: "independent", notes: "" });
+      await load();
+    } catch (err: any) { notify("error", err?.message ?? "Could not save assessment."); }
+    finally { setSavingAssessment(false); }
+  }
 
   if (loading) return <div className="admin-workspace"><Skeleton lines={8} /></div>;
   if (error) return <div className="admin-workspace"><ErrorState message={error} onRetry={() => void load()} /></div>;
@@ -85,21 +104,44 @@ export function IpdNursePatientDetailScreen() {
         </Card>
 
         <Card className="admin-chart-card">
-          <div className="admin-card-heading"><div><h2>Record admission vitals</h2><p>Bedside vitals for this admitted patient.</p></div><HeartPulse size={19} /></div>
-          <form onSubmit={submitVital}>
+          <div className="admin-card-heading"><div><h2>Patient assessment</h2><p>Record assessment before completing this task.</p></div><ClipboardList size={19} /></div>
+          <form onSubmit={submitAssessment}>
             <div className="admin-form-grid">
-              <TextField id="sbp" label="Systolic BP" value={vitalForm.systolic_bp} onChange={(e) => setVitalForm({ ...vitalForm, systolic_bp: e.target.value })} />
-              <TextField id="dbp" label="Diastolic BP" value={vitalForm.diastolic_bp} onChange={(e) => setVitalForm({ ...vitalForm, diastolic_bp: e.target.value })} />
-              <TextField id="pulse" label="Pulse (bpm)" value={vitalForm.pulse_bpm} onChange={(e) => setVitalForm({ ...vitalForm, pulse_bpm: e.target.value })} />
-              <TextField id="temp" label="Temperature (C)" value={vitalForm.temperature_c} onChange={(e) => setVitalForm({ ...vitalForm, temperature_c: e.target.value })} />
-              <TextField id="spo2" label="SpO2 (%)" value={vitalForm.spo2_percent} onChange={(e) => setVitalForm({ ...vitalForm, spo2_percent: e.target.value })} />
-              <TextField id="glu" label="Glucose (mg/dL)" value={vitalForm.glucose_mg_dl} onChange={(e) => setVitalForm({ ...vitalForm, glucose_mg_dl: e.target.value })} />
-              <TextField id="vnotes" label="Notes" value={vitalForm.notes} onChange={(e) => setVitalForm({ ...vitalForm, notes: e.target.value })} />
+              <TextField id="allergies" label="Allergies" value={form.allergies} onChange={(e) => setForm({ ...form, allergies: e.target.value })} />
+              <TextField id="pain_score" label="Pain score (0-10)" value={form.pain_score} onChange={(e) => setForm({ ...form, pain_score: e.target.value })} />
+              <label className="admin-field"><span>Fall risk</span>
+                <select value={form.fall_risk} onChange={(e) => setForm({ ...form, fall_risk: e.target.value })}>
+                  <option value="no">No</option>
+                  <option value="yes">Yes</option>
+                </select>
+              </label>
+              <label className="admin-field"><span>Mobility</span>
+                <select value={form.mobility} onChange={(e) => setForm({ ...form, mobility: e.target.value })}>
+                  <option value="independent">Independent</option>
+                  <option value="assisted">Assisted</option>
+                  <option value="bedbound">Bedbound</option>
+                </select>
+              </label>
+              <label className="admin-field" style={{ gridColumn: "1 / -1" }}><span>Assessment notes</span>
+                <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={3} />
+              </label>
             </div>
-            <div style={{ marginTop: 12 }}><button className="admin-primary-button" type="submit" disabled={savingVital || admission.status !== "admitted"}>{savingVital ? "Saving..." : "Save vitals"}</button></div>
+            <div style={{ marginTop: 12 }}><button className="admin-primary-button" type="submit" disabled={savingAssessment || admission.status !== "admitted"}>{savingAssessment ? "Saving..." : "Save assessment"}</button></div>
           </form>
         </Card>
       </div>
+
+      <Card className="admin-chart-card">
+        <div className="admin-card-heading"><div><h2>Saved assessments</h2><p>Assessments recorded for this admission.</p></div><ClipboardList size={19} /></div>
+        {assessments.length === 0 ? <EmptyState title="No assessments" description="No assessments recorded for this admission yet." /> : (
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Time</th><th>Nurse</th><th>Allergies</th><th>Pain</th><th>Fall risk</th><th>Mobility</th><th>Notes</th></tr></thead><tbody>
+            {assessments.map((a: any) => {
+              const d = a.data || {};
+              return <tr key={a.id}><td>{fmtDateTime(a.created_at)}</td><td>{a.nurse_name || (a.author_id ? `User #${a.author_id}` : "-")}</td><td>{d.allergies || "-"}</td><td>{d.pain_score ?? "-"}</td><td style={{ textTransform: "capitalize" }}>{String(d.fall_risk || "-")}</td><td style={{ textTransform: "capitalize" }}>{String(d.mobility || "-")}</td><td>{d.notes || "-"}</td></tr>;
+            })}
+          </tbody></table></div>
+        )}
+      </Card>
 
       <Card className="admin-chart-card">
         <div className="admin-card-heading"><div><h2>Admission vitals</h2><p>Vitals recorded for this admission.</p></div><Activity size={19} /></div>

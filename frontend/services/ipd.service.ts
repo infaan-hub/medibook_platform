@@ -631,7 +631,11 @@ export async function updateNurseTask(actor: AuthUser, id: number, body: any) {
 
 export async function listAssessments(actor: AuthUser, admissionId: number) {
   assertStaff(actor);
-  return prisma.ipdAssessment.findMany({ where: { admission_id: admissionId }, include: { patient: { select: { id: true, first_name: true, last_name: true } } }, orderBy: { created_at: "desc" }, take: 100 });
+  const rows: any[] = await prisma.ipdAssessment.findMany({ where: { admission_id: admissionId }, include: { patient: { select: { id: true, first_name: true, last_name: true } } }, orderBy: { created_at: "desc" }, take: 100 } as any);
+  const ids = Array.from(new Set(rows.map((r: any) => r.author_id).filter((v: any) => Number.isFinite(Number(v)) && Number(v) > 0)));
+  const users = ids.length ? await prisma.user.findMany({ where: { id: { in: ids as any } }, select: { id: true, first_name: true, last_name: true, username: true } as any }) : [];
+  const um = new Map((users as any[]).map((u: any) => [u.id, (((u.first_name || "") + " " + (u.last_name || "")).trim() || u.username || ("User #" + u.id))]));
+  return rows.map((r: any) => ({ ...r, nurse_name: um.get(r.author_id) || (r.author_id ? ("User #" + r.author_id) : null) }));
 }
 export async function createAssessment(actor: AuthUser, body: any) {
   assertStaff(actor);

@@ -1,9 +1,9 @@
 ﻿import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { Activity, ArrowLeft, FileText, FlaskConical, History, Plus, Stethoscope } from "lucide-react";
+import { Activity, ArrowLeft, ClipboardList, FileText, FlaskConical, History, Plus, Stethoscope } from "lucide-react";
 import { useToast } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
-import { doctorApproveIpdDischarge, doctorRejectIpdDischarge, getIpdAdmission, requestIpdDischarge, type IpdAdmission } from "../api/ipd";
+import { doctorApproveIpdDischarge, doctorRejectIpdDischarge, getIpdAdmission, listIpdAssessments, requestIpdDischarge, type IpdAdmission, type IpdAssessment } from "../api/ipd";
 import { listVitals, type Vital } from "../api/vitals";
 import { listLabOrders, type LabOrder } from "../api/lab-orders";
 import { DoctorMedicalTreatmentScreen } from "./doctor-medical-treatment";
@@ -30,6 +30,7 @@ export function IpdDoctorPatientDetailScreen() {
   const [admission, setAdmission] = useState<IpdAdmission | null>(null);
   const [vitals, setVitals] = useState<Vital[]>([]);
   const [labs, setLabs] = useState<LabOrder[]>([]);
+  const [assessments, setAssessments] = useState<IpdAssessment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [requestingDischarge, setRequestingDischarge] = useState(false);
@@ -47,12 +48,14 @@ export function IpdDoctorPatientDetailScreen() {
       const adm = (res.data as any) ?? null;
       setAdmission(adm);
       if (adm?.patient_id) {
-        const [vRes, lRes] = await Promise.all([
+        const [vRes, lRes, aRes] = await Promise.all([
           listVitals(adm.patient_id, adm.id).catch(() => ({ data: [] as any[] })),
           listLabOrders(adm.patient_id, adm.id).catch(() => ({ data: [] as any[] })),
+          listIpdAssessments(adm.id).catch(() => ({ data: [] as any[] })),
         ]);
         setVitals(((vRes as any).data ?? []) as any[]);
         setLabs(((lRes as any).data ?? []) as any[]);
+        setAssessments((((aRes as any).data ?? []) as any[]));
       }
       setError(null);
     } catch (e: any) {
@@ -165,6 +168,25 @@ export function IpdDoctorPatientDetailScreen() {
                       <td>{v.weight_kg ?? "-"}</td>
                     </tr>
                   ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+
+        <Card className="admin-table-card">
+          <div className="admin-card-heading">
+            <div><h2><ClipboardList size={18} style={{ verticalAlign: "text-bottom" }} /> Patient assessment</h2><p>Nurse intake/assessment records for this admission.</p></div>
+          </div>
+          {assessments.length === 0 ? <EmptyState title="No assessments recorded" description="Nurse assessments for this admission will appear here." /> : (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead><tr><th>Time</th><th>Nurse</th><th>Allergies</th><th>Pain</th><th>Fall risk</th><th>Mobility</th><th>Notes</th></tr></thead>
+                <tbody>
+                  {assessments.slice(0, 10).map((a: any) => {
+                    const d = a.data || {};
+                    return <tr key={a.id}><td>{fmtDateTime(a.created_at)}</td><td>{a.nurse_name || (a.author_id ? `User #${a.author_id}` : "-")}</td><td>{d.allergies || "-"}</td><td>{d.pain_score ?? "-"}</td><td style={{ textTransform: "capitalize" }}>{String(d.fall_risk || "-")}</td><td style={{ textTransform: "capitalize" }}>{String(d.mobility || "-")}</td><td>{d.notes || "-"}</td></tr>;
+                  })}
                 </tbody>
               </table>
             </div>
@@ -289,6 +311,7 @@ export function IpdDoctorResultsScreen() {
   const admissionId = Number(id);
   const [admission, setAdmission] = useState<IpdAdmission | null>(null);
   const [labs, setLabs] = useState<LabOrder[]>([]);
+  const [assessments, setAssessments] = useState<IpdAssessment[]>([]);
   const [vitals, setVitals] = useState<Vital[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
