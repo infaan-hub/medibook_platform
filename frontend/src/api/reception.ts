@@ -24,6 +24,10 @@ export function searchReceptionPatients(q: string) {
   return apiGet<any[]>(`/reception/patients/?q=${encodeURIComponent(q)}`);
 }
 
+export function searchUnassignedWalkInPatients(q = "", patientId?: number) {
+  return apiGet<any[]>("/reception/patients/", { q, unassigned: "1", ...(patientId ? { patient_id: patientId } : {}) });
+}
+
 export function registerWalkInPatient(payload: any) {
   return apiPost<any>("/reception/patients/", payload);
 }

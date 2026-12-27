@@ -1,7 +1,8 @@
-﻿import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Activity, CheckCircle2, ClipboardCheck, Clock3, Printer, Search, Stethoscope, UserPlus, Users } from "lucide-react";
-import { createWalkIn, getWalkInQueue, registerWalkInPatient, searchReceptionPatients, type WalkInQueueItem } from "../api/reception";
+import { createWalkIn, getWalkInQueue, registerWalkInPatient, searchUnassignedWalkInPatients, type WalkInQueueItem } from "../api/reception";
+import { getAppointment, listAllAppointments } from "../api/appointments";
 import { listDoctors } from "../api/doctors";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
 import { useToast } from "../state/app-context";
@@ -38,6 +39,8 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState("");
+  const [queueSearch, setQueueSearch] = useState("");
+  const [appointments, setAppointments] = useState<any[]>([]);
   const [patients, setPatients] = useState<any[]>([]);
   const [doctors, setDoctors] = useState<any[]>([]);
   const [selectedPatient, setSelectedPatient] = useState<any | null>(null);
@@ -52,10 +55,17 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [qRes, dRes, pRes] = await Promise.all([getWalkInQueue(), listDoctors({ page_size: 100 }), searchReceptionPatients("")]);
+      const [qRes, dRes, pRes, aRes] = await Promise.all([
+        getWalkInQueue(),
+        listDoctors({ page_size: 100 }),
+        searchUnassignedWalkInPatients(""),
+        listAllAppointments({ page_size: 100 } as any).catch(() => null),
+      ]);
       setQueue((qRes.data ?? []) as any);
       setDoctors(((dRes.data as any)?.results ?? (dRes.data as any) ?? []) as any[]);
       setPatients((pRes.data ?? []) as any[]);
+      const apptData: any = (aRes as any)?.data;
+      setAppointments((apptData?.results ?? apptData ?? []) as any[]);
       setError(null);
     } catch (e: any) { setError(e?.message ?? "Failed to load reception data."); }
     finally { setLoading(false); }
@@ -64,8 +74,18 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
     const pid = params.get("patient");
-    const name = params.get("name");
-    if (pid && !selectedPatient) setSelectedPatient({ id: Number(pid), first_name: name || "Selected", last_name: "", username: "" });
+    let active = true;
+    if (section === "walk-in-doctor") {
+      setSelectedPatient(null);
+      if (pid && Number.isSafeInteger(Number(pid)) && Number(pid) > 0) {
+        void searchUnassignedWalkInPatients("", Number(pid)).then(res => {
+          if (!active) return;
+          const patient = res.data?.[0];
+          if (patient) setSelectedPatient(patient);
+          else notify("error", "This patient is already assigned or unavailable.");
+        }).catch(err => { if (active) notify("error", err?.message || "Could not check patient assignment."); });
+      }
+    }
     const reason = params.get("reason");
     const payment_status = params.get("payment_status");
     const insurance_provider = params.get("insurance_provider");
@@ -79,7 +99,8 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
         insurance_number: insurance_number ?? v.insurance_number,
       }));
     }
-  }, [params]);
+    return () => { active = false; };
+  }, [params, section, notify]);
   useRealtimeSync({ refresh: () => { void load(); }, events: ["appointment.created", "appointment.updated"] });
 
   const stats = useMemo(() => {
@@ -115,7 +136,7 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
 
   async function onSearch(e: FormEvent) {
     e.preventDefault();
-    try { const res = await searchReceptionPatients(q); setPatients((res.data ?? []) as any[]); }
+    try { const res = await searchUnassignedWalkInPatients(q); setPatients((res.data ?? []) as any[]); }
     catch (err: any) { notify("error", err?.message ?? "Search failed."); }
   }
 
@@ -141,6 +162,8 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
       const res = await createWalkIn({ patient: selectedPatient.id, doctor: d.id, date: visit.date, reason: visit.reason || "Walk-in visit" } as any);
       setReceipt((res.data as any) ?? null);
       notify("success", "Walk-in assigned.");
+      setSelectedPatient(null);
+      navigate("/reception/walk-in/doctor", { replace: true });
       await load();
     } catch (err: any) { notify("error", err?.message ?? "Could not assign walk-in."); }
     finally { setSaving(false); }
@@ -232,9 +255,19 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
         <Card className="admin-chart-card">
           <div className="admin-card-heading"><div><h2>Assign doctor</h2><p>Select a doctor and assign the checked-in patient as walk-in.</p></div><Stethoscope size={19} /></div>
           <p style={{ marginBottom: 10, fontSize: 13, opacity: .8 }}><b>Patient:</b> {selectedPatient ? `${selectedPatient.first_name || ""} ${selectedPatient.last_name || ""}`.trim() : "Not selected"}</p>
-          {!selectedPatient && <div style={{ marginBottom: 12 }}><Link className="admin-outline-button" to="/reception/walk-in">Select patient first</Link></div>}
+          {!selectedPatient && <div style={{ display: "grid", gap: 8, marginBottom: 12 }}>
+            <h3>Patients awaiting doctor assignment</h3>
+            <form onSubmit={onSearch} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search patient" style={{ flex: 1, minWidth: 0 }} />
+              <button className="admin-outline-button" type="submit">Search</button>
+            </form>
+            {patients.length ? patients.map(p => <button key={p.id} type="button" className="admin-outline-button"
+              onClick={() => navigate(`/reception/walk-in/doctor?patient=${p.id}`)}>
+              {[p.first_name, p.last_name].filter(Boolean).join(" ") || p.username}
+            </button>) : <p>No unassigned patients found.</p>}
+          </div>}
           <div style={{ display: "grid", gap: 8 }}>
-            {doctors.map((d: any) => {
+            {selectedPatient && doctors.map((d: any) => {
               const count = doctorCounts.get(d.id) || 0;
               return <div key={d.id} style={{ padding: 12, border: "1px solid #e5e7eb", borderRadius: 10, background: "#fff", display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
                 <div>
@@ -267,26 +300,193 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
       </div>}
 
       {(section === "dashboard" || section === "queue") && <Card className="admin-table-card" style={{ marginTop: 16 }}>
-        <div className="admin-card-heading"><div><h2>Walk-in appointment queue</h2><p>All assigned walk-in patients.</p></div><Activity size={19} /></div>
-        {queue.length === 0 ? <EmptyState title="No walk-ins yet" description="Assigned walk-ins will appear here." /> : (
-          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Queue</th><th>Patient</th><th>Doctor</th><th>Start consultation</th><th>Status</th><th>Payment</th><th /></tr></thead><tbody>
-            {queue.map((item: any) => {
-              const patientName = item.patient_name || ((item.patient?.first_name || item.patient?.last_name) ? `${item.patient?.first_name || ""} ${item.patient?.last_name || ""}`.trim() : (item.patient_first_name || item.patient_last_name ? `${item.patient_first_name || ""} ${item.patient_last_name || ""}`.trim() : "Patient"));
-              const doctorName = item.doctor_name ? `Dr. ${item.doctor_name}` : (item.doctor?.user ? ((item.doctor.user.first_name || item.doctor.user.last_name) ? `Dr. ${item.doctor.user.first_name || ""} ${item.doctor.user.last_name || ""}`.trim() : "-") : "-");
-              const startConsult = item.consultation_started_at || item.checked_in_at;
-              const startLabel = startConsult ? new Date(startConsult).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : (item.appointment_date || (item as any).date || "-");
-              return <tr key={item.id}>
-              <td><b>#{item.queue_number ?? "-"}</b></td>
-              <td>{patientName || "Patient"}</td>
-              <td>{doctorName}</td>
-              <td>{startLabel}</td>
-              <td><span className={`admin-status ${item.status === "completed" ? "admin-status--good" : "admin-status--pending"}`}>{item.status}</span></td>
-              <td>{item.payment_status || "-"}</td>
-              <td><button className="admin-table-action" onClick={() => printSlip(item)}><Printer size={14} /> Slip</button></td>
-            </tr>; })}
-          </tbody></table></div>
-        )}
+        <div className="admin-card-heading">
+          <div><h2>Appointment queue</h2><p>Walk-in patients and booked doctor appointments. Tap a row to view details and print receipt.</p></div>
+          <div style={{display:"flex",gap:8,alignItems:"center"}}>
+            <input value={queueSearch} onChange={(e) => setQueueSearch(e.target.value)} placeholder="Search patient..." style={{padding:"10px 12px",border:"1px solid #dbe3ef",borderRadius:10,width:"min(220px,100%)"}} />
+          </div>
+        </div>
+        {(() => {
+          const walkins = (queue || []).map((item: any) => {
+            const patientName = item.patient_name || ((item.patient?.first_name || item.patient?.last_name) ? `${item.patient?.first_name || ""} ${item.patient?.last_name || ""}`.trim() : (item.patient_first_name || item.patient_last_name ? `${item.patient_first_name || ""} ${item.patient_last_name || ""}`.trim() : "Patient"));
+            const doctorName = item.doctor_name ? `Dr. ${item.doctor_name}` : (item.doctor?.user ? ((item.doctor.user.first_name || item.doctor.user.last_name) ? `Dr. ${item.doctor.user.first_name || ""} ${item.doctor.user.last_name || ""}`.trim() : "-") : "-");
+            const startConsult = item.consultation_started_at || item.checked_in_at;
+            const startLabel = startConsult ? new Date(startConsult).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : (item.appointment_date || (item as any).date || "-");
+            return { key: `walkin-${item.id}`, id: item.id, type: "walkin" as const, queue_number: item.queue_number ?? "-", patientName: patientName || "Patient", doctorName, startLabel, status: item.status, payment: item.payment_status || "-" };
+          });
+          const appts = (appointments || [])
+            .filter((a: any) => ["pending", "accepted", "confirmed", "checked_in", "completed", "in_progress", "done"].includes(String(a.status || "").toLowerCase()))
+            .map((a: any) => {
+              const p = a.patient || a.patient_detail || {};
+              const d = a.doctor || a.doctor_detail || {};
+              const patientName = a.patient_name || `${p.first_name || ""} ${p.last_name || ""}`.trim() || p.username || "Patient";
+              const doctorName = a.doctor_name ? `Dr. ${a.doctor_name}` : ((d.first_name || d.last_name) ? `Dr. ${d.first_name || ""} ${d.last_name || ""}`.trim() : (d.user ? `Dr. ${d.user.first_name || ""} ${d.user.last_name || ""}`.trim() : "-"));
+              const startLabel = a.checked_in_at ? new Date(a.checked_in_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : (a.start_time || a.appointment_date || "-");
+              return { key: `appt-${a.id}`, id: a.id, type: "appointment" as const, queue_number: a.queue_number ?? a.queue_position ?? "-", patientName, doctorName, startLabel, status: a.status, payment: a.payment_status || a.payment?.status || "-" };
+            });
+          const term = queueSearch.trim().toLowerCase();
+          const rows = [...walkins, ...appts].filter((r) => !term || r.patientName.toLowerCase().includes(term));
+          if (rows.length === 0) return <EmptyState title="No queue items found" description={term ? "Try a different patient name." : "Assigned walk-ins and booked appointments will appear here."} />;
+          return (
+            <div className="admin-table-wrap">
+              <table className="admin-table doctor-prescription-list__table">
+                <thead><tr><th>Queue</th><th>Patient</th><th>Doctor</th><th>Start consultation</th><th>Status</th><th>Payment</th><th>Type</th></tr></thead>
+                <tbody>
+                  {rows.map((item) => {
+                    const to = `/reception/queue/${item.id}?type=${item.type}`;
+                    return (
+                      <tr key={item.key} className="doctor-prescription-list__row" role="link" tabIndex={0} onClick={() => navigate(to)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate(to); } }}>
+                        <td><b>#{item.queue_number ?? "-"}</b></td>
+                        <td>{item.patientName}</td>
+                        <td>{item.doctorName}</td>
+                        <td>{item.startLabel}</td>
+                        <td><span className={`admin-status ${String(item.status) === "completed" || String(item.status) === "done" ? "admin-status--good" : "admin-status--pending"}`}>{item.status}</span></td>
+                        <td>{item.payment}</td>
+                        <td>{item.type === "walkin" ? "Walk-in" : "Online"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          );
+        })()}
       </Card>}
     </>}
   </div>;
+}
+
+export function ReceptionQueueDetailScreen() {
+  const { id } = useParams();
+  const [params] = useSearchParams();
+  const type = params.get("type") || "walkin";
+  const [item, setItem] = useState<any | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      if (type === "appointment") {
+        const [res, listRes] = await Promise.all([
+          getAppointment(Number(id)),
+          listAllAppointments({ page_size: 100 } as any).catch(() => null),
+        ]);
+        const base: any = res.data as any;
+        const apptData: any = (listRes as any)?.data;
+        const rows = (apptData?.results ?? apptData ?? []) as any[];
+        const fromList = rows.find((a: any) => String(a.id) === String(id));
+        setItem({ ...(fromList || {}), ...base, __type: "appointment" });
+      } else {
+        const res = await getWalkInQueue();
+        const found = ((res.data ?? []) as any[]).find((x: any) => String(x.id) === String(id));
+        if (!found) throw new Error("Queue item not found.");
+        setItem({ ...found, __type: "walkin" });
+      }
+      setError(null);
+    } catch (e: any) {
+      setError(e?.message ?? "Failed to load queue item.");
+    } finally {
+      setLoading(false);
+    }
+  }, [id, type]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  function fmtStart(value: any) {
+    if (!value) return "-";
+    const d = new Date(value);
+    if (!Number.isNaN(d.getTime()) && String(value).includes("-")) return d.toLocaleString();
+    return String(value);
+  }
+
+  function printReceipt() {
+    if (!item) return;
+    const patientName = item.patient_name || [item.patient?.first_name, item.patient?.last_name].filter(Boolean).join(" ") || item.patient?.username || "Patient";
+    const doctorName = item.doctor_name ? "Dr. " + item.doctor_name : item.doctor?.user ? "Dr. " + [item.doctor.user.first_name, item.doctor.user.last_name].filter(Boolean).join(" ") : "-";
+    const w = window.open("", "_blank", "width=420,height=600");
+    if (!w) return;
+    const heading = w.document.createElement("h2");
+    heading.textContent = "MediBook Queue Receipt";
+    w.document.body.appendChild(heading);
+    const lines = [
+      ["Type", item.__type === "walkin" ? "Walk-in" : "Online appointment"],
+      ["Queue number", String(item.queue_number ?? item.queue_position ?? "-")],
+      ["Patient", patientName], ["Doctor", doctorName],
+      ["Start consultation", fmtStart(item.consultation_started_at || item.checked_in_at || item.start_time || item.appointment_date)],
+      ["Status", item.status || "-"], ["Payment", item.payment_status || item.payment?.status || "-"]
+    ];
+    for (const [label, value] of lines) {
+      const line = w.document.createElement("p");
+      line.textContent = label + ": " + value;
+      w.document.body.appendChild(line);
+    }
+    w.focus();
+    w.print();
+  }
+  if (loading) return <div className="admin-workspace"><Skeleton lines={5} /></div>;
+  if (error || !item) return <div className="admin-workspace"><ErrorState message={error || "Queue item not found."} onRetry={() => void load()} /></div>;
+
+  const isWalkin = item.__type === "walkin";
+  const patientName = item.patient_name || [item.patient?.first_name, item.patient?.last_name].filter(Boolean).join(" ") || item.patient?.username || "Patient";
+  const patientPhone = item.patient?.phone || item.patient_phone || item.phone || "-";
+  const patientEmail = item.patient?.email || item.patient_email || "-";
+  const doctorName = item.doctor_name ? "Dr. " + item.doctor_name : item.doctor?.user ? "Dr. " + [item.doctor.user.first_name, item.doctor.user.last_name].filter(Boolean).join(" ") : "-";
+  const queueNo = item.queue_number ?? item.queue_position ?? "-";
+  const start = item.consultation_started_at || item.checked_in_at || item.start_time || item.appointment_date || "-";
+
+  return (
+    <div className="admin-workspace">
+      <div className="admin-page-header">
+        <div>
+          <p className="admin-eyebrow">Reception queue</p>
+          <h1>Queue details</h1>
+          <p>Patient queue information and receipt.</p>
+        </div>
+        <div className="admin-header-actions">
+          <Link className="admin-outline-button" to="/reception/queue">Back to queue</Link>
+        </div>
+      </div>
+
+      <div className="admin-dashboard-grid">
+        <Card className="admin-chart-card">
+          <div className="admin-card-heading"><div><h2>Patient information</h2><p>Queue and patient details.</p></div></div>
+          <div className="medicine-detail-grid">
+            {([
+              ["Queue number", "#" + queueNo],
+              ["Type", isWalkin ? "Walk-in" : "Online appointment"],
+              ["Patient", patientName],
+              ["Phone", patientPhone],
+              ["Email", patientEmail],
+              ["Doctor", doctorName],
+              ["Status", String(item.status || "-")],
+              ["Payment", String(item.payment_status || item.payment?.status || "-")],
+              ["Start consultation", fmtStart(start)],
+            ] as [string, string][]).map(([label, value]) => (
+              <div key={label} className="medicine-detail-grid__item">
+                <span className="medicine-detail-grid__label">{label}</span>
+                <strong className="medicine-detail-grid__value">{value}</strong>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <Card className="admin-chart-card">
+          <div className="admin-card-heading"><div><h2>Doctor appointment queue receipt</h2><p>Print receipt for this patient.</p></div><ClipboardCheck size={19} /></div>
+          <div style={{ padding: 14, border: "1px solid #bfdbfe", background: "#eff6ff", borderRadius: 10 }}>
+            <p><b>Queue number:</b> #{queueNo}</p>
+            <p><b>Type:</b> {isWalkin ? "Walk-in" : "Online appointment"}</p>
+            <p><b>Patient:</b> {patientName}</p>
+            <p><b>Doctor:</b> {doctorName}</p>
+            <p><b>Start consultation:</b> {fmtStart(start)}</p>
+            <p><b>Status:</b> {item.status || "-"}</p>
+            <p><b>Payment:</b> {item.payment_status || item.payment?.status || "-"}</p>
+            <div style={{ marginTop: 10 }}>
+              <button className="admin-primary-button" type="button" onClick={printReceipt} style={{ color: "#fff" }}><Printer size={14} /> Print queue receipt</button>
+            </div>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
 }

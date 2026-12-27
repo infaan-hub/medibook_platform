@@ -10,17 +10,31 @@ import { isSlotAvailable } from "@/services/schedule.service";
 import { notify, broadcastAppointmentEvent, broadcastPlatformDataUpdated } from "@/lib/notify";
 import type { AuthUser } from "@/lib/auth";
 import { openAppointmentBill } from "./visit-billing.service";
+import type { Prisma } from "@prisma/client";
 
 function todayUtc() {
   const now = new Date();
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 }
 
-export async function listPatients(req: Request, search = "") {
+function activeAssignment(): Prisma.AppointmentWhereInput {
+  return {
+    deleted_at: null,
+    status: { in: ["pending", "accepted", "in_progress"] },
+    OR: [{ appointment_date: { gte: todayUtc() } }, { checked_in_at: { not: null } }],
+  };
+}
+
+export async function listPatients(req: Request, search = "", unassigned = false, patientId?: number) {
   const q = search.trim();
   const rows = await prisma.user.findMany({
     where: {
       role: "patient",
+      ...(patientId ? { id: patientId } : {}),
+      ...(unassigned ? {
+        patient_appointments: { none: activeAssignment() },
+        ipd_admissions: { none: { status: "admitted" } },
+      } : {}),
       ...(q ? { OR: [
         { username: { contains: q, mode: "insensitive" } },
         { email: { contains: q, mode: "insensitive" } },
@@ -87,6 +101,13 @@ export async function createWalkInAppointment(req: Request, actor: AuthUser, bod
 
   const date = new Date(`${appointmentDate}T00:00:00.000Z`);
   const appt = await prisma.$transaction(async tx => {
+  // Serialize walk-in assignments for the same patient.
+  await tx.$queryRaw`SELECT id FROM accounts_user WHERE id = ${patientId} FOR UPDATE`;
+  const [existing, admission] = await Promise.all([
+    tx.appointment.findFirst({ where: { patient_id: patientId, ...activeAssignment() }, select: { id: true } }),
+    tx.ipdAdmission.findFirst({ where: { patient_id: patientId, status: "admitted" }, select: { id: true } }),
+  ]);
+  if (existing || admission) throw badRequest("This patient already has an active visit or appointment.");
   const row = await tx.appointment.create({
     data: {
       patient_id: patientId,

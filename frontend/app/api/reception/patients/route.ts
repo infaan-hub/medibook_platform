@@ -11,8 +11,10 @@ async function requireReception(req: Request) {
 
 export const GET = handler(async ({ req }) => {
   await requireReception(req);
-  const q = new URL(req.url).searchParams.get("q") ?? "";
-  return ok(await reception.listPatients(req, q));
+  const params = new URL(req.url).searchParams;
+  const id = Number(params.get("patient_id"));
+  return ok(await reception.listPatients(req, params.get("q") ?? "", params.get("unassigned") === "1",
+    Number.isSafeInteger(id) && id > 0 ? id : undefined));
 });
 
 export const POST = handler(async ({ req }) => {
