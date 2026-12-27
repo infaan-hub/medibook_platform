@@ -47,6 +47,7 @@ function statusLabel(status: string): string {
 export function ReceptionIpdScreen() {
   const { notify } = useToast();
   const { user } = useSession();
+  const navigate = useNavigate();
   const canManage = ["reception", "coordinator", "admin"].includes(String(user?.role ?? ""));
   const [rows, setRows] = useState<IpdAdmission[]>([]);
   const [requests, setRequests] = useState<IpdAdmission[]>([]);
@@ -153,39 +154,41 @@ export function ReceptionIpdScreen() {
           <EmptyState title="No admitted patients" description="No patients are currently admitted to IPD. Use Request admission to admit a patient." />
         ) : (
           <div className="admin-table-wrap">
-            <table className="admin-table">
+            <table className="admin-table doctor-prescription-list__table">
               <thead>
                 <tr>
                   <th>Admission #</th>
-                  <th>MRN</th>
+                  {user?.role !== "nurse" ? <th>MRN</th> : null}
                   <th>Patient</th>
-                  <th>Admission date</th>
+                  {user?.role !== "nurse" ? <th>Admission date</th> : null}
                   <th>Type</th>
-                  <th>Doctor</th>
+                  {user?.role !== "nurse" ? <th>Doctor</th> : null}
                   <th>Ward/Room/Bed</th>
-                  <th>Status</th>
-                  {(canManage || user?.role === "doctor" || user?.role === "nurse") ? <th /> : null}
+                  {user?.role !== "nurse" ? <th>Status</th> : null}
+                  {(canManage || user?.role === "doctor") ? <th /> : null}
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => (
-                  <tr key={r.id}>
+                {rows.map((r) => {
+                  const detailTo = user?.role === "doctor" ? `/doctor/ipd/${r.id}` : user?.role === "nurse" ? `/nurse/ipd/${r.id}` : null;
+                  const rowClickable = user?.role === "nurse" && !!detailTo;
+                  return (
+                  <tr key={r.id} className={rowClickable ? "doctor-prescription-list__row" : undefined} role={rowClickable ? "link" : undefined} tabIndex={rowClickable ? 0 : undefined} onClick={rowClickable ? () => navigate(detailTo!) : undefined} onKeyDown={rowClickable ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate(detailTo!); } } : undefined}>
                     <td><b>{r.admission_number}</b></td>
-                    <td>{r.patient_mrn}</td>
+                    {user?.role !== "nurse" ? <td>{r.patient_mrn}</td> : null}
                     <td>
                       {user?.role === "doctor" ? (
                         <Link to={`/doctor/ipd/${r.id}`} style={{ color: "#0f766e", fontWeight: 600, textDecoration: "none" }}>{r.patient_name}</Link>
                       ) : r.patient_name}
                     </td>
-                    <td>{fmtDate(r.admission_date)}</td>
+                    {user?.role !== "nurse" ? <td>{fmtDate(r.admission_date)}</td> : null}
                     <td style={{ textTransform: "capitalize" }}>{String(r.admission_type).replace("_", "-")}</td>
-                    <td>{r.referring_doctor_name || "-"}</td>
+                    {user?.role !== "nurse" ? <td>{r.referring_doctor_name || "-"}</td> : null}
                     <td>{[r.room, r.bed].filter(Boolean).join(" / ") || "-"}</td>
-                    <td><span className="admin-status-pill is-confirmed">{statusLabel(r.status)}</span></td>
-                    {(canManage || user?.role === "doctor" || user?.role === "nurse") ? (
+                    {user?.role !== "nurse" ? <td><span className="admin-status-pill is-confirmed">{statusLabel(r.status)}</span></td> : null}
+                    {(canManage || user?.role === "doctor") ? (
                       <td style={{ display: "flex", gap: 8, alignItems: "center" }}>
                         {user?.role === "doctor" ? <Link className="admin-outline-button" to={`/doctor/ipd/${r.id}`}>Open</Link> : null}
-                        {user?.role === "nurse" ? <Link className="admin-outline-button" to={`/nurse/ipd/${r.id}`}>Open</Link> : null}
                         {canManage ? (
                           <button
                             className="admin-outline-button"
@@ -199,7 +202,8 @@ export function ReceptionIpdScreen() {
                       </td>
                     ) : null}
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
