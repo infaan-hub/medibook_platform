@@ -82,6 +82,17 @@ a { color: var(--color-primary); }
 }
 .card__title { font-size: var(--text-lg); }
 
+@media (max-width: 560px) {
+  .page { gap: var(--space-4); }
+  .card { padding: var(--space-4); border-radius: 12px; }
+  .card__title { font-size: var(--text-base); }
+}
+@media (max-width: 420px) {
+  .page { gap: var(--space-3); }
+  .card { padding: 12px; border-radius: 10px; }
+  .card__title { font-size: var(--text-sm); }
+}
+
 /* ---- Buttons ---- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -1628,6 +1639,7 @@ a { color: var(--color-primary); }
 }
 
 @media (max-width: 600px) {
+  .appt-card { padding: 14px; gap: var(--space-3); }
   .appt-card__top {
     flex-direction: column;
     align-items: flex-start;
@@ -1639,6 +1651,13 @@ a { color: var(--color-primary); }
     width: 100%;
     justify-content: center;
   }
+}
+@media (max-width: 420px) {
+  .appt-card { padding: 12px; gap: var(--space-2); border-radius: 10px; }
+  .appt-card__patient-name { font-size: var(--text-sm); }
+  .appt-card__status-label { font-size: 10px; }
+  .appt-card__time { font-size: 11px; gap: 4px; }
+  .appt-card__actions .btn { min-height: 34px; font-size: 11px; }
 }
 
 /* Notification bell */
@@ -3637,7 +3656,8 @@ a { color: var(--color-primary); }
 .admin-action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }.admin-action-grid a { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 13px; border: 1px solid #e6edf1; border-radius: 10px; color: #0a9f94; text-decoration: none; }.admin-action-grid a:hover { border-color: #9dded8; background: #f5fcfb; }.admin-action-grid b, .admin-action-grid small { display: block; }.admin-action-grid b { color: #17384a; font-size: var(--text-sm); }.admin-action-grid small { margin-top: 3px; color: #82909d; font-size: 11px; }.admin-action-grid a > svg:last-child { color: #a8b6bf; }.admin-activity-list, .admin-audit-list { display: flex; flex-direction: column; gap: 14px; }.admin-activity-list > div, .admin-audit-row { display: flex; align-items: center; gap: 10px; }.admin-activity-icon { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 auto; border-radius: 9px; background: #e4f8f5; color: #0a9f94; }.admin-activity-list span:nth-child(2), .admin-audit-row > span:nth-child(2) { display: flex; flex-direction: column; min-width: 0; }.admin-activity-list b, .admin-audit-row b { color: #365365; font-size: var(--text-sm); text-transform: capitalize; }.admin-activity-list small, .admin-audit-row small { color: #82909d; font-size: 11px; }.admin-table-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; }.admin-search { display: flex; align-items: center; gap: 8px; width: min(300px, 100%); padding: 0 12px; min-height: 40px; border: 1px solid #dce5ea; border-radius: 9px; color: #82909d; }.admin-search input { min-width: 0; width: 100%; border: 0; outline: 0; color: #17384a; font: inherit; font-size: var(--text-sm); }.admin-filter-tabs { display: flex; gap: 4px; }.admin-filter-tabs button { border: 0; padding: 8px 11px; border-radius: 8px; background: transparent; color: #82909d; cursor: pointer; font: inherit; font-size: var(--text-xs); }.admin-filter-tabs button.active { background: #e4f8f5; color: #087f79; font-weight: var(--weight-semibold); }.admin-table-wrap { overflow-x: auto; }.admin-table { width: 100%; border-collapse: collapse; color: #536b7a; font-size: var(--text-sm); }.admin-table th { padding: 10px 12px; border-bottom: 1px solid #e7eef2; color: #82909d; font-size: 11px; font-weight: var(--weight-semibold); text-align: left; text-transform: uppercase; letter-spacing: .04em; }.admin-table td { padding: 14px 12px; border-bottom: 1px solid #eef2f4; white-space: nowrap; }.admin-table tbody tr:last-child td { border-bottom: 0; }.admin-table-user { display: grid; grid-template-columns: 32px 1fr; column-gap: 9px; min-width: 190px; align-items: center; }.admin-table-user > span { grid-row: span 2; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: #e4f8f5; color: #087f79; font-size: var(--text-xs); font-weight: var(--weight-bold); }.admin-table-user b, .admin-table-user small { overflow: hidden; text-overflow: ellipsis; }.admin-table-user small { color: #82909d; font-size: 11px; }.admin-doctor-avatar { background: #f0eaff !important; color: #7c3aed !important; }.admin-role, .admin-status { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 99px; font-size: 11px; text-transform: capitalize; }.admin-role--patient { background: #eaf1ff; color: #2563eb; }.admin-role--doctor { background: #f0eaff; color: #7c3aed; }.admin-role--admin { background: #fff3db; color: #a86200; }.admin-status--good { color: #16805d; background: #e4f8ee; }.admin-status--pending { color: #a86200; background: #fff3db; }.admin-table-action { border: 0; background: transparent; color: #d16f00; cursor: pointer; font: inherit; font-size: var(--text-xs); font-weight: var(--weight-semibold); text-decoration: none; }.admin-table-action--quiet { margin-left: 12px; color: #0a9f94; }.admin-form-page { max-width: 840px; }.admin-form-card form { display: flex; flex-direction: column; gap: 24px; }.admin-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }.admin-field { display: flex; flex-direction: column; gap: 5px; color: #163C3C; font-size: 12px; font-weight: 500; }.admin-field input, .admin-field select, .admin-field textarea { width: 100%; min-height: 42px; padding: 0 14px; border: 1px solid #c2e0df; border-radius: 10px; background: #f0faf9; color: #163C3C; font: inherit; font-size: 13px; font-weight: 400; outline: 0; transition: border-color 0.15s, box-shadow 0.15s; }.admin-field textarea { resize: vertical; padding-top: 10px; }.admin-field input::placeholder, .admin-field textarea::placeholder { color: #9cb8b7; }.admin-field input:focus, .admin-field select:focus, .admin-field textarea:focus { border-color: #09A99E; box-shadow: 0 0 0 3px rgba(9,169,158,0.12); }.admin-field--wide { grid-column: 1 / -1; }
 .admin-field input[type="checkbox"] { width: 16px; height: 16px; min-height: 16px; padding: 0; accent-color: #09A99E; vertical-align: middle; }.admin-form-actions { justify-content: flex-end; padding-top: 14px; border-top: 1px solid #c2e0df; }.admin-audit-row { padding: 13px 0; border-bottom: 1px solid #eef2f4; }.admin-audit-row:last-child { border-bottom: 0; }.admin-audit-meta { display: flex; flex-direction: column; align-items: flex-end; margin-left: auto; }.admin-audit-meta b { font-size: var(--text-xs); text-transform: none; }.admin-audit-meta small { font-size: 11px; }
 @media (max-width: 800px) { .admin-metrics { grid-template-columns: 1fr 1fr; }.admin-dashboard-grid, .admin-dashboard-grid--lower { grid-template-columns: 1fr; }.admin-page-header { align-items: flex-start; flex-direction: column; }.admin-header-actions { width: 100%; }.admin-header-actions > * { flex: 1; }.admin-table-toolbar { align-items: stretch; flex-direction: column; }.admin-search { width: 100%; }.admin-filter-tabs { overflow-x: auto; }.admin-form-grid { grid-template-columns: 1fr; }.admin-field--wide { grid-column: auto; } }
-@media (max-width: 480px) { .admin-workspace { gap: var(--space-4); }.admin-metrics { gap: 8px; }.admin-metric { padding: 13px !important; }.admin-metric strong { font-size: 1.3rem; }.admin-metric__detail { display: none; }.admin-chart-card, .admin-quick-card, .admin-activity-card, .admin-table-card, .admin-form-card { padding: 15px !important; }.admin-action-grid { grid-template-columns: repeat(2, 1fr); }.admin-form-actions { flex-direction: column-reverse; align-items: stretch; }.admin-form-actions > * { width: 100%; } }
+@media (max-width: 560px) { .admin-workspace { gap: var(--space-3); }.admin-page-header h1 { font-size: 1.45rem; }.admin-header-actions { gap: var(--space-2); }.admin-primary-button, .admin-outline-button { min-height: 36px; padding: 0 10px; font-size: 12px; gap: 6px; }.admin-metrics { gap: var(--space-3); }.admin-metric { padding: 12px !important; column-gap: 10px; border-radius: 12px; }.admin-metric__icon { width: 34px; height: 34px; border-radius: 9px; }.admin-metric__icon svg { width: 16px; height: 16px; }.admin-metric__label { font-size: 11px; }.admin-metric strong { font-size: 1.25rem; }.admin-metric__detail { display: none; }.admin-chart-card, .admin-quick-card, .admin-activity-card, .admin-table-card, .admin-form-card { padding: 14px !important; border-radius: 12px; }.admin-card-heading { margin-bottom: 14px; gap: 8px; }.admin-card-heading h2 { font-size: var(--text-base); }.admin-action-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }.admin-action-grid a { padding: 10px; gap: 8px; }.admin-action-grid b { font-size: 12px; }.admin-action-grid small { font-size: 10px; }.admin-form-actions { flex-direction: column-reverse; align-items: stretch; }.admin-form-actions > * { width: 100%; } }
+@media (max-width: 420px) { .admin-workspace { gap: 10px; }.admin-page-header h1 { font-size: 1.3rem; }.admin-metrics { gap: 8px; }.admin-metric { padding: 10px !important; column-gap: 8px; border-radius: 10px; }.admin-metric__icon { width: 30px; height: 30px; border-radius: 8px; }.admin-metric__icon svg { width: 14px; height: 14px; }.admin-metric__label { font-size: 10px; line-height: 1.2; }.admin-metric strong { font-size: 1.1rem; }.admin-chart-card, .admin-quick-card, .admin-activity-card, .admin-table-card, .admin-form-card { padding: 12px !important; border-radius: 10px; }.admin-card-heading h2 { font-size: var(--text-sm); }.admin-card-heading p { font-size: 11px; }.admin-action-grid a { padding: 9px; }.admin-action-grid small { display: none; } }
 
 /* ---- Patient Appointments Card View ---- */
 .patient-appointments { max-width: 900px; margin: 0 auto; }
@@ -3686,6 +3706,16 @@ a { color: var(--color-primary); }
   .patient-appt-card__content { padding: 16px; }
   .patient-appt-card__top { flex-wrap: wrap; }
   .patient-appt-card__status { margin-left: auto; }
+}
+@media (max-width: 420px) {
+  .patient-appt-card__content { padding: 12px; gap: 10px; }
+  .patient-appt-card__date-box { width: 46px; height: 46px; border-radius: 10px; }
+  .patient-appt-card__day { font-size: 18px; }
+  .patient-appt-card__month { font-size: 10px; }
+  .patient-appt-card__doctor { font-size: 14px; }
+  .patient-appt-card__time { font-size: 12px; }
+  .patient-appt-card__status { padding: 3px 10px; font-size: 11px; }
+  .patient-appt-tab { padding: 8px 8px; font-size: 12px; gap: 6px; }
 }
 
 /* ---- Patient Training Cards (patient appointment card system) ---- */
