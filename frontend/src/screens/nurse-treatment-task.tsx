@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { ArrowLeft, ClipboardList } from "lucide-react";
 import { useToast } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
-import { completeTreatmentTask, createIpdAssessment, getTreatmentTask, type IpdTreatmentTask } from "../api/ipd";
+import { completeTreatmentTask, createIpdAssessment, getIpdAdmission, getTreatmentTask, type IpdTreatmentTask } from "../api/ipd";
 
 function fmtDate(v: string | null | undefined) { if (!v) return "-"; const d = new Date(v); if (Number.isNaN(d.getTime())) return String(v); return d.toLocaleString(); }
 
@@ -13,6 +13,7 @@ export function NurseTreatmentTaskScreen() {
   const [sp] = useSearchParams();
   const navigate = useNavigate();
   const [task, setTask] = useState<IpdTreatmentTask | null>(null);
+  const [patientId, setPatientId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const admissionId = Number(sp.get("admission") || task?.admission_id || 0) || task?.admission_id || null;
@@ -20,10 +21,22 @@ export function NurseTreatmentTaskScreen() {
   const load = useCallback(async () => {
     if (!Number.isInteger(treatmentId) || treatmentId <= 0) { setError("Invalid treatment task."); setLoading(false); return; }
     setLoading(true);
-    try { const res = await getTreatmentTask(treatmentId); setTask((res.data as any) ?? null); setError(null); }
+    try {
+      const res = await getTreatmentTask(treatmentId);
+      const t = (res.data as any) ?? null;
+      setTask(t);
+      const admId = Number(sp.get("admission") || t?.admission_id || 0);
+      if (admId > 0) {
+        const admRes: any = await getIpdAdmission(admId).catch(() => null);
+        const adm = admRes?.data ?? admRes;
+        const pid = Number(adm?.patient_id ?? adm?.patient?.id ?? 0);
+        if (pid > 0) setPatientId(pid);
+      }
+      setError(null);
+    }
     catch (e:any) { setError(e?.message ?? "Failed to load treatment."); }
     finally { setLoading(false); }
-  }, [treatmentId]);
+  }, [treatmentId, sp]);
   useEffect(() => { void load(); }, [load]);
 
   if (loading) return <div className="admin-workspace"><Skeleton lines={8} /></div>;
@@ -31,36 +44,17 @@ export function NurseTreatmentTaskScreen() {
   if (!task) return <div className="admin-workspace"><EmptyState title="Treatment not found" description="This treatment task was not found." /></div>;
 
   const assessUrl = `/nurse/treatment-tasks/${task.id}/assess?admission=${admissionId ?? task.admission_id ?? ""}`;
+  const procedureUrl = patientId ? `/nurse/procedure/${patientId}?admission=${admissionId ?? task.admission_id ?? ""}&next=${encodeURIComponent(assessUrl)}` : null;
+
+  if (procedureUrl) {
+    navigate(procedureUrl, { replace: true });
+    return <div className="admin-workspace"><Skeleton lines={6} /></div>;
+  }
 
   return <div className="admin-workspace">
-    <div className="admin-page-header">
-      <div>
-        <p className="admin-eyebrow">Nurse / Treatment Task</p>
-        <h1>Treatment #{task.id}</h1>
-        <p>Review treatment details, then accept and complete assessment.</p>
-      </div>
-      <div style={{ display:"flex", gap:8 }}>
-        <Link to="/nurse/tasks" className="admin-outline-button"><ArrowLeft size={16} /> Back to tasks</Link>
-      </div>
-    </div>
-
     <Card className="admin-chart-card">
-      <div className="admin-card-heading"><div><h2>Treatment details (read only)</h2><p>Doctor treatment for admitted patient.</p></div></div>
-      <div className="admin-form-grid">
-        <div><div className="admin-eyebrow">Patient</div><div>{task.patient_name}</div></div>
-        <div><div className="admin-eyebrow">Doctor</div><div>{task.doctor_name || "-"}</div></div>
-        <div><div className="admin-eyebrow">Created</div><div>{fmtDate(task.created_at)}</div></div>
-        <div><div className="admin-eyebrow">Follow-up date</div><div>{task.follow_up_date ? fmtDate(task.follow_up_date) : "-"}</div></div>
-        <div style={{ gridColumn:"1 / -1" }}><div className="admin-eyebrow">Diagnosis</div><div>{task.diagnosis || "-"}</div></div>
-        <div style={{ gridColumn:"1 / -1" }}><div className="admin-eyebrow">Treatment notes</div><div style={{ whiteSpace:"pre-wrap" }}>{task.treatment_notes || "-"}</div></div>
-        <div style={{ gridColumn:"1 / -1" }}><div className="admin-eyebrow">Doctor description</div><div style={{ whiteSpace:"pre-wrap" }}>{task.doctor_description || "-"}</div></div>
-        <div style={{ gridColumn:"1 / -1" }}><div className="admin-eyebrow">Prescription</div><div style={{ whiteSpace:"pre-wrap" }}>{task.prescription || "-"}</div></div>
-        <div style={{ gridColumn:"1 / -1" }}><div className="admin-eyebrow">Prescription notes</div><div style={{ whiteSpace:"pre-wrap" }}>{task.prescription_notes || "-"}</div></div>
-        <div style={{ gridColumn:"1 / -1" }}><div className="admin-eyebrow">Follow-up notes</div><div style={{ whiteSpace:"pre-wrap" }}>{task.follow_up_notes || "-"}</div></div>
-      </div>
-      <div style={{ marginTop: 16, display:"flex", gap:8, alignItems:"center" }}>
-        {task.completed ? <span className="admin-status-pill is-confirmed">Assessment completed</span> : <button className="admin-primary-button" type="button" onClick={() => navigate(assessUrl)}>Accept</button>}
-      </div>
+      <div className="admin-card-heading"><div><h2>Treatment task</h2><p>Could not open procedure page for this task.</p></div></div>
+      <button className="admin-primary-button" type="button" onClick={() => navigate(assessUrl)}>Continue to assessment</button>
     </Card>
   </div>;
 }

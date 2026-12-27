@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import { apiGet } from "../api/client";
+import { billingList } from "../lib/visit-billing-view";
 import { useToast } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
 import { listIpdAdmissions } from "../api/ipd";
@@ -18,7 +19,7 @@ export function NurseProcedureScreen() {
   const load = useCallback(async () => {
     try {
       const res = await apiGet<any[]>("/visit-billing/", { scope: "worklist" });
-      setRows(res.data ?? []);
+      setRows(billingList(res.data));
       setError("");
     } catch (e:any) { setError(e.message); }
   }, []);
@@ -38,6 +39,7 @@ export function NurseProcedureScreen() {
 export function NurseProcedureDetailScreen() {
   const { id } = useParams();
   const { search } = useLocation();
+  const nextUrl = new URLSearchParams(search).get("next");
   const admissionId = new URLSearchParams(search).get("admission");
   const appointmentId = new URLSearchParams(search).get("appointment");
   const [loading, setLoading] = useState(true);
@@ -76,8 +78,9 @@ export function NurseProcedureDetailScreen() {
       <div className="admin-page-header">
         <div><p className="admin-eyebrow">Nurse Procedure</p><h1>{patientName}</h1><p>Patient #{id}{admission ? (" ? Admission #"+admission.id+" ("+(admission.status||"-")+")") : " ? Walk-in/OPD"}</p></div>
         <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-          <Link className="admin-outline-button" to="/nurse/procedure">Back</Link>
+          <Link className="admin-outline-button" to={nextUrl || "/nurse/procedure"}>Back</Link>
           <Link className="admin-primary-button" to={requestTo}>Request equipment</Link>
+          {nextUrl ? <Link className="admin-primary-button" to={nextUrl}>Continue to assessment</Link> : null}
         </div>
       </div>
       <Card className="admin-table-card">
