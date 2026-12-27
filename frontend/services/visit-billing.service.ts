@@ -91,8 +91,18 @@ export async function visitBillDetail(actor: AuthUser, id: number) {
   await syncBedCharges(id);
   const account = await prisma.visitAccount.findUnique({ where: { id }, include: { charges: { orderBy: { id: "asc" } }, payments: { orderBy: { id: "asc" } } } });
   if (!account) throw notFound("Visit bill not found.");
-  const patient = await prisma.user.findUnique({ where: { id: account.patient_id }, select: { id: true, first_name: true, last_name: true, username: true } });
-  return { ...account, patient, ...summarizeBill(account) };
+  const patient = await prisma.user.findUnique({ where: { id: account.patient_id }, select: { id: true, first_name: true, last_name: true, username: true, email: true, phone: true } });
+  const appointment = account.appointment_id
+    ? await prisma.appointment.findUnique({
+        where: { id: account.appointment_id },
+        select: { id: true, appointment_type: true, status: true, doctor: { select: { user: { select: { first_name: true, last_name: true } } } } },
+      })
+    : null;
+  const admission = account.admission_id
+    ? await prisma.ipdAdmission.findUnique({ where: { id: account.admission_id }, select: { id: true, admission_number: true, status: true } })
+    : null;
+  const doctor_name = [appointment?.doctor?.user?.first_name, appointment?.doctor?.user?.last_name].filter(Boolean).join(" ") || null;
+  return { ...account, patient, appointment, admission, doctor_name, ...summarizeBill(account) };
 }
 
 export async function listVisitBills(actor: AuthUser) {
