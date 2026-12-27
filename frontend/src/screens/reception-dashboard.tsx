@@ -199,33 +199,18 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
 
       {section === "quick-new" && <div className="admin-dashboard-grid">
         <Card className="admin-chart-card">
-          <div className="admin-card-heading"><div><h2>Find or register patient</h2><p>Search existing patient or register a new one.</p></div><Search size={19} /></div>
-          <form onSubmit={onSearch} style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-            <input style={{ flex: 1, padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, phone, username..." />
-            <button className="admin-outline-button" type="submit"><Search size={15} /> Search</button>
+          <div className="admin-card-heading"><div><h2>Register new patient</h2><p>Register a new patient for walk-in service.</p></div></div>
+          <form onSubmit={onRegister}>
+            <div className="admin-form-grid">
+              <TextField id="rfn" label="First name" value={reg.first_name} onChange={(e) => setReg({ ...reg, first_name: e.target.value })} />
+              <TextField id="rln" label="Last name" value={reg.last_name} onChange={(e) => setReg({ ...reg, last_name: e.target.value })} />
+              <TextField id="run" label="Username" value={reg.username} onChange={(e) => setReg({ ...reg, username: e.target.value })} />
+              <TextField id="rem" label="Email" value={reg.email} onChange={(e) => setReg({ ...reg, email: e.target.value })} />
+              <TextField id="rph" label="Phone" value={reg.phone} onChange={(e) => setReg({ ...reg, phone: e.target.value })} />
+              <TextField id="rpw" label="Temp password" value={reg.password} onChange={(e) => setReg({ ...reg, password: e.target.value })} />
+            </div>
+            <div style={{ marginTop: 10 }}><button className="admin-primary-button" type="submit" disabled={regSaving}>{regSaving ? "Registering..." : "Register patient"}</button></div>
           </form>
-          <div style={{ display: "grid", gap: 8, marginBottom: 14 }}>
-            {patients.map((p) => (
-              <button key={p.id} type="button" onClick={() => setSelectedPatient(p)} style={{ textAlign: "left", padding: 10, border: selectedPatient?.id === p.id ? "2px solid #2563eb" : "1px solid #e5e7eb", borderRadius: 10, background: "#fff" }}>
-                <b>{p.first_name} {p.last_name}</b> <span style={{ opacity: .7 }}>({p.username})</span>
-                <div style={{ fontSize: 12, opacity: .75 }}>{p.phone || p.email || "No contact"}</div>
-              </button>
-            ))}
-          </div>
-          <div style={{ borderTop: "1px solid #eef2f7", paddingTop: 12 }}>
-            <h3 style={{ marginBottom: 8 }}>Register new patient</h3>
-            <form onSubmit={onRegister}>
-              <div className="admin-form-grid">
-                <TextField id="rfn" label="First name" value={reg.first_name} onChange={(e) => setReg({ ...reg, first_name: e.target.value })} />
-                <TextField id="rln" label="Last name" value={reg.last_name} onChange={(e) => setReg({ ...reg, last_name: e.target.value })} />
-                <TextField id="run" label="Username" value={reg.username} onChange={(e) => setReg({ ...reg, username: e.target.value })} />
-                <TextField id="rem" label="Email" value={reg.email} onChange={(e) => setReg({ ...reg, email: e.target.value })} />
-                <TextField id="rph" label="Phone" value={reg.phone} onChange={(e) => setReg({ ...reg, phone: e.target.value })} />
-                <TextField id="rpw" label="Temp password" value={reg.password} onChange={(e) => setReg({ ...reg, password: e.target.value })} />
-              </div>
-              <div style={{ marginTop: 10 }}><button className="admin-primary-button" type="submit" disabled={regSaving}>{regSaving ? "Registering..." : "Register patient"}</button></div>
-            </form>
-          </div>
         </Card>
       </div>}
 
