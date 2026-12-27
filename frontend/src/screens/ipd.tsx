@@ -130,54 +130,7 @@ export function ReceptionIpdScreen() {
 
       {error && <ErrorState message={error} onRetry={() => void load()} />}
 
-      {canManage ? (
-        <Card className="admin-table-card" style={{ marginBottom: 16 }}>
-          <div className="admin-card-heading">
-            <div>
-              <h2>Discharge requests</h2>
-              <p>Doctor/nurse discharge requests waiting for reception decision.</p>
-            </div>
-            <span className="admin-chart-caption">{requests.filter((r) => r.discharge_request_status === "pending" || r.discharge_request_status === "pending_reception").length} pending</span>
-          </div>
-          {loading ? <Skeleton lines={4} /> : requests.filter((r) => r.discharge_request_status === "pending" || r.discharge_request_status === "pending_reception").length === 0 ? (
-            <EmptyState title="No pending discharge requests" description="Discharge requests approved by doctor will appear here for final approval." />
-          ) : (
-            <div className="admin-table-wrap">
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th>Patient</th>
-                    <th>Admission no.</th>
-                    <th>Room/Bed</th>
-                    <th>Requested</th>
-                    <th>Status</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {requests.filter((r) => r.discharge_request_status === "pending" || r.discharge_request_status === "pending_reception").map((r) => (
-                    <tr key={r.id}>
-                      <td>{r.patient_name}<div style={{ color: "#64748b", fontSize: 12 }}>{r.patient_mrn}</div></td>
-                      <td>{r.admission_number}</td>
-                      <td>{[r.room, r.bed].filter(Boolean).join(" / ") || "-"}</td>
-                      <td>{fmtDate(r.discharge_requested_at || r.updated_at)}</td>
-                      <td><span className="admin-status-pill is-pending">Waiting reception</span></td>
-                      <td>
-                        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                          <button className="admin-primary-button" type="button" disabled={requestBusyId === r.id} onClick={() => void onApproveDischarge(r.id)}>Accept</button>
-                          <button className="admin-outline-button" type="button" disabled={requestBusyId === r.id} onClick={() => void onRejectDischarge(r.id)}>Reject</button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
-      ) : null}
-
-      <Card className="admin-table-card">
+      <Card className="admin-table-card" style={{ marginBottom: 16 }}>
         <div className="admin-card-heading">
           <div>
             <h2>Admitted patients</h2>
@@ -252,6 +205,53 @@ export function ReceptionIpdScreen() {
           </div>
         )}
       </Card>
+
+      {canManage ? (
+        <Card className="admin-table-card">
+          <div className="admin-card-heading">
+            <div>
+              <h2>Discharge requests</h2>
+              <p>Doctor/nurse discharge requests waiting for reception decision.</p>
+            </div>
+            <span className="admin-chart-caption">{requests.filter((r) => r.discharge_request_status === "pending" || r.discharge_request_status === "pending_reception").length} pending</span>
+          </div>
+          {loading ? <Skeleton lines={4} /> : requests.filter((r) => r.discharge_request_status === "pending" || r.discharge_request_status === "pending_reception").length === 0 ? (
+            <EmptyState title="No pending discharge requests" description="Discharge requests approved by doctor will appear here for final approval." />
+          ) : (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Patient</th>
+                    <th>Admission no.</th>
+                    <th>Room/Bed</th>
+                    <th>Requested</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {requests.filter((r) => r.discharge_request_status === "pending" || r.discharge_request_status === "pending_reception").map((r) => (
+                    <tr key={r.id}>
+                      <td>{r.patient_name}<div style={{ color: "#64748b", fontSize: 12 }}>{r.patient_mrn}</div></td>
+                      <td>{r.admission_number}</td>
+                      <td>{[r.room, r.bed].filter(Boolean).join(" / ") || "-"}</td>
+                      <td>{fmtDate(r.discharge_requested_at || r.updated_at)}</td>
+                      <td><span className="admin-status-pill is-pending">Waiting reception</span></td>
+                      <td>
+                        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                          <button className="admin-primary-button" type="button" disabled={requestBusyId === r.id} onClick={() => void onApproveDischarge(r.id)}>Accept</button>
+                          <button className="admin-outline-button" type="button" disabled={requestBusyId === r.id} onClick={() => void onRejectDischarge(r.id)}>Reject</button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      ) : null}
     </div>
   );
 }
