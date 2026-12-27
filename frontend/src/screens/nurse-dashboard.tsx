@@ -170,9 +170,11 @@ export function NurseDashboardScreen({ section = "dashboard" }: { section?: "das
       <div className="admin-dashboard-grid">
         {(section === "dashboard" || section === "triage") && <Card className="admin-chart-card">
           <div className="admin-card-heading"><div><h2>Triage queue</h2><p>Walk-in patients (not admitted). Select a patient to record vitals.</p></div><Activity size={19} /></div>
-          {queue.length === 0 ? <EmptyState title="No patients in queue" description="Walk-in/checked-in patients will appear here." /> : (
+          {(() => {
+            const triageQueue = queue.filter((item: any) => !item.consultation_started_at && String(item.status || "").toLowerCase() !== "in_consultation");
+            return triageQueue.length === 0 ? <EmptyState title="No patients in queue" description="Walk-in/checked-in patients will appear here." /> : (
             <div style={{ display: "grid", gap: 8 }}>
-              {queue.map((item) => {
+              {triageQueue.map((item) => {
                 const p = item.patient as any;
                 const name = p ? ([p.first_name, p.last_name].filter(Boolean).join(" ") || p.username || "Patient") : "Patient";
                 const docUser = (item.doctor as any)?.user;
@@ -192,23 +194,7 @@ export function NurseDashboardScreen({ section = "dashboard" }: { section?: "das
                 );
               })}
             </div>
-          )}
-        </Card>}
-
-        {(section === "triage") && <Card className="admin-chart-card">
-          <div className="admin-card-heading"><div><h2>Doctor-ordered vital orders</h2><p>Vital lab orders for walk-in/queue patients. Record vitals and mark collected.</p></div><HeartPulse size={19} /></div>
-          {vitalOrders.length === 0 ? <EmptyState title="No vital orders" description="Doctor-ordered vital lab orders for walk-in patients will appear here." /> : (
-            <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Test</th><th>Patient</th><th>Status</th><th>Action</th></tr></thead><tbody>
-              {vitalOrders.map((l:any) => (
-                <tr key={l.id}>
-                  <td>{l.test_name}</td>
-                  <td>{l.patient_name || ("Patient #" + l.patient)}</td>
-                  <td>{(l.sample_status === "collected" || l.status === "resulted") ? "Completed" : "Pending"}</td>
-                  <td>{(l.sample_status !== "collected" && l.status !== "resulted" && l.status !== "cancelled") ? <button className="admin-primary-button" type="button" onClick={() => void markVitalOrderDone(l.id)}>Mark collected</button> : <span className="admin-status-pill is-confirmed">Done</span>}</td>
-                </tr>
-              ))}
-            </tbody></table></div>
-          )}
+          ); })()}
         </Card>}
 
         
