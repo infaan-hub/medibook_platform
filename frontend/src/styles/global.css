@@ -5367,3 +5367,22 @@ button.treat-rec-link:disabled { opacity: 0.55; cursor: not-allowed; }
 @media (max-width: 560px) {
   .ipd-admit-hide-mobile { display: none; }
 }
+
+/* Visit bill charges compact on phones */
+.visit-bill-price-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.visit-bill-price-form__input { max-width: 140px; }
+@media (max-width: 560px) {
+  .visit-bill-charges-card { padding: 12px !important; }
+  .visit-bill-charges-table th,
+  .visit-bill-charges-table td { padding: 8px 6px; font-size: 12px; }
+  .visit-bill-price-form { gap: 6px; flex-wrap: nowrap; }
+  .visit-bill-price-form__input { max-width: 96px; min-height: 36px !important; padding: 0 8px !important; font-size: 12px !important; }
+  .visit-bill-price-form__btn { min-height: 36px !important; padding: 0 10px !important; font-size: 12px !important; white-space: nowrap; }
+}
+@media (max-width: 420px) {
+  .visit-bill-charges-card { padding: 10px !important; }
+  .visit-bill-charges-table th,
+  .visit-bill-charges-table td { padding: 7px 5px; font-size: 11px; }
+  .visit-bill-price-form__input { max-width: 78px; }
+  .visit-bill-price-form__btn { padding: 0 8px !important; font-size: 11px !important; }
+}

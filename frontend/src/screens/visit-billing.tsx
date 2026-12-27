@@ -190,7 +190,7 @@ export function VisitBillingScreen() {
 
       {data.pending > 0 && <Card style={{ borderLeft: "4px solid #f59e0b" }}><p style={{ margin: 0 }}>{data.pending} charge(s) require pricing before closure.</p></Card>}
 
-      <Card className="admin-table-card">
+      <Card className="admin-table-card visit-bill-charges-card">
         <div className="admin-card-heading">
           <div>
             <h2>Charges</h2>
@@ -198,7 +198,7 @@ export function VisitBillingScreen() {
           </div>
         </div>
         <div className="admin-table-wrap">
-          <table className="admin-table">
+          <table className="admin-table visit-bill-charges-table">
             <thead><tr><th>Charge</th><th>Category</th><th>Qty</th><th>Price</th><th>Action</th></tr></thead>
             <tbody>
               {data.charges.map((c: any) => (
@@ -209,9 +209,9 @@ export function VisitBillingScreen() {
                   <td>{c.unit_price == null ? "Pending" : tsh(c.unit_price * c.quantity)}</td>
                   <td>
                     {open && cashier && c.unit_price == null && (
-                      <form onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); void submit({ action: "price", charge_id: c.id, unit_price: Number(f.get("price")) }); }} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                        <input name="price" type="number" min="0" step="1" required placeholder="TSh" className="field__input" style={{ maxWidth: 140 }} />
-                        <button className="admin-primary-button" disabled={busy}>Set price</button>
+                      <form className="visit-bill-price-form" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); void submit({ action: "price", charge_id: c.id, unit_price: Number(f.get("price")) }); }}>
+                        <input name="price" type="number" min="0" step="1" required placeholder="TSh" className="field__input visit-bill-price-form__input" />
+                        <button className="admin-primary-button visit-bill-price-form__btn" disabled={busy}>Set price</button>
                       </form>
                     )}
                     {open && user?.role === "admin" && !data.payments.length && !c.source_key.startsWith("pharmacy_bill:") && (
