@@ -121,9 +121,9 @@ export async function listReceptionPharmacyCharges(actor: AuthUser, category: st
     select: { id: true, first_name: true, last_name: true, username: true },
   });
   const names = new Map(patients.map(p => [p.id, [p.first_name, p.last_name].filter(Boolean).join(" ") || p.username]));
-  const pharmacyBillIds = accounts.flatMap(a => a.charges
-    .filter(c => categories.includes(c.category) && /^pharmacy_bill:\d+$/.test(c.source_key))
-    .map(c => Number(c.source_key.split(":")[1])));
+  const pharmacyBillIds = accounts.flatMap(a => (a.charges || [])
+    .filter((c: any) => categories.includes(c.category) && typeof c.source_key === "string" && /^pharmacy_bill:\d+$/.test(c.source_key))
+    .map((c: any) => Number(c.source_key.split(":")[1])));
   const pharmacyBills = pharmacyBillIds.length ? await prisma.pharmacyBill.findMany({
     where: { id: { in: pharmacyBillIds } },
     include: { dispense: { include: { items: { include: { medicine: true } } } }, equipment_usages: { include: { equipment: true } } },
@@ -131,18 +131,19 @@ export async function listReceptionPharmacyCharges(actor: AuthUser, category: st
   const billsById = new Map(pharmacyBills.map(b => [b.id, b]));
   const rows = accounts.flatMap(account => {
     const allocations = chargePayments(account.charges, account.payments);
-    return account.charges.filter(c => categories.includes(c.category)).map(c => {
-      const total = c.unit_price === null ? null : c.quantity * c.unit_price;
+    return (account.charges || []).filter((c: any) => categories.includes(c.category)).map((c: any) => {
+      const total = c.unit_price === null || c.unit_price === undefined ? null : c.quantity * c.unit_price;
       const paid = allocations.get(c.id) || 0;
-      const bill = c.source_key.startsWith("pharmacy_bill:") ? billsById.get(Number(c.source_key.split(":")[1])) : null;
+      const src = typeof c.source_key === "string" ? c.source_key : "";
+      const bill = src.startsWith("pharmacy_bill:") ? billsById.get(Number(src.split(":")[1])) : null;
       return {
         id: c.id, legacy_bill_id: null as number | null, account_id: account.id, patient_id: account.patient_id,
         patient_name: names.get(account.patient_id) || "Patient", kind: account.kind,
         appointment_id: account.appointment_id, admission_id: account.admission_id,
         category: c.category, label: c.label, quantity: c.quantity, total, paid,
         items: bill ? (c.category === "procedure"
-          ? bill.equipment_usages.map(u => ({ name: u.equipment.name, quantity: u.quantity, total: u.total_price }))
-          : bill.dispense.items.map(i => ({ name: i.medicine.name, quantity: i.quantity, total: i.total_price }))) : [],
+          ? (bill.equipment_usages || []).map((u: any) => ({ name: u?.equipment?.name || "Procedure", quantity: u?.quantity ?? 0, total: u?.total_price ?? 0 }))
+          : ((bill.dispense?.items || []) as any[]).map((i: any) => ({ name: i?.medicine?.name || "Medicine", quantity: i?.quantity ?? 0, total: i?.total_price ?? 0 }))) : [],
         balance: total === null ? null : Math.max(0, total - paid),
         status: total === null ? "pricing_pending" : paid >= total ? "paid" : paid > 0 ? "partial" : "unpaid",
         can_pay: account.status === "open" && !account.review_required,
@@ -158,20 +159,26 @@ export async function listReceptionPharmacyCharges(actor: AuthUser, category: st
     where: { source_key: { in: legacy.map(b => `pharmacy_bill:${b.id}`) } }, select: { source_key: true },
   }) : [];
   const linkedKeys = new Set(linked.map(c => c.source_key));
-  const oldRows = legacy.filter(b => !linkedKeys.has(`pharmacy_bill:${b.id}`))
-    .filter(b => category === "all" || (category === "medicine" ? b.dispense.items.length > 0 : b.equipment_usages.length > 0))
-    .map(b => {
-      const patient = b.dispense.patient;
+  const oldRows = legacy.filter((b: any) => !linkedKeys.has(`pharmacy_bill:${b.id}`))
+    .filter((b: any) => {
+      const items = b?.dispense?.items || [];
+      const usages = b?.equipment_usages || [];
+      return category === "all" || (category === "medicine" ? items.length > 0 : usages.length > 0);
+    })
+    .map((b: any) => {
+      const patient = b?.dispense?.patient;
+      const items = b?.dispense?.items || [];
+      const usages = b?.equipment_usages || [];
       return {
-        id: -b.id, legacy_bill_id: b.id, account_id: 0, patient_id: b.patient_id ?? b.dispense.patient_id ?? 0,
-        patient_name: patient ? [patient.first_name, patient.last_name].filter(Boolean).join(" ") || patient.username : "Patient",
-        kind: b.dispense.admission_id ? "IPD" : "OPD", appointment_id: b.dispense.appointment_id, admission_id: b.dispense.admission_id,
+        id: -b.id, legacy_bill_id: b.id, account_id: 0, patient_id: b.patient_id ?? b?.dispense?.patient_id ?? 0,
+        patient_name: patient ? ([patient.first_name, patient.last_name].filter(Boolean).join(" ") || patient.username) : "Patient",
+        kind: b?.dispense?.admission_id ? "IPD" : "OPD", appointment_id: b?.dispense?.appointment_id ?? null, admission_id: b?.dispense?.admission_id ?? null,
         category: category === "procedure" ? "procedure" : "medicine", label: `Legacy bill #${b.id}`, quantity: 1,
-        total: b.total_amount, paid: b.paid_amount, balance: Math.max(0, b.total_amount - b.paid_amount),
+        total: b.total_amount, paid: b.paid_amount, balance: Math.max(0, Number(b.total_amount || 0) - Number(b.paid_amount || 0)),
         status: b.status, can_pay: b.status !== "paid",
         items: [
-          ...b.dispense.items.filter(() => category !== "procedure").map(i => ({ name: i.medicine.name, quantity: i.quantity, total: i.total_price })),
-          ...b.equipment_usages.filter(() => category !== "medicine").map(i => ({ name: i.equipment.name, quantity: i.quantity, total: i.total_price })),
+          ...items.filter(() => category !== "procedure").map((i: any) => ({ name: i?.medicine?.name || "Medicine", quantity: i?.quantity ?? 0, total: i?.total_price ?? 0 })),
+          ...usages.filter(() => category !== "medicine").map((i: any) => ({ name: i?.equipment?.name || "Procedure", quantity: i?.quantity ?? 0, total: i?.total_price ?? 0 })),
         ],
       };
     });
