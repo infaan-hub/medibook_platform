@@ -168,21 +168,28 @@ describe("service worker - push", () => {
 });
 
 describe("service worker - fetch fallback", () => {
-  it("returns a network error (never a fabricated 408) when a non-navigation fetch fails", async () => {
+  it("leaves application page requests to the browser", () => {
+    const sw = loadServiceWorker();
+    const respondWith = vi.fn();
+    sw.listeners.fetch({
+      request: { method: "GET", url: "https://medibook.test/billing/visits?_mvua=mv-ios-v1", mode: "cors" },
+      respondWith,
+    });
+    expect(respondWith).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["navigate", "/billing/visits/3", 503],
+    ["cors", "/icons/icon-192.png", 503],
+  ])("returns a usable fallback for failed %s requests", async (mode, path, status) => {
     const sw = loadServiceWorker();
     sw.fetch.mockRejectedValueOnce(new TypeError("Load failed"));
-
     let responded: Promise<Response> | undefined;
     sw.listeners.fetch({
-      request: { method: "GET", url: "https://medibook.test/doctor/rch", mode: "cors" },
-      respondWith: (promise: Promise<Response>) => {
-        responded = promise;
-      },
+      request: { method: "GET", url: "https://medibook.test" + path, mode },
+      respondWith: (promise: Promise<Response>) => { responded = promise; },
     });
-
-    const response = await responded;
-    expect(response?.status).not.toBe(408);
-    expect(response?.type).toBe("error");
+    expect((await responded)?.status).toBe(status);
   });
 });
 

@@ -2,16 +2,21 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { apiGet } from "../api/client";
 import { VisitReceipts, formatTsh } from "../components/VisitReceipts";
+import { billingDetail, billingList } from "../lib/visit-billing-view";
 
 export function MyVisitBillsScreen({ receipts = false }: { receipts?: boolean }) {
   const { id } = useParams();
+  return <MyVisitBillsContent key={id ?? "list"} id={id} receipts={receipts} />;
+}
+
+function MyVisitBillsContent({ id, receipts }: { id?: string; receipts: boolean }) {
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
     setData(null); setError("");
     apiGet<any>("/visit-billing/", { scope: "mine", ...(id ? { id } : {}) })
-      .then(r => { if (active) setData(r.data); })
+      .then(r => { if (active) setData(id ? billingDetail(r.data) : billingList(r.data)); })
       .catch(e => { if (active) setError(e.message || "Could not load bills."); });
     return () => { active = false; };
   }, [id]);

@@ -16,12 +16,11 @@
  * /manifest.json is network-first and never written to a cache: Chrome reads it
  * to decide installability, so it must always reflect the live file.
  */
-const VERSION = "v10";
+const VERSION = "v11";
 const SHELL_CACHE = `medibook-shell-${VERSION}`;
 const RUNTIME_CACHE = `medibook-runtime-${VERSION}`;
 
 const SHELL_ASSETS = [
-  "/",
   "/offline.html",
   "/offline.css",
   "/icons/icon-192.png",
@@ -85,6 +84,7 @@ self.addEventListener("fetch", (event) => {
       fetch(request).catch(() =>
         caches
           .match(request)
+          .catch(() => undefined)
           .then(
             (hit) =>
               hit ||
@@ -98,26 +98,26 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Navigations: network-first, offline.html fallback.
+  // Navigations: never replace a failed page with another page's cached HTML.
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            put(SHELL_CACHE, "/", response.clone());
-          }
-          return response;
-        })
-        .catch(() =>
-          caches.match("/").then((hit) => hit || caches.match("/offline.html").then((offline) => offline || new Response("Offline", { status: 503, headers: { "Content-Type": "text/plain" } })))
-        )
+      fetch(request).catch(async () => {
+        const offline = await caches.match("/offline.html").catch(() => undefined);
+        return offline || new Response("Offline. Please reconnect and retry.", {
+          status: 503, headers: { "Content-Type": "text/plain" }
+        });
+      })
     );
     return;
   }
 
+  // Some browsers request page URLs without navigation mode. Let those and
+  // other application requests use the browser's normal network handling.
+  if (!/\.(?:css|js|png|jpg|jpeg|svg|webp|ico|woff2?|ttf)$/i.test(url.pathname)) return;
+
   // Static assets: stale-while-revalidate.
   event.respondWith(
-    caches.match(request).then((cached) => {
+    caches.match(request).catch(() => undefined).then((cached) => {
       const network = fetch(request)
         .then((response) => {
           if (response.ok) {
@@ -126,10 +126,7 @@ self.addEventListener("fetch", (event) => {
           return response;
         })
         .catch(() => {
-          // A failed/aborted asset fetch is a network error, not a timeout —
-          // never fabricate a 408 response (WebKit rejects aborts with
-          // TypeError, not AbortError).
-          return cached || Response.error();
+          return cached || new Response("Asset unavailable", { status: 503 });
         });
       return cached || network;
     })

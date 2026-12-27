@@ -113,7 +113,12 @@ export async function listReceptionPharmacyCharges(actor: AuthUser, category: st
   const categories = category === "all" ? ["medicine", "procedure"] : [category];
   const accounts = await prisma.visitAccount.findMany({
     where: { charges: { some: { category: { in: categories } } } },
-    include: { charges: { orderBy: { id: "asc" } }, payments: true },
+    select: {
+      id: true, patient_id: true, kind: true, appointment_id: true, admission_id: true,
+      status: true, review_required: true,
+      charges: { orderBy: { id: "asc" }, select: { id: true, source_key: true, category: true, label: true, quantity: true, unit_price: true } },
+      payments: { select: { amount: true, request_key: true } },
+    },
     orderBy: { id: "desc" }, take: 200,
   });
   const patients = await prisma.user.findMany({
@@ -126,7 +131,11 @@ export async function listReceptionPharmacyCharges(actor: AuthUser, category: st
     .map((c: any) => Number(c.source_key.split(":")[1])));
   const pharmacyBills = pharmacyBillIds.length ? await prisma.pharmacyBill.findMany({
     where: { id: { in: pharmacyBillIds } },
-    include: { dispense: { include: { items: { include: { medicine: true } } } }, equipment_usages: { include: { equipment: true } } },
+    select: {
+      id: true,
+      dispense: { select: { items: { select: { quantity: true, total_price: true, medicine: { select: { name: true } } } } } },
+      equipment_usages: { select: { quantity: true, total_price: true, equipment: { select: { name: true } } } },
+    },
   }) : [];
   const billsById = new Map(pharmacyBills.map(b => [b.id, b]));
   const rows = accounts.flatMap(account => {
@@ -152,7 +161,15 @@ export async function listReceptionPharmacyCharges(actor: AuthUser, category: st
   });
   // Older pharmacy bills may predate visit accounts. Keep them visible until reconciled.
   const legacy = await prisma.pharmacyBill.findMany({
-    include: { dispense: { include: { patient: true, items: { include: { medicine: true } } } }, equipment_usages: { include: { equipment: true } } },
+    select: {
+      id: true, patient_id: true, total_amount: true, paid_amount: true, status: true,
+      dispense: { select: {
+        patient_id: true, appointment_id: true, admission_id: true,
+        patient: { select: { first_name: true, last_name: true, username: true } },
+        items: { select: { quantity: true, total_price: true, medicine: { select: { name: true } } } },
+      } },
+      equipment_usages: { select: { quantity: true, total_price: true, equipment: { select: { name: true } } } },
+    },
     orderBy: { id: "desc" }, take: 200,
   });
   const linked = legacy.length ? await prisma.visitCharge.findMany({

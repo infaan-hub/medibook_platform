@@ -85,7 +85,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script
           dangerouslySetInnerHTML={{
             __html:
-              'window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();' +
+              'window.addEventListener("beforeinstallprompt",function(e){' +
               "window.__mbDeferredInstallPrompt=e;" +
               'window.dispatchEvent(new Event("medibook:install-available"))});',
           }}

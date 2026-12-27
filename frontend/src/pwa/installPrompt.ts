@@ -31,8 +31,7 @@ function notify(): void {
 
 /** Remember the deferred prompt and let every mounted subscriber re-render. */
 function receive(event: BeforeInstallPromptEvent): void {
-  // Our own banner replaces the browser mini-infobar (§22.1 gesture-gated).
-  event.preventDefault();
+  // Keep the browser's install UI available while retaining the optional CTA.
   deferredPrompt = event;
   notify();
 }

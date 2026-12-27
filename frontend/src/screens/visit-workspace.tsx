@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from "react-router-dom";
 import { apiGet } from "../api/client";
 import { useSession } from "../state/app-context";
 import { formatTsh } from "../components/VisitReceipts";
+import { billingList } from "../lib/visit-billing-view";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
 import { ArrowRight, ClipboardList, Stethoscope } from "lucide-react";
 
@@ -10,7 +11,7 @@ export function AppointmentCheckInScreen() {
   const [rows, setRows] = useState<any[] | null>(null);
   const [error, setError] = useState("");
   async function load() {
-    try { setRows((await apiGet<any>("/visit-billing/", { scope: "checkins" })).data ?? []); setError(""); }
+    try { setRows(billingList((await apiGet<any>("/visit-billing/", { scope: "checkins" })).data)); setError(""); }
     catch (e: any) { setError(e.message); }
   }
   useEffect(() => { void load(); }, []);
@@ -65,7 +66,7 @@ export function VisitWorkspaceScreen() {
   const [q, setQ] = useState("");
 
   async function load() {
-    try { setRows((await apiGet<any>("/visit-billing/", { scope: "worklist" })).data ?? []); setError(""); }
+    try { setRows(billingList((await apiGet<any>("/visit-billing/", { scope: "worklist" })).data)); setError(""); }
     catch (e: any) { setError(e.message); }
   }
   useEffect(() => { void load(); }, [role]);

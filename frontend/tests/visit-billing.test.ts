@@ -9,9 +9,10 @@ const db = vi.hoisted(() => ({
   prescription: { findMany: vi.fn() },
   user: { findMany: vi.fn() },
   visitPayment: { findUnique: vi.fn(), create: vi.fn() },
+  pharmacyBill: { findMany: vi.fn() }, visitCharge: { findMany: vi.fn() },
 }));
 vi.mock("@/lib/db", () => ({ prisma: db }));
-import { closeVisitBill, recordVisitPayment, myVisitBills, staffVisitWorklist } from "@/services/visit-billing.service";
+import { closeVisitBill, recordVisitPayment, myVisitBills, staffVisitWorklist, listReceptionPharmacyCharges } from "@/services/visit-billing.service";
 import { chargePayments } from "@/lib/visit-charge-payments";
 
 const cashier = { id: 12, role: "reception" } as any;
@@ -22,6 +23,23 @@ beforeEach(() => {
   db.$transaction.mockImplementation(fn => fn(db));
   db.$queryRaw.mockResolvedValue([]);
   db.visitAccount.findUnique.mockResolvedValue(account);
+});
+
+describe("pharmacy charge listing", () => {
+  it.each(["medicine", "procedure"])("loads %s charges and legacy bills", async category => {
+    db.visitAccount.findMany.mockResolvedValue([{
+      ...account, patient_id: 42, charges: [{ id: 2, source_key: "pharmacy_bill:9", category, label: "Charge", quantity: 1, unit_price: 100 }],
+      payments: [{ amount: 25, request_key: "general-payment" }],
+    }]);
+    db.user.findMany.mockResolvedValue([{ id: 42, first_name: "Test", last_name: "Patient", username: "test" }]);
+    db.pharmacyBill.findMany.mockResolvedValueOnce([{
+      id: 9, dispense: { items: [{ medicine: { name: "Medicine" }, quantity: 1, total_price: 100 }] },
+      equipment_usages: [{ equipment: { name: "Procedure" }, quantity: 1, total_price: 100 }],
+    }]).mockResolvedValueOnce([]);
+    const rows = await listReceptionPharmacyCharges(cashier, category);
+    expect(rows).toMatchObject([{ id: 2, category, paid: 25, balance: 75 }]);
+    expect(rows[0].items[0].name).toBe(category === "medicine" ? "Medicine" : "Procedure");
+  });
 });
 describe("visit bill transactions", () => {
   it("rejects payment exceeding the visit balance", async () => {
