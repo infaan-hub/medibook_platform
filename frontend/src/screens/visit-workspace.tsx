@@ -77,6 +77,7 @@ export function VisitWorkspaceScreen() {
   const [rows, setRows] = useState<any[] | null>(null);
   const [error, setError] = useState("");
   const [kind, setKind] = useState("all");
+  const [q, setQ] = useState("");
 
   async function load() {
     try { setRows((await apiGet<any>("/visit-billing/", { scope: "worklist" })).data ?? []); setError(""); }
@@ -92,7 +93,8 @@ export function VisitWorkspaceScreen() {
     return "/billing/visits/" + row.id;
   }
 
-  const visible = (rows || []).filter((r) => kind === "all" || r.kind === kind);
+  const term = q.trim().toLowerCase();
+  const visible = (rows || []).filter((r) => (kind === "all" || r.kind === kind) && (!term || String(r.patient_name || "").toLowerCase().includes(term)));
   const titles: Record<string, string> = { doctor: "Clinical visits", nurse: "Nursing worklist", lab_technician: "Lab worklist", pharmacist: "Pharmacy worklist", reception: "Patient flow", coordinator: "Patient flow and billing overview", admin: "Visit oversight" };
   const subtitles: Record<string, string> = { doctor: "Open encounters and the next actions for your role.", nurse: "Open encounters and the next actions for your role.", lab_technician: "Open encounters and the next actions for your role.", pharmacist: "Open encounters and the next actions for your role.", reception: "Open encounters and the next actions for your role.", coordinator: "Open encounters and the next actions for your role.", admin: "Open encounters and the next actions for your role." };
   const counts = {
@@ -135,6 +137,9 @@ export function VisitWorkspaceScreen() {
           <div>
             <h2>Active visits</h2>
             <p>Filter and open the encounters assigned to your work.</p>
+          </div>
+          <div style={{display:"flex",gap:8,alignItems:"center"}}>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search patient..." style={{padding:"10px 12px",border:"1px solid #dbe3ef",borderRadius:10,width:"min(220px,100%)"}} />
           </div>
         </div>
 
