@@ -3,7 +3,8 @@
  * with accept/reject/complete/cancel actions, pending/accepted/done tabs.
  */
 
-import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { DoctorVisitVisuals } from "../components/DoctorVisitVisuals";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
@@ -34,7 +35,6 @@ import { GraduationCap, Brain, Baby } from "lucide-react";
 import { useToast } from "../state/app-context";
 import { useRealtimeEvent, useRealtimeSync } from "../realtime/socket";
 import {
-  Activity,
   ArrowLeft,
   ArrowUpRight,
   CalendarClock,
@@ -42,7 +42,6 @@ import {
   CheckCircle2,
   Clock3,
   FileText,
-  MoreHorizontal,
   Settings2,
   Stethoscope,
   Users,
@@ -716,7 +715,6 @@ export function DoctorDashboardScreen() {
   const accepted = appointments.filter((a) => a.status === "accepted");
   const done = appointments.filter((a) => a.status === "done");
   const cancelled = appointments.filter((a) => a.status === "cancelled" || a.status === "rejected");
-  const statusTotal = Math.max(appointments.length, 1);
   const visibleAppointments = [...todayAppts, ...pending.filter((item) => !todayAppts.some((today) => today.id === item.id))].slice(0, 5);
   const psychotherapySessions = psycho.flatMap((item) => item.sessions ?? []);
   const completedPsychotherapySessions = psychotherapySessions.filter((session: any) => session.status === "completed").length;
@@ -735,10 +733,9 @@ export function DoctorDashboardScreen() {
           <p>{t("doctor.dashboardSubtitle")}</p>
         </div>
         <div className="doctor-header-actions">
+          <Link to="/doctor/rch" className="doctor-outline-button"><Baby size={16} /> {t("doctor.rchService")}</Link>
           <Link to="/doctor/availability" className="doctor-outline-button"><Settings2 size={16} /> {t("doctor.availability")}</Link>
           <Link to="/doctor/appointments?tab=pending" className="doctor-primary-button"><CalendarDays size={16} /> {t("doctor.reviewRequests")}</Link>
-          <Link to="/doctor/psychotherapy" className="doctor-outline-button"><Brain size={16} /> {t("doctor.psychologyService")}</Link>
-          <Link to="/doctor/rch" className="doctor-outline-button"><Baby size={16} /> {t("doctor.rchService")}</Link>
         </div>
       </div>
 
@@ -749,27 +746,7 @@ export function DoctorDashboardScreen() {
         <Card className="doctor-metric"><span className="doctor-metric__icon doctor-metric__icon--violet"><Users size={19} /></span><span>{t("doctor.visitsDone")}</span><strong>{done.length}</strong><small>{t("doctor.recordedPractice")}</small></Card>
       </div>
 
-      <Card className="doctor-chart-card" style={{ marginBottom: 16 }}>
-        <div className="doctor-card-heading"><div><h3>{t("doctor.psychologyServiceTitle")}</h3><p>{psycho.length} {t("doctor.assignedCases")} · {completedPsychotherapySessions} {t("doctor.sessionsCompleted")} · {upcomingPsychotherapySessions} {t("doctor.upcoming")}{expiredPsychotherapySessions ? ` · ${expiredPsychotherapySessions} ${t("doctor.expired")}` : ""}</p></div><Brain size={18} /></div>
-        <div className="doctor-progress" role="img" aria-label={`${psychotherapyProgress}% of psychology service sessions completed`}>
-          <span style={{ width: `${psychotherapyProgress}%` }} />
-        </div>
-      </Card>
-      <div className="doctor-dashboard-grid">
-        <Card className="doctor-chart-card">
-          <div className="doctor-card-heading"><div><h2>{t("doctor.appointmentOverview")}</h2><p>{t("doctor.liveDistribution")}</p></div><span className="doctor-live"><Activity size={14} /> {t("doctor.liveData")}</span></div>
-          <div className="doctor-chart-layout">
-            <div className="doctor-donut" style={{ "--doctor-donut": `${(done.length / statusTotal) * 100}%` } as CSSProperties}><span>{Math.round((done.length / statusTotal) * 100)}%<small>{t("doctor.done")}</small></span></div>
-            <div className="doctor-legend"><span><i className="doctor-dot doctor-dot--teal" /> {t("doctor.acceptedLabel")} <b>{accepted.length}</b></span><span><i className="doctor-dot doctor-dot--amber" /> {t("doctor.pendingLabel")} <b>{pending.length}</b></span><span><i className="doctor-dot doctor-dot--blue" /> {t("doctor.done")} <b>{done.length}</b></span><span><i className="doctor-dot doctor-dot--muted" /> {t("doctor.closed")} <b>{cancelled.length}</b></span></div>
-          </div>
-        </Card>
-        <Card className="doctor-chart-card doctor-workload-card">
-          <div className="doctor-card-heading"><div><h2>{t("doctor.practiceWorkload")}</h2><p>{t("doctor.currentVolume")}</p></div><MoreHorizontal size={18} /></div>
-          <div className="doctor-workload-number"><strong>{appointments.length}</strong><span>{t("doctor.totalVisits")}</span></div>
-          <div className="doctor-progress"><span style={{ width: `${Math.min((accepted.length / statusTotal) * 100, 100)}%` }} /></div>
-          <div className="doctor-workload-footer"><span><CheckCircle2 size={14} /> {done.length} {t("doctor.done")}</span><span><Clock3 size={14} /> {pending.length} {t("doctor.pendingLabel")}</span></div>
-        </Card>
-      </div>
+      <DoctorVisitVisuals today={todayAppts.length} pending={pending.length} accepted={accepted.length} done={done.length} closed={cancelled.length} />
 
       <Card className="doctor-appointments-card">
         <div className="doctor-card-heading"><div><h2>{t("doctor.todaySchedule")}</h2><p>{t("doctor.todayScheduleDesc")}</p></div><Link to="/doctor/appointments"><span>{t("doctor.viewAll")}</span><ArrowUpRight size={15} /></Link></div>
