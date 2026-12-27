@@ -162,6 +162,7 @@ export function IpdNursePatientDetailScreen() {
         </Card>
       </div>
 
+      {!window.location.pathname.startsWith("/reception/ipd") && (<>
       <Card className="admin-chart-card">
         <div className="admin-card-heading"><div><h2>Vital test</h2><p>Select tests, confirm, then fill and save handover to doctor.</p></div><HeartPulse size={19} /></div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
@@ -220,6 +221,7 @@ export function IpdNursePatientDetailScreen() {
             {vitals.map((v) => <tr key={v.id}><td>{fmtDateTime(v.recorded_at)}</td><td>{v.systolic_bp ?? "-"}{v.diastolic_bp != null ? `/${v.diastolic_bp}` : ""}</td><td>{v.pulse_bpm ?? "-"}</td><td>{v.temperature_c ?? "-"}</td><td>{v.spo2_percent ?? "-"}</td><td>{v.notes || "-"}</td></tr>)}
           </tbody></table></div>)}
       </Card>
+      </>)}
     </div>
   );
 }
