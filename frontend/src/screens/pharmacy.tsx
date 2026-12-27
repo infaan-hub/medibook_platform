@@ -11,6 +11,7 @@ function dt(v:any){ if(!v) return "-"; const x=new Date(v); return Number.isNaN(
 
 export function PharmacyScreen({ section = "dashboard" }: { section?: string }) {
   const { search, pathname } = useLocation();
+  const navigate = useNavigate();
   const { notify } = useToast();
   const { user } = useSession();
   const canManage = (user?.role as string) === 'pharmacist';
@@ -277,7 +278,7 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
         for (const g of seen.values()) groups.push(g);
         return (
           <Card className="admin-table-card">
-            <div className="admin-card-heading"><div><h2>Prescription management</h2><p>Prescriptions grouped by patient. Open a patient to view prescription details.</p></div></div>
+            <div className="admin-card-heading"><div><h2>Prescription management</h2><p>Tap a patient row to view prescription details.</p></div></div>
             {groups.length === 0 ? <EmptyState title="No pending prescriptions" description="Confirmed prescriptions are in Billing." /> : (
               <div className="admin-table-wrap">
                 <table className="admin-table doctor-prescription-list__table">
@@ -286,7 +287,7 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
                     {groups.map((g:any) => {
                       const to = `/doctor/prescriptions/${encodeURIComponent(String(g.patient_id ?? g.patient_name ?? g.key))}`;
                       return (
-                        <tr key={g.key} className="doctor-prescription-list__row" role="link" tabIndex={0} onClick={() => navigate(to)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate(to); } }}>
+                        <tr key={g.key} className="doctor-prescription-list__row" role="link" tabIndex={0} onClick={() => { window.location.assign(to); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); window.location.assign(to); } }}>
                           <td><b>{g.patient_name}</b></td>
                           <td>{g.doctor_name || "-"}</td>
                           <td>{g.count}</td>
