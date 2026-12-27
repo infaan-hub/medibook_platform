@@ -350,25 +350,38 @@ export function MedicineDetailScreen() {
         </div>
       </div>
 
-      <Card className="admin-table-card">
+      <Card className="admin-table-card medicine-detail-card">
         <div className="admin-card-heading"><div><h2>Medicine information</h2><p>Current stock and details.</p></div></div>
-        <div className="admin-form-grid">
-          <div><b>Name:</b> {med.name}</div>
-          <div><b>Generic:</b> {med.generic_name || "-"}</div>
-          <div><b>Strength:</b> {med.strength || "-"}</div>
-          <div><b>Category:</b> {med.category || med.categoryRef?.name || "-"}</div>
-          <div><b>Unit:</b> {unit || "-"}</div>
-          <div><b>Requires Rx:</b> {med.requires_prescription ? "Yes" : "No"}</div>
-          <div><b>Selling price:</b> {moneyTsh(med.selling_price)}</div>
-          <div><b>Stock:</b> {med.stock ?? med.quantity ?? 0}</div>
-          <div><b>Barcode:</b> {med.barcode || "-"}</div>
+        <div className="medicine-detail-grid">
+          {([
+            ["Name", med.name],
+            ["Generic", med.generic_name || "-"],
+            ["Strength", med.strength || "-"],
+            ["Category", med.category || med.categoryRef?.name || "-"],
+            ["Unit", unit || "-"],
+            ["Requires Rx", med.requires_prescription ? "Yes" : "No"],
+            ["Selling price", moneyTsh(med.selling_price)],
+            ["Stock", String(med.stock ?? med.quantity ?? 0)],
+            ["Barcode", med.barcode || "-"],
+          ] as [string, string][]).map(([label, value]) => (
+            <div key={label} className="medicine-detail-grid__item">
+              <span className="medicine-detail-grid__label">{label}</span>
+              <strong className="medicine-detail-grid__value">{value}</strong>
+            </div>
+          ))}
         </div>
-        <div style={{marginTop:10}}><b>Description:</b> {med.description || "-"}</div>
-        <div style={{marginTop:10}}><b>Batches / expiry:</b> {(med.batches || []).length === 0 ? "-" : (
-          <ul style={{margin:"6px 0 0 18px"}}>
-            {(med.batches || []).map((b: any) => <li key={b.id}>{b.batch_number} - expires {new Date(b.expiry_date).toLocaleDateString()} (qty {b.quantity})</li>)}
-          </ul>
-        )}</div>
+        <div className="medicine-detail-grid__block">
+          <span className="medicine-detail-grid__label">Description</span>
+          <p className="medicine-detail-grid__text">{med.description || "-"}</p>
+        </div>
+        <div className="medicine-detail-grid__block">
+          <span className="medicine-detail-grid__label">Batches / expiry</span>
+          {(med.batches || []).length === 0 ? <p className="medicine-detail-grid__text">-</p> : (
+            <ul className="medicine-detail-grid__list">
+              {(med.batches || []).map((b: any) => <li key={b.id}><span>{b.batch_number}</span><span>Expires {new Date(b.expiry_date).toLocaleDateString()}</span><span>Qty {b.quantity}</span></li>)}
+            </ul>
+          )}
+        </div>
       </Card>
 
       {canManage ? (

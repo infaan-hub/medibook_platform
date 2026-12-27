@@ -5340,3 +5340,26 @@ button.treat-rec-link:disabled { opacity: 0.55; cursor: not-allowed; }
   .doctor-prescription-list__table th:nth-child(3),
   .doctor-prescription-list__table td:nth-child(3) { width: 1%; white-space: nowrap; text-align: center; }
 }
+
+/* Medicine detail */
+.medicine-detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.medicine-detail-grid__item { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: #f8fafc; border: 1px solid #e8edf2; border-radius: 10px; min-width: 0; }
+.medicine-detail-grid__label { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: .04em; }
+.medicine-detail-grid__value { font-size: 14px; color: #0f172a; word-break: break-word; }
+.medicine-detail-grid__block { margin-top: 14px; padding: 14px; background: #f8fafc; border: 1px solid #e8edf2; border-radius: 10px; }
+.medicine-detail-grid__text { margin: 6px 0 0; color: #334155; font-size: 14px; line-height: 1.6; }
+.medicine-detail-grid__list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.medicine-detail-grid__list li { display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 10px 12px; background: #fff; border: 1px solid #e8edf2; border-radius: 8px; font-size: 13px; color: #334155; }
+.medicine-detail-grid__list li span:first-child { font-weight: 600; color: #0f172a; }
+@media (max-width: 560px) {
+  .medicine-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .medicine-detail-grid__item { padding: 10px; }
+  .medicine-detail-grid__value { font-size: 13px; }
+  .medicine-detail-grid__block { padding: 12px; margin-top: 10px; }
+}
+@media (max-width: 420px) {
+  .medicine-detail-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .medicine-detail-grid__item { padding: 9px; }
+  .medicine-detail-grid__label { font-size: 10px; }
+  .medicine-detail-grid__value { font-size: 12px; }
+}
