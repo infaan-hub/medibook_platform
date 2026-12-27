@@ -142,7 +142,6 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/reception/check-in", label: "Appointment check-in", icon: <Calendar size={20} /> },
       { to: "/work/visits", label: "Patient flow", icon: <ClipboardList size={20} /> },
       { to: "/billing/visits", label: "Visit billing", icon: <ClipboardList size={20} /> },
-      { to: "/reception/pharmacy-billing", label: "Pharmacy billing", icon: <FileText size={20} /> },
       { to: "/reception/pharmacy-billing/medicine", label: "Medicine bills", icon: <ClipboardList size={20} /> },
       { to: "/reception/pharmacy-billing/procedures", label: "Procedure bills", icon: <Activity size={20} /> },
       { to: "/reception/ipd", label: "IPD", labelKey: "nav.receptionIpd", icon: <BedDouble size={20} /> },

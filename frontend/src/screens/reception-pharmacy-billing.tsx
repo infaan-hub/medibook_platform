@@ -7,7 +7,6 @@ import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
 import { Receipt } from "lucide-react";
 
 type Category = "all" | "medicine" | "procedure";
-const base = "/reception/pharmacy-billing";
 
 type PatientRow = {
   key: string;
@@ -183,6 +182,7 @@ export function ReceptionPharmacyBillingScreen({ category = "all" }: { category?
     </div>
   );
 }
+
 
 
 
