@@ -90,7 +90,7 @@ export async function visitBillDetail(actor: AuthUser, id: number) {
   if (!billingRoles.includes(actor.role)) throw forbidden();
   await syncBedCharges(id);
   const account = await prisma.visitAccount.findUnique({ where: { id }, include: { charges: { orderBy: { id: "asc" } }, payments: { orderBy: { id: "asc" } } } });
-  if (!account) throw notFound("Visit bill not found.");
+  if (!account || account.kind === "IPD" || account.admission_id) throw notFound("Visit bill not found.");
   const patient = await prisma.user.findUnique({ where: { id: account.patient_id }, select: { id: true, first_name: true, last_name: true, username: true, email: true, phone: true } });
   const appointment = account.appointment_id
     ? await prisma.appointment.findUnique({
@@ -107,7 +107,7 @@ export async function visitBillDetail(actor: AuthUser, id: number) {
 
 export async function listVisitBills(actor: AuthUser) {
   if (!billingRoles.includes(actor.role)) throw forbidden();
-  const rows = await prisma.visitAccount.findMany({ include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });
+  const rows = await prisma.visitAccount.findMany({ where: { kind: { not: "IPD" }, admission_id: null }, include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });
   const patients = await prisma.user.findMany({
     where: { id: { in: [...new Set(rows.map(r => r.patient_id))] } },
     select: { id: true, first_name: true, last_name: true, username: true },

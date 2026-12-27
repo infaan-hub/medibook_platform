@@ -112,7 +112,7 @@ function VisitBillingContent({ id }: { id?: string }) {
           <div>
             <p className="admin-eyebrow">Billing</p>
             <h1>Visit billing</h1>
-            <p>Visit bills grouped by patient.</p>
+            <p>Walk-in, OPD and appointment bills grouped by patient.</p>
           </div>
         </div>
 
@@ -120,7 +120,7 @@ function VisitBillingContent({ id }: { id?: string }) {
           <div className="admin-card-heading">
             <div>
               <h2>Patients</h2>
-              <p>Open a patient to review visit bills, charges, payments and receipts.</p>
+              <p>Open a patient to review walk-in, OPD and appointment bills, charges, payments and receipts.</p>
             </div>
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search patient..." style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10, width: "min(220px,100%)" }} />
