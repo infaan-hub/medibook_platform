@@ -5386,3 +5386,13 @@ button.treat-rec-link:disabled { opacity: 0.55; cursor: not-allowed; }
   .visit-bill-price-form__input { max-width: 78px; }
   .visit-bill-price-form__btn { padding: 0 8px !important; font-size: 11px !important; }
 }
+
+@media (max-width: 560px) {
+  .visit-receipts-card { padding: 12px !important; }
+  .visit-receipts-table th, .visit-receipts-table td { padding: 8px 6px; font-size: 12px; }
+  .visit-receipts-table__btn { min-height: 34px !important; padding: 0 10px !important; font-size: 12px !important; white-space: nowrap; }
+}
+@media (max-width: 420px) {
+  .visit-receipts-card { padding: 10px !important; }
+  .visit-receipts-table th, .visit-receipts-table td { padding: 7px 5px; font-size: 11px; }
+}

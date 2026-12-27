@@ -1,4 +1,4 @@
-export const formatTsh = (amount: number) => "TSh " + Number(amount || 0).toLocaleString();
+﻿export const formatTsh = (amount: number) => "TSh " + Number(amount || 0).toLocaleString();
 
 export function VisitReceipts({ payments, accountId, patientId, balance }: {
   payments: any[]; accountId: number; patientId: number; balance: number;
@@ -14,7 +14,32 @@ export function VisitReceipts({ payments, accountId, patientId, balance }: {
     w.document.body.appendChild(pre);
     w.print();
   }
-  return <section><h2>Receipts</h2>{payments.length === 0 ? <p>No payments recorded.</p> :
-    payments.map(p => <div key={p.id}><p>Receipt #{p.id} · {new Date(p.created_at).toLocaleString()} · {p.method} · {formatTsh(p.amount)}</p>
-      <button type="button" onClick={()=>print(p)}>Print receipt</button></div>)}</section>;
+  return (
+    <div className="card admin-table-card visit-receipts-card">
+      <div className="admin-card-heading">
+        <div>
+          <h2>Receipts</h2>
+          <p>Payment receipts for this visit bill.</p>
+        </div>
+      </div>
+      {payments.length === 0 ? <p style={{ margin: 0, color: "#64748b" }}>No payments recorded.</p> : (
+        <div className="admin-table-wrap">
+          <table className="admin-table visit-receipts-table">
+            <thead><tr><th>Receipt</th><th>Date</th><th>Method</th><th>Amount</th><th>Action</th></tr></thead>
+            <tbody>
+              {payments.map((p: any) => (
+                <tr key={p.id}>
+                  <td><b>#{p.id}</b></td>
+                  <td>{new Date(p.created_at).toLocaleString()}</td>
+                  <td style={{ textTransform: "capitalize" }}>{String(p.method || "-").replace(/_/g, " ")}</td>
+                  <td>{formatTsh(p.amount)}</td>
+                  <td><button type="button" className="admin-outline-button visit-receipts-table__btn" onClick={() => print(p)}>Print receipt</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
 }
