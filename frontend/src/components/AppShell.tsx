@@ -178,7 +178,6 @@ export function navItemsFor(user: User | null): NavItem[] {
   }
   if ((user?.role as string) === "lab_technician") {
     return [
-      { to: "/work/visits", label: "Lab worklist", icon: <ClipboardList size={20} /> },
       { to: "/lab/dashboard", label: "Dashboard", labelKey: "nav.labDashboard", icon: <FileText size={20} /> },
       { to: "/lab/orders", label: "Orders", labelKey: "nav.labOrders", icon: <ClipboardList size={20} /> },
       { to: "/lab/results", label: "Results", labelKey: "nav.labResults", icon: <Activity size={20} /> },
