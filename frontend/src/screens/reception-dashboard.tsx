@@ -258,7 +258,7 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
           {!selectedPatient && <div style={{ display: "grid", gap: 8, marginBottom: 12 }}>
             <h3>Patients awaiting doctor assignment</h3>
             <form onSubmit={onSearch} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search patient" style={{ flex: 1, minWidth: 0 }} />
+              <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search patient..." style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10, flex: 1, minWidth: 0 }} />
               <button className="admin-outline-button" type="submit">Search</button>
             </form>
             {patients.length ? patients.map(p => <button key={p.id} type="button" className="admin-outline-button"
