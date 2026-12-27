@@ -203,7 +203,7 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
   }, [rows]);
 
   const pendingRows = rows.filter((r) => r.status !== "resulted");
-  const resultRows = rows.filter((r) => r.status === "resulted");
+  const resultRows = rows.filter((r: any) => r.status === "resulted" || r.sample_status === "collected" || r.status === "completed");
   const listRows = section === "all" ? rows : pendingRows;
   const isResultListView = section === "results" && !params.id;
   const isDoctorResultView = section === "results" && Boolean(params.id);
