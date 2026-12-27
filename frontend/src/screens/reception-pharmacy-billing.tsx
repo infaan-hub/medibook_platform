@@ -21,12 +21,13 @@ type PatientRow = {
   visitLabel: string;
 };
 
-function rowTo(row: any) {
+function rowTo(row: any, category: Category) {
   if (row?.account_id && Number(row.account_id) > 0) return `/billing/visits/${row.account_id}`;
-  return `/pharmacy/billing/${row.legacy_bill_id}`;
+  const base = category === "procedure" ? "/reception/pharmacy-billing/procedures" : "/reception/pharmacy-billing/medicine";
+  return `${base}/${row.legacy_bill_id}`;
 }
 
-function groupByPatient(rows: any[]): PatientRow[] {
+function groupByPatient(rows: any[], category: Category): PatientRow[] {
   const map = new Map<string, PatientRow>();
   for (const row of rows) {
     const key = String(row.patient_id ?? row.patient_name ?? row.id);
@@ -44,7 +45,7 @@ function groupByPatient(rows: any[]): PatientRow[] {
         paid,
         balance,
         status: row.status === "pricing_pending" ? "pricing_pending" : balance <= 0 ? "paid" : paid > 0 ? "partial" : "unpaid",
-        to: rowTo(row),
+        to: rowTo(row, category),
         visitLabel: `${row.kind || "Visit"} #${row.admission_id ?? row.appointment_id ?? "-"}`,
       });
     } else {
@@ -52,10 +53,10 @@ function groupByPatient(rows: any[]): PatientRow[] {
       if (row.total != null) existing.total += total;
       existing.paid += paid;
       existing.balance += balance;
-      if (existing.to !== rowTo(row)) {
+      if (existing.to !== rowTo(row, category)) {
         const currentHasDue = existing.bills.slice(0, -1).some((b: any) => Number(b.balance || 0) > 0 || b.status !== "paid");
         const rowHasDue = Number(row.balance || 0) > 0 || row.status !== "paid";
-        if (!currentHasDue && rowHasDue) existing.to = rowTo(row);
+        if (!currentHasDue && rowHasDue) existing.to = rowTo(row, category);
       }
       const anyPending = existing.bills.some((b: any) => b.status === "pricing_pending" || b.total == null);
       existing.status = anyPending ? "pricing_pending" : existing.balance <= 0 ? "paid" : existing.paid > 0 ? "partial" : "unpaid";
@@ -111,7 +112,7 @@ export function ReceptionPharmacyBillingScreen({ category = "all" }: { category?
     return byCategory.filter((row: any) => !term || `${row.patient_name} ${row.patient_id} ${row.kind} ${row.label} ${row.appointment_id ?? ""} ${row.admission_id ?? ""}`.toLowerCase().includes(term));
   }, [rows, q, isPaidView]);
 
-  const patientRows = useMemo(() => groupByPatient(filteredRows), [filteredRows]);
+  const patientRows = useMemo(() => groupByPatient(filteredRows, category), [filteredRows, category]);
 
   return (
     <div className="admin-workspace">
@@ -163,8 +164,8 @@ export function ReceptionPharmacyBillingScreen({ category = "all" }: { category?
                     className="doctor-prescription-list__row"
                     role="link"
                     tabIndex={0}
-                    onClick={() => navigate(row.to)}
-                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate(row.to); } }}
+                    onClick={() => navigate(row.to, { state: { from: category === "medicine" ? "/reception/pharmacy-billing/medicine" : category === "procedure" ? "/reception/pharmacy-billing/procedures" : "/billing/visits" } })}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate(row.to, { state: { from: category === "medicine" ? "/reception/pharmacy-billing/medicine" : category === "procedure" ? "/reception/pharmacy-billing/procedures" : "/billing/visits" } }); } }}
                   >
                     <td>{row.patient_name} <span style={{ color: "#64748b" }}>#{row.patient_id}</span></td>
                     <td>{row.visitLabel}</td>

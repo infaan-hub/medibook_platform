@@ -449,8 +449,11 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
 export function PharmacyBillingDetailScreen() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { notify } = useToast();
   const { user } = useSession();
+  const fromState = (location.state as any)?.from as string | undefined;
+  const backTo = fromState || (location.pathname.startsWith("/reception/pharmacy-billing/procedures") ? "/reception/pharmacy-billing/procedures" : location.pathname.startsWith("/reception/pharmacy-billing/medicine") ? "/reception/pharmacy-billing/medicine" : "/pharmacy/billing");
   const canApprove = ["pharmacist","admin","reception"].includes(String((user as any)?.role || ""));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -494,7 +497,7 @@ export function PharmacyBillingDetailScreen() {
       <div className="admin-page-header">
         <div><p className="admin-eyebrow">Pharmacy Billing</p><h1>{Number(bill.id) > 0 ? ("Bill #"+bill.id+" - ") : ""}{patientName}</h1><p>Total bill for prescriptions/dispensed medicines and equipment used by this patient.</p></div>
         <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-          <Link className="admin-outline-button" to="/pharmacy/billing">Back to billing</Link>
+          <Link className="admin-outline-button" to={backTo}>Back to billing</Link>
         </div>
       </div>
       <div className="pharmacy-bill-stats">

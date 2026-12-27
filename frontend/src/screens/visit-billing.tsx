@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { apiGet, apiPost } from "../api/client";
 import { useSession, useToast } from "../state/app-context";
 import { VisitReceipts } from "../components/VisitReceipts";
@@ -19,8 +19,10 @@ export function VisitBillingScreen() {
 
 function VisitBillingContent({ id }: { id?: string }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useSession();
   const { notify } = useToast();
+  const backTo = (location.state as any)?.from || "/billing/visits";
   const cashier = user?.role === "reception" || user?.role === "admin";
   const [data, setData] = useState<any>(null);
   const [tariffs, setTariffs] = useState<any[]>([]);
