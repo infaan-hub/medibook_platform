@@ -280,18 +280,20 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
             <div className="admin-card-heading"><div><h2>Prescription management</h2><p>Prescriptions grouped by patient. Open a patient to view prescription details.</p></div></div>
             {groups.length === 0 ? <EmptyState title="No pending prescriptions" description="Confirmed prescriptions are in Billing." /> : (
               <div className="admin-table-wrap">
-                <table className="admin-table">
-                  <thead><tr><th>Patient</th><th>Doctor</th><th>Prescriptions</th><th>Latest</th><th></th></tr></thead>
+                <table className="admin-table doctor-prescription-list__table">
+                  <thead><tr><th>Patient</th><th>Doctor</th><th>Prescriptions</th><th>Latest</th></tr></thead>
                   <tbody>
-                    {groups.map((g:any) => (
-                      <tr key={g.key}>
-                        <td><b>{g.patient_name}</b></td>
-                        <td>{g.doctor_name || "-"}</td>
-                        <td>{g.count}</td>
-                        <td>{dt(g.latest)}</td>
-                        <td><Link className="admin-outline-button" to={`/doctor/prescriptions/${encodeURIComponent(String(g.patient_id ?? g.patient_name ?? g.key))}`}>Open</Link></td>
-                      </tr>
-                    ))}
+                    {groups.map((g:any) => {
+                      const to = `/doctor/prescriptions/${encodeURIComponent(String(g.patient_id ?? g.patient_name ?? g.key))}`;
+                      return (
+                        <tr key={g.key} className="doctor-prescription-list__row" role="link" tabIndex={0} onClick={() => navigate(to)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate(to); } }}>
+                          <td><b>{g.patient_name}</b></td>
+                          <td>{g.doctor_name || "-"}</td>
+                          <td>{g.count}</td>
+                          <td>{dt(g.latest)}</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -551,4 +553,5 @@ export function PharmacyBillingDetailScreen() {
     </div>
   );
 }
+
 

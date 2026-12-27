@@ -5240,3 +5240,20 @@ button.treat-rec-link:disabled { opacity: 0.55; cursor: not-allowed; }
   .doctor-prescription-detail__item .admin-table th,
   .doctor-prescription-detail__item .admin-table td { padding: 8px 6px; font-size: 11px; white-space: nowrap; }
 }
+
+.doctor-prescription-list__row { cursor: pointer; }
+.doctor-prescription-list__row:hover { background: #f8fafc; }
+.doctor-prescription-list__row:focus-visible { outline: 2px solid #0a9f94; outline-offset: -2px; }
+
+@media (max-width: 560px) {
+  .doctor-prescription-list__table th,
+  .doctor-prescription-list__table td { padding: 10px 8px; font-size: 12px; }
+  .doctor-prescription-detail__item .admin-table th,
+  .doctor-prescription-detail__item .admin-table td { padding: 9px 8px; font-size: 12px; }
+}
+@media (max-width: 420px) {
+  .doctor-prescription-list__table th,
+  .doctor-prescription-list__table td { padding: 8px 6px; font-size: 11px; }
+  .doctor-prescription-list__table th:nth-child(3),
+  .doctor-prescription-list__table td:nth-child(3) { width: 1%; white-space: nowrap; text-align: center; }
+}
