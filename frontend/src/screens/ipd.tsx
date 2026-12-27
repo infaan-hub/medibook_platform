@@ -304,14 +304,14 @@ export function IpdAdmissionListScreen() {
         ) : (
           <div className="admin-table-wrap">
             <table className="admin-table">
-              <thead><tr><th>MRN</th><th>Patient</th><th>Contact</th><th>Gender</th><th /></tr></thead>
+              <thead><tr><th>MRN</th><th>Patient</th><th className="ipd-admit-hide-mobile">Contact</th><th className="ipd-admit-hide-mobile">Gender</th><th /></tr></thead>
               <tbody>
                 {rows.map((p) => (
                   <tr key={p.id}>
                     <td><b>{p.mrn}</b></td>
                     <td>{p.name}</td>
-                    <td>{p.phone || p.email || "-"}</td>
-                    <td style={{ textTransform: "capitalize" }}>{p.gender || "-"}</td>
+                    <td className="ipd-admit-hide-mobile">{p.phone || p.email || "-"}</td>
+                    <td className="ipd-admit-hide-mobile" style={{ textTransform: "capitalize" }}>{p.gender || "-"}</td>
                     <td><Link className="admin-primary-button" style={{ padding: "8px 12px", fontSize: 13 }} to={`/ipd/admission/new?patient=${p.id}`}>Admit to IPD</Link></td>
                   </tr>
                 ))}

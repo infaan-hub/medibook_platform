@@ -5363,3 +5363,7 @@ button.treat-rec-link:disabled { opacity: 0.55; cursor: not-allowed; }
   .medicine-detail-grid__label { font-size: 10px; }
   .medicine-detail-grid__value { font-size: 12px; }
 }
+
+@media (max-width: 560px) {
+  .ipd-admit-hide-mobile { display: none; }
+}
