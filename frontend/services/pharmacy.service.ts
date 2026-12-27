@@ -166,8 +166,8 @@ export async function getBillDetail(actor: AuthUser, id: number) {
   const procedureEvents = billIds.length ? await prisma.pharmacyAuditLog.findMany({ where: { entity_type: "bill", entity_id: { in: billIds }, action: { in: ["equipment.billed", "equipment.request_confirmed"] } }, select: { entity_id: true } }) : [];
   const procedureBillIds = new Set(procedureEvents.map((event) => event.entity_id));
   const procedureBills = patientBills.filter((b:any) => procedureBillIds.has(b.id) || b.dispense?.notes === "Equipment procedures bill");
-  const medicineItems = patientBills.flatMap((b:any) => (b.dispense?.items || []).map((it:any) => ({ ...it, bill_id: b.id, bill_status: b.status, created_at: b.created_at })));
-  const equipmentUsagesRaw = patientId ? await prisma.mediEquipmentUsage.findMany({ where: { patient_id: patientId } as any, include: { equipment: true }, orderBy: { created_at: "desc" }, take: 200 }).catch(() => []) : [];
+  const medicineItems = patientBills.flatMap((b:any) => (b.dispense?.items || []).map((it:any) => ({ ...it, bill_id: b.id, bill_status: b.status, bill_is_ipd: b.dispense?.type === "IPD" || b.dispense?.admission_id != null, created_at: b.created_at })));
+  const equipmentUsagesRaw = patientId ? await prisma.mediEquipmentUsage.findMany({ where: { patient_id: patientId }, include: { equipment: true, bill: { include: { dispense: true } } }, orderBy: { created_at: "desc" }, take: 200 }) : [];
   const nurseIds = Array.from(new Set((equipmentUsagesRaw as any[]).map(r=>r.used_by).filter((v:any)=>Number.isFinite(Number(v)) && Number(v)>0)));
   const nurseUsers = nurseIds.length ? await prisma.user.findMany({ where: { id: { in: nurseIds as any } }, select: { id:true, first_name:true, last_name:true, username:true } as any }) : [];
   const nmap = new Map((nurseUsers as any[]).map((u:any)=>[u.id, (((u.first_name||"")+" "+(u.last_name||"")).trim() || u.username || ("User #"+u.id))]));
@@ -183,7 +183,9 @@ export async function payBill(actor: AuthUser, body: any) {
   const role = String((actor as any)?.role || "");
   if (!["pharmacist","admin","reception"].includes(role)) throw badRequest("Not allowed.");
   const id = Number(body?.id);
-  const bill = await prisma.pharmacyBill.findUnique({ where: { id }, include: { dispense: true } }) as any;
+  const row = await prisma.$transaction(async (tx) => {
+  await tx.$queryRaw`SELECT id FROM pharmacy_bill WHERE id = ${id} FOR UPDATE`;
+  const bill = await tx.pharmacyBill.findUnique({ where: { id }, include: { dispense: { include: { items: true } }, equipment_usages: true } });
   if (!bill) throw notFound("Bill not found.");
   // allow explicit status set (reception approval) or amount payment
   let status = String(body?.status || "").toLowerCase();
@@ -199,8 +201,23 @@ export async function payBill(actor: AuthUser, body: any) {
   if (status === "paid" && role === "pharmacist" && isIpd) {
     throw badRequest("Pharmacist cannot approve paid for IPD patients.");
   }
-  const row = await prisma.pharmacyBill.update({ where: { id }, data: { paid_amount: paid, status, payment_method: s(body?.payment_method,40), paid_at: status === "paid" ? new Date() : null } });
-  await audit(actor, "bill.payment", "bill", id, { paid_amount: paid, status });
+  let remaining = paid;
+  const lines = [
+    ...bill.dispense.items.map((line) => ({ kind: "medicine", ...line })),
+    ...bill.equipment_usages.map((line) => ({ kind: "equipment", ...line })),
+  ];
+  // Preserve existing line allocations when adding a payment.
+  const allocated = lines.reduce((sum, line) => sum + line.paid_amount, 0);
+  remaining = Math.max(0, paid - allocated);
+  for (const line of lines) {
+    const amount = status === "paid" ? line.total_price : status === "unpaid" ? 0 : Math.min(line.total_price, line.paid_amount + remaining);
+    remaining = Math.max(0, remaining - Math.max(0, amount - line.paid_amount));
+    if (line.kind === "medicine") await tx.pharmacyDispenseItem.update({ where: { id: line.id }, data: { paid_amount: amount } });
+    else await tx.mediEquipmentUsage.update({ where: { id: line.id }, data: { paid_amount: amount } });
+  }
+  return tx.pharmacyBill.update({ where: { id }, data: { paid_amount: paid, status, payment_method: s(body?.payment_method,40), paid_at: status === "paid" ? new Date() : null } });
+  });
+  await audit(actor, "bill.payment", "bill", id, { paid_amount: row.paid_amount, status: row.status });
   return row;
 }
 
@@ -235,6 +252,42 @@ export async function auditLogs(actor: AuthUser) {
 }
 
 
+export async function approveBillLine(actor: AuthUser, body: any) {
+  if (!["pharmacist", "admin", "reception"].includes(actor.role)) throw badRequest("Not allowed.");
+  const lineId = Number(body?.line_id);
+  const kind = body?.kind;
+  if (!Number.isSafeInteger(lineId) || lineId <= 0 || !["medicine", "equipment"].includes(kind)) throw badRequest("Invalid charge.");
+  const result = await prisma.$transaction(async (tx) => {
+    const reference = kind === "medicine"
+      ? await tx.pharmacyDispenseItem.findUnique({ where: { id: lineId }, include: { dispense: { include: { bill: true } } } })
+      : await tx.mediEquipmentUsage.findUnique({ where: { id: lineId } });
+    let billId = reference && (kind === "medicine" ? (reference as any).dispense?.bill?.id : (reference as any).bill_id);
+    if (!billId && kind === "equipment" && reference) {
+      const pid = (reference as any).patient_id;
+      if (pid) {
+        const existing = await tx.pharmacyBill.findFirst({ where: { patient_id: pid, status: { not: "paid" } }, orderBy: { created_at: "desc" } });
+        const fallback = existing || await tx.pharmacyBill.findFirst({ where: { patient_id: pid }, orderBy: { created_at: "desc" } });
+        if (fallback) { billId = fallback.id; await tx.mediEquipmentUsage.update({ where: { id: lineId }, data: { bill_id: billId } }); }
+      }
+    }
+    if (!billId) throw notFound("This charge has no linked bill.");
+    await tx.$queryRaw`SELECT id FROM pharmacy_bill WHERE id = ${billId} FOR UPDATE`;
+    const bill = await tx.pharmacyBill.findUnique({ where: { id: billId }, include: { dispense: true } });
+    if (!bill) throw notFound("Bill not found.");
+    if (actor.role === "pharmacist" && (bill.dispense.type.toUpperCase() === "IPD" || bill.dispense.admission_id != null)) throw badRequest("Pharmacist cannot approve paid for IPD patients.");
+    const line = kind === "medicine" ? await tx.pharmacyDispenseItem.findUnique({ where: { id: lineId } }) : await tx.mediEquipmentUsage.findUnique({ where: { id: lineId } });
+    if (!line) throw notFound("Charge not found.");
+    const delta = Math.max(0, line.total_price - line.paid_amount);
+    if (kind === "medicine") await tx.pharmacyDispenseItem.update({ where: { id: lineId }, data: { paid_amount: line.total_price } });
+    else await tx.mediEquipmentUsage.update({ where: { id: lineId }, data: { paid_amount: line.total_price } });
+    const paid = Math.min(bill.total_amount, Math.round((bill.paid_amount + delta) * 100) / 100);
+    const status = paid >= bill.total_amount ? "paid" : paid > 0 ? "partial" : "unpaid";
+    return tx.pharmacyBill.update({ where: { id: billId }, data: { paid_amount: paid, status, paid_at: status === "paid" ? new Date() : null } });
+  });
+  await audit(actor, "bill.line_paid", "bill", result.id, { kind, line_id: lineId, status: result.status });
+  return result;
+}
+
 export async function billEquipmentUsages(actor: AuthUser, body: any) {
   const role = String((actor as any)?.role || "");
   if (!["pharmacist","admin","coordinator","reception"].includes(role)) throw badRequest("Not allowed.");
@@ -246,8 +299,13 @@ export async function billEquipmentUsages(actor: AuthUser, body: any) {
   const usages:any[] = await prisma.mediEquipmentUsage.findMany({ where, include: { equipment: true } } as any);
   if (!usages.length) throw badRequest("No equipment procedures found to bill.");
   const total = usages.reduce((a:number,u:any)=>a + Number(u.total_price || 0), 0);
-  const dispense = await prisma.pharmacyDispense.create({ data: { type: 'OPD', status: 'dispensed', patient_id: patientId, dispensed_by: (actor as any).id ?? 0, notes: 'Equipment procedures bill' } as any });
-  const bill = await prisma.pharmacyBill.create({ data: { dispense_id: dispense.id, patient_id: patientId, total_amount: total, paid_amount: 0, status: total > 0 ? 'unpaid' : 'paid' } });
+  const bill = await prisma.$transaction(async (tx) => {
+    const dispense = await tx.pharmacyDispense.create({ data: { type: 'OPD', status: 'dispensed', patient_id: patientId, dispensed_by: (actor as any).id ?? 0, notes: 'Equipment procedures bill' } });
+    const created = await tx.pharmacyBill.create({ data: { dispense_id: dispense.id, patient_id: patientId, total_amount: total, paid_amount: 0, status: total > 0 ? 'unpaid' : 'paid' } });
+    const linked = await tx.mediEquipmentUsage.updateMany({ where: { id: { in: usages.map((u:any) => u.id) }, bill_id: null }, data: { bill_id: created.id } });
+    if (linked.count !== usages.length) throw badRequest("Some procedures have already been billed.");
+    return created;
+  });
   await audit(actor, 'equipment.billed', 'bill', bill.id, { patient_id: patientId, total, usage_count: usages.length });
   return { bill, total, usage_count: usages.length };
 }
@@ -280,6 +338,7 @@ export async function confirmEquipmentRequest(actor: AuthUser, body: any) {
     }
     const dispense = await tx.pharmacyDispense.create({ data: { type, status: "dispensed", patient_id: patientId, admission_id: admissionId && admissionId > 0 ? admissionId : null, dispensed_by: (actor as any).id ?? 0, notes: notes || `Equipment request (${context})` } as any });
     const bill = await tx.pharmacyBill.create({ data: { dispense_id: dispense.id, patient_id: patientId, total_amount: total, paid_amount: 0, status: total > 0 ? "unpaid" : "paid" } });
+    await tx.mediEquipmentUsage.updateMany({ where: { id: { in: usages.map((entry:any) => entry.usage.id) } }, data: { bill_id: bill.id } });
     return { bill, usages, total };
   });
   await audit(actor, "equipment.request_confirmed", "bill", (result as any).bill?.id, { patient_id: patientId, total: (result as any).total, items: normalized.length });

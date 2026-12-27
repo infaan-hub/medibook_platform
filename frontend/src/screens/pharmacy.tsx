@@ -406,13 +406,9 @@ export function PharmacyBillingDetailScreen() {
   const paid = Number(bill.totals?.paid ?? 0);
   const paidPercent = billed > 0 ? Math.min(100, Math.max(0, Math.floor(paid / billed * 100 + 1e-8))) : patientBills.length > 0 && patientBills.every((b:any) => b.status === "paid") ? 100 : 0;
   const lineAction = (kind: "medicine" | "equipment", line:any, linked: boolean, isIpd: boolean) => {
-    const isPaid = Number(line.paid_amount || 0) >= Number(line.total_price || 0) || String(bill.status) === "paid";
+    const isPaid = Number(line.paid_amount || 0) >= Number(line.total_price || 0);
     if (isPaid) return <span className="admin-status-pill is-confirmed">Paid</span>;
     if (user?.role === "pharmacist" && isIpd) return <span>IPD approval required</span>;
-    if (!linked) {
-      if (canApprove && Number(bill.id) > 0) return <button className="admin-primary-button" type="button" disabled={approvingAll} onClick={()=>void setStatus(Number(bill.id), "paid")}>Approve paid</button>;
-      return <span className="admin-status-pill is-pending">Unpaid</span>;
-    }
     return canApprove ? <button className="admin-primary-button" type="button" disabled={!!approvingLine || approvingAll} onClick={()=>void approveLine(kind, line.id)}>Approve paid</button> : <span className="admin-status-pill is-pending">Unpaid</span>;
   };
   const allBlocked = user?.role === "pharmacist" && outstandingBills.some((b:any) => String(b.dispense?.type || "").toUpperCase() === "IPD" || !!b.dispense?.admission_id);
