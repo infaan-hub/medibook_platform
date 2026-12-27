@@ -140,10 +140,8 @@ export function NurseDashboardScreen({ section = "dashboard" }: { section?: "das
         <h1>{title}</h1>
         <p>{subtitle}</p>
       </div>
-      <div className="admin-header-actions">
-        <Link to="/nurse/triage" className="admin-outline-button"><Activity size={16} /> Triage Queue</Link>
+      <div className="admin-header-actions" />
 
-      </div>
     </div>
 
     {error && <ErrorState message={error} onRetry={() => void load()} />}
@@ -174,16 +172,25 @@ export function NurseDashboardScreen({ section = "dashboard" }: { section?: "das
           <div className="admin-card-heading"><div><h2>Triage queue</h2><p>Walk-in patients (not admitted). Select a patient to record vitals.</p></div><Activity size={19} /></div>
           {queue.length === 0 ? <EmptyState title="No patients in queue" description="Walk-in/checked-in patients will appear here." /> : (
             <div style={{ display: "grid", gap: 8 }}>
-              {queue.map((item) => (
+              {queue.map((item) => {
+                const p = item.patient as any;
+                const name = p ? ([p.first_name, p.last_name].filter(Boolean).join(" ") || p.username || "Patient") : "Patient";
+                const docUser = (item.doctor as any)?.user;
+                const doctorName = docUser ? (["Dr.", docUser.first_name, docUser.last_name].filter(Boolean).join(" ").trim()) : ((item as any).doctor_name ? `Dr. ${(item as any).doctor_name}` : "-");
+                const assignedAt = (item as any).checked_in_at || (item as any).created_at || (item as any).appointment_date;
+                const assignedLabel = assignedAt ? new Date(assignedAt).toLocaleString() : "-";
+                const isWalkIn = String((item as any).appointment_type || "").toUpperCase() === "WALK_IN" || String((item as any).kind || "").toUpperCase() === "WALK_IN";
+                return (
                 <button key={item.id} type="button" onClick={() => setSelected(item)} style={{ textAlign: "left", padding: 12, border: selected?.id === item.id ? "2px solid #2563eb" : "1px solid #e5e7eb", borderRadius: 10, background: "#fff" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                    <b>#{item.queue_number ?? "-"} {item.patient ? `${item.patient.first_name} ${item.patient.last_name}` : "Patient"}</b>
+                    <b>#{item.queue_number ?? "-"} {name}</b>
                     <span className={`admin-status ${item.status === "completed" ? "admin-status--good" : "admin-status--pending"}`}>{item.status}</span>
                   </div>
-                  <div style={{ fontSize: 12, opacity: .75, marginTop: 4 }}>Doctor: {item.doctor?.user ? `Dr. ${item.doctor.user.first_name} ${item.doctor.user.last_name}` : "-"}</div>
-                  <div style={{ fontSize: 12, opacity: .75 }}>Time: {item.start_time}-{item.end_time}</div>
+                  <div style={{ fontSize: 12, opacity: .75, marginTop: 4 }}>Doctor: {doctorName}</div>
+                  <div style={{ fontSize: 12, opacity: .75 }}>Assigned: {assignedLabel}{!isWalkIn && item.start_time && item.end_time ? "" : ""}</div>
                 </button>
-              ))}
+                );
+              })}
             </div>
           )}
         </Card>}
@@ -204,29 +211,7 @@ export function NurseDashboardScreen({ section = "dashboard" }: { section?: "das
           )}
         </Card>}
 
-                {(section === "triage" || section === "vitals") && <Card className="admin-chart-card">
-          <div className="admin-card-heading"><div><h2>Record vitals</h2><p>Capture triage details and hand off to doctor.</p></div><HeartPulse size={19} /></div>
-          <p style={{ marginBottom: 10, fontSize: 13, opacity: .8 }}>Patient: <b>{selected?.patient ? (selected.patient.first_name + " " + selected.patient.last_name) : "Select a patient from queue"}</b></p>
-          <form onSubmit={submitVitals}>
-            <div className="admin-form-grid">
-              <label className="admin-field"><span>Triage priority</span>
-                <select value={form.triage_priority} onChange={(e) => setForm({ ...form, triage_priority: e.target.value })}>
-                  <option value="normal">Normal</option><option value="urgent">Urgent</option><option value="emergency">Emergency</option>
-                </select>
-              </label>
-              <TextField id="sbp" label="Systolic BP" value={form.systolic_bp} onChange={(e) => setForm({ ...form, systolic_bp: e.target.value })} />
-              <TextField id="dbp" label="Diastolic BP" value={form.diastolic_bp} onChange={(e) => setForm({ ...form, diastolic_bp: e.target.value })} />
-              <TextField id="pulse" label="Pulse (bpm)" value={form.pulse_bpm} onChange={(e) => setForm({ ...form, pulse_bpm: e.target.value })} />
-              <TextField id="temp" label="Temperature (°C)" value={form.temperature_c} onChange={(e) => setForm({ ...form, temperature_c: e.target.value })} />
-              <TextField id="spo2" label="SpO2 (%)" value={form.spo2_percent} onChange={(e) => setForm({ ...form, spo2_percent: e.target.value })} />
-              <TextField id="wt" label="Weight (kg)" value={form.weight_kg} onChange={(e) => setForm({ ...form, weight_kg: e.target.value })} />
-              <TextField id="ht" label="Height (cm)" value={form.height_cm} onChange={(e) => setForm({ ...form, height_cm: e.target.value })} />
-              <TextField id="glu" label="Glucose (mg/dL)" value={form.glucose_mg_dl} onChange={(e) => setForm({ ...form, glucose_mg_dl: e.target.value })} />
-              <TextField id="vnotes" label="Nurse notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
-            </div>
-            <div style={{ marginTop: 12 }}><button className="admin-primary-button" type="submit" disabled={saving || !selected}>{saving ? "Saving..." : "Save vitals / handoff to doctor"}</button></div>
-          </form>
-        </Card>}
+        
       </div>
     </>}
   </div>;
