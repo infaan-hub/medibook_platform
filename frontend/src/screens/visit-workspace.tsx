@@ -6,16 +6,6 @@ import { formatTsh } from "../components/VisitReceipts";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
 import { ArrowRight, ClipboardList, Stethoscope } from "lucide-react";
 
-const roleLinks: Record<string, Array<[string, string]>> = {
-  reception: [["Appointment check-in", "/reception/check-in"], ["Walk-in", "/reception/walk-in"], ["IPD admissions", "/reception/ipd"], ["Visit billing", "/billing/visits"]],
-  doctor: [["OPD appointments", "/doctor/appointments"], ["Consultations", "/doctor/medical-treatment"], ["IPD patients", "/doctor/ipd"]],
-  nurse: [["Triage", "/nurse/triage"], ["Procedures", "/nurse/procedure"], ["IPD nursing", "/nurse/ipd"], ["Nursing notes", "/nurse/notes"]],
-  pharmacist: [["Prescriptions", "/pharmacy/prescriptions"], ["Dispensing and charges", "/pharmacy/billing"], ["Inventory", "/pharmacy/inventory"]],
-  lab_technician: [["Lab orders", "/lab/orders"], ["Results", "/lab/results"]],
-  coordinator: [["Patient flow", "/coordinator/patient"], ["Visit billing", "/billing/visits"], ["Appointments", "/coordinator/appointment"]],
-  admin: [["Visit billing and tariffs", "/billing/visits"], ["Appointments", "/admin/appointments"], ["Reports", "/pharmacy/reports"]],
-};
-
 export function AppointmentCheckInScreen() {
   const [rows, setRows] = useState<any[] | null>(null);
   const [error, setError] = useState("");
@@ -110,22 +100,6 @@ export function VisitWorkspaceScreen() {
           <p>{subtitles[role] || "Open encounters and the next actions for your role."}</p>
         </div>
       </div>
-
-      {(roleLinks[role] || []).length > 0 && (
-        <Card className="admin-chart-card">
-          <div className="admin-card-heading">
-            <div>
-              <h2>Quick actions</h2>
-              <p>Jump to the next step in your workflow.</p>
-            </div>
-          </div>
-          <div className="admin-header-actions" style={{ flexWrap: "wrap" }}>
-            {(roleLinks[role] || []).map(([label, to]) => (
-              <Link key={to} className="admin-outline-button" to={to}>{label}</Link>
-            ))}
-          </div>
-        </Card>
-      )}
 
       <Card className="admin-table-card">
         <div className="admin-card-heading">
