@@ -256,6 +256,13 @@ function parseAdmissionDate(value: unknown): Date {
   return date;
 }
 
+async function cancelActiveAppointmentsForAdmittedPatient(tx: any, patientId: number) {
+  await tx.appointment.updateMany({
+    where: { patient_id: patientId, status: { in: ["pending", "accepted", "in_progress"] as any } },
+    data: { status: "cancelled" as any },
+  });
+}
+
 export async function createAdmission(actor: AuthUser, body: any) {
   assertManager(actor);
   const patientId = Number(body?.patient_id ?? body?.patient);
@@ -302,7 +309,10 @@ export async function createAdmission(actor: AuthUser, body: any) {
         },
         include: includeFull,
       });
-      if (created.status === "admitted") await ensureVisitAccount(tx, { admissionId: created.id });
+      if (created.status === "admitted") {
+        await ensureVisitAccount(tx, { admissionId: created.id });
+        await cancelActiveAppointmentsForAdmittedPatient(tx, created.patient_id);
+      }
       return created;
       });
       await notify(patientId, `You have been admitted to IPD (${row.admission_number}).`, "IPD admission").catch(() => {});
@@ -392,7 +402,10 @@ export async function updateAdmission(actor: AuthUser, id: number, body: any) {
 
   const row = await prisma.$transaction(async tx => {
     const updated = await tx.ipdAdmission.update({ where: { id }, data, include: includeFull });
-    if (data.status === "admitted") await ensureVisitAccount(tx, { admissionId: id });
+    if (data.status === "admitted") {
+      await ensureVisitAccount(tx, { admissionId: id });
+      await cancelActiveAppointmentsForAdmittedPatient(tx, updated.patient_id);
+    }
     return updated;
   });
   broadcastPlatformDataUpdated("ipd");
