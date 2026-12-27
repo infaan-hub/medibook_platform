@@ -162,6 +162,7 @@ const IpdDoctorHistoryScreen = lazyWithRetry(() => import("./screens/ipd-doctor"
 const NurseDashboardScreen = lazyWithRetry(() => import("./screens/nurse-dashboard").then((m) => ({ default: m.NurseDashboardScreen })));
 const LabDashboardScreen = lazyWithRetry(() => import("./screens/lab-dashboard").then((m) => ({ default: m.LabDashboardScreen })));
 const LabOrderDetailScreen = lazyWithRetry(() => import("./screens/lab-order-detail").then((m) => ({ default: m.LabOrderDetailScreen })));
+const LabOrderEquipScreen = lazyWithRetry(() => import("./screens/lab-order-equip").then((m) => ({ default: m.LabOrderEquipScreen })));
 const PsychotherapyScreen = lazyWithRetry(() => import("./screens/psychotherapy").then((m) => ({ default: m.PsychotherapyScreen })));
 const PsychotherapyRequestScreen = lazyWithRetry(() => import("./screens/psychotherapy-request").then((m) => ({ default: m.PsychotherapyRequestScreen })));
 const PsychotherapySuccessScreen = lazyWithRetry(() => import("./screens/psychotherapy-success").then((m) => ({ default: m.PsychotherapySuccessScreen })));
@@ -467,7 +468,8 @@ export default function App() {
             <Route path="/nurse/treatment-tasks/:id/assess" element={<RequireRole role="nurse"><NurseTreatmentAssessScreen /></RequireRole>} />
                 <Route path="/lab" element={<Navigate to="/lab/dashboard" replace />} />
                 <Route path="/lab/dashboard" element={<RequireRole role="lab_technician"><LabDashboardScreen section="dashboard" /></RequireRole>} />
-                <Route path="/lab/orders/:id" element={<RequireRole role="lab_technician"><LabOrderDetailScreen /></RequireRole>} />
+                <Route path="/lab/orders/:id/equip" element={<RequireRole role="lab_technician"><LabOrderEquipScreen /></RequireRole>} />
+            <Route path="/lab/orders/:id" element={<RequireRole role="lab_technician"><LabOrderDetailScreen /></RequireRole>} />
                 <Route path="/lab/orders" element={<RequireRole role="lab_technician"><LabDashboardScreen section="orders" /></RequireRole>} />
                 <Route path="/lab/results" element={<RequireRole role="lab_technician"><LabDashboardScreen section="results" /></RequireRole>} />
             <Route path="/pharmacy/dashboard" element={<RequireRole roles={["pharmacist","admin","coordinator","doctor","nurse","reception"]}><PharmacyScreen section="dashboard" /></RequireRole>} />

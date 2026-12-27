@@ -411,6 +411,7 @@ export function LabOrderDetailScreen() {
           <p>Review what was ordered, then enter and confirm the result for this specific order.</p>
         </div>
         <div className="admin-header-actions">
+          <Link to={`/lab/orders/${id}/equip`} className="admin-outline-button">Request equipments</Link>
           <button
             type="button"
             className="admin-outline-button"
@@ -517,6 +518,7 @@ export function LabOrderDetailScreen() {
               {isResulted && !editing ? <CheckCircle2 size={20} /> : <FlaskConical size={20} />}
             </span>
             <div>
+              <div id="result" />
               <h2>
                 {isCancelled
                   ? "Order cancelled"
