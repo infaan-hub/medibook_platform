@@ -24,7 +24,6 @@ function VisitBillingContent({ id }: { id?: string }) {
   const cashier = user?.role === "reception" || user?.role === "admin";
   const [data, setData] = useState<any>(null);
   const [tariffs, setTariffs] = useState<any[]>([]);
-  const [checkIns, setCheckIns] = useState<any[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState("");
@@ -39,7 +38,6 @@ function VisitBillingContent({ id }: { id?: string }) {
         if (!Array.isArray(value) || value.some(t => !t || typeof t.code !== "string")) throw new Error("Could not load tariffs. Please retry.");
         setTariffs(value);
       }
-      if (!id && (user?.role === "reception" || user?.role === "admin")) setCheckIns(billingList((await apiGet<any>("/visit-billing/?scope=checkins")).data));
       setData(bill);
       setError("");
     } catch (e: any) { setError(e.message || "Could not load visit bills."); }
@@ -63,7 +61,7 @@ function VisitBillingContent({ id }: { id?: string }) {
   if (!data) return <div className="admin-workspace"><Skeleton lines={6} /></div>;
 
   if (!id) {
-    const rows = (data as any[]).filter((b: any) => {
+    const rows = (Array.isArray(data) ? data : []).filter((b: any) => {
       const term = q.trim().toLowerCase();
       if (!term) return true;
       const hay = `${b.kind} ${b.patient_id} ${b.admission_id ?? ""} ${b.appointment_id ?? ""} ${b.payment_status} ${b.id}`.toLowerCase();
@@ -185,7 +183,7 @@ function VisitBillingContent({ id }: { id?: string }) {
           <table className="admin-table visit-bill-charges-table">
             <thead><tr><th>Charge</th><th>Category</th><th>Qty</th><th>Price</th><th>Action</th></tr></thead>
             <tbody>
-              {data.charges.map((c: any) => (
+              {(Array.isArray(data.charges) ? data.charges : []).map((c: any) => (
                 <tr key={c.id}>
                   <td>{c.label}</td>
                   <td>{c.category}</td>
@@ -236,7 +234,7 @@ function VisitBillingContent({ id }: { id?: string }) {
         </div>
       )}
 
-      <VisitReceipts payments={data.payments} accountId={data.id} patientId={data.patient_id} balance={data.balance} />
+      <VisitReceipts payments={Array.isArray(data.payments) ? data.payments : []} accountId={data.id} patientId={data.patient_id} balance={data.balance} />
     </div>
   );
 }
