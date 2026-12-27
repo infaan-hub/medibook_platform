@@ -453,7 +453,12 @@ export function PharmacyBillingDetailScreen() {
   const { notify } = useToast();
   const { user } = useSession();
   const fromState = (location.state as any)?.from as string | undefined;
-  const backTo = fromState || (location.pathname.startsWith("/reception/pharmacy-billing/procedures") ? "/reception/pharmacy-billing/procedures" : location.pathname.startsWith("/reception/pharmacy-billing/medicine") ? "/reception/pharmacy-billing/medicine" : "/pharmacy/billing");
+  const backTo = fromState
+    || (location.pathname.startsWith("/reception/pharmacy-billing/procedures") ? "/reception/pharmacy-billing/procedures"
+    : location.pathname.startsWith("/reception/pharmacy-billing/medicine") ? "/reception/pharmacy-billing/medicine"
+    : location.pathname.startsWith("/pharmacy/billing/procedures") ? "/pharmacy/billing/procedures"
+    : location.pathname.startsWith("/pharmacy/billing/medicine") ? "/pharmacy/billing/medicine"
+    : "/pharmacy/billing");
   const canApprove = ["pharmacist","admin","reception"].includes(String((user as any)?.role || ""));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
