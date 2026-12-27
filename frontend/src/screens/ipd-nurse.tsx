@@ -4,7 +4,7 @@ import { Activity, ArrowLeft, ClipboardList, HeartPulse } from "lucide-react";
 import { useToast } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
 import { createIpdAssessment, getIpdAdmission, listIpdAssessments, requestIpdDischarge, type IpdAdmission, type IpdAssessment } from "../api/ipd";
-import { listVitals, type Vital } from "../api/vitals";
+import { createVital, listVitals, type Vital } from "../api/vitals";
 
 function fmtDate(value: string | null | undefined): string { if (!value) return "-"; const d = new Date(value); if (Number.isNaN(d.getTime())) return String(value).slice(0, 10); return d.toLocaleDateString(); }
 function fmtDateTime(value: string | null | undefined): string { if (!value) return "-"; const d = new Date(value); if (Number.isNaN(d.getTime())) return String(value); return d.toLocaleString(); }
@@ -21,6 +21,10 @@ export function IpdNursePatientDetailScreen() {
   const [requestingDischarge, setRequestingDischarge] = useState(false);
   const [savingAssessment, setSavingAssessment] = useState(false);
   const [form, setForm] = useState({ allergies: "", pain_score: "", fall_risk: "no", mobility: "independent", notes: "" });
+  const [vitalPick, setVitalPick] = useState<Record<string, boolean>>({ systolic_bp: false, diastolic_bp: false, pulse_bpm: false, temperature_c: false, spo2_percent: false, glucose_mg_dl: false });
+  const [vitalPickConfirmed, setVitalPickConfirmed] = useState(false);
+  const [savingVital, setSavingVital] = useState(false);
+  const [vitalForm, setVitalForm] = useState({ systolic_bp: "", diastolic_bp: "", pulse_bpm: "", temperature_c: "", spo2_percent: "", glucose_mg_dl: "" });
 
   const load = useCallback(async () => {
     if (!Number.isInteger(admissionId) || admissionId <= 0) { setError("Invalid admission."); setLoading(false); return; }
@@ -42,6 +46,33 @@ export function IpdNursePatientDetailScreen() {
   useEffect(() => { void load(); }, [load]);
 
   async function onRequestDischarge() { if (!admission) return; if (!window.confirm("Send a discharge request for this patient?")) return; setRequestingDischarge(true); try { await requestIpdDischarge(admission.id); notify("success", "Discharge request sent to doctor for approval."); await load(); } catch (e: any) { notify("error", e?.message ?? "Could not request discharge."); } finally { setRequestingDischarge(false); } }
+
+  function num(v: string) { return v === "" ? undefined : Number(v); }
+  async function submitVitals(e: React.FormEvent) {
+    e.preventDefault();
+    if (!admission) return;
+    const selectedKeys = Object.keys(vitalPick).filter((k) => (vitalPick as any)[k]);
+    if (selectedKeys.length === 0) { notify("error", "Select at least one vital test."); return; }
+    setSavingVital(true);
+    try {
+      await createVital({
+        patient: admission.patient_id,
+        ipd_admission: admission.id,
+        systolic_bp: vitalPick.systolic_bp ? num(vitalForm.systolic_bp) : undefined,
+        diastolic_bp: vitalPick.diastolic_bp ? num(vitalForm.diastolic_bp) : undefined,
+        pulse_bpm: vitalPick.pulse_bpm ? num(vitalForm.pulse_bpm) : undefined,
+        temperature_c: vitalPick.temperature_c ? num(vitalForm.temperature_c) : undefined,
+        spo2_percent: vitalPick.spo2_percent ? num(vitalForm.spo2_percent) : undefined,
+        glucose_mg_dl: vitalPick.glucose_mg_dl ? num(vitalForm.glucose_mg_dl) : undefined,
+      } as any);
+      notify("success", "Vitals saved and handed over to doctor.");
+      setVitalForm({ systolic_bp: "", diastolic_bp: "", pulse_bpm: "", temperature_c: "", spo2_percent: "", glucose_mg_dl: "" });
+      setVitalPick({ systolic_bp: false, diastolic_bp: false, pulse_bpm: false, temperature_c: false, spo2_percent: false, glucose_mg_dl: false });
+      setVitalPickConfirmed(false);
+      await load();
+    } catch (err: any) { notify("error", err?.message ?? "Could not save vitals."); }
+    finally { setSavingVital(false); }
+  }
 
   async function submitAssessment(e: React.FormEvent) {
     e.preventDefault();
@@ -130,6 +161,45 @@ export function IpdNursePatientDetailScreen() {
           </form>
         </Card>
       </div>
+
+      <Card className="admin-chart-card">
+        <div className="admin-card-heading"><div><h2>Vital test</h2><p>Select tests, confirm, then fill and save handover to doctor.</p></div><HeartPulse size={19} /></div>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
+          {[
+            ["systolic_bp", "Systolic BP"],
+            ["diastolic_bp", "Diastolic BP"],
+            ["pulse_bpm", "Pulse (bpm)"],
+            ["temperature_c", "Temperature (C)"],
+            ["spo2_percent", "SpO2 (%)"],
+            ["glucose_mg_dl", "Glucose (mg/dL)"],
+          ].map(([key, label]) => (
+            <label key={key} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+              <input type="checkbox" checked={(vitalPick as any)[key]} onChange={(e) => { setVitalPick({ ...vitalPick, [key]: e.target.checked }); setVitalPickConfirmed(false); }} />
+              {label}
+            </label>
+          ))}
+        </div>
+        <div style={{ marginBottom: 12 }}>
+          <button type="button" className="admin-outline-button" onClick={() => {
+            const any = Object.values(vitalPick).some(Boolean);
+            if (!any) { notify("error", "Select at least one vital test."); return; }
+            setVitalPickConfirmed(true);
+          }}>Confirm</button>
+        </div>
+        {vitalPickConfirmed && (
+          <form onSubmit={submitVitals}>
+            <div className="admin-form-grid">
+              {vitalPick.systolic_bp && <TextField id="v-sbp" label="Systolic BP" value={vitalForm.systolic_bp} onChange={(e) => setVitalForm({ ...vitalForm, systolic_bp: e.target.value })} />}
+              {vitalPick.diastolic_bp && <TextField id="v-dbp" label="Diastolic BP" value={vitalForm.diastolic_bp} onChange={(e) => setVitalForm({ ...vitalForm, diastolic_bp: e.target.value })} />}
+              {vitalPick.pulse_bpm && <TextField id="v-pulse" label="Pulse (bpm)" value={vitalForm.pulse_bpm} onChange={(e) => setVitalForm({ ...vitalForm, pulse_bpm: e.target.value })} />}
+              {vitalPick.temperature_c && <TextField id="v-temp" label="Temperature (C)" value={vitalForm.temperature_c} onChange={(e) => setVitalForm({ ...vitalForm, temperature_c: e.target.value })} />}
+              {vitalPick.spo2_percent && <TextField id="v-spo2" label="SpO2 (%)" value={vitalForm.spo2_percent} onChange={(e) => setVitalForm({ ...vitalForm, spo2_percent: e.target.value })} />}
+              {vitalPick.glucose_mg_dl && <TextField id="v-glu" label="Glucose (mg/dL)" value={vitalForm.glucose_mg_dl} onChange={(e) => setVitalForm({ ...vitalForm, glucose_mg_dl: e.target.value })} />}
+            </div>
+            <div style={{ marginTop: 12 }}><button className="admin-primary-button" type="submit" disabled={savingVital || admission.status !== "admitted"}>{savingVital ? "Saving..." : "Save vitals / handover to doctor"}</button></div>
+          </form>
+        )}
+      </Card>
 
       <Card className="admin-chart-card">
         <div className="admin-card-heading"><div><h2>Saved assessments</h2><p>Assessments recorded for this admission.</p></div><ClipboardList size={19} /></div>

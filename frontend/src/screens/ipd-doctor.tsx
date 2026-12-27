@@ -156,16 +156,17 @@ export function IpdDoctorPatientDetailScreen() {
           {vitals.length === 0 ? <EmptyState title="No vitals recorded" description="Vitals recorded for this patient will appear here." /> : (
             <div className="admin-table-wrap">
               <table className="admin-table">
-                <thead><tr><th>Date</th><th>BP</th><th>Pulse</th><th>Temp</th><th>SpO2</th><th>Weight</th></tr></thead>
+                <thead><tr><th>Date</th><th>Nurse</th><th>BP</th><th>Pulse</th><th>Temp</th><th>SpO2</th><th>Glucose</th></tr></thead>
                 <tbody>
                   {vitals.slice(0, 10).map((v: any) => (
                     <tr key={v.id}>
                       <td>{fmtDateTime(v.recorded_at || v.created_at)}</td>
-                      <td>{v.systolic_bp && v.diastolic_bp ? `${v.systolic_bp}/${v.diastolic_bp}` : "-"}</td>
-                      <td>{v.heart_rate ?? "-"}</td>
-                      <td>{v.temperature ?? "-"}</td>
-                      <td>{v.spo2 ?? v.oxygen_saturation ?? "-"}</td>
-                      <td>{v.weight_kg ?? "-"}</td>
+                      <td>{v.nurse_name || v.recorded_by_name || v.author_name || (v.recorded_by ? `User #${v.recorded_by}` : "-")}</td>
+                      <td>{(v.systolic_bp != null || v.diastolic_bp != null) ? `${v.systolic_bp ?? "-"}${v.diastolic_bp != null ? `/${v.diastolic_bp}` : ""}` : "-"}</td>
+                      <td>{v.heart_rate ?? v.pulse_bpm ?? "-"}</td>
+                      <td>{v.temperature ?? v.temperature_c ?? "-"}</td>
+                      <td>{v.spo2 ?? v.oxygen_saturation ?? v.spo2_percent ?? "-"}</td>
+                      <td>{v.glucose_mg_dl ?? "-"}</td>
                     </tr>
                   ))}
                 </tbody>
