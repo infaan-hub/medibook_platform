@@ -135,12 +135,12 @@ export function navItemsFor(user: User | null): NavItem[] {
   }
   if ((user?.role as string) === "reception") {
     return [
-      { to: "/reception/check-in", label: "Appointment check-in", icon: <Calendar size={20} /> },
-      { to: "/work/visits", label: "Patient flow", icon: <ClipboardList size={20} /> },
       { to: "/reception/dashboard", label: "Dashboard", labelKey: "nav.receptionDashboard", icon: <ClipboardList size={20} /> },
       { to: "/reception/quick", label: "Quick Patient", labelKey: "nav.receptionQuick", icon: <UserPlus size={20} /> },
       { to: "/reception/walk-in", label: "Walk-in", labelKey: "nav.receptionWalkIn", icon: <Stethoscope size={20} /> },
       { to: "/reception/queue", label: "Queue", labelKey: "nav.receptionQueue", icon: <Clock size={20} /> },
+      { to: "/reception/check-in", label: "Appointment check-in", icon: <Calendar size={20} /> },
+      { to: "/work/visits", label: "Patient flow", icon: <ClipboardList size={20} /> },
       { to: "/billing/visits", label: "Visit billing", icon: <ClipboardList size={20} /> },
       { to: "/reception/pharmacy-billing", label: "Pharmacy billing", icon: <FileText size={20} /> },
       { to: "/reception/pharmacy-billing/medicine", label: "Medicine bills", icon: <ClipboardList size={20} /> },
