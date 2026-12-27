@@ -212,10 +212,6 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
               </button>
             ))}
           </div>
-          {selectedPatient && <div style={{ padding: 12, border: "1px solid #bfdbfe", background: "#eff6ff", borderRadius: 10, marginBottom: 12 }}>
-            <b>Selected:</b> {selectedPatient.first_name} {selectedPatient.last_name} (#{selectedPatient.id})
-            <div style={{ marginTop: 8 }}><Link className="admin-primary-button" to={`/reception/walk-in/doctor?patient=${selectedPatient.id}&name=${encodeURIComponent((selectedPatient.first_name || "") + " " + (selectedPatient.last_name || ""))}`}>Check in as walk-in</Link></div>
-          </div>}
           <div style={{ borderTop: "1px solid #eef2f7", paddingTop: 12 }}>
             <h3 style={{ marginBottom: 8 }}>Register new patient</h3>
             <form onSubmit={onRegister}>
