@@ -5214,3 +5214,15 @@ button.treat-rec-link:disabled { opacity: 0.55; cursor: not-allowed; }
   .rch-tab { padding: 7px 10px; font-size: 11px; }
   .rch-lab-row { grid-template-columns: 1fr; }
 }
+
+/* Doctor medical treatment - compact appointment selector on phones */
+@media (max-width: 560px) {
+  .treat-visit-select-card { padding: 12px !important; }
+  .treat-visit-select-card__label { font-size: 13px; }
+  .treat-visit-select-card__hint { display: none; }
+  .treat-visit-select-card .field__input { min-height: 40px; font-size: 13px; }
+}
+@media (max-width: 420px) {
+  .treat-visit-select-card { padding: 10px !important; }
+  .treat-visit-select-card__label { font-size: 12px; }
+}

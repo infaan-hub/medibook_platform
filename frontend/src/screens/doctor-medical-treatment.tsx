@@ -2094,7 +2094,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
             <ArrowLeft size={16} /> Back to patients
           </button>
           <p className="doctor-eyebrow">Treatment Records</p>
-          {!isIpd && <h1>{profile ? profile.email : `Patient #${selectedId}`}</h1>}
+          {!isIpd && <h1>{profile ? ((`${profile.first_name || ""} ${profile.last_name || ""}`.trim()) || profile.email) : `Patient #${selectedId}`}</h1>}
           {!isIpd && <p>Manage diagnosis, prescriptions, and follow-ups.</p>}
         </div>
         <div className="treat-actions-row">
@@ -2141,9 +2141,9 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
           {!isIpd && <PatientInfo profile={profile} onUpdated={setProfile} />}
 
           {!isIpd && (
-          <Card className="visit-records-card">
+          <Card className="visit-records-card treat-visit-select-card">
             <div className="treat-pf">
-              <label htmlFor="clinical-visit-appointment">Appointment for clinical records</label>
+              <label htmlFor="clinical-visit-appointment" className="treat-visit-select-card__label">Appointment for clinical records</label>
               <select
                 id="clinical-visit-appointment"
                 className="field__input"
@@ -2171,7 +2171,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
                   Appointment #{contextAppointmentId} was opened from Start consultation. Clinical records will be attached to this visit.
                 </p>
               ) : (
-                <p className="form-note">Select an appointment to attach vitals, lab orders, treatment and reports to its patient-history record.</p>
+                <p className="form-note treat-visit-select-card__hint">Select an appointment to attach vitals, lab orders, treatment and reports to its patient-history record.</p>
               )}
             </div>
           </Card>
