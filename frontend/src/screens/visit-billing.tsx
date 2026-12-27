@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+﻿import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { apiGet, apiPost } from "../api/client";
 import { checkIn } from "../api/queue";
 import { useSession, useToast } from "../state/app-context";
 import { VisitReceipts } from "../components/VisitReceipts";
+import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
+import { ArrowLeft, ClipboardList, CreditCard, Printer, Receipt, Search } from "lucide-react";
 
 const tsh = (v: number) => "TSh " + Number(v || 0).toLocaleString();
 const fetchBill = (id?: string) => apiGet<any>("/visit-billing/" + (id ? "?id=" + encodeURIComponent(id) : ""));
@@ -20,7 +22,9 @@ export function VisitBillingScreen() {
   const [checkIns, setCheckIns] = useState<any[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [q, setQ] = useState("");
   const paymentKey = useRef("");
+
   const load = useCallback(async () => {
     try {
       const res = await fetchBill(id);
@@ -28,10 +32,12 @@ export function VisitBillingScreen() {
       if (!id && user?.role === "admin") setTariffs((await apiGet<any>("/visit-billing/?scope=tariffs")).data ?? []);
       if (!id && (user?.role === "reception" || user?.role === "admin")) setCheckIns((await apiGet<any>("/visit-billing/?scope=checkins")).data ?? []);
       setError("");
-    } catch (e:any) { setError(e.message || "Could not load visit bills."); }
+    } catch (e: any) { setError(e.message || "Could not load visit bills."); }
   }, [id, user?.role]);
+
   useEffect(() => { setData(null); void load(); }, [load]);
-  async function submit(body:any) {
+
+  async function submit(body: any) {
     if (busy) return false;
     setBusy(true);
     try {
@@ -39,62 +45,214 @@ export function VisitBillingScreen() {
       notify("success", "Billing updated.");
       await load();
       return true;
-    } catch (e:any) { notify("error", e.message || "Billing update failed."); return false; }
+    } catch (e: any) { notify("error", e.message || "Billing update failed."); return false; }
     finally { setBusy(false); }
   }
-  if (error) return <div className="admin-workspace"><p>{error}</p><button onClick={()=>void load()}>Retry</button></div>;
-  if (!data) return <div className="admin-workspace">Loading billing…</div>;
-  if (!id) return <div className="admin-workspace">
-    <h1>Visit billing</h1><p>One bill per appointment, walk-in or admission.</p>
-    {cashier && checkIns.length > 0 && <section><h2>Appointment check-in</h2>
-      {checkIns.map(a=><p key={a.id}>{[a.patient.first_name, a.patient.last_name].filter(Boolean).join(" ") || a.patient.username} · {a.start_time} · Appointment #{a.id}{" "}
-        <button disabled={busy} onClick={async()=>{setBusy(true); try { await checkIn(a.id); notify("success","Checked in. Visit bill opened."); await load(); } catch(e:any) { notify("error",e.message); } finally {setBusy(false);} }}>Check in</button>
-      </p>)}
-    </section>}
-    <table className="admin-table"><thead><tr><th>Visit</th><th>Patient ID</th><th>Total</th><th>Balance</th><th>Status</th><th></th></tr></thead>
-      <tbody>{(data as any[]).map(b=><tr key={b.id}><td>{b.kind} #{b.admission_id ?? b.appointment_id}</td><td>{b.patient_id}</td><td>{tsh(b.total)}</td><td>{tsh(b.balance)}</td><td>{b.payment_status} · {b.percent}% {b.review_required ? "· Review required" : ""} {b.status === "closed" ? "· Closed" : ""}</td><td><Link to={"/billing/visits/"+b.id}>Open</Link></td></tr>)}</tbody>
-    </table>
-    {user?.role === "admin" && <section><h2>Tariffs</h2><p>Use consultation, bed_day or lab: followed by the normalized test name.</p>
-      <form onSubmit={e=>{e.preventDefault(); const f=new FormData(e.currentTarget); void submit({action:"tariff",code:f.get("code"),label:f.get("label"),unit_price:Number(f.get("price"))});}}>
-        <input name="code" placeholder="Tariff code" required /><input name="label" placeholder="Label" required /><input name="price" type="number" min="0" step="1" placeholder="TSh" required /><button disabled={busy}>Save tariff</button>
-      </form>{tariffs.map(t=><p key={t.code}>{t.code} · {t.label} · {tsh(t.unit_price)}</p>)}
-    </section>}
-  </div>;
+
+  if (error) return <div className="admin-workspace"><ErrorState message={error} onRetry={() => void load()} /></div>;
+  if (!data) return <div className="admin-workspace"><Skeleton lines={6} /></div>;
+
+  if (!id) {
+    const rows = (data as any[]).filter((b: any) => {
+      const term = q.trim().toLowerCase();
+      if (!term) return true;
+      const hay = `${b.kind} ${b.patient_id} ${b.admission_id ?? ""} ${b.appointment_id ?? ""} ${b.payment_status} ${b.id}`.toLowerCase();
+      return hay.includes(term);
+    });
+    return (
+      <div className="admin-workspace">
+        <div className="admin-page-header">
+          <div>
+            <p className="admin-eyebrow">Billing</p>
+            <h1>Visit billing</h1>
+            <p>One bill per appointment, walk-in or admission.</p>
+          </div>
+        </div>
+
+        {cashier && checkIns.length > 0 && (
+          <Card className="admin-table-card">
+            <div className="admin-card-heading">
+              <div>
+                <h2>Appointment check-in</h2>
+                <p>Accepted appointments waiting for check-in.</p>
+              </div>
+            </div>
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead><tr><th>Patient</th><th>Time</th><th>Appointment</th><th>Action</th></tr></thead>
+                <tbody>
+                  {checkIns.map((a: any) => (
+                    <tr key={a.id}>
+                      <td>{[a.patient?.first_name, a.patient?.last_name].filter(Boolean).join(" ") || a.patient?.username || "Patient"}</td>
+                      <td>{a.start_time || "-"}</td>
+                      <td>#{a.id}</td>
+                      <td>
+                        <button className="btn btn--secondary btn--sm" disabled={busy} onClick={async () => { setBusy(true); try { await checkIn(a.id); notify("success", "Checked in. Visit bill opened."); await load(); } catch (e: any) { notify("error", e.message); } finally { setBusy(false); } }}>Check in</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        )}
+
+        <Card className="admin-table-card">
+          <div className="admin-card-heading">
+            <div>
+              <h2>Visit bills</h2>
+              <p>Open a visit to review charges, payments and receipts.</p>
+            </div>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search patient..." style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10, width: "min(220px,100%)" }} />
+            </div>
+          </div>
+          {rows.length === 0 ? <EmptyState icon={<Receipt size={28} />} title="No visit bills found" description={q ? "Try a different search." : "Visit bills will appear here."} /> : (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead><tr><th>Visit</th><th>Patient ID</th><th>Total</th><th>Balance</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody>
+                  {rows.map((b: any) => (
+                    <tr key={b.id}>
+                      <td>{b.kind} #{b.admission_id ?? b.appointment_id}</td>
+                      <td>{b.patient_id}</td>
+                      <td>{tsh(b.total)}</td>
+                      <td>{tsh(b.balance)}</td>
+                      <td>{b.payment_status} · {b.percent}% {b.review_required ? "· Review required" : ""} {b.status === "closed" ? "· Closed" : ""}</td>
+                      <td><Link className="admin-table-action admin-table-action--quiet" to={"/billing/visits/" + b.id}>Open</Link></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+
+        {user?.role === "admin" && (
+          <Card className="admin-table-card">
+            <div className="admin-card-heading">
+              <div>
+                <h2>Tariffs</h2>
+                <p>Use consultation, bed_day or lab: followed by the normalized test name.</p>
+              </div>
+            </div>
+            <form onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); void submit({ action: "tariff", code: f.get("code"), label: f.get("label"), unit_price: Number(f.get("price")) }); }} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+              <input name="code" placeholder="Tariff code" required className="field__input" style={{ maxWidth: 220 }} />
+              <input name="label" placeholder="Label" required className="field__input" style={{ maxWidth: 260 }} />
+              <input name="price" type="number" min="0" step="1" placeholder="TSh" required className="field__input" style={{ maxWidth: 160 }} />
+              <button className="admin-primary-button" disabled={busy}>Save tariff</button>
+            </form>
+            {tariffs.length > 0 && (
+              <div className="admin-table-wrap">
+                <table className="admin-table">
+                  <thead><tr><th>Code</th><th>Label</th><th>Price</th></tr></thead>
+                  <tbody>{tariffs.map((t: any) => <tr key={t.code}><td>{t.code}</td><td>{t.label}</td><td>{tsh(t.unit_price)}</td></tr>)}</tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        )}
+      </div>
+    );
+  }
+
   const open = data.status === "open";
-  return <div className="admin-workspace">
-    <Link to="/billing/visits">Back to visit billing</Link>
-    <h1>{data.kind} bill #{data.id}</h1>
-    <p>{[data.patient?.first_name, data.patient?.last_name].filter(Boolean).join(" ") || data.patient?.username} · {data.admission_id ? "Admission #"+data.admission_id : "Appointment #"+data.appointment_id} · {data.status}</p>
-    <h2>{data.payment_status} · {data.percent}% paid</h2>
-    {data.kind === "IPD" && user?.role === "reception" && <p>
-      {open ? "Settle and close this bill before discharge. " : "Bill closed. "}
-      <Link to="/reception/ipd">Open IPD admissions</Link>
-    </p>}
-    {data.review_required && <section><p>Imported active visit. Reconcile existing receipts and any unlinked charges before approving this bill.</p>
-      {user?.role === "admin" && <button disabled={busy} onClick={()=>{if(window.confirm("Have you reconciled all historical charges and payments for this visit?")) void submit({action:"review"});}}>Confirm reconciliation</button>}
-    </section>}
-    <p>Total {tsh(data.total)} · Paid {tsh(data.paid)} · Balance {tsh(data.balance)}</p>
-    {data.pending > 0 && <p>{data.pending} charge(s) require pricing before closure.</p>}
-    <table className="admin-table"><thead><tr><th>Charge</th><th>Category</th><th>Qty</th><th>Price</th><th>Action</th></tr></thead>
-      <tbody>{data.charges.map((c:any)=><tr key={c.id}><td>{c.label}</td><td>{c.category}</td><td>{c.quantity}</td><td>{c.unit_price == null ? "Pending" : tsh(c.unit_price*c.quantity)}</td><td>
-        {open && cashier && c.unit_price == null && <form onSubmit={e=>{e.preventDefault(); const f=new FormData(e.currentTarget); void submit({action:"price",charge_id:c.id,unit_price:Number(f.get("price"))});}}><input name="price" type="number" min="0" step="1" required placeholder="TSh" /><button disabled={busy}>Set price</button></form>}
-        {open && user?.role === "admin" && !data.payments.length && !c.source_key.startsWith("pharmacy_bill:") && <button disabled={busy} onClick={()=>{const reason=window.prompt("Reason for voiding charge"); if(reason) void submit({action:"void",charge_id:c.id,reason});}}>Void</button>}
-      </td></tr>)}</tbody></table>
-    {open && cashier && <>
-      <h3>Add charge</h3>
-      <form onSubmit={e=>{e.preventDefault(); const f=new FormData(e.currentTarget); void submit({action:"charge",category:f.get("category"),label:f.get("label"),quantity:Number(f.get("qty")),unit_price:Number(f.get("price")),request_key:newKey()});}}>
-        <select name="category">{["consultation","lab","procedure","bed","other"].map(c=><option key={c}>{c}</option>)}</select>
-        <input name="label" required placeholder="Description" /><input name="qty" type="number" min="1" defaultValue="1" required />
-        <input name="price" type="number" min="0" step="1" required placeholder="Unit TSh" /><button disabled={busy}>Add</button>
-      </form>
-      <h3>Record payment / deposit</h3>
-      <form onSubmit={e=>{e.preventDefault(); const f=new FormData(e.currentTarget); paymentKey.current ||= newKey(); void submit({action:"payment",amount:Number(f.get("amount")),method:f.get("method"),request_key:paymentKey.current}).then(ok=>{if(ok) paymentKey.current="";});}}>
-        <input name="amount" type="number" min="1" max={data.balance} step="1" required placeholder="TSh received" />
-        <select name="method">{["cash","mobile_money","card","bank","insurance"].map(m=><option key={m}>{m}</option>)}</select>
-        <button disabled={busy || data.balance <= 0 || data.review_required}>Record payment</button>
-      </form>
-      <button disabled={busy || data.pending > 0 || data.balance > 0 || data.review_required} onClick={()=>void submit({action:"close"})}>Close bill</button>
-    </>}
-    <VisitReceipts payments={data.payments} accountId={data.id} patientId={data.patient_id} balance={data.balance} />
-  </div>;
+  return (
+    <div className="admin-workspace">
+      <div className="admin-page-header">
+        <div>
+          <p className="admin-eyebrow">Billing</p>
+          <h1>{data.kind} bill #{data.id}</h1>
+          <p>{[data.patient?.first_name, data.patient?.last_name].filter(Boolean).join(" ") || data.patient?.username} · {data.admission_id ? "Admission #" + data.admission_id : "Appointment #" + data.appointment_id} · {data.status}</p>
+        </div>
+        <div className="admin-header-actions">
+          <Link className="admin-outline-button" to="/billing/visits"><ArrowLeft size={16} /> Back to visit billing</Link>
+        </div>
+      </div>
+
+      <div className="admin-metrics">
+        <Card className="admin-metric"><span className="admin-metric__icon admin-metric__icon--teal"><Receipt size={19} /></span><span className="admin-metric__label">Total</span><strong>{tsh(data.total)}</strong></Card>
+        <Card className="admin-metric"><span className="admin-metric__icon admin-metric__icon--blue"><CreditCard size={19} /></span><span className="admin-metric__label">Paid</span><strong>{tsh(data.paid)}</strong></Card>
+        <Card className="admin-metric"><span className="admin-metric__icon admin-metric__icon--amber"><ClipboardList size={19} /></span><span className="admin-metric__label">Balance</span><strong>{tsh(data.balance)}</strong></Card>
+        <Card className="admin-metric"><span className="admin-metric__icon admin-metric__icon--violet"><Search size={19} /></span><span className="admin-metric__label">Status</span><strong style={{ fontSize: "1.1rem" }}>{data.payment_status} · {data.percent}%</strong></Card>
+      </div>
+
+      {data.kind === "IPD" && user?.role === "reception" && (
+        <Card><p style={{ margin: 0 }}>{open ? "Settle and close this bill before discharge. " : "Bill closed. "}<Link to="/reception/ipd">Open IPD admissions</Link></p></Card>
+      )}
+
+      {data.review_required && (
+        <Card style={{ borderLeft: "4px solid #f59e0b" }}>
+          <p style={{ marginTop: 0 }}>Imported active visit. Reconcile existing receipts and any unlinked charges before approving this bill.</p>
+          {user?.role === "admin" && <button className="admin-primary-button" disabled={busy} onClick={() => { if (window.confirm("Have you reconciled all historical charges and payments for this visit?")) void submit({ action: "review" }); }}>Confirm reconciliation</button>}
+        </Card>
+      )}
+
+      {data.pending > 0 && <Card style={{ borderLeft: "4px solid #f59e0b" }}><p style={{ margin: 0 }}>{data.pending} charge(s) require pricing before closure.</p></Card>}
+
+      <Card className="admin-table-card">
+        <div className="admin-card-heading">
+          <div>
+            <h2>Charges</h2>
+            <p>Visit charges and pricing actions.</p>
+          </div>
+        </div>
+        <div className="admin-table-wrap">
+          <table className="admin-table">
+            <thead><tr><th>Charge</th><th>Category</th><th>Qty</th><th>Price</th><th>Action</th></tr></thead>
+            <tbody>
+              {data.charges.map((c: any) => (
+                <tr key={c.id}>
+                  <td>{c.label}</td>
+                  <td>{c.category}</td>
+                  <td>{c.quantity}</td>
+                  <td>{c.unit_price == null ? "Pending" : tsh(c.unit_price * c.quantity)}</td>
+                  <td>
+                    {open && cashier && c.unit_price == null && (
+                      <form onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); void submit({ action: "price", charge_id: c.id, unit_price: Number(f.get("price")) }); }} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        <input name="price" type="number" min="0" step="1" required placeholder="TSh" className="field__input" style={{ maxWidth: 140 }} />
+                        <button className="admin-primary-button" disabled={busy}>Set price</button>
+                      </form>
+                    )}
+                    {open && user?.role === "admin" && !data.payments.length && !c.source_key.startsWith("pharmacy_bill:") && (
+                      <button className="admin-outline-button" disabled={busy} onClick={() => { const reason = window.prompt("Reason for voiding charge"); if (reason) void submit({ action: "void", charge_id: c.id, reason }); }}>Void</button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      {open && cashier && (
+        <div className="admin-dashboard-grid">
+          <Card className="admin-chart-card">
+            <div className="admin-card-heading"><div><h2>Add charge</h2><p>Add a billable charge to this visit.</p></div></div>
+            <form onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); void submit({ action: "charge", category: f.get("category"), label: f.get("label"), quantity: Number(f.get("qty")), unit_price: Number(f.get("price")), request_key: newKey() }); }} style={{ display: "grid", gap: 10 }}>
+              <label className="admin-field"><span>Category</span><select name="category">{["consultation", "lab", "procedure", "bed", "other"].map(c => <option key={c}>{c}</option>)}</select></label>
+              <label className="admin-field"><span>Description</span><input name="label" required placeholder="Description" /></label>
+              <label className="admin-field"><span>Quantity</span><input name="qty" type="number" min="1" defaultValue="1" required /></label>
+              <label className="admin-field"><span>Unit price (TSh)</span><input name="price" type="number" min="0" step="1" required placeholder="Unit TSh" /></label>
+              <div><button className="admin-primary-button" disabled={busy}>Add charge</button></div>
+            </form>
+          </Card>
+
+          <Card className="admin-chart-card">
+            <div className="admin-card-heading"><div><h2>Record payment / deposit</h2><p>Record a payment against this bill.</p></div></div>
+            <form onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); paymentKey.current ||= newKey(); void submit({ action: "payment", amount: Number(f.get("amount")), method: f.get("method"), request_key: paymentKey.current }).then(ok => { if (ok) paymentKey.current = ""; }); }} style={{ display: "grid", gap: 10 }}>
+              <label className="admin-field"><span>Amount (TSh)</span><input name="amount" type="number" min="1" max={data.balance} step="1" required placeholder="TSh received" /></label>
+              <label className="admin-field"><span>Method</span><select name="method">{["cash", "mobile_money", "card", "bank", "insurance"].map(m => <option key={m}>{m}</option>)}</select></label>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button className="admin-primary-button" disabled={busy || data.balance <= 0 || data.review_required}>Record payment</button>
+                <button type="button" className="admin-outline-button" disabled={busy || data.pending > 0 || data.balance > 0 || data.review_required} onClick={() => void submit({ action: "close" })}>Close bill</button>
+              </div>
+            </form>
+          </Card>
+        </div>
+      )}
+
+      <VisitReceipts payments={data.payments} accountId={data.id} patientId={data.patient_id} balance={data.balance} />
+    </div>
+  );
 }
