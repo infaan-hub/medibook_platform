@@ -116,6 +116,7 @@ const DoctorAppointmentsScreen = lazyWithRetry(() => import("./screens").then((m
 const DoctorMedicalTreatmentScreen = lazyWithRetry(() => import("./screens/doctor-medical-treatment").then((m) => ({ default: m.DoctorMedicalTreatmentScreen })));
 const DoctorAvailabilityScreen = lazyWithRetry(() => import("./screens").then((m) => ({ default: m.DoctorAvailabilityScreen })));
 const DoctorPersonalScreen = lazyWithRetry(() => import("./screens").then((m) => ({ default: m.DoctorPersonalScreen })));
+const DoctorPersonalSpecialtiesScreen = lazyWithRetry(() => import("./screens").then((m) => ({ default: m.DoctorPersonalSpecialtiesScreen })));
 const DoctorOnboardingScreen = lazyWithRetry(() => import("./screens").then((m) => ({ default: m.DoctorOnboardingScreen })));
 const NotificationsScreen = lazyWithRetry(() => import("./screens").then((m) => ({ default: m.NotificationsScreen })));
 const CoordinatorScreen = lazyWithRetry(() => import("./screens/coordinator").then((m) => ({ default: m.CoordinatorScreen })));
@@ -392,6 +393,7 @@ export default function App() {
                 <Route path="/doctor/onboarding" element={<RequireRole role="doctor"><DoctorOnboardingScreen /></RequireRole>} />
                 <Route path="/doctor/dashboard" element={<RequireRole role="doctor"><DoctorDashboardScreen /></RequireRole>} />
                 <Route path="/doctor/personal" element={<RequireRole role="doctor"><DoctorPersonalScreen /></RequireRole>} />
+                <Route path="/doctor/personal/specialties" element={<RequireRole role="doctor"><DoctorPersonalSpecialtiesScreen /></RequireRole>} />
                 <Route path="/doctor/appointments" element={<RequireRole role="doctor"><DoctorAppointmentsScreen /></RequireRole>} />
                 <Route path="/doctor/appointments/:id" element={<RequireRole role="doctor"><AppointmentDetailScreen /></RequireRole>} />
                 <Route path="/doctor/work/visits" element={<RequireRole role="doctor"><VisitWorkspaceScreen /></RequireRole>} />

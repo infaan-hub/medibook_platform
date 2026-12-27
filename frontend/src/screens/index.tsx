@@ -51,7 +51,7 @@ export function doctorCardImage(doctor: Pick<DoctorProfile, "profile_image">): s
   return resolveDoctorImage(doctor.profile_image);
 }
 
-export { DoctorAvailabilityScreen, DoctorProfileScreen, DoctorPersonalScreen } from "./doctor";
+export { DoctorAvailabilityScreen, DoctorProfileScreen, DoctorPersonalScreen, DoctorPersonalSpecialtiesScreen } from "./doctor";
 export { DoctorOnboardingScreen } from "./doctor-onboarding";
 export { DoctorDashboardScreen, DoctorAppointmentsScreen } from "./doctor-dashboard";
 export { DoctorMedicalTreatmentScreen } from "./doctor-medical-treatment";

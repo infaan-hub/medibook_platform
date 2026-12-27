@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
 import { formatDate } from "../lib/intl";
@@ -22,6 +22,7 @@ import {
 } from "../api/doctors";
 import { uploadProfileImage } from "../api/auth";
 import { listSpecialties } from "../api/specialties";
+
 import { ApiError } from "../api/client";
 import type {
   AvailabilityBreak,
@@ -190,17 +191,11 @@ function DoctorCardPreview({ profile }: { profile: DoctorProfile }) {
           </p>
         )}
 
-        {/* Inside the card: ALL selected specialties with meanings */}
-        {specialties.length > 0 && (
-          <div className="doc-preview-card__specialties">
-            {specialties.map((s) => (
-              <span key={s.id} className="doctor-specialty-tag doctor-specialty-tag--small">
-                <span className="doctor-specialty-tag__name">{s.name}</span>
-                <span className="doctor-specialty-tag__medical">{specialtyLabel(s, i18n.language)}</span>
-              </span>
-            ))}
-          </div>
-        )}
+        <div className="doc-preview-card__specialties">
+          <Link to="/doctor/personal/specialties" className="btn btn--secondary">
+            {t("doctor.viewMySpecialties", "View my specialties")}
+          </Link>
+        </div>
 
         <div className="doc-preview-card__meta">
           <span className="doc-preview-card__meta-item">
@@ -252,7 +247,6 @@ export function DoctorPersonalScreen() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [allSpecialties, setAllSpecialties] = useState<Specialty[]>([]);
   const [selectedSpecialtyIds, setSelectedSpecialtyIds] = useState<number[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -278,18 +272,7 @@ export function DoctorPersonalScreen() {
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  // Full specialty catalog with meanings for the picker.
-  useEffect(() => {
-    listSpecialties(1, 100)
-      .then((response) => setAllSpecialties(response.data.results))
-      .catch(() => {});
-  }, []);
 
-  function toggleSpecialty(id: number) {
-    setSelectedSpecialtyIds((current) =>
-      current.includes(id) ? current.filter((x) => x !== id) : [...current, id]
-    );
-  }
 
   function update(name: string, value: string) {
     setForm((current) => ({ ...current, [name]: value }));
@@ -524,36 +507,16 @@ export function DoctorPersonalScreen() {
             <TextField id="doc-phone" label={t("doctor.phoneOnCard")} value={form.phone} error={fieldErrors.phone} onChange={(e) => update("phone", e.target.value)} />
           </div>
 
-          {/* Specialty picker - list of all specialties with their meanings */}
+          {/* Specialty selection moved to dedicated page */}
           <div className="specialty-picker" role="group" aria-label={t("doctor.yourSpecialties")}>
             <p className="field__label">{t("doctor.yourSpecialties")}</p>
             <p className="page__subtitle">
               {t("doctor.specialtiesDesc")}
             </p>
-            <div className="specialty-picker__grid">
-              {allSpecialties.length === 0 && <Skeleton lines={3} />}
-              {allSpecialties.map((s) => {
-                const localized = localizeSpecialty(s, i18n.language);
-                const active = selectedSpecialtyIds.includes(s.id);
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    className={`specialty-picker__item${active ? " specialty-picker__item--active" : ""}`}
-                    aria-pressed={active}
-                    onClick={() => toggleSpecialty(s.id)}
-                  >
-                    <span className="specialty-picker__check" aria-hidden="true">
-                      <Check size={12} />
-                    </span>
-                    <span className="specialty-picker__name">{localized.name}</span>
-                    {localized.patient_friendly_name && (
-                      <span className="specialty-picker__friendly">{localized.patient_friendly_name}</span>
-                    )}
-                    {localized.description && <span className="specialty-picker__desc">{localized.description}</span>}
-                  </button>
-                );
-              })}
+            <div className="form__actions">
+              <Link to="/doctor/personal/specialties" className="btn btn--secondary">
+                {t("doctor.manageSpecialties", "Manage specialties")}
+              </Link>
             </div>
             {fieldErrors.specialties && <p className="field__error">{fieldErrors.specialties}</p>}
           </div>
@@ -578,6 +541,93 @@ export function DoctorPersonalScreen() {
         <Button variant="secondary" loading={uploading} onClick={() => fileInputRef.current?.click()}>
           {t("doctor.uploadPhoto")}
         </Button>
+      </Card>
+    </div>
+  );
+}
+
+export function DoctorPersonalSpecialtiesScreen() {
+  const { t, i18n } = useTranslation();
+  const { notify } = useToast();
+  const navigate = useNavigate();
+  const [profile, setProfile] = useState<DoctorProfile | null>(null);
+  const [allSpecialties, setAllSpecialties] = useState<Specialty[]>([]);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    Promise.all([getMyDoctorProfile(), listSpecialties(1, 100)])
+      .then(([profileRes, specsRes]) => {
+        setProfile(profileRes.data);
+        setSelected((profileRes.data.specialties ?? []).map((s) => s.id));
+        setAllSpecialties(specsRes.data.results);
+      })
+      .catch((e: unknown) => setError(message(e)))
+      .finally(() => setLoading(false));
+  }, []);
+
+  function toggle(id: number) {
+    setSelected((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]));
+  }
+
+  async function onConfirm() {
+    setSaving(true);
+    try {
+      await updateMyDoctorProfile({ specialties: selected });
+      notify("success", t("doctor.specialtiesUpdated", "Specialties updated."));
+      navigate("/doctor/personal");
+    } catch (e: unknown) {
+      notify("error", message(e));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (error) return <div className="page"><ErrorState message={error} onRetry={() => window.location.reload()} /></div>;
+  if (loading || !profile) return <div className="page"><Skeleton lines={6} /></div>;
+
+  return (
+    <div className="page">
+      <Link to="/doctor/personal"><ArrowLeft size={16} /> {t("doctor.editPersonalCard")}</Link>
+      <h1 className="page__title">{t("doctor.yourSpecialties")}</h1>
+      <p className="page__subtitle">{t("doctor.specialtiesDesc")}</p>
+
+      <Card>
+        <div className="specialty-picker" role="group" aria-label={t("doctor.yourSpecialties")}>
+          <div className="specialty-picker__grid">
+            {allSpecialties.map((s) => {
+              const localized = localizeSpecialty(s, i18n.language);
+              const active = selected.includes(s.id);
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`specialty-picker__item${active ? " specialty-picker__item--active" : ""}`}
+                  aria-pressed={active}
+                  onClick={() => toggle(s.id)}
+                >
+                  <span className="specialty-picker__check" aria-hidden="true">
+                    <Check size={12} />
+                  </span>
+                  <span className="specialty-picker__name">{localized.name}</span>
+                  {localized.patient_friendly_name && (
+                    <span className="specialty-picker__friendly">{localized.patient_friendly_name}</span>
+                  )}
+                  {localized.description && <span className="specialty-picker__desc">{localized.description}</span>}
+                </button>
+              );
+            })}
+          </div>
+          {allSpecialties.length === 0 && <EmptyState title={t("doctor.noSpecialties", "No specialties available")} />}
+        </div>
+        <div className="form__actions">
+          <Link to="/doctor/personal" className="btn btn--secondary">{t("common.cancel", "Cancel")}</Link>
+          <Button loading={saving} onClick={() => void onConfirm()}>
+            {t("doctor.confirmSpecialties", "Confirm")}
+          </Button>
+        </div>
       </Card>
     </div>
   );
