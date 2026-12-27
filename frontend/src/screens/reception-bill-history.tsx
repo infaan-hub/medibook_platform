@@ -1,0 +1,87 @@
+﻿import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { apiGet } from "../api/client";
+import { billingList } from "../lib/visit-billing-view";
+import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
+import { Receipt } from "lucide-react";
+
+const tsh = (v: number) => "TSh " + Number(v || 0).toLocaleString();
+
+export function ReceptionBillHistoryScreen() {
+  const navigate = useNavigate();
+  const [rows, setRows] = useState<any[] | null>(null);
+  const [error, setError] = useState("");
+  const [q, setQ] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const res = await apiGet<any>("/visit-billing/");
+      const list = billingList(res.data);
+      setRows(list.filter((b: any) => {
+        const pct = Number(b.percent ?? 0);
+        const status = String(b.payment_status || "").toLowerCase();
+        return status === "paid" || status === "partial" || pct > 0 || Number(b.paid || 0) > 0 || Number(b.balance || 0) > 0;
+      }));
+      setError("");
+    } catch (e: any) {
+      setError(e.message || "Could not load bill history.");
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const term = q.trim().toLowerCase();
+  const filtered = (rows || []).filter((b: any) => !term || `${b.kind} ${b.admission_id ?? ""} ${b.appointment_id ?? ""} ${b.patient_id ?? ""} ${b.payment_status ?? ""} ${b.percent ?? ""}`.toLowerCase().includes(term));
+
+  return (
+    <div className="admin-workspace">
+      <div className="admin-page-header">
+        <div>
+          <p className="admin-eyebrow">Reception</p>
+          <h1>Patient bill history</h1>
+          <p>Patients with paid or unfinished bills. View payment progress by percentage.</p>
+        </div>
+      </div>
+
+      <Card className="admin-table-card">
+        <div className="admin-card-heading">
+          <div>
+            <h2>Bill history</h2>
+            <p>Paid and unfinished patient bills.</p>
+          </div>
+        </div>
+
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16, alignItems: "center" }}>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search patient..." style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10, width: "min(260px,100%)" }} />
+        </div>
+
+        {error ? <ErrorState message={error} onRetry={() => void load()} /> : !rows ? <Skeleton lines={5} /> : !filtered.length ? (
+          <EmptyState icon={<Receipt size={28} />} title="No bill history found" description={q ? "Try a different search." : "Paid or unfinished bills will appear here."} />
+        ) : (
+          <div className="admin-table-wrap">
+            <table className="admin-table doctor-prescription-list__table">
+              <thead><tr><th>Visit</th><th>Patient ID</th><th>Total</th><th>Paid</th><th>Balance</th><th>Payment %</th><th>Status</th></tr></thead>
+              <tbody>
+                {filtered.map((b: any) => {
+                  const to = "/billing/visits/" + b.id;
+                  const pct = Math.max(0, Math.min(100, Number(b.percent || 0)));
+                  return (
+                    <tr key={b.id} className="doctor-prescription-list__row" role="link" tabIndex={0} onClick={() => navigate(to)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate(to); } }}>
+                      <td>{b.kind} #{b.admission_id ?? b.appointment_id}</td>
+                      <td>{b.patient_id}</td>
+                      <td>{tsh(Number(b.total || 0))}</td>
+                      <td>{tsh(Number(b.paid || 0))}</td>
+                      <td>{tsh(Number(b.balance || 0))}</td>
+                      <td>{pct}%</td>
+                      <td style={{ textTransform: "capitalize" }}>{String(b.payment_status || "").replace(/_/g, " ")}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}

@@ -141,6 +141,7 @@ const NurseTreatmentAssessScreen = lazyWithRetry(() => import("./screens/nurse-t
 const PharmacyScreen = lazyWithRetry(() => import("./screens/pharmacy").then((m) => ({ default: m.PharmacyScreen })));
 const VisitBillingScreen = lazyWithRetry(() => import("./screens/visit-billing").then((m) => ({ default: m.VisitBillingScreen })));
 const ReceptionPharmacyBillingScreen = lazyWithRetry(() => import("./screens/reception-pharmacy-billing").then((m) => ({ default: m.ReceptionPharmacyBillingScreen })));
+const ReceptionBillHistoryScreen = lazyWithRetry(() => import("./screens/reception-bill-history").then((m) => ({ default: m.ReceptionBillHistoryScreen })));
 const MyVisitBillsScreen = lazyWithRetry(() => import("./screens/my-visit-bills").then(m => ({ default: m.MyVisitBillsScreen })));
 const VisitWorkspaceScreen = lazyWithRetry(() => import("./screens/visit-workspace").then(m => ({ default: m.VisitWorkspaceScreen })));
 const AppointmentCheckInScreen = lazyWithRetry(() => import("./screens/visit-workspace").then(m => ({ default: m.AppointmentCheckInScreen })));
@@ -443,7 +444,8 @@ export default function App() {
                 <Route path="/reception/walk-in/doctor" element={<RequireRole role="reception"><ReceptionDashboardScreen section="walk-in-doctor" /></RequireRole>} />
                 <Route path="/reception/queue" element={<RequireRole role="reception"><ReceptionDashboardScreen section="queue" /></RequireRole>} />
                 <Route path="/reception/queue/:id" element={<RequireRole role="reception"><ReceptionQueueDetailScreen /></RequireRole>} />
-                <Route path="/reception/ipd" element={<RequireRole role="reception"><ReceptionIpdScreen /></RequireRole>} />
+                <Route path="/reception/bill-history" element={<RequireRole role="reception"><ReceptionBillHistoryScreen /></RequireRole>} />
+            <Route path="/reception/ipd" element={<RequireRole role="reception"><ReceptionIpdScreen /></RequireRole>} />
                 <Route path="/ipd/admission" element={<RequireRole role="reception"><IpdAdmissionListScreen /></RequireRole>} />
                 <Route path="/ipd/admission/new" element={<RequireRole role="reception"><IpdAdmitFormScreen /></RequireRole>} />
                 <Route path="/ipd/admission/patient-new" element={<RequireRole role="reception"><IpdPatientNewScreen /></RequireRole>} />

@@ -109,7 +109,6 @@ export function navItemsFor(user: User | null): NavItem[] {
   }
   if (user?.role === "coordinator") {
     return [
-      { to: "/work/visits", label: "Patient flow", icon: <ClipboardList size={20} /> },
       { to: "/coordinator/dashboard", label: "Coordinator dashboard", labelKey: "nav.coordinatorDashboard", icon: <LayoutDashboard size={20} /> },
       { to: "/coordinator/lab", label: "Lab", icon: <FlaskConical size={20} /> },
       { to: "/coordinator/doctors", label: "Doctors", labelKey: "nav.doctors", icon: <Stethoscope size={20} /> },
@@ -138,10 +137,10 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/reception/walk-in", label: "Walk-in", labelKey: "nav.receptionWalkIn", icon: <Stethoscope size={20} /> },
       { to: "/reception/queue", label: "Queue", labelKey: "nav.receptionQueue", icon: <Clock size={20} /> },
       { to: "/reception/check-in", label: "Appointment check-in", icon: <Calendar size={20} /> },
-      { to: "/work/visits", label: "Patient flow", icon: <ClipboardList size={20} /> },
       { to: "/billing/visits", label: "Visit billing", icon: <ClipboardList size={20} /> },
       { to: "/reception/pharmacy-billing/medicine", label: "Medicine bills", icon: <ClipboardList size={20} /> },
       { to: "/reception/pharmacy-billing/procedures", label: "Procedure bills", icon: <Activity size={20} /> },
+      { to: "/reception/bill-history", label: "Patient bill history", icon: <ClipboardList size={20} /> },
       { to: "/reception/ipd", label: "IPD", labelKey: "nav.receptionIpd", icon: <BedDouble size={20} /> },
       { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
     ];
