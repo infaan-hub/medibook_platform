@@ -98,7 +98,12 @@ export async function visitBillDetail(actor: AuthUser, id: number) {
 export async function listVisitBills(actor: AuthUser) {
   if (!billingRoles.includes(actor.role)) throw forbidden();
   const rows = await prisma.visitAccount.findMany({ include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });
-  return rows.map(row => ({ id: row.id, patient_id: row.patient_id, kind: row.kind, appointment_id: row.appointment_id, admission_id: row.admission_id, status: row.status, review_required: row.review_required, ...summarizeBill(row) }));
+  const patients = await prisma.user.findMany({
+    where: { id: { in: [...new Set(rows.map(r => r.patient_id))] } },
+    select: { id: true, first_name: true, last_name: true, username: true },
+  });
+  const names = new Map(patients.map(p => [p.id, [p.first_name, p.last_name].filter(Boolean).join(" ") || p.username || "Patient"]));
+  return rows.map(row => ({ id: row.id, patient_id: row.patient_id, patient_name: names.get(row.patient_id) || "Patient", kind: row.kind, appointment_id: row.appointment_id, admission_id: row.admission_id, status: row.status, review_required: row.review_required, ...summarizeBill(row) }));
 }
 
 /** Pharmacy and procedure charges grouped by their actual visit. */
