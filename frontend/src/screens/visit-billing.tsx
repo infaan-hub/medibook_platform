@@ -1,9 +1,9 @@
 ﻿import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { apiGet, apiPost } from "../api/client";
-import { checkIn } from "../api/queue";
 import { useSession, useToast } from "../state/app-context";
 import { VisitReceipts } from "../components/VisitReceipts";
+import { billingDetail, billingList } from "../lib/visit-billing-view";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
 import { ArrowLeft, ClipboardList, CreditCard, Printer, Receipt, Search } from "lucide-react";
 
@@ -28,9 +28,14 @@ export function VisitBillingScreen() {
   const load = useCallback(async () => {
     try {
       const res = await fetchBill(id);
-      setData(res.data);
-      if (!id && user?.role === "admin") setTariffs((await apiGet<any>("/visit-billing/?scope=tariffs")).data ?? []);
-      if (!id && (user?.role === "reception" || user?.role === "admin")) setCheckIns((await apiGet<any>("/visit-billing/?scope=checkins")).data ?? []);
+      const bill = id ? billingDetail(res.data) : billingList(res.data);
+      if (!id && user?.role === "admin") {
+        const value = (await apiGet<any>("/visit-billing/?scope=tariffs")).data;
+        if (!Array.isArray(value) || value.some(t => !t || typeof t.code !== "string")) throw new Error("Could not load tariffs. Please retry.");
+        setTariffs(value);
+      }
+      if (!id && (user?.role === "reception" || user?.role === "admin")) setCheckIns(billingList((await apiGet<any>("/visit-billing/?scope=checkins")).data));
+      setData(bill);
       setError("");
     } catch (e: any) { setError(e.message || "Could not load visit bills."); }
   }, [id, user?.role]);
@@ -68,34 +73,6 @@ export function VisitBillingScreen() {
             <p>One bill per appointment, walk-in or admission.</p>
           </div>
         </div>
-
-        {cashier && checkIns.length > 0 && (
-          <Card className="admin-table-card">
-            <div className="admin-card-heading">
-              <div>
-                <h2>Appointment check-in</h2>
-                <p>Accepted appointments waiting for check-in.</p>
-              </div>
-            </div>
-            <div className="admin-table-wrap">
-              <table className="admin-table">
-                <thead><tr><th>Patient</th><th>Time</th><th>Appointment</th><th>Action</th></tr></thead>
-                <tbody>
-                  {checkIns.map((a: any) => (
-                    <tr key={a.id}>
-                      <td>{[a.patient?.first_name, a.patient?.last_name].filter(Boolean).join(" ") || a.patient?.username || "Patient"}</td>
-                      <td>{a.start_time || "-"}</td>
-                      <td>#{a.id}</td>
-                      <td>
-                        <button className="btn btn--secondary btn--sm" disabled={busy} onClick={async () => { setBusy(true); try { await checkIn(a.id); notify("success", "Checked in. Visit bill opened."); await load(); } catch (e: any) { notify("error", e.message); } finally { setBusy(false); } }}>Check in</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-        )}
 
         <Card className="admin-table-card">
           <div className="admin-card-heading">
@@ -214,7 +191,7 @@ export function VisitBillingScreen() {
                         <button className="admin-primary-button visit-bill-price-form__btn" disabled={busy}>Set price</button>
                       </form>
                     )}
-                    {open && user?.role === "admin" && !data.payments.length && !c.source_key.startsWith("pharmacy_bill:") && (
+                    {open && user?.role === "admin" && !data.payments.length && typeof c.source_key === "string" && !c.source_key.startsWith("pharmacy_bill:") && (
                       <button className="admin-outline-button" disabled={busy} onClick={() => { const reason = window.prompt("Reason for voiding charge"); if (reason) void submit({ action: "void", charge_id: c.id, reason }); }}>Void</button>
                     )}
                   </td>
@@ -256,3 +233,4 @@ export function VisitBillingScreen() {
     </div>
   );
 }
+
