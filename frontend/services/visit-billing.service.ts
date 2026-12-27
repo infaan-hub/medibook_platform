@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { badRequest, conflict, forbidden, notFound } from "@/lib/errors";
 import type { AuthUser } from "@/lib/auth";
 import { summarizeBill } from "@/lib/visit-billing-math";
+import { chargePayments } from "@/lib/visit-charge-payments";
 
 type Tx = any;
 type Context = { appointmentId?: number | null; admissionId?: number | null };
@@ -100,6 +101,78 @@ export async function listVisitBills(actor: AuthUser) {
   return rows.map(row => ({ id: row.id, patient_id: row.patient_id, kind: row.kind, appointment_id: row.appointment_id, admission_id: row.admission_id, status: row.status, review_required: row.review_required, ...summarizeBill(row) }));
 }
 
+/** Pharmacy and procedure charges grouped by their actual visit. */
+export async function listReceptionPharmacyCharges(actor: AuthUser, category: string) {
+  if (!billingRoles.includes(actor.role)) throw forbidden();
+  if (!["all", "medicine", "procedure"].includes(category)) throw badRequest("Invalid charge category.");
+  const categories = category === "all" ? ["medicine", "procedure"] : [category];
+  const accounts = await prisma.visitAccount.findMany({
+    where: { charges: { some: { category: { in: categories } } } },
+    include: { charges: { orderBy: { id: "asc" } }, payments: true },
+    orderBy: { id: "desc" }, take: 200,
+  });
+  const patients = await prisma.user.findMany({
+    where: { id: { in: [...new Set(accounts.map(a => a.patient_id))] } },
+    select: { id: true, first_name: true, last_name: true, username: true },
+  });
+  const names = new Map(patients.map(p => [p.id, [p.first_name, p.last_name].filter(Boolean).join(" ") || p.username]));
+  const pharmacyBillIds = accounts.flatMap(a => a.charges
+    .filter(c => categories.includes(c.category) && /^pharmacy_bill:\d+$/.test(c.source_key))
+    .map(c => Number(c.source_key.split(":")[1])));
+  const pharmacyBills = pharmacyBillIds.length ? await prisma.pharmacyBill.findMany({
+    where: { id: { in: pharmacyBillIds } },
+    include: { dispense: { include: { items: { include: { medicine: true } } } }, equipment_usages: { include: { equipment: true } } },
+  }) : [];
+  const billsById = new Map(pharmacyBills.map(b => [b.id, b]));
+  const rows = accounts.flatMap(account => {
+    const allocations = chargePayments(account.charges, account.payments);
+    return account.charges.filter(c => categories.includes(c.category)).map(c => {
+      const total = c.unit_price === null ? null : c.quantity * c.unit_price;
+      const paid = allocations.get(c.id) || 0;
+      const bill = c.source_key.startsWith("pharmacy_bill:") ? billsById.get(Number(c.source_key.split(":")[1])) : null;
+      return {
+        id: c.id, legacy_bill_id: null as number | null, account_id: account.id, patient_id: account.patient_id,
+        patient_name: names.get(account.patient_id) || "Patient", kind: account.kind,
+        appointment_id: account.appointment_id, admission_id: account.admission_id,
+        category: c.category, label: c.label, quantity: c.quantity, total, paid,
+        items: bill ? (c.category === "procedure"
+          ? bill.equipment_usages.map(u => ({ name: u.equipment.name, quantity: u.quantity, total: u.total_price }))
+          : bill.dispense.items.map(i => ({ name: i.medicine.name, quantity: i.quantity, total: i.total_price }))) : [],
+        balance: total === null ? null : Math.max(0, total - paid),
+        status: total === null ? "pricing_pending" : paid >= total ? "paid" : paid > 0 ? "partial" : "unpaid",
+        can_pay: account.status === "open" && !account.review_required,
+      };
+    });
+  });
+  // Older pharmacy bills may predate visit accounts. Keep them visible until reconciled.
+  const legacy = await prisma.pharmacyBill.findMany({
+    include: { dispense: { include: { patient: true, items: { include: { medicine: true } } } }, equipment_usages: { include: { equipment: true } } },
+    orderBy: { id: "desc" }, take: 200,
+  });
+  const linked = legacy.length ? await prisma.visitCharge.findMany({
+    where: { source_key: { in: legacy.map(b => `pharmacy_bill:${b.id}`) } }, select: { source_key: true },
+  }) : [];
+  const linkedKeys = new Set(linked.map(c => c.source_key));
+  const oldRows = legacy.filter(b => !linkedKeys.has(`pharmacy_bill:${b.id}`))
+    .filter(b => category === "all" || (category === "medicine" ? b.dispense.items.length > 0 : b.equipment_usages.length > 0))
+    .map(b => {
+      const patient = b.dispense.patient;
+      return {
+        id: -b.id, legacy_bill_id: b.id, account_id: 0, patient_id: b.patient_id ?? b.dispense.patient_id ?? 0,
+        patient_name: patient ? [patient.first_name, patient.last_name].filter(Boolean).join(" ") || patient.username : "Patient",
+        kind: b.dispense.admission_id ? "IPD" : "OPD", appointment_id: b.dispense.appointment_id, admission_id: b.dispense.admission_id,
+        category: category === "procedure" ? "procedure" : "medicine", label: `Legacy bill #${b.id}`, quantity: 1,
+        total: b.total_amount, paid: b.paid_amount, balance: Math.max(0, b.total_amount - b.paid_amount),
+        status: b.status, can_pay: b.status !== "paid",
+        items: [
+          ...b.dispense.items.filter(() => category !== "procedure").map(i => ({ name: i.medicine.name, quantity: i.quantity, total: i.total_price })),
+          ...b.equipment_usages.filter(() => category !== "medicine").map(i => ({ name: i.equipment.name, quantity: i.quantity, total: i.total_price })),
+        ],
+      };
+    });
+  return [...rows, ...oldRows];
+}
+
 /** Patient-facing bill history, including receipts for the signed-in patient. */
 export async function myVisitBills(actor: AuthUser, id?: number) {
   if (actor.role !== "patient") throw forbidden();
@@ -179,7 +252,11 @@ async function lockAccount(tx: Tx, id: number) {
 export async function recordVisitPayment(actor: AuthUser, id: number, body: any) {
   if (!cashierRoles.includes(actor.role)) throw forbidden("Reception or an administrator must record payments.");
   const amount = money(body?.amount);
-  const key = String(body?.request_key ?? "");
+  const rawKey = String(body?.request_key ?? "");
+  const chargeId = body?.charge_id == null ? null : validId(body.charge_id);
+  if (body?.charge_id != null && !chargeId) throw badRequest("Invalid charge.");
+  if (rawKey.startsWith("charge_")) throw badRequest("Invalid payment reference.");
+  const key = chargeId ? `charge_${chargeId}_${rawKey}` : rawKey;
   const method = String(body?.method ?? "");
   if (!amount || !/^[a-zA-Z0-9_-]{8,100}$/.test(key) || !["cash", "mobile_money", "card", "insurance", "bank"].includes(method)) throw badRequest("Enter a payment amount, method and reference.");
   await syncBedCharges(id);
@@ -193,6 +270,12 @@ export async function recordVisitPayment(actor: AuthUser, id: number, body: any)
     }
     const totals = summarizeBill(account);
     if (amount > totals.balance) throw badRequest("Payment exceeds the priced balance.");
+    if (chargeId) {
+      const charge = account.charges.find((c: any) => c.id === chargeId);
+      if (!charge || !["medicine", "procedure"].includes(charge.category) || charge.unit_price === null) throw badRequest("Select a priced medicine or procedure charge.");
+      const allocated = chargePayments(account.charges, account.payments).get(chargeId) || 0;
+      if (amount > charge.quantity * charge.unit_price - allocated) throw badRequest("Payment exceeds this charge's balance.");
+    }
     return tx.visitPayment.create({ data: { account_id: id, request_key: key, amount, method, received_by: actor.id } });
   });
 }

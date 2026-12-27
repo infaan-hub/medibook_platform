@@ -12,6 +12,7 @@ const db = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/db", () => ({ prisma: db }));
 import { closeVisitBill, recordVisitPayment, myVisitBills, staffVisitWorklist } from "@/services/visit-billing.service";
+import { chargePayments } from "@/lib/visit-charge-payments";
 
 const cashier = { id: 12, role: "reception" } as any;
 const account = { id: 1, kind: "OPD", status: "open", review_required: false, appointment_id: null,
@@ -75,5 +76,31 @@ describe("visit pages", () => {
       where: expect.objectContaining({ OR: [{ appointment_id: { in: [] } }, { admission_id: { in: [3] } }] }),
     }));
     expect(rows[0]).toMatchObject({ patient_name: "A Patient", task_ids: [8] });
+  });
+});
+
+describe("pharmacy charge payments", () => {
+  const charges = [
+    { id: 1, quantity: 1, unit_price: 5000 },
+    { id: 2, quantity: 2, unit_price: 3000 },
+    { id: 3, quantity: 1, unit_price: null },
+  ];
+  it("allocates a targeted procedure payment without marking the medicine paid", () => {
+    const paid = chargePayments(charges, [{ amount: 6000, request_key: "charge_2_payment-123" }]);
+    expect([...paid]).toEqual([[1, 0], [2, 6000], [3, 0]]);
+  });
+  it("allocates general payments after targeted payments", () => {
+    const paid = chargePayments(charges, [
+      { amount: 2000, request_key: "payment-123" },
+      { amount: 4000, request_key: "charge_2_payment-456" },
+    ]);
+    expect([...paid]).toEqual([[1, 2000], [2, 4000], [3, 0]]);
+  });
+  it("rejects payment above the selected charge balance", async () => {
+    db.visitAccount.findUnique.mockResolvedValue({ ...account, charges: [
+      { id: 1, category: "medicine", quantity: 1, unit_price: 5000 },
+      { id: 2, category: "procedure", quantity: 1, unit_price: 3000 },
+    ] });
+    await expect(recordVisitPayment(cashier, 1, { charge_id: 2, amount: 4000, method: "cash", request_key: "payment-123" })).rejects.toThrow(/charge's balance/);
   });
 });
