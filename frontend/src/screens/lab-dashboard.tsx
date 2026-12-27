@@ -342,56 +342,6 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
     {error && <ErrorState message={error} onRetry={() => void load()} />}
     {loading ? <Skeleton lines={6} /> : <>
       {showDashboardAnalytics && <>
-        <div className="admin-metrics">
-          <MetricCard
-            label="Pending"
-            value={stats.pending}
-            detail="Ordered / in progress"
-            tone="admin-metric__icon--amber"
-            icon={<Clock3 size={19} />}
-            viz={<>
-              <MiniBar
-                percent={pendingShare}
-                gradient={LAB_STATUS_META.pending.gradient}
-                label={`${pendingShare}% of all orders pending`}
-              />
-              <span className="lab-kpi-caption">{pendingShare}% of all orders · awaiting result</span>
-            </>}
-          />
-          <MetricCard
-            label="Resulted"
-            value={stats.resulted}
-            detail="Results entered/verified"
-            tone="admin-metric__icon--teal"
-            icon={<CheckCircle2 size={19} />}
-            viz={<>
-              <MiniBar
-                percent={resultedShare}
-                gradient={LAB_STATUS_META.resulted.gradient}
-                label={`${resultedShare}% of all orders resulted`}
-              />
-              <span className="lab-kpi-caption">{resultedShare}% completion rate</span>
-            </>}
-          />
-          <MetricCard
-            label="Cancelled"
-            value={stats.cancelled}
-            detail="Cancelled orders"
-            tone="admin-metric__icon--rose"
-            icon={<XCircle size={19} />}
-            viz={<>
-              <MiniBar
-                percent={cancelledShare}
-                gradient={LAB_STATUS_META.cancelled.gradient}
-                label={`${cancelledShare}% of all orders cancelled`}
-              />
-              <span className="lab-kpi-caption">
-                {stats.cancelled > 0 ? `${cancelledShare}% of all orders` : "No cancellations"}
-              </span>
-            </>}
-          />
-        </div>
-
         <div className="lab-analytics-grid">
           <Card className="admin-chart-card lab-status-card">
             <div className="admin-card-heading">
