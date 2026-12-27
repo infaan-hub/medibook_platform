@@ -27,6 +27,7 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
   const [reports, setReports] = useState<any>(null);
   const [audit, setAudit] = useState<any[]>([]);
   const [q, setQ] = useState("");
+  const [prescriptionSearch, setPrescriptionSearch] = useState("");
 
   const [batchForm, setBatchForm] = useState<any>({ medicine_id:"", batch_number:"", expiry_date:"", quantity:"0", received_qty:"0", location:"", supplier:"", purchase_price:"0" });
   const [dispenseForm, setDispenseForm] = useState<any>({ type: section === "dispensing-ipd" ? "IPD" : "OPD", patient_id:"", admission_id:"", prescription_id:"", notes:"", medicine_id:"", batch_id:"", quantity:"1", unit_price:"" });
@@ -288,15 +289,22 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
           if (p.created_at && (!g.latest || new Date(p.created_at) > new Date(g.latest))) g.latest = p.created_at;
         }
         for (const g of seen.values()) groups.push(g);
+        const term = prescriptionSearch.trim().toLowerCase();
+        const filteredGroups = term ? groups.filter((g:any) => String(g.patient_name || "").toLowerCase().includes(term)) : groups;
         return (
           <Card className="admin-table-card">
-            <div className="admin-card-heading"><div><h2>Prescription management</h2><p>Tap a patient row to view prescription details.</p></div></div>
-            {groups.length === 0 ? <EmptyState title="No pending prescriptions" description="Confirmed prescriptions are in Billing." /> : (
+            <div className="admin-card-heading">
+              <div><h2>Prescription management</h2><p>Tap a patient row to view prescription details.</p></div>
+              <div style={{display:"flex",gap:8,alignItems:"center"}}>
+                <input value={prescriptionSearch} onChange={(e)=>setPrescriptionSearch(e.target.value)} placeholder="Search patient..." style={{padding:"10px 12px",border:"1px solid #dbe3ef",borderRadius:10,width:"min(220px,100%)"}} />
+              </div>
+            </div>
+            {groups.length === 0 ? <EmptyState title="No pending prescriptions" description="Confirmed prescriptions are in Billing." /> : filteredGroups.length === 0 ? <EmptyState title="No matching patient" description="Try a different patient name." /> : (
               <div className="admin-table-wrap">
                 <table className="admin-table doctor-prescription-list__table">
                   <thead><tr><th>Patient</th><th>Doctor</th><th>Prescriptions</th><th>Latest</th></tr></thead>
                   <tbody>
-                    {groups.map((g:any) => {
+                    {filteredGroups.map((g:any) => {
                       const to = `/doctor/prescriptions/${encodeURIComponent(String(g.patient_id ?? g.patient_name ?? g.key))}`;
                       return (
                         <tr key={g.key} className="doctor-prescription-list__row" role="link" tabIndex={0} onClick={() => { window.location.assign(to); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); window.location.assign(to); } }}>
