@@ -58,25 +58,29 @@ export function IpdNursePatientDetailScreen() {
       </div>
 
       <div className="admin-dashboard-grid">
-        <Card className="admin-chart-card">
-          <div className="admin-card-heading"><div><h2>Inpatient information</h2><p>Admission and patient details.</p></div>
-            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <Card className="admin-chart-card ipd-info-card">
+          <div className="admin-card-heading ipd-info-card__heading">
+            <div>
+              <h2>Inpatient information</h2>
+              <p>Admission and patient details.</p>
+            </div>
+            <div className="ipd-info-card__actions">
               <span className={`admin-status-pill ${admission.status === "admitted" ? "is-confirmed" : "is-cancelled"}`}>{admission.status === "admitted" ? "Admitted" : "Discharged / Gone"}</span>
               {admission.status === "admitted" && admission.discharge_request_status === "pending_doctor" ? <span className="admin-status-pill is-pending">Waiting doctor approval</span> : null}
               {(admission.status === "admitted" && (admission.discharge_request_status === "pending_reception" || admission.discharge_request_status === "pending")) ? <span className="admin-status-pill is-pending">Waiting reception approval</span> : null}
               {admission.status === "admitted" && (admission.discharge_request_status === "rejected" || admission.discharge_request_status === "rejected_by_doctor" || admission.discharge_request_status === "rejected_by_reception") ? <span className="admin-status-pill is-cancelled">Discharge rejected</span> : null}
-              {admission.status === "admitted" && !["pending","pending_doctor","pending_reception"].includes(String(admission.discharge_request_status ?? "")) ? <button className="admin-outline-button" type="button" disabled={requestingDischarge} onClick={() => void onRequestDischarge()}>{requestingDischarge ? "Requesting..." : "Request discharge"}</button> : null}
+              {admission.status === "admitted" && !["pending","pending_doctor","pending_reception"].includes(String(admission.discharge_request_status ?? "")) ? <button className="admin-outline-button ipd-info-card__btn" type="button" disabled={requestingDischarge} onClick={() => void onRequestDischarge()}>{requestingDischarge ? "Requesting..." : "Request discharge"}</button> : null}
             </div>
           </div>
-          <div className="admin-form-grid">
-            <div><div className="admin-eyebrow">Patient name</div><div>{admission.patient_name}</div></div>
-            <div><div className="admin-eyebrow">Patient MRN</div><div>{admission.patient_mrn}</div></div>
-            <div><div className="admin-eyebrow">Admission number</div><div>{admission.admission_number}</div></div>
-            <div><div className="admin-eyebrow">Admission date</div><div>{fmtDate(admission.admission_date)}</div></div>
-            <div><div className="admin-eyebrow">Admission type</div><div>{admission.admission_type}</div></div>
-            <div><div className="admin-eyebrow">Referring doctor</div><div>{admission.referring_doctor_name || "-"}</div></div>
-            <div><div className="admin-eyebrow">Room</div><div>{admission.room || "-"}</div></div>
-            <div><div className="admin-eyebrow">Bed</div><div>{admission.bed || "-"}</div></div>
+          <div className="ipd-info-grid">
+            <div className="ipd-info-item"><span className="ipd-info-item__label">Patient name</span><strong className="ipd-info-item__value">{admission.patient_name}</strong></div>
+            <div className="ipd-info-item"><span className="ipd-info-item__label">Patient MRN</span><strong className="ipd-info-item__value">{admission.patient_mrn}</strong></div>
+            <div className="ipd-info-item"><span className="ipd-info-item__label">Admission number</span><strong className="ipd-info-item__value">{admission.admission_number}</strong></div>
+            <div className="ipd-info-item"><span className="ipd-info-item__label">Admission date</span><strong className="ipd-info-item__value">{fmtDate(admission.admission_date)}</strong></div>
+            <div className="ipd-info-item"><span className="ipd-info-item__label">Admission type</span><strong className="ipd-info-item__value" style={{ textTransform: "capitalize" }}>{String(admission.admission_type || "-").replace(/_/g, " ")}</strong></div>
+            <div className="ipd-info-item"><span className="ipd-info-item__label">Referring doctor</span><strong className="ipd-info-item__value">{admission.referring_doctor_name || "-"}</strong></div>
+            <div className="ipd-info-item"><span className="ipd-info-item__label">Room</span><strong className="ipd-info-item__value">{admission.room || "-"}</strong></div>
+            <div className="ipd-info-item"><span className="ipd-info-item__label">Bed</span><strong className="ipd-info-item__value">{admission.bed || "-"}</strong></div>
           </div>
         </Card>
 

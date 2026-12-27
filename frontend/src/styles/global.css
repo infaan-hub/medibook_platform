@@ -5429,3 +5429,32 @@ button.treat-rec-link:disabled { opacity: 0.55; cursor: not-allowed; }
 @media (max-width: 560px) {
   .pharmacy-procedure-table .admin-primary-button { min-height: 32px !important; padding: 0 10px !important; font-size: 11px !important; white-space: nowrap; }
 }
+
+.ipd-info-card { padding: 18px !important; }
+.ipd-info-card__heading { align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+.ipd-info-card__actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ipd-info-card__btn { min-height: 36px !important; padding: 0 14px !important; }
+.ipd-info-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.ipd-info-item { background: #f8fafc; border: 1px solid #e5edf5; border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.ipd-info-item__label { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: #64748b; margin-bottom: 4px; }
+.ipd-info-item__value { display: block; font-size: 14px; color: #0f172a; line-height: 1.35; word-break: break-word; }
+
+@media (max-width: 900px) {
+  .ipd-info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .ipd-info-card { padding: 12px !important; }
+  .ipd-info-card__heading { margin-bottom: 10px; gap: 8px; }
+  .ipd-info-card__actions { gap: 6px; }
+  .ipd-info-card__btn { min-height: 32px !important; padding: 0 10px !important; font-size: 12px !important; }
+  .ipd-info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ipd-info-item { padding: 8px 10px; border-radius: 10px; }
+  .ipd-info-item__label { font-size: 10px; margin-bottom: 3px; }
+  .ipd-info-item__value { font-size: 13px; }
+}
+@media (max-width: 420px) {
+  .ipd-info-card { padding: 10px !important; }
+  .ipd-info-grid { gap: 6px; }
+  .ipd-info-item { padding: 7px 8px; }
+  .ipd-info-item__value { font-size: 12px; }
+}
