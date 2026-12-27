@@ -417,8 +417,29 @@ export async function listEquipmentUsages(actor: AuthUser, opts: { patient_id?: 
   if (opts.patient_id) where.patient_id = Math.floor(Number(opts.patient_id));
   if (opts.used_by) where.used_by = Math.floor(Number(opts.used_by));
   const rows:any[] = await prisma.mediEquipmentUsage.findMany({ where, include: { equipment: true, bill: { include: { dispense: true } } }, orderBy: { created_at: "desc" }, take: 200 } as any);
-  const ids = Array.from(new Set(rows.map(r=>r.used_by).filter((v:any)=>Number.isFinite(Number(v)) && Number(v)>0)));
-  const users = ids.length ? await prisma.user.findMany({ where: { id: { in: ids as any } }, select: { id:true, first_name:true, last_name:true, username:true, role:true } as any }) : [];
-  const um = new Map(users.map((u:any)=>[u.id, (((u.first_name||"")+" "+(u.last_name||"")).trim() || u.username || ("User #"+u.id))]));
-  return rows.map((r:any)=>({ ...r, nurse_name: r.used_by ? (um.get(r.used_by) || ("User #"+r.used_by)) : null }));
+  const cutoff = Date.now() - 2 * 24 * 60 * 60 * 1000;
+  const visible = rows.filter((r:any) => !r.finalized_at || new Date(r.finalized_at).getTime() >= cutoff);
+  const ids = Array.from(new Set(visible.map(r=>r.used_by).filter((v:any)=>Number.isFinite(Number(v)) && Number(v)>0)));
+  const patientIds = Array.from(new Set(visible.map(r=>r.patient_id).filter((v:any)=>Number.isFinite(Number(v)) && Number(v)>0)));
+  const [users, patients] = await Promise.all([
+    ids.length ? prisma.user.findMany({ where: { id: { in: ids as any } }, select: { id:true, first_name:true, last_name:true, username:true, role:true } as any }) : Promise.resolve([]),
+    patientIds.length ? prisma.user.findMany({ where: { id: { in: patientIds as any } }, select: { id:true, first_name:true, last_name:true, username:true } as any }) : Promise.resolve([]),
+  ]);
+  const um = new Map((users as any[]).map((u:any)=>[u.id, (((u.first_name||"")+" "+(u.last_name||"")).trim() || u.username || ("User #"+u.id))]));
+  const pm = new Map((patients as any[]).map((u:any)=>[u.id, (((u.first_name||"")+" "+(u.last_name||"")).trim() || u.username || ("Patient #"+u.id))]));
+  return visible.map((r:any)=>({ ...r, nurse_name: r.used_by ? (um.get(r.used_by) || ("User #"+r.used_by)) : null, patient_name: r.patient_id ? (pm.get(r.patient_id) || ("Patient #"+r.patient_id)) : null }));
+}
+
+export async function finalizeEquipmentUsage(actor: AuthUser, body: any) {
+  if (actor.role !== "nurse" && actor.role !== "admin") throw forbidden("Only nurses can finalize procedures.");
+  const id = Math.floor(Number(body?.id ?? 0));
+  if (!id) throw badRequest("Invalid equipment usage.");
+  const existing: any = await prisma.mediEquipmentUsage.findUnique({ where: { id } as any });
+  if (!existing) throw notFound("Procedure not found.");
+  if (existing.finalized_at) return prisma.mediEquipmentUsage.findUnique({ where: { id } as any, include: { equipment: true } as any });
+  return prisma.mediEquipmentUsage.update({
+    where: { id } as any,
+    data: { finalized_at: new Date(), finalized_by: actor.id } as any,
+    include: { equipment: true } as any,
+  });
 }

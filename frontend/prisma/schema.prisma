@@ -1643,9 +1643,12 @@ model MediEquipmentUsage {
   context       String?  @db.VarChar(60) // e.g. vital, lab, nurse
   notes         String?
   created_at    DateTime @default(now())
+  finalized_at  DateTime?
+  finalized_by  Int?
 
   @@index([equipment_id, created_at])
   @@index([bill_id])
+  @@index([finalized_at])
   @@map("medi_equipment_usage")
 }
 

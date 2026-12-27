@@ -14,23 +14,51 @@ function money(v: any) { return "TSh " + new Intl.NumberFormat(undefined, { maxi
 function pname(p:any, fallback:string) { if (!p) return fallback; const n = (((p.first_name||"")+" "+(p.last_name||"")).trim() || p.username); return n || fallback; }
 
 export function NurseProcedureScreen() {
+  const { notify } = useToast();
   const [rows, setRows] = useState<any[] | null>(null);
   const [error, setError] = useState("");
+  const [busyId, setBusyId] = useState<number | null>(null);
   const load = useCallback(async () => {
     try {
-      const res = await apiGet<any[]>("/visit-billing/", { scope: "worklist" });
-      setRows(billingList(res.data));
+      const res: any = await listEquipmentUsages();
+      setRows((res?.data ?? res ?? []) as any[]);
       setError("");
-    } catch (e:any) { setError(e.message); }
+    } catch (e:any) { setError(e?.message || "Failed to load procedures."); }
   }, []);
   useEffect(() => { void load(); }, [load]);
+
+  async function finalize(id: number) {
+    if (busyId) return;
+    setBusyId(id);
+    try {
+      await pharmacyAction({ action: "finalize_equipment_usage", id });
+      notify("success", "Procedure finalized.");
+      await load();
+    } catch (e:any) {
+      notify("error", e?.message || "Could not finalize procedure.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   return <div className="admin-workspace">
-    <div className="admin-page-header"><div><p className="admin-eyebrow">Nurse</p><h1>Medical Procedures</h1><p>Select the visit where equipment was used.</p></div></div>
+    <div className="admin-page-header"><div><p className="admin-eyebrow">Nurse</p><h1>Medical Procedures</h1><p>Procedures recorded by nurses. Any nurse can finalize.</p></div></div>
     <Card className="admin-table-card">
-      {error ? <ErrorState message={error} onRetry={() => void load()} /> : !rows ? <Skeleton lines={5} /> : !rows.length ? <EmptyState title="No active visits" description="Checked-in visits and admissions will appear here." /> :
-      <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Patient</th><th>Visit</th><th></th></tr></thead>
-        <tbody>{rows.map(r => <tr key={r.id}><td>{r.patient_name}</td><td>{r.kind} #{r.admission_id ?? r.appointment_id}</td>
-          <td><Link className="admin-outline-button" to={"/nurse/procedure/"+r.patient_id+(r.admission_id ? "?admission="+r.admission_id : "?appointment="+r.appointment_id)}>Open</Link></td></tr>)}</tbody>
+      <div className="admin-card-heading"><div><h2>Procedures</h2><p>Finalized procedures disappear after 2 days.</p></div></div>
+      {error ? <ErrorState message={error} onRetry={() => void load()} /> : !rows ? <Skeleton lines={5} /> : !rows.length ? <EmptyState title="No procedures" description="Recorded medical procedures will appear here." /> :
+      <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Date</th><th>Patient</th><th>Nurse</th><th>Equipment</th><th>Qty</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>{rows.map((r:any) => {
+          const finalized = !!r.finalized_at;
+          return <tr key={r.id}>
+            <td>{r.created_at ? new Date(r.created_at).toLocaleString() : "-"}</td>
+            <td>{r.patient_name || (r.patient_id ? `Patient #${r.patient_id}` : "-")}</td>
+            <td>{r.nurse_name || (r.used_by ? `User #${r.used_by}` : "-")}</td>
+            <td>{r.equipment?.name || "-"}</td>
+            <td>{r.quantity}</td>
+            <td><span className={"admin-status-pill " + (finalized ? "is-confirmed" : "is-pending")}>{finalized ? "Finalized" : "Pending"}</span></td>
+            <td>{finalized ? <span style={{color:"#64748b"}}>Finalized</span> : <button className="admin-primary-button" type="button" disabled={busyId === r.id} onClick={() => void finalize(r.id)}>{busyId === r.id ? "Saving..." : "Finalize"}</button>}</td>
+          </tr>;
+        })}</tbody>
       </table></div>}
     </Card>
   </div>;
