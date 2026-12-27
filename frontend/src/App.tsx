@@ -397,7 +397,8 @@ export default function App() {
                 <Route path="/doctor/appointments" element={<RequireRole role="doctor"><DoctorAppointmentsScreen /></RequireRole>} />
                 <Route path="/doctor/appointments/:id" element={<RequireRole role="doctor"><AppointmentDetailScreen /></RequireRole>} />
                 <Route path="/doctor/work/visits" element={<RequireRole role="doctor"><VisitWorkspaceScreen /></RequireRole>} />
-                <Route path="/doctor/prescriptions" element={<RequireRole role="doctor"><PharmacyScreen section="prescriptions" /></RequireRole>} />
+                <Route path="/doctor/prescriptions" element={<RequireRole role="doctor"><PharmacyScreen section="doctor-prescriptions" /></RequireRole>} />
+                <Route path="/doctor/prescriptions/:id" element={<RequireRole role="doctor"><PharmacyScreen section="doctor-prescription-detail" /></RequireRole>} />
                 <Route path="/doctor/medicine-availability" element={<RequireRole role="doctor"><PharmacyScreen section="catalogue" /></RequireRole>} />
                 <Route path="/doctor/medicine-availability/:id" element={<RequireRole role="doctor"><MedicineDetailScreen /></RequireRole>} />
                 <Route path="/doctor/medicines" element={<RequireRole role="doctor"><MedicinesListScreen /></RequireRole>} />

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
 import { useToast, useSession } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
@@ -262,7 +262,95 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
         </div>); })()}
       </Card>}
 
-            {section === "prescriptions" && <Card className="admin-table-card"><div className="admin-card-heading"><div><h2>Prescription management</h2><p>OPD and IPD prescriptions from doctors. Confirm to dispense and reduce stock.</p></div></div>
+            {section === "doctor-prescriptions" && (() => {
+        const pending = prescriptions.filter((p:any)=>(p.items||[]).some((it:any)=>!(Math.max(0, Number(it.quantity||0)-Number(it.dispensed_qty||0))<=0 && Number(it.quantity||0)>0)));
+        const groups:any[] = [];
+        const seen = new Map<string, any>();
+        for (const p of pending) {
+          const pid = p.patient_id ?? p.patient?.id ?? null;
+          const key = pid != null ? `id:${pid}` : `name:${p.patient_name || p.id}`;
+          if (!seen.has(key)) seen.set(key, { key, patient_id: pid, patient_name: p.patient_name || "Patient", doctor_name: p.doctor_name || "-", latest: p.created_at, count: 0 });
+          const g = seen.get(key);
+          g.count += 1;
+          if (p.created_at && (!g.latest || new Date(p.created_at) > new Date(g.latest))) g.latest = p.created_at;
+        }
+        for (const g of seen.values()) groups.push(g);
+        return (
+          <Card className="admin-table-card">
+            <div className="admin-card-heading"><div><h2>Prescription management</h2><p>Prescriptions grouped by patient. Open a patient to view prescription details.</p></div></div>
+            {groups.length === 0 ? <EmptyState title="No pending prescriptions" description="Confirmed prescriptions are in Billing." /> : (
+              <div className="admin-table-wrap">
+                <table className="admin-table">
+                  <thead><tr><th>Patient</th><th>Doctor</th><th>Prescriptions</th><th>Latest</th><th></th></tr></thead>
+                  <tbody>
+                    {groups.map((g:any) => (
+                      <tr key={g.key}>
+                        <td><b>{g.patient_name}</b></td>
+                        <td>{g.doctor_name || "-"}</td>
+                        <td>{g.count}</td>
+                        <td>{dt(g.latest)}</td>
+                        <td><Link className="admin-outline-button" to={`/doctor/prescriptions/${encodeURIComponent(String(g.patient_id ?? g.patient_name ?? g.key))}`}>Open</Link></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        );
+      })()}
+
+      {section === "doctor-prescription-detail" && (() => {
+        const raw = decodeURIComponent((window.location.pathname.match(/\/doctor\/prescriptions\/([^/]+)/) || [])[1] || "");
+        const num = Number(raw);
+        const byId = Number.isFinite(num) && raw !== "" && !/^name:/.test(raw);
+        const items = prescriptions.filter((p:any) => {
+          const pid = p.patient_id ?? p.patient?.id;
+          if (byId && pid != null) return Number(pid) === num;
+          if (byId && pid == null) return String(p.patient_name || "") === raw;
+          return String(p.patient_name || "") === raw;
+        });
+        const patientName = items[0]?.patient_name || (byId ? `Patient #${raw}` : raw) || "Patient";
+        return (
+          <Card className="admin-table-card">
+            <div className="admin-card-heading">
+              <div><h2>{patientName}</h2><p>Prescription details for this patient.</p></div>
+              <Link className="admin-outline-button" to="/doctor/prescriptions">Back</Link>
+            </div>
+            {items.length === 0 ? <EmptyState title="No prescriptions found" description="This patient has no prescriptions to show." /> : (
+              <div style={{display:"grid",gap:12}}>
+                {items.map((p:any) => (
+                  <div key={p.id} style={{border:"1px solid #e5e7eb",borderRadius:12,padding:12}}>
+                    <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
+                      <div><b>{p.patient_name}</b><div style={{fontSize:12,color:"#64748b"}}>{dt(p.created_at)} · {p.doctor_name||"-"}</div></div>
+                      <div style={{fontSize:12,color:"#64748b"}}>Prescription #{p.id}</div>
+                    </div>
+                    <div className="admin-table-wrap" style={{marginTop:10}}>
+                      <table className="admin-table"><thead><tr><th>Medicine</th><th>Dosage</th><th>Usage</th><th>Qty</th><th>Mode</th><th>Stock</th><th>Status</th></tr></thead>
+                        <tbody>{(p.items||[]).map((it:any)=>{
+                          const medName = it.medicine?.name || it.medication || "Medicine";
+                          const remaining = Math.max(0, Number(it.quantity||0) - Number(it.dispensed_qty||0));
+                          const done = remaining <= 0 && Number(it.quantity||0) > 0;
+                          return <tr key={it.id}>
+                            <td>{medName}{it.medicine?.strength ? <div style={{fontSize:12,color:"#64748b"}}>{it.medicine.strength}</div> : null}</td>
+                            <td>{it.dosage||"-"}</td>
+                            <td>{it.usage || it.frequency || "-"}</td>
+                            <td>{it.quantity ?? "-"}</td>
+                            <td>{it.dosage_mode || "units"}</td>
+                            <td>{it.medicine?.quantity ?? "-"}</td>
+                            <td>{done ? "Dispensed" : (Number(it.dispensed_qty||0) > 0 ? "Partial" : "Pending")}</td>
+                          </tr>;
+                        })}</tbody>
+                      </table>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        );
+      })()}
+      {section === "prescriptions" && <Card className="admin-table-card"><div className="admin-card-heading"><div><h2>Prescription management</h2><p>OPD and IPD prescriptions from doctors. Confirm to dispense and reduce stock.</p></div></div>
         {prescriptions.filter((p:any)=>(p.items||[]).some((it:any)=>!(Math.max(0, Number(it.quantity||0)-Number(it.dispensed_qty||0))<=0 && Number(it.quantity||0)>0))).length===0 ? <EmptyState title="No pending prescriptions" description="Confirmed prescriptions are in Billing." /> : <div style={{display:"grid",gap:12}}>
           {prescriptions.filter((p:any)=>(p.items||[]).some((it:any)=>!(Math.max(0, Number(it.quantity||0)-Number(it.dispensed_qty||0))<=0 && Number(it.quantity||0)>0))).map((p:any)=>(
             <div key={p.id} style={{border:"1px solid #e5e7eb",borderRadius:12,padding:12}}>
@@ -434,8 +522,8 @@ export function PharmacyBillingDetailScreen() {
       </Card>
 
       <Card className="admin-table-card">
-        <div className="admin-card-heading"><div><h2>Bills / payment status</h2><p>{paidPercent}% paid · {paidPercent === 100 ? "Fully paid" : "Outstanding balance"} · {money(paid)} of {money(billed)}</p></div>
-          {canApprove && outstandingBills.length > 0 && <button className="admin-primary-button" type="button" disabled={approvingAll || allBlocked} onClick={()=>void approveAll(outstandingBills)}>{approvingAll ? "Approving…" : "Approve paid"}</button>}
+        <div className="admin-card-heading"><div><h2>Bills / payment status</h2><p>{paidPercent}% paid Â· {paidPercent === 100 ? "Fully paid" : "Outstanding balance"} Â· {money(paid)} of {money(billed)}</p></div>
+          {canApprove && outstandingBills.length > 0 && <button className="admin-primary-button" type="button" disabled={approvingAll || allBlocked} onClick={()=>void approveAll(outstandingBills)}>{approvingAll ? "Approvingâ€¦" : "Approve paid"}</button>}
           {canApprove && allBlocked && <span>IPD bills require reception or administrator approval.</span>}
         </div>
         <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Bill</th><th>Date</th><th>Total</th><th>Paid</th><th>Status</th><th>Action</th></tr></thead>
@@ -463,3 +551,4 @@ export function PharmacyBillingDetailScreen() {
     </div>
   );
 }
+
