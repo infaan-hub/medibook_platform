@@ -5,6 +5,7 @@ import { useToast } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
 import { createIpdAssessment, getIpdAdmission, listIpdAssessments, requestIpdDischarge, type IpdAdmission, type IpdAssessment } from "../api/ipd";
 import { createVital, listVitals, type Vital } from "../api/vitals";
+import { apiGet, apiPost } from "../api/client";
 
 function fmtDate(value: string | null | undefined): string { if (!value) return "-"; const d = new Date(value); if (Number.isNaN(d.getTime())) return String(value).slice(0, 10); return d.toLocaleDateString(); }
 function fmtDateTime(value: string | null | undefined): string { if (!value) return "-"; const d = new Date(value); if (Number.isNaN(d.getTime())) return String(value); return d.toLocaleString(); }
@@ -25,6 +26,9 @@ export function IpdNursePatientDetailScreen() {
   const [vitalPickConfirmed, setVitalPickConfirmed] = useState(false);
   const [savingVital, setSavingVital] = useState(false);
   const [vitalForm, setVitalForm] = useState({ systolic_bp: "", diastolic_bp: "", pulse_bpm: "", temperature_c: "", spo2_percent: "", glucose_mg_dl: "" });
+  const [bill, setBill] = useState<any>(null);
+  const [billBusy, setBillBusy] = useState(false);
+  const isReceptionView = typeof window !== "undefined" && window.location.pathname.startsWith("/reception/ipd");
 
   const load = useCallback(async () => {
     if (!Number.isInteger(admissionId) || admissionId <= 0) { setError("Invalid admission."); setLoading(false); return; }
@@ -33,12 +37,20 @@ export function IpdNursePatientDetailScreen() {
       const res = await getIpdAdmission(admissionId);
       const adm = (res.data as any) ?? null;
       setAdmission(adm);
-      const [vRes, aRes] = await Promise.all([
+      const [vRes, aRes, billRes] = await Promise.all([
         adm?.patient_id ? listVitals(adm.patient_id, adm.id).catch(() => ({ data: [] as any[] })) : Promise.resolve({ data: [] as any[] }),
         listIpdAssessments(admissionId).catch(() => ({ data: [] as any[] })),
+        (typeof window !== "undefined" && window.location.pathname.startsWith("/reception/ipd"))
+          ? apiGet<any>("/visit-billing/").then((r: any) => {
+              const rows = Array.isArray(r?.data) ? r.data : [];
+              const match = rows.find((x: any) => Number(x.admission_id) === Number(admissionId));
+              return match ? apiGet<any>(`/visit-billing/?id=${match.id}`) : null;
+            }).catch(() => null)
+          : Promise.resolve(null),
       ]);
       setVitals((((vRes as any).data ?? []) as any[]));
       setAssessments((((aRes as any).data ?? []) as any[]));
+      setBill((billRes as any)?.data ?? null);
       setError(null);
     } catch (e: any) { setError(e?.message ?? "Failed to load inpatient."); }
     finally { setLoading(false); }
@@ -119,7 +131,7 @@ export function IpdNursePatientDetailScreen() {
               {admission.status === "admitted" && admission.discharge_request_status === "pending_doctor" ? <span className="admin-status-pill is-pending">Waiting doctor approval</span> : null}
               {(admission.status === "admitted" && (admission.discharge_request_status === "pending_reception" || admission.discharge_request_status === "pending")) ? <span className="admin-status-pill is-pending">Waiting reception approval</span> : null}
               {admission.status === "admitted" && (admission.discharge_request_status === "rejected" || admission.discharge_request_status === "rejected_by_doctor" || admission.discharge_request_status === "rejected_by_reception") ? <span className="admin-status-pill is-cancelled">Discharge rejected</span> : null}
-              {admission.status === "admitted" && !["pending","pending_doctor","pending_reception"].includes(String(admission.discharge_request_status ?? "")) ? <button className="admin-outline-button ipd-info-card__btn" type="button" disabled={requestingDischarge} onClick={() => void onRequestDischarge()}>{requestingDischarge ? "Requesting..." : "Request discharge"}</button> : null}
+              {!isReceptionView && admission.status === "admitted" && !["pending","pending_doctor","pending_reception"].includes(String(admission.discharge_request_status ?? "")) ? <button className="admin-outline-button ipd-info-card__btn" type="button" disabled={requestingDischarge} onClick={() => void onRequestDischarge()}>{requestingDischarge ? "Requesting..." : "Request discharge"}</button> : null}
             </div>
           </div>
           <div className="ipd-info-grid">
@@ -134,32 +146,108 @@ export function IpdNursePatientDetailScreen() {
           </div>
         </Card>
 
-        <Card className="admin-chart-card">
-          <div className="admin-card-heading"><div><h2>Patient assessment</h2><p>Record assessment before completing this task.</p></div><ClipboardList size={19} /></div>
-          <form onSubmit={submitAssessment}>
-            <div className="admin-form-grid">
-              <TextField id="allergies" label="Allergies" value={form.allergies} onChange={(e) => setForm({ ...form, allergies: e.target.value })} />
-              <TextField id="pain_score" label="Pain score (0-10)" value={form.pain_score} onChange={(e) => setForm({ ...form, pain_score: e.target.value })} />
-              <label className="admin-field"><span>Fall risk</span>
-                <select value={form.fall_risk} onChange={(e) => setForm({ ...form, fall_risk: e.target.value })}>
-                  <option value="no">No</option>
-                  <option value="yes">Yes</option>
-                </select>
-              </label>
-              <label className="admin-field"><span>Mobility</span>
-                <select value={form.mobility} onChange={(e) => setForm({ ...form, mobility: e.target.value })}>
-                  <option value="independent">Independent</option>
-                  <option value="assisted">Assisted</option>
-                  <option value="bedbound">Bedbound</option>
-                </select>
-              </label>
-              <label className="admin-field" style={{ gridColumn: "1 / -1" }}><span>Assessment notes</span>
-                <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={3} />
-              </label>
+        {isReceptionView && (
+          <Card className="admin-chart-card ipd-info-card">
+            <div className="admin-card-heading">
+              <div>
+                <h2>Bill summary</h2>
+                <p>Charges for this admission/patient.</p>
+              </div>
             </div>
-            <div style={{ marginTop: 12 }}><button className="admin-primary-button" type="submit" disabled={savingAssessment || admission.status !== "admitted"}>{savingAssessment ? "Saving..." : "Save assessment"}</button></div>
-          </form>
-        </Card>
+            {(() => {
+              const charges = Array.isArray((bill as any)?.charges) ? (bill as any).charges : [];
+              const sum = (pred: (c: any) => boolean) => charges.filter(pred).reduce((n: number, c: any) => n + (c.total != null ? Number(c.total) : Number(c.quantity || 0) * Number(c.unit_price || 0)), 0);
+              const consultation = sum((c) => c.category === "consultation" || /consult/i.test(String(c.label || "")));
+              const bed = sum((c) => c.category === "ipd_bed" || /bed/i.test(String(c.label || "")));
+              const tests = sum((c) => c.category === "lab" || /test|lab/i.test(String(c.label || "")));
+              const vital = sum((c) => c.category === "vital" || /vital/i.test(String(c.label || "")));
+              const procedure = sum((c) => c.category === "procedure" || /procedure/i.test(String(c.label || "")));
+              const medical = sum((c) => c.category === "medicine" || /medicine|drug/i.test(String(c.label || "")));
+              const total = Number((bill as any)?.total ?? sum(() => true));
+              const balance = Number((bill as any)?.balance ?? 0);
+              const money = (v: number) => "TSh " + Number(v || 0).toLocaleString();
+              const canPay = !!bill && balance > 0 && (bill as any)?.status === "open";
+              const canDischarge = !!admission && admission.status === "admitted" && (!bill || balance <= 0);
+              return (
+                <>
+                  <div className="ipd-info-grid">
+                    <div className="ipd-info-item"><span className="ipd-info-item__label">Total medical bill</span><strong className="ipd-info-item__value">{money(medical)}</strong></div>
+                    <div className="ipd-info-item"><span className="ipd-info-item__label">Total medical procedure</span><strong className="ipd-info-item__value">{money(procedure)}</strong></div>
+                    <div className="ipd-info-item"><span className="ipd-info-item__label">Total consultation fee</span><strong className="ipd-info-item__value">{money(consultation)}</strong></div>
+                    <div className="ipd-info-item"><span className="ipd-info-item__label">Total bed fee bill</span><strong className="ipd-info-item__value">{money(bed)}</strong></div>
+                    <div className="ipd-info-item"><span className="ipd-info-item__label">Tests fee</span><strong className="ipd-info-item__value">{money(tests)}</strong></div>
+                    <div className="ipd-info-item"><span className="ipd-info-item__label">Vital fee</span><strong className="ipd-info-item__value">{money(vital)}</strong></div>
+                  </div>
+                  <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid #e5edf5", display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+                    <div>
+                      <div className="ipd-info-item__label">Total bill</div>
+                      <div style={{ fontSize: 18, fontWeight: 700, color: "#0f172a" }}>{money(total)}</div>
+                      <div style={{ fontSize: 12, color: balance > 0 ? "#b45309" : "#047857" }}>{balance > 0 ? `Balance: ${money(balance)}` : "No outstanding balance"}</div>
+                    </div>
+                    <div>
+                      {canPay ? (
+                        <button className="admin-primary-button" type="button" disabled={billBusy} onClick={async () => {
+                          if (!bill || billBusy) return;
+                          if (!window.confirm(`Confirm receiving ${money(balance)} full payment?`)) return;
+                          setBillBusy(true);
+                          try {
+                            await apiPost("/visit-billing/", { action: "payment", id: bill.id, amount: balance, method: "cash", request_key: crypto.randomUUID() });
+                            notify("success", "Payment confirmed. Patient has no bill.");
+                            await load();
+                          } catch (e: any) { notify("error", e?.message ?? "Could not confirm payment."); }
+                          finally { setBillBusy(false); }
+                        }}>{billBusy ? "Saving..." : "Confirm payment"}</button>
+                      ) : canDischarge ? (
+                        <button className="admin-primary-button" type="button" disabled={billBusy} onClick={async () => {
+                          if (!admission || billBusy) return;
+                          if (!window.confirm("Discharge this patient?")) return;
+                          setBillBusy(true);
+                          try {
+                            await apiPost("/ipd/admissions/", { action: "discharge", id: admission.id });
+                            notify("success", "Patient discharged.");
+                            await load();
+                          } catch (e: any) { notify("error", e?.message ?? "Could not discharge patient."); }
+                          finally { setBillBusy(false); }
+                        }}>{billBusy ? "Saving..." : "Discharge"}</button>
+                      ) : (
+                        <span style={{ fontSize: 13, color: "#64748b" }}>{admission?.status === "discharged" ? "Patient discharged" : "No bill action available"}</span>
+                      )}
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
+          </Card>
+        )}
+
+        {!isReceptionView && (
+          <Card className="admin-chart-card">
+            <div className="admin-card-heading"><div><h2>Patient assessment</h2><p>Record assessment before completing this task.</p></div><ClipboardList size={19} /></div>
+            <form onSubmit={submitAssessment}>
+              <div className="admin-form-grid">
+                <TextField id="allergies" label="Allergies" value={form.allergies} onChange={(e) => setForm({ ...form, allergies: e.target.value })} />
+                <TextField id="pain_score" label="Pain score (0-10)" value={form.pain_score} onChange={(e) => setForm({ ...form, pain_score: e.target.value })} />
+                <label className="admin-field"><span>Fall risk</span>
+                  <select value={form.fall_risk} onChange={(e) => setForm({ ...form, fall_risk: e.target.value })}>
+                    <option value="no">No</option>
+                    <option value="yes">Yes</option>
+                  </select>
+                </label>
+                <label className="admin-field"><span>Mobility</span>
+                  <select value={form.mobility} onChange={(e) => setForm({ ...form, mobility: e.target.value })}>
+                    <option value="independent">Independent</option>
+                    <option value="assisted">Assisted</option>
+                    <option value="bedbound">Bedbound</option>
+                  </select>
+                </label>
+                <label className="admin-field" style={{ gridColumn: "1 / -1" }}><span>Assessment notes</span>
+                  <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={3} />
+                </label>
+              </div>
+              <div style={{ marginTop: 12 }}><button className="admin-primary-button" type="submit" disabled={savingAssessment || admission.status !== "admitted"}>{savingAssessment ? "Saving..." : "Save assessment"}</button></div>
+            </form>
+          </Card>
+        )}
       </div>
 
       {!window.location.pathname.startsWith("/reception/ipd") && (<>
