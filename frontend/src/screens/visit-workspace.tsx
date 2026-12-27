@@ -1,8 +1,7 @@
 ﻿import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { apiGet } from "../api/client";
-import { checkIn } from "../api/queue";
-import { useSession, useToast } from "../state/app-context";
+import { useSession } from "../state/app-context";
 import { formatTsh } from "../components/VisitReceipts";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
 import { ArrowRight, ClipboardList, Stethoscope } from "lucide-react";
@@ -18,10 +17,8 @@ const roleLinks: Record<string, Array<[string, string]>> = {
 };
 
 export function AppointmentCheckInScreen() {
-  const { notify } = useToast();
   const [rows, setRows] = useState<any[] | null>(null);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState<number | null>(null);
   async function load() {
     try { setRows((await apiGet<any>("/visit-billing/", { scope: "checkins" })).data ?? []); setError(""); }
     catch (e: any) { setError(e.message); }
@@ -32,35 +29,34 @@ export function AppointmentCheckInScreen() {
       <div className="admin-page-header">
         <div>
           <p className="admin-eyebrow">Reception</p>
-          <h1>Appointment check-in</h1>
-          <p>Check in an accepted appointment to open its OPD visit bill.</p>
+          <h1>Consultations in progress</h1>
+          <p>Patients whose consultation has started and appointment is not done (OPD/IPD/follow-up).</p>
         </div>
         <div className="admin-header-actions">
-          <Link className="admin-outline-button" to="/reception/walk-in">Walk-in registration</Link>
-          <Link className="admin-outline-button" to="/reception/ipd">IPD admissions</Link>
-          <Link className="admin-outline-button" to="/billing/visits">Visit billing</Link>
+          <Link className="admin-outline-button" to="/reception/queue">Queue</Link>
         </div>
       </div>
       {error ? <ErrorState message={error} onRetry={() => void load()} /> : !rows ? <Skeleton lines={5} /> : rows.length === 0 ? (
-        <Card><EmptyState icon={<ClipboardList size={28} />} title="No appointments waiting" description="No appointments waiting for check-in today." /></Card>
+        <Card><EmptyState icon={<ClipboardList size={28} />} title="No consultations in progress" description="Patients with started consultations will appear here." /></Card>
       ) : (
         <Card className="admin-table-card">
           <div className="admin-table-wrap">
             <table className="admin-table">
-              <thead><tr><th>Patient</th><th>Appointment</th><th>Time</th><th>Action</th></tr></thead>
+              <thead><tr><th>Patient</th><th>Appointment</th><th>Type</th><th>Date</th><th>Time</th><th>Status</th></tr></thead>
               <tbody>
-                {rows.map((a) => (
-                  <tr key={a.id}>
-                    <td>{[a.patient.first_name, a.patient.last_name].filter(Boolean).join(" ") || a.patient.username}</td>
-                    <td>#{a.id}</td>
-                    <td>{a.start_time}</td>
-                    <td>
-                      <button className="btn btn--secondary btn--sm" disabled={busy !== null} onClick={async () => { setBusy(a.id); try { await checkIn(a.id); notify("success", "Checked in. OPD bill opened."); await load(); } catch (e: any) { notify("error", e.message); } finally { setBusy(null); } }}>
-                        Check in
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {rows.map((a: any) => {
+                  const doctor = a.doctor?.user ? `Dr. ${a.doctor.user.first_name || ""} ${a.doctor.user.last_name || ""}`.trim() : "-";
+                  return (
+                    <tr key={a.id}>
+                      <td>{[a.patient?.first_name, a.patient?.last_name].filter(Boolean).join(" ") || a.patient?.username || "Patient"}</td>
+                      <td>#{a.id}{doctor !== "-" ? <div style={{fontSize:12,color:"#64748b"}}>{doctor}</div> : null}</td>
+                      <td>{a.appointment_type || "-"}</td>
+                      <td>{a.appointment_date ? new Date(a.appointment_date).toLocaleDateString() : "-"}</td>
+                      <td>{a.start_time || "-"}</td>
+                      <td>{a.status || "-"}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -69,7 +65,6 @@ export function AppointmentCheckInScreen() {
     </div>
   );
 }
-
 export function VisitWorkspaceScreen() {
   const { user } = useSession();
   const { pathname } = useLocation();
@@ -186,3 +181,4 @@ export function VisitWorkspaceScreen() {
     </div>
   );
 }
+

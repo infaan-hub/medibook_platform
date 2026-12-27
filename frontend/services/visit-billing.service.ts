@@ -233,11 +233,15 @@ export async function staffVisitWorklist(actor: AuthUser) {
 
 export async function listPendingCheckIns(actor: AuthUser) {
   if (!cashierRoles.includes(actor.role)) throw forbidden();
-  const today = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
   return prisma.appointment.findMany({
-    where: { appointment_date: new Date(today + "T00:00:00Z"), status: "accepted", checked_in_at: null, deleted_at: null },
-    select: { id: true, start_time: true, patient: { select: { first_name: true, last_name: true, username: true } } },
-    orderBy: { start_time: "asc" }, take: 200,
+    where: { consultation_started_at: { not: null }, status: { notIn: ["done", "cancelled", "rejected", "expired"] }, deleted_at: null },
+    select: {
+      id: true, start_time: true, appointment_date: true, appointment_type: true, status: true,
+      consultation_started_at: true,
+      patient: { select: { first_name: true, last_name: true, username: true } },
+      doctor: { select: { user: { select: { first_name: true, last_name: true } } } },
+    },
+    orderBy: [{ appointment_date: "desc" }, { start_time: "asc" }], take: 200,
   });
 }
 

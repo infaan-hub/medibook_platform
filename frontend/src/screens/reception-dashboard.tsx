@@ -307,15 +307,18 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
           </div>
         </div>
         {(() => {
-          const walkins = (queue || []).map((item: any) => {
+          const walkins = (queue || [])
+            .filter((item: any) => !(item.consultation_started_at && !["done", "completed", "cancelled", "rejected", "expired", "no_show"].includes(String(item.status || "").toLowerCase())))
+            .map((item: any) => {
             const patientName = item.patient_name || ((item.patient?.first_name || item.patient?.last_name) ? `${item.patient?.first_name || ""} ${item.patient?.last_name || ""}`.trim() : (item.patient_first_name || item.patient_last_name ? `${item.patient_first_name || ""} ${item.patient_last_name || ""}`.trim() : "Patient"));
             const doctorName = item.doctor_name ? `Dr. ${item.doctor_name}` : (item.doctor?.user ? ((item.doctor.user.first_name || item.doctor.user.last_name) ? `Dr. ${item.doctor.user.first_name || ""} ${item.doctor.user.last_name || ""}`.trim() : "-") : "-");
             const startConsult = item.consultation_started_at || item.checked_in_at;
             const startLabel = startConsult ? new Date(startConsult).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : (item.appointment_date || (item as any).date || "-");
-            return { key: `walkin-${item.id}`, id: item.id, type: "walkin" as const, queue_number: item.queue_number ?? "-", patientName: patientName || "Patient", doctorName, startLabel, status: item.status, payment: item.payment_status || "-" };
+            return { key: `walkin-${item.id}`, id: item.id, type: "walkin" as const, queue_number: item.queue_number ?? "-", patientName: patientName || "Patient", doctorName, startLabel, status: item.status, payment: item.payment_status || "-", consultation_started_at: item.consultation_started_at };
           });
           const appts = (appointments || [])
             .filter((a: any) => ["pending", "accepted", "confirmed", "checked_in", "completed", "in_progress", "done"].includes(String(a.status || "").toLowerCase()))
+            .filter((a: any) => !(a.consultation_started_at && !["done", "completed", "cancelled", "rejected", "expired", "no_show"].includes(String(a.status || "").toLowerCase())))
             .map((a: any) => {
               const p = a.patient || a.patient_detail || {};
               const d = a.doctor || a.doctor_detail || {};
