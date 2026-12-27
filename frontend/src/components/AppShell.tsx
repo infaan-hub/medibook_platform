@@ -96,7 +96,6 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/admin/audit", label: "Audit log", labelKey: "nav.auditLog", icon: <Activity size={20} /> },
       { to: "/pharmacy/dashboard", label: "Pharmacy (View)", labelKey: "nav.pharmacyDashboard", icon: <LayoutDashboard size={20} /> },
       { to: "/pharmacy/audit", label: "Pharmacy Audit", labelKey: "nav.pharmacyAudit", icon: <FileText size={20} /> },
-      { to: "/medicines", label: "Medicines", icon: <ClipboardList size={20} /> },
     ];
   }
   if (user?.role === "admin") {
@@ -130,7 +129,6 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/pharmacy/expiry", label: "Expiry Alerts", labelKey: "nav.pharmacyExpiry", icon: <Activity size={20} /> },
       { to: "/pharmacy/reports", label: "Pharmacy Reports", labelKey: "nav.pharmacyReports", icon: <Activity size={20} /> },
       { to: "/pharmacy/audit", label: "Pharmacy Audit", labelKey: "nav.pharmacyAudit", icon: <FileText size={20} /> },
-      { to: "/medicines", label: "Medicines", icon: <ClipboardList size={20} /> },
     ];
   }
   if ((user?.role as string) === "reception") {
@@ -145,9 +143,7 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/reception/pharmacy-billing/medicine", label: "Medicine bills", icon: <ClipboardList size={20} /> },
       { to: "/reception/pharmacy-billing/procedures", label: "Procedure bills", icon: <Activity size={20} /> },
       { to: "/reception/ipd", label: "IPD", labelKey: "nav.receptionIpd", icon: <BedDouble size={20} /> },
-      { to: "/medicines", label: "Medicines", icon: <ClipboardList size={20} /> },
       { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
-      { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserCircle size={20} /> },
     ];
   }
   if ((user?.role as string) === "nurse") {
@@ -162,7 +158,6 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/nurse/prescriptions", label: "Prescriptions", labelKey: "nav.nursePrescriptions", icon: <ClipboardList size={20} /> },
 
       { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
-      { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserCircle size={20} /> },
     ];
   }
   if ((user?.role as string) === "pharmacist") {
@@ -181,9 +176,7 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/billing/visits", label: "Visit billing", icon: <ClipboardList size={20} /> },
       { to: "/pharmacy/reports", label: "Reports", labelKey: "nav.pharmacyReports", icon: <Activity size={20} /> },
       { to: "/pharmacy/audit", label: "Audit", labelKey: "nav.pharmacyAudit", icon: <FileText size={20} /> },
-      { to: "/medicines", label: "Medicines", icon: <ClipboardList size={20} /> },
       { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
-      { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserCircle size={20} /> },
     ];
   }
   if ((user?.role as string) === "lab_technician") {
@@ -193,7 +186,6 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/lab/orders", label: "Orders", labelKey: "nav.labOrders", icon: <ClipboardList size={20} /> },
       { to: "/lab/results", label: "Results", labelKey: "nav.labResults", icon: <Activity size={20} /> },
       { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
-      { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserCircle size={20} /> },
     ];
   }
   if (user?.role === "doctor") {
