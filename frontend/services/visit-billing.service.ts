@@ -278,7 +278,7 @@ export async function syncBedCharges(id: number) {
   const account = await prisma.visitAccount.findUnique({ where: { id } });
   if (!account || account.kind !== "IPD" || account.status !== "open" || !account.admission_id) return;
   const admission = await prisma.ipdAdmission.findUnique({ where: { id: account.admission_id } });
-  if (!admission || admission.status !== "admitted") return;
+  if (!admission || admission.status !== "admitted" || !admission.admission_date) return;
   const today = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
   const start = new Date(admission.admission_date.toISOString().slice(0, 10) + "T00:00:00Z");
   const end = new Date(today + "T00:00:00Z");
