@@ -6,6 +6,30 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Backend is trailing-slash canonical (same as the old Vite proxy).
   skipTrailingSlashRedirect: true,
+  compress: true,
+  poweredByHeader: false,
+  images: {
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 60 * 60 * 24,
+    deviceSizes: [360, 640, 828, 1080, 1200],
+    imageSizes: [16, 32, 48, 64, 96, 128, 256],
+  },
+  async headers() {
+    return [
+      {
+        source: "/media/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=3600, stale-while-revalidate=86400" },
+        ],
+      },
+      {
+        source: "/:all*(svg|jpg|jpeg|png|webp|avif|ico|woff2)",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
+    ];
+  },
   // Card thumbnails are rendered through next/image so the browser downloads a
   // srcset candidate sized to the card instead of one fixed 500px file.
   //

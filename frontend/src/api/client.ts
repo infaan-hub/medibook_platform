@@ -168,10 +168,20 @@ export function invalidatePhysiotherapyCache() {
 }
 
 const inFlightGets = new Map<string, Promise<Envelope<unknown>>>();
+const DEFAULT_GET_CACHE_TTL = 10_000;
+const defaultGetCache = new Map<string, { data: unknown; ts: number }>();
+let defaultGetCacheGeneration = 0;
+
+function invalidateDefaultGetCache() {
+  defaultGetCacheGeneration += 1;
+  defaultGetCache.clear();
+}
 
 function invalidateForWrite(url: string) {
   if (url.includes("/psychotherapy")) invalidatePsychotherapyCache();
   if (url.includes("/physiotherapy")) invalidatePhysiotherapyCache();
+  // Any write can affect list/detail screens; clear generic read cache conservatively.
+  invalidateDefaultGetCache();
 }
 
 interface GetCache {
@@ -199,7 +209,14 @@ function getCacheFor(url: string): GetCache | null {
       generation: () => physiotherapyCacheGeneration,
     };
   }
-  return null;
+  // Conservative short cache for read-heavy GETs; skip volatile/auth endpoints.
+  if (/(\/auth\/|\/notifications|\/messages|\/queue|\/chat|\/realtime)/.test(url)) return null;
+  return {
+    tag: "GET",
+    cache: defaultGetCache,
+    ttl: DEFAULT_GET_CACHE_TTL,
+    generation: () => defaultGetCacheGeneration,
+  };
 }
 
 export async function apiGet<T>(url: string, params?: Record<string, unknown>): Promise<Envelope<T>> {
