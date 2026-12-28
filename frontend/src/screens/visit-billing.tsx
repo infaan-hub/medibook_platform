@@ -269,8 +269,8 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
         })()}
       </Card>
 
-      {data.kind === "IPD" && (user?.role === "reception" || user?.role === "coordinator") && (
-        <Card><p style={{ margin: 0 }}>{open ? "Settle and close this bill before discharge. " : "Bill closed. "}<Link to={user?.role === "reception" ? "/reception/ipd" : "/coordinator/ipd/billing"}>Open IPD admissions</Link></p></Card>
+      {data.kind === "IPD" && (user?.role === "reception" || user?.role === "coordinator" || user?.role === "admin") && (
+        <Card><p style={{ margin: 0 }}>{open ? "Settle and close this bill before discharge. " : "Bill closed. "}<Link to={user?.role === "reception" ? "/reception/ipd" : user?.role === "admin" ? "/admin/ipd/billing" : "/coordinator/ipd/billing"}>Open IPD admissions</Link></p></Card>
       )}
 
       {data.review_required && (

@@ -7,7 +7,9 @@ import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
 
 const tsh = (v: number) => "TSh " + Number(v || 0).toLocaleString();
 
-export function CoordinatorIpdbillingListScreen() {
+type Props = { basePath?: string; eyebrow?: string; visitBillingBase?: string };
+
+export function CoordinatorIpdbillingListScreen({ basePath = "/coordinator/ipd/billing", eyebrow = "Coordinator" }: Props) {
   const navigate = useNavigate();
   const [rows, setRows] = useState<any[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -25,11 +27,11 @@ export function CoordinatorIpdbillingListScreen() {
     <div className="admin-workspace">
       <div className="admin-page-header">
         <div>
-          <p className="admin-eyebrow">Coordinator / IPD billing</p>
+          <p className="admin-eyebrow">{eyebrow} / IPD billing</p>
           <h1>IPD patients</h1>
           <p>Patients currently in IPD. Open a patient to see their bills.</p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to="/coordinator/dashboard" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to={basePath.replace(/\/ipd\/billing$/, "/dashboard")} className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
       </div>
       <Card className="admin-table-card">
         <div className="admin-card-heading">
@@ -47,7 +49,7 @@ export function CoordinatorIpdbillingListScreen() {
               <thead><tr><th>Admission #</th><th>Patient</th><th>MRN</th><th>Ward/Room/Bed</th><th>Status</th></tr></thead>
               <tbody>
                 {rows.map((r: any) => (
-                  <tr key={r.id} className="doctor-prescription-list__row" role="link" tabIndex={0} onClick={() => navigate("/coordinator/ipd/billing/" + r.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate("/coordinator/ipd/billing/" + r.id); } }}>
+                  <tr key={r.id} className="doctor-prescription-list__row" role="link" tabIndex={0} onClick={() => navigate(`${basePath}/${r.id}`)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate(`${basePath}/${r.id}`); } }}>
                     <td><b>{r.admission_number}</b></td>
                     <td>{r.patient_name || "-"}</td>
                     <td>{r.patient_mrn || "-"}</td>
@@ -64,7 +66,7 @@ export function CoordinatorIpdbillingListScreen() {
   );
 }
 
-export function CoordinatorIpdbillingDetailScreen() {
+export function CoordinatorIpdbillingDetailScreen({ basePath = "/coordinator/ipd/billing", eyebrow = "Coordinator", visitBillingBase = "/coordinator/billing/visits" }: Props) {
   const { id } = useParams();
   const navigate = useNavigate();
   const [admission, setAdmission] = useState<any>(null);
@@ -91,11 +93,11 @@ export function CoordinatorIpdbillingDetailScreen() {
     <div className="admin-workspace">
       <div className="admin-page-header">
         <div>
-          <p className="admin-eyebrow">Coordinator / IPD billing</p>
+          <p className="admin-eyebrow">{eyebrow} / IPD billing</p>
           <h1>{admission.patient_name || "IPD patient"}</h1>
           <p>{admission.admission_number} · Status: {String(admission.status || "-").replace(/_/g, " ")}</p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to="/coordinator/ipd/billing" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to={basePath} className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
       </div>
       <Card className="admin-chart-card">
         <div className="admin-card-heading"><div><h2>Patient information</h2></div></div>
@@ -116,7 +118,7 @@ export function CoordinatorIpdbillingDetailScreen() {
               <thead><tr><th>Bill</th><th>Type</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead>
               <tbody>
                 {bills.map((b: any) => (
-                  <tr key={b.id} className="doctor-prescription-list__row" role="link" tabIndex={0} onClick={() => navigate("/coordinator/billing/visits/" + b.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate("/coordinator/billing/visits/" + b.id); } }}>
+                  <tr key={b.id} className="doctor-prescription-list__row" role="link" tabIndex={0} onClick={() => navigate(`${visitBillingBase}/${b.id}`)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate(`${visitBillingBase}/${b.id}`); } }}>
                     <td>#{b.id}</td>
                     <td>{String(b.kind || "-").replace(/_/g, " ")}</td>
                     <td>{tsh(Number(b.total || 0))}</td>

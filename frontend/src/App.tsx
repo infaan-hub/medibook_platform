@@ -497,13 +497,13 @@ export default function App() {
             <Route path="/pharmacy/billing/opd" element={<RequireRole roles={["pharmacist","reception","admin"]}><PharmacyScreen section="billing-opd" /></RequireRole>} />
             <Route path="/pharmacy/expiry" element={<RequireRole roles={["pharmacist"]}><PharmacyScreen section="expiry" /></RequireRole>} />
             <Route path="/pharmacy/billing" element={<RequireRole roles={["pharmacist","reception","admin"]}><ReceptionPharmacyBillingScreen /></RequireRole>} />
-            <Route path="/billing/visits" element={<RequireRole roles={["pharmacist","reception","coordinator","admin"]}><VisitBillingScreen /></RequireRole>} />
+            <Route path="/billing/visits" element={<RequireRole roles={["pharmacist","reception","coordinator"]}><VisitBillingScreen /></RequireRole>} />
             <Route path="/my/bills" element={<RequireRole role="patient"><MyVisitBillsScreen /></RequireRole>} />
             <Route path="/my/bills/:id" element={<RequireRole role="patient"><MyVisitBillsScreen /></RequireRole>} />
             <Route path="/my/receipts" element={<RequireRole role="patient"><MyVisitBillsScreen receipts /></RequireRole>} />
             <Route path="/work/visits" element={<RequireRole roles={["doctor","nurse","lab_technician","pharmacist","reception","coordinator","admin"]}><VisitWorkspaceScreen /></RequireRole>} />
             <Route path="/reception/check-in" element={<RequireRole roles={["reception","admin"]}><AppointmentCheckInScreen /></RequireRole>} />
-            <Route path="/billing/visits/:id" element={<RequireRole roles={["pharmacist","reception","coordinator","admin"]}><VisitBillingScreen /></RequireRole>} />
+            <Route path="/billing/visits/:id" element={<RequireRole roles={["pharmacist","reception","coordinator"]}><VisitBillingScreen /></RequireRole>} />
             <Route path="/pharmacy/billing/medicine" element={<RequireRole roles={["pharmacist","reception","admin"]}><ReceptionPharmacyBillingScreen category="medicine" /></RequireRole>} />
             <Route path="/pharmacy/billing/medicine/:id" element={<RequireRole roles={["pharmacist","reception","admin"]}><PharmacyBillingDetailScreen /></RequireRole>} />
             <Route path="/pharmacy/billing/procedures" element={<RequireRole roles={["pharmacist","reception","admin"]}><ReceptionPharmacyBillingScreen category="procedure" /></RequireRole>} />
@@ -564,6 +564,10 @@ export default function App() {
                 <Route path="/admin/pharmacy/bills" element={<RequireRole role="admin"><CoordinatorPharmacyBillsScreen basePath="/admin/pharmacy" eyebrow="Admin" /></RequireRole>} />
                 <Route path="/admin/pharmacy/reports" element={<RequireRole role="admin"><CoordinatorPharmacyReportsScreen basePath="/admin/pharmacy" eyebrow="Admin" /></RequireRole>} />
                 <Route path="/admin/pharmacy" element={<RequireRole role="admin"><CoordinatorPharmacyHomeScreen basePath="/admin/pharmacy" eyebrow="Admin" /></RequireRole>} />
+                <Route path="/admin/billing/visits" element={<RequireRole role="admin"><VisitBillingScreen basePath="/admin/billing/visits" /></RequireRole>} />
+                <Route path="/admin/billing/visits/:id" element={<RequireRole role="admin"><VisitBillingScreen basePath="/admin/billing/visits" /></RequireRole>} />
+                <Route path="/admin/ipd/billing" element={<RequireRole role="admin"><CoordinatorIpdbillingListScreen basePath="/admin/ipd/billing" eyebrow="Admin" visitBillingBase="/admin/billing/visits" /></RequireRole>} />
+                <Route path="/admin/ipd/billing/:id" element={<RequireRole role="admin"><CoordinatorIpdbillingDetailScreen basePath="/admin/ipd/billing" eyebrow="Admin" visitBillingBase="/admin/billing/visits" /></RequireRole>} />
                 <Route path="/admin/psychotherapy" element={<RequireRole role="admin"><AdminPsychotherapyScreen /></RequireRole>} />
                 <Route path="/admin/rch/:id/mchdetail" element={<RequireRole role="admin"><RchClinicRecordDetailsScreen basePath="/admin/rch" directRecord /></RequireRole>} />
                 <Route path="/admin/rch/:id/anc/:visitId" element={<RequireRole role="admin"><RchClinicAncScreen basePath="/admin/rch" directRecord /></RequireRole>} />
