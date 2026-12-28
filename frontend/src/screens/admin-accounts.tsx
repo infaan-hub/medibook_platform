@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useDebouncedValue } from "../lib/use-debounced-value";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Lock, Search, Trash2, UserPlus } from "lucide-react";
 import { deleteAdminUser, getAdminUser, listAdminUsers, unlockAdminUser, updateAdminUser } from "../api/admin";
@@ -16,6 +17,7 @@ export function AdminRoleAccountsScreen({ role, title, basePath, singular }: Rol
   const navigate = useNavigate();
   const [users, setUsers] = useState<User[]>([]);
   const [query, setQuery] = useState("");
+  const dq = useDebouncedValue(query, 250);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -50,7 +52,7 @@ export function AdminRoleAccountsScreen({ role, title, basePath, singular }: Rol
     finally { setBusyId(null); }
   }
 
-  const filtered = users.filter((u) => `${u.first_name || ""} ${u.last_name || ""} ${u.email || ""} ${u.username || ""} ${u.phone || ""}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const filtered = users.filter((u) => `${u.first_name || ""} ${u.last_name || ""} ${u.email || ""} ${u.username || ""} ${u.phone || ""}`.toLowerCase().includes(dq.trim().toLowerCase()));
 
   return (
     <div className="admin-workspace">

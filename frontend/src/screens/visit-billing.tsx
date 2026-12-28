@@ -1,4 +1,5 @@
 ﻿import { useCallback, useEffect, useRef, useState } from "react";
+import { useDebouncedValue } from "../lib/use-debounced-value";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { apiGet, apiPost } from "../api/client";
 import { useSession, useToast } from "../state/app-context";
@@ -30,6 +31,7 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState("");
+  const dq = useDebouncedValue(q, 250);
   const paymentKey = useRef("");
   const [chargeCategory, setChargeCategory] = useState<string | null>(null);
   const [chargeLabel, setChargeLabel] = useState("");
