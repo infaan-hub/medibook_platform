@@ -532,11 +532,6 @@ function PatientDirectory({
           <h1>Patients &amp; history</h1>
           <p>Search patient records and review the full clinical visit history across doctors.</p>
         </div>
-        <div className="doctor-header-actions">
-          <Link to="/coordinator/appointment" className="doctor-outline-button">
-            <CalendarDays size={16} /> Appointment desk
-          </Link>
-        </div>
       </div>
 
       {error ? (
