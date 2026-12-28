@@ -285,11 +285,6 @@ export function CoordinatorAppointments({
           <h1>{t("coordinatorAppointments.appointments")}</h1>
           <p>{t("coordinatorAppointments.appointmentsDesc")}</p>
         </div>
-        <div className="doctor-header-actions">
-          <Link to="/coordinator/doctors" className="doctor-outline-button">
-            <Stethoscope size={16} /> {t("coordinatorAppointments.doctorAvailability")}
-          </Link>
-        </div>
       </div>
 
       {error ? (
