@@ -23,9 +23,9 @@ describe("visit billing navigation", () => {
         <Route path="/billing/visits/:id" element={<VisitBillingScreen />} />
       </Routes>
     </MemoryRouter>);
-    fireEvent.click(await screen.findByRole("link", { name: "Open" }));
+    fireEvent.click(await screen.findByRole("link", { name: /Patient #1/ }));
     expect(await screen.findByText("OPD bill #3")).toBeTruthy();
     fireEvent.click(screen.getByRole("link", { name: /back to visit billing/i }));
-    expect(await screen.findByRole("link", { name: "Open" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: /Patient #1/ })).toBeTruthy();
   });
 });

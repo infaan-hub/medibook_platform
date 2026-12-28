@@ -1,6 +1,28 @@
 type Charge = { id: number; quantity: number; unit_price: number | null };
 type Payment = { amount: number; request_key: string };
 
+export type Allocation = { payment_id: number; charge_id: number; amount: number };
+
+/** Plan a new payment against outstanding charges without changing prior allocations. */
+export function planAllocations(charges: Charge[], allocations: Allocation[], amount: number, targetId?: number | null) {
+  const used = new Map<number, number>();
+  for (const a of allocations) used.set(a.charge_id, (used.get(a.charge_id) || 0) + a.amount);
+  let remaining = amount;
+  const result: Array<{ charge_id: number; amount: number }> = [];
+  for (const c of [...charges].sort((a, b) => a.id - b.id)) {
+    if (remaining <= 0 || c.unit_price == null || (targetId != null && c.id !== targetId)) continue;
+    const applied = Math.min(remaining, Math.max(0, c.quantity * c.unit_price - (used.get(c.id) || 0)));
+    if (applied > 0) { result.push({ charge_id: c.id, amount: applied }); remaining -= applied; }
+  }
+  return { allocations: result, remaining };
+}
+
+export function allocatedByCharge(allocations: Allocation[]) {
+  const result = new Map<number, number>();
+  for (const a of allocations) result.set(a.charge_id, (result.get(a.charge_id) || 0) + a.amount);
+  return result;
+}
+
 /** Apply explicitly targeted payments first, then distribute visit payments in charge order. */
 export function chargePayments(charges: Charge[], payments: Payment[]) {
   const ordered = [...charges].sort((a, b) => a.id - b.id);

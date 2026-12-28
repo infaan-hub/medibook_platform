@@ -306,11 +306,12 @@ export async function billEquipmentUsages(actor: AuthUser, body: any) {
   if (!usages.length) throw badRequest("No equipment procedures found to bill.");
   const total = usages.reduce((a:number,u:any)=>a + Number(u.total_price || 0), 0);
   const bill = await prisma.$transaction(async (tx) => {
-    const dispense = await tx.pharmacyDispense.create({ data: { type: 'OPD', status: 'dispensed', patient_id: patientId, dispensed_by: (actor as any).id ?? 0, notes: 'Equipment procedures bill' } });
+    const visit = await resolveVisitContext(tx, patientId, { appointmentId: Number(body?.appointment_id) || null, admissionId: Number(body?.admission_id) || null });
+    const dispense = await tx.pharmacyDispense.create({ data: { type: visit.admissionId ? 'IPD' : 'OPD', status: 'dispensed', patient_id: patientId, appointment_id: visit.appointmentId ?? null, admission_id: visit.admissionId ?? null, dispensed_by: (actor as any).id ?? 0, notes: 'Equipment procedures bill' } });
     const created = await tx.pharmacyBill.create({ data: { dispense_id: dispense.id, patient_id: patientId, total_amount: total, paid_amount: 0, status: total > 0 ? 'unpaid' : 'paid' } });
     const linked = await tx.mediEquipmentUsage.updateMany({ where: { id: { in: usages.map((u:any) => u.id) }, bill_id: null }, data: { bill_id: created.id } });
     if (linked.count !== usages.length) throw badRequest("Some procedures have already been billed.");
-    await linkPharmacyCharge(tx, patientId, { appointmentId: Number(body?.appointment_id) || null, admissionId: Number(body?.admission_id) || null }, created.id, "Medical procedures", total, "procedure");
+    await linkPharmacyCharge(tx, patientId, visit, created.id, "Medical procedures", total, "procedure");
     return created;
   });
   await audit(actor, 'equipment.billed', 'bill', bill.id, { patient_id: patientId, total, usage_count: usages.length });

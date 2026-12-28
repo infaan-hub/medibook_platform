@@ -29,10 +29,15 @@ function MyVisitBillsContent({ id, receipts }: { id?: string; receipts: boolean 
     <h2>{data.payment_status} · {data.percent}% paid</h2>
     <p>Total {formatTsh(data.total)} · Paid {formatTsh(data.paid)} · Balance {formatTsh(data.balance)}</p>
     {data.pending > 0 && <p>Some charges are awaiting pricing.</p>}
-    <table className="admin-table"><thead><tr><th>Charge</th><th>Quantity</th><th>Amount</th></tr></thead>
-      <tbody>{data.charges.map((c:any)=><tr key={c.id}><td>{c.label}</td><td>{c.quantity}</td><td>{c.unit_price == null ? "Pending" : formatTsh(c.unit_price*c.quantity)}</td></tr>)}</tbody>
+    <table className="admin-table"><thead><tr><th>Charge</th><th>Quantity</th><th>Amount</th><th>Paid</th><th>Balance</th><th>Delivery</th></tr></thead>
+      <tbody>{data.charges.map((c:any)=><tr key={c.id}><td>{c.label}
+        {(c.items || []).map((item: any, i: number) => <div key={i}>{item.name} × {item.quantity} · {formatTsh(item.total)}</div>)}
+      </td><td>{c.quantity}</td><td>{c.unit_price == null ? "Pending" : formatTsh(c.unit_price*c.quantity)}</td>
+      <td>{formatTsh(c.paid)}</td><td>{c.balance == null ? "Pending" : formatTsh(c.balance)}</td>
+      <td>{String(c.delivery_status || "recorded").replace(/_/g, " ")}</td></tr>)}</tbody>
     </table>
-    <VisitReceipts payments={data.payments} accountId={data.id} patientId={data.patient_id} balance={data.balance} />
+    {data.unallocated > 0 && <p>Some historical receipts are awaiting allocation.</p>}
+    <VisitReceipts payments={data.payments} charges={data.charges} accountId={data.id} patientId={data.patient_id} balance={data.balance} />
   </div>;
   const rows: any[] = receipts ? (data as any[]).filter(b => b.paid > 0) : data;
   return <div className="admin-workspace">

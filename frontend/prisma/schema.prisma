@@ -1661,6 +1661,8 @@ model VisitAccount {
   admission_id   Int?     @unique
   status         String   @default("open") @db.VarChar(20)
   review_required Boolean @default(false)
+  reconciled_at DateTime?
+  reconciled_by Int?
   created_at     DateTime @default(now())
   closed_at      DateTime?
   charges        VisitCharge[]
@@ -1687,6 +1689,7 @@ model VisitCharge {
   quantity    Int @default(1)
   unit_price  Int? // null means the tariff still needs to be entered
   created_at  DateTime @default(now())
+  allocations VisitPaymentAllocation[]
   @@index([account_id])
   @@map("visit_charge")
 }
@@ -1700,6 +1703,21 @@ model VisitPayment {
   method      String @db.VarChar(30)
   received_by Int
   created_at  DateTime @default(now())
+  allocations VisitPaymentAllocation[]
   @@index([account_id])
   @@map("visit_payment")
+}
+
+model VisitPaymentAllocation {
+  payment_id Int
+  charge_id Int
+  amount Int
+  recorded_by Int?
+  note String? @db.VarChar(200)
+  created_at DateTime @default(now())
+  payment VisitPayment @relation(fields: [payment_id], references: [id], onDelete: Restrict)
+  charge VisitCharge @relation(fields: [charge_id], references: [id], onDelete: Restrict)
+  @@id([payment_id, charge_id])
+  @@index([charge_id])
+  @@map("visit_payment_allocation")
 }

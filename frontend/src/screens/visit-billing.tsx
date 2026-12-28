@@ -219,12 +219,13 @@ function VisitBillingContent({ id }: { id?: string }) {
             const sum = (pred: (c: any) => boolean) => charges.filter(pred).reduce((n: number, c: any) => n + (c.total != null ? Number(c.total) : Number(c.quantity || 0) * Number(c.unit_price || 0)), 0);
             const isIpd = String(data.kind || "").toLowerCase() === "ipd" || String(data.kind || "").toLowerCase() === "admission" || !!data.admission_id;
             const rows = [
-              { key: "medicine", label: "Total medical bill", category: "medicine", amount: sum((c) => c.category === "medicine" || /medicine|drug/i.test(String(c.label || ""))), defaultLabel: "Medicine" },
-              { key: "procedure", label: "Total medical procedure", category: "procedure", amount: sum((c) => c.category === "procedure" || /procedure/i.test(String(c.label || ""))), defaultLabel: "Medical procedure" },
-              { key: "consultation", label: "Total consultation fee", category: "consultation", amount: sum((c) => c.category === "consultation" || /consult/i.test(String(c.label || ""))), defaultLabel: "Consultation fee" },
-              ...(isIpd ? [{ key: "bed", label: "Total bed fee bill", category: "bed", amount: sum((c) => c.category === "bed" || c.category === "ipd_bed" || /bed/i.test(String(c.label || ""))), defaultLabel: "Bed fee" }] : []),
-              { key: "lab", label: "Tests fee", category: "lab", amount: sum((c) => c.category === "lab" || /test|lab/i.test(String(c.label || ""))), defaultLabel: "Test fee" },
-              { key: "vital", label: "Vital fee", category: "vital", amount: sum((c) => c.category === "vital" || /vital/i.test(String(c.label || ""))), defaultLabel: "Vital fee" },
+              { key: "medicine", label: "Medicine", category: "medicine", amount: sum(c => c.category === "medicine"), defaultLabel: "Medicine" },
+              { key: "procedure", label: "Medical procedures", category: "procedure", amount: sum(c => c.category === "procedure"), defaultLabel: "Medical procedure" },
+              { key: "consultation", label: "Consultation", category: "consultation", amount: sum(c => c.category === "consultation"), defaultLabel: "Consultation fee" },
+              ...(isIpd ? [{ key: "bed", label: "Bed fees", category: "bed", amount: sum(c => c.category === "bed" || c.category === "ipd_bed"), defaultLabel: "Bed fee" }] : []),
+              { key: "lab", label: "Laboratory", category: "lab", amount: sum(c => c.category === "lab"), defaultLabel: "Test fee" },
+              { key: "vital", label: "Vitals", category: "vital", amount: sum(c => c.category === "vital"), defaultLabel: "Vital fee" },
+              { key: "other", label: "Other charges", category: "other", amount: sum(c => !["medicine", "procedure", "consultation", "bed", "ipd_bed", "lab", "vital"].includes(c.category)), defaultLabel: "Other charge" },
             ];
             const saveCharge = async (category: string, fallbackLabel: string) => {
               const amount = Number(chargeAmount);
@@ -281,14 +282,8 @@ function VisitBillingContent({ id }: { id?: string }) {
                     <div style={{ fontSize: 12, color: Number(data.balance || 0) > 0 ? "#b45309" : "#047857" }}>{Number(data.balance || 0) > 0 ? `Balance: ${tsh(Number(data.balance || 0))}` : "No outstanding balance"}</div>
                   </div>
                   <div>
-                    {open && cashier && Number(data.balance || 0) > 0 ? (
-                      <button className="admin-primary-button" type="button" disabled={busy} onClick={async () => {
-                        if (!window.confirm(`Confirm receiving ${tsh(Number(data.balance || 0))} full payment?`)) return;
-                        const ok = await submit({ action: "payment", amount: Number(data.balance || 0), method: "cash", request_key: newKey() });
-                        if (ok) notify("success", "Payment confirmed. Patient has no bill.");
-                      }}>{busy ? "Saving..." : "Confirm payment"}</button>
-                    ) : open && cashier && Number(data.balance || 0) <= 0 ? (
-                      <button className="admin-primary-button" type="button" disabled={busy} onClick={async () => {
+                    {open && cashier && Number(data.balance || 0) <= 0 ? (
+                      <button className="admin-primary-button" type="button" disabled={busy || data.pending > 0 || data.review_required} onClick={async () => {
                         if (!window.confirm("Finalize this bill?")) return;
                         await submit({ action: "close" });
                       }}>{busy ? "Saving..." : "Finalize bill"}</button>
@@ -309,9 +304,31 @@ function VisitBillingContent({ id }: { id?: string }) {
       {data.review_required && (
         <Card style={{ borderLeft: "4px solid #f59e0b" }}>
           <p style={{ marginTop: 0 }}>Imported active visit. Reconcile existing receipts and any unlinked charges before approving this bill.</p>
-          {(user?.role === "admin" || user?.role === "reception") && <button className="admin-primary-button" disabled={busy} onClick={() => { if (window.confirm("Have you reconciled all historical charges and payments for this visit?")) void submit({ action: "review" }); }}>Confirm reconciliation</button>}
+          {user?.role === "admin" && <button className="admin-primary-button" disabled={busy || data.unallocated !== 0 || !!data.reconciliation?.issues?.length} onClick={() => { if (window.confirm("Have you verified the clinical records, charges and receipts?")) void submit({ action: "review" }); }}>Confirm reconciliation</button>}
         </Card>
       )}
+
+      <Card className="admin-chart-card">
+        <h2>Reconciliation</h2>
+        <p>Compare recorded clinical activity, charges and receipts.</p>
+        {(data.reconciliation?.issues || []).map((issue: string) => <p key={issue}>{issue}</p>)}
+        {!data.reconciliation?.issues?.length && <p>No discrepancies found in linked lab and pharmacy records.</p>}
+        <p>Unallocated receipts · {tsh(data.unallocated)}</p>
+        {data.review_required && user?.role === "admin" && data.unallocated > 0 && (
+          <form onSubmit={e => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            void submit({ action: "allocate", payment_id: Number(f.get("payment")), charge_id: Number(f.get("charge")), amount: Number(f.get("amount")), note: f.get("note") });
+          }} style={{ display: "grid", gap: 8 }}>
+            <label>Receipt <select name="payment" required>{data.payments.filter((p: any) => p.amount > (p.allocations || []).reduce((n: number, a: any) => n + a.amount, 0)).map((p: any) => <option key={p.id} value={p.id}>#{p.id} · {tsh(p.amount)}</option>)}</select></label>
+            <label>Charge <select name="charge" required>{data.charges.filter((c: any) => c.balance > 0).map((c: any) => <option key={c.id} value={c.id}>{c.label} · {tsh(c.balance)}</option>)}</select></label>
+            <label>Amount <input name="amount" type="number" min="1" step="1" required /></label>
+            <label>Reason / source reference <input name="note" required maxLength={200} /></label>
+            <button className="admin-primary-button" disabled={busy}>Allocate existing receipt</button>
+          </form>
+        )}
+        {data.reconciled_at && <p>Reviewed {new Date(data.reconciled_at).toLocaleString()} · Staff #{data.reconciled_by}</p>}
+      </Card>
 
       {data.pending > 0 && <Card style={{ borderLeft: "4px solid #f59e0b" }}><p style={{ margin: 0 }}>{data.pending} charge(s) require pricing before closure.</p></Card>}
 
@@ -324,14 +341,20 @@ function VisitBillingContent({ id }: { id?: string }) {
         </div>
         <div className="admin-table-wrap">
           <table className="admin-table visit-bill-charges-table">
-            <thead><tr><th>Charge</th><th>Category</th><th>Qty</th><th>Price</th><th>Action</th></tr></thead>
+            <thead><tr><th>Charge</th><th>Category</th><th>Qty</th><th>Unit price</th><th>Total</th><th>Paid</th><th>Balance</th><th>Delivery</th><th>Action</th></tr></thead>
             <tbody>
-              {(Array.isArray(data.charges) ? data.charges : []).filter((c: any) => { const total = Number(c.total ?? 0); const paid = Number(c.paid ?? 0); return !(Number.isFinite(total) && total > 0 && paid >= total); }).map((c: any) => (
+              {(Array.isArray(data.charges) ? data.charges : []).map((c: any) => (
                 <tr key={c.id}>
-                  <td>{c.label}</td>
+                  <td>{c.label}<div style={{ fontSize: 12 }}>{c.source_key}</div></td>
                   <td>{c.category}</td>
                   <td>{c.quantity}</td>
+                  <td>{c.unit_price == null ? "Pending" : tsh(c.unit_price)}</td>
                   <td>{c.unit_price == null ? "Pending" : tsh(c.unit_price * c.quantity)}</td>
+                  <td>{tsh(c.paid)}</td>
+                  <td>{c.balance == null ? "Pending" : tsh(c.balance)}</td>
+                  <td>{String(c.delivery_status || "recorded").replace(/_/g, " ")}
+                    {(c.items || []).map((item: any, i: number) => <div key={i}>{item.name} × {item.quantity} · {tsh(item.total)}</div>)}
+                  </td>
                   <td>
                     {open && cashier && c.unit_price == null && (
                       <form className="visit-bill-price-form" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); void submit({ action: "price", charge_id: c.id, unit_price: Number(f.get("price")) }); }}>
@@ -353,6 +376,25 @@ function VisitBillingContent({ id }: { id?: string }) {
       {open && cashier && (
         <div className="admin-dashboard-grid">
           <Card className="admin-chart-card">
+            <h2>Record payment</h2>
+            <form style={{ display: "grid", gap: 8 }} onSubmit={e => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              const amount = Number(f.get("amount")), charge = Number(f.get("charge")) || undefined;
+              if (!window.confirm(`Confirm receiving ${tsh(amount)}?`)) return;
+              paymentKey.current ||= newKey();
+              void submit({ action: "payment", amount, charge_id: charge, method: f.get("method"), request_key: paymentKey.current })
+                .then(ok => { if (ok) paymentKey.current = ""; });
+            }}>
+              <label>Charge <select name="charge"><option value="">General visit payment</option>
+                {data.charges.filter((c: any) => c.balance > 0).map((c: any) => <option key={c.id} value={c.id}>{c.label} · {tsh(c.balance)}</option>)}
+              </select></label>
+              <label>Amount (TSh) <input name="amount" type="number" min="1" max={data.balance} step="1" required /></label>
+              <label>Method <select name="method">{["cash", "mobile_money", "card", "bank", "insurance"].map(m => <option key={m} value={m}>{m.replace("_", " ")}</option>)}</select></label>
+              <button className="admin-primary-button" disabled={busy || data.balance <= 0 || data.review_required}>Record payment</button>
+            </form>
+          </Card>
+          <Card className="admin-chart-card">
             <div className="admin-card-heading"><div><h2>Add charge</h2><p>Add a billable charge to this visit.</p></div></div>
             <form onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); void submit({ action: "charge", category: f.get("category"), label: f.get("label"), quantity: Number(f.get("qty")), unit_price: Number(f.get("price")), request_key: newKey() }); }} style={{ display: "grid", gap: 10 }}>
               <label className="admin-field"><span>Category</span><select name="category">{["consultation", "lab", "procedure", "bed", "other", "medicine", "vital"].map(c => <option key={c}>{c}</option>)}</select></label>
@@ -365,7 +407,7 @@ function VisitBillingContent({ id }: { id?: string }) {
         </div>
       )}
 
-      <VisitReceipts payments={Array.isArray(data.payments) ? data.payments : []} accountId={data.id} patientId={data.patient_id} balance={data.balance} />
+      <VisitReceipts payments={Array.isArray(data.payments) ? data.payments : []} charges={data.charges} accountId={data.id} patientId={data.patient_id} balance={data.balance} />
     </div>
   );
 }

@@ -1,8 +1,12 @@
 ﻿export const formatTsh = (amount: number) => "TSh " + Number(amount || 0).toLocaleString();
 
-export function VisitReceipts({ payments, accountId, patientId, balance }: {
-  payments: any[]; accountId: number; patientId: number; balance: number;
+export function VisitReceipts({ payments, charges = [], accountId, patientId, balance }: {
+  payments: any[]; charges?: any[]; accountId: number; patientId: number; balance: number;
 }) {
+  const lines = (p: any) => (p.allocations || []).map((a: any) => {
+    const charge = charges.find(c => c.id === a.charge_id);
+    return `${charge?.label || "Charge #" + a.charge_id} · ${formatTsh(a.amount)}`;
+  });
   function print(p: any) {
     const w = window.open("", "_blank");
     if (!w) return;
@@ -10,7 +14,7 @@ export function VisitReceipts({ payments, accountId, patientId, balance }: {
     const pre = w.document.createElement("pre");
     pre.textContent = ["MediBook", "Receipt #" + p.id, "Visit bill #" + accountId,
       "Patient ID " + patientId, new Date(p.created_at).toLocaleString(), p.method,
-      formatTsh(p.amount), "Current balance " + formatTsh(balance)].join("\n");
+      formatTsh(p.amount), ...lines(p), "Current balance " + formatTsh(balance)].join("\n");
     w.document.body.appendChild(pre);
     w.print();
   }
@@ -32,7 +36,7 @@ export function VisitReceipts({ payments, accountId, patientId, balance }: {
                   <td><b>#{p.id}</b></td>
                   <td>{new Date(p.created_at).toLocaleString()}</td>
                   <td style={{ textTransform: "capitalize" }}>{String(p.method || "-").replace(/_/g, " ")}</td>
-                  <td>{formatTsh(p.amount)}</td>
+                  <td>{formatTsh(p.amount)}{lines(p).map((line: string) => <div key={line}>{line}</div>)}</td>
                   <td><button type="button" className="admin-outline-button visit-receipts-table__btn" onClick={() => print(p)}>Print receipt</button></td>
                 </tr>
               ))}

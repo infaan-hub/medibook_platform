@@ -2,7 +2,7 @@ import { prisma } from "@/lib/db";
 import { badRequest, conflict, forbidden, notFound } from "@/lib/errors";
 import type { AuthUser } from "@/lib/auth";
 import { summarizeBill } from "@/lib/visit-billing-math";
-import { chargePayments } from "@/lib/visit-charge-payments";
+import { allocatedByCharge, planAllocations, type Allocation } from "@/lib/visit-charge-payments";
 
 type Tx = any;
 type Context = { appointmentId?: number | null; admissionId?: number | null };
@@ -14,6 +14,83 @@ const money = (value: unknown) => {
   if (!Number.isSafeInteger(n) || n < 0 || n > 2_000_000_000) throw badRequest("Enter a valid whole TSh amount.");
   return n;
 };
+
+const ledgerIncludes = {
+  charges: { orderBy: { id: "asc" as const } },
+  payments: { orderBy: { id: "asc" as const }, include: { allocations: true } },
+};
+
+function ledgerView(account: any) {
+  const allocations: Allocation[] = account.payments.flatMap((p: any) => p.allocations || []);
+  const paid = allocatedByCharge(allocations);
+  const allocated = allocations.reduce((sum, a) => sum + a.amount, 0);
+  return {
+    ...account, ...summarizeBill(account), unallocated: account.payments.reduce((sum: number, p: any) => sum + p.amount, 0) - allocated,
+    charges: account.charges.map((c: any) => {
+      const total = c.unit_price == null ? null : c.quantity * c.unit_price;
+      const amount = paid.get(c.id) || 0;
+      return { ...c, total, paid: amount, balance: total == null ? null : Math.max(0, total - amount),
+        delivery_status: c.unit_price == null ? "pricing_pending" : "recorded" };
+    }),
+  };
+}
+
+async function refreshOpenBedAccounts(rows: Array<{ id: number; kind: string; status: string }>) {
+  const ids = rows.filter(r => r.kind === "IPD" && r.status === "open").map(r => r.id);
+  for (let i = 0; i < ids.length; i += 4) {
+    await Promise.all(ids.slice(i, i + 4).map(id => syncBedCharges(id)));
+  }
+  return ids.length > 0;
+}
+
+/** Compare the encounter ledger with the recorded clinical sources. */
+async function clinicalReconciliation(account: any) {
+  const encounter = account.admission_id ? { ipd_admission_id: account.admission_id } : { appointment_id: account.appointment_id };
+  const dispenseEncounter = account.admission_id ? { admission_id: account.admission_id } : { appointment_id: account.appointment_id };
+  const [labs, dispenses] = await Promise.all([
+    prisma.labOrder.findMany({ where: { ...encounter, patient_id: account.patient_id }, select: { id: true, status: true, test_name: true } }),
+    prisma.pharmacyDispense.findMany({ where: { ...dispenseEncounter, patient_id: account.patient_id }, select: {
+      id: true, status: true, bill: { select: { id: true, total_amount: true, equipment_usages: { select: { quantity: true, total_price: true, equipment: { select: { name: true } } } } } },
+      items: { select: { quantity: true, total_price: true, medicine: { select: { name: true } } } },
+    } }),
+  ]);
+  const view = ledgerView(account);
+  const keys = new Set(account.charges.map((c: any) => c.source_key));
+  const labById = new Map(labs.map((l: any) => [l.id, l]));
+  const billIds = account.charges.filter((c: any) => /^pharmacy_bill:\d+$/.test(c.source_key))
+    .map((c: any) => Number(c.source_key.split(":")[1]));
+  const linkedBills = billIds.length ? await prisma.pharmacyBill.findMany({
+    where: { id: { in: billIds }, OR: [{ patient_id: account.patient_id }, { patient_id: null, dispense: { patient_id: account.patient_id } }] },
+    select: { id: true, total_amount: true, dispense: { select: { status: true, items: { select: { quantity: true, total_price: true, medicine: { select: { name: true } } } } } },
+      equipment_usages: { select: { quantity: true, total_price: true, equipment: { select: { name: true } } } } },
+  }) : [];
+  const billById = new Map(linkedBills.map((b: any) => [b.id, b]));
+  const issues: string[] = [];
+  for (const l of labs) if (l.status !== "cancelled" && !keys.has(`lab_order:${l.id}`)) issues.push(`Lab order #${l.id} has no charge.`);
+  for (const d of dispenses) {
+    if (d.status === "dispensed" && (!d.bill || !keys.has(`pharmacy_bill:${d.bill.id}`))) issues.push(`Dispense #${d.id} has no linked charge.`);
+  }
+  view.charges = view.charges.map((c: any) => {
+    let delivery_status = "recorded";
+    let items: any[] = [];
+    if (c.source_key.startsWith("lab_order:")) {
+      const lab: any = labById.get(Number(c.source_key.split(":")[1]));
+      delivery_status = lab?.status || "source_missing";
+      if (!lab || (lab.status === "cancelled" && c.total !== 0)) issues.push(`Charge #${c.id} needs lab review.`);
+    } else if (c.source_key.startsWith("pharmacy_bill:")) {
+      const bill: any = billById.get(Number(c.source_key.split(":")[1]));
+      delivery_status = bill?.dispense?.status || "source_missing";
+      if (!bill || Math.round(bill.total_amount) !== c.total) issues.push(`Charge #${c.id} differs from its pharmacy bill.`);
+      if (bill) items = [
+        ...bill.dispense.items.map((i: any) => ({ name: i.medicine.name, quantity: i.quantity, total: i.total_price })),
+        ...bill.equipment_usages.map((i: any) => ({ name: i.equipment.name, quantity: i.quantity, total: i.total_price })),
+      ];
+    } else if (c.unit_price == null) delivery_status = "pricing_pending";
+    return { ...c, delivery_status, items };
+  });
+  if (view.unallocated) issues.push("Historical receipts have unallocated amounts.");
+  return { ...view, reconciliation: { issues, checked_at: new Date().toISOString() } };
+}
 
 /** Called inside the clinical write transaction. Unique references make retries safe. */
 export async function ensureVisitAccount(tx: Tx, context: Context) {
@@ -89,8 +166,8 @@ export async function cancelLabCharge(tx: Tx, labId: number) {
 export async function visitBillDetail(actor: AuthUser, id: number) {
   if (!billingRoles.includes(actor.role)) throw forbidden();
   await syncBedCharges(id);
-  const account = await prisma.visitAccount.findUnique({ where: { id }, include: { charges: { orderBy: { id: "asc" } }, payments: { orderBy: { id: "asc" } } } });
-  if (!account || account.kind === "IPD" || account.admission_id) throw notFound("Visit bill not found.");
+  const account = await prisma.visitAccount.findUnique({ where: { id }, include: ledgerIncludes });
+  if (!account) throw notFound("Visit bill not found.");
   const patient = await prisma.user.findUnique({ where: { id: account.patient_id }, select: { id: true, first_name: true, last_name: true, username: true, email: true, phone: true } });
   const appointment = account.appointment_id
     ? await prisma.appointment.findUnique({
@@ -102,12 +179,15 @@ export async function visitBillDetail(actor: AuthUser, id: number) {
     ? await prisma.ipdAdmission.findUnique({ where: { id: account.admission_id }, select: { id: true, admission_number: true, status: true } })
     : null;
   const doctor_name = [appointment?.doctor?.user?.first_name, appointment?.doctor?.user?.last_name].filter(Boolean).join(" ") || null;
-  return { ...account, patient, appointment, admission, doctor_name, ...summarizeBill(account) };
+  return { ...await clinicalReconciliation(account), patient, appointment, admission, doctor_name };
 }
 
 export async function listVisitBills(actor: AuthUser) {
   if (!billingRoles.includes(actor.role)) throw forbidden();
-  const rows = await prisma.visitAccount.findMany({ where: { kind: { not: "IPD" }, admission_id: null }, include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });
+  let rows = await prisma.visitAccount.findMany({ include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });
+  if (await refreshOpenBedAccounts(rows)) {
+    rows = await prisma.visitAccount.findMany({ include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });
+  }
   const patients = await prisma.user.findMany({
     where: { id: { in: [...new Set(rows.map(r => r.patient_id))] } },
     select: { id: true, first_name: true, last_name: true, username: true },
@@ -127,7 +207,7 @@ export async function listReceptionPharmacyCharges(actor: AuthUser, category: st
       id: true, patient_id: true, kind: true, appointment_id: true, admission_id: true,
       status: true, review_required: true,
       charges: { orderBy: { id: "asc" }, select: { id: true, source_key: true, category: true, label: true, quantity: true, unit_price: true } },
-      payments: { select: { amount: true, request_key: true } },
+      payments: { select: { allocations: true } },
     },
     orderBy: { id: "desc" }, take: 200,
   });
@@ -149,7 +229,7 @@ export async function listReceptionPharmacyCharges(actor: AuthUser, category: st
   }) : [];
   const billsById = new Map(pharmacyBills.map(b => [b.id, b]));
   const rows = accounts.flatMap(account => {
-    const allocations = chargePayments(account.charges, account.payments);
+    const allocations = allocatedByCharge(account.payments.flatMap((p: any) => p.allocations || []));
     return (account.charges || []).filter((c: any) => categories.includes(c.category)).map((c: any) => {
       const total = c.unit_price === null || c.unit_price === undefined ? null : c.quantity * c.unit_price;
       const paid = allocations.get(c.id) || 0;
@@ -216,11 +296,17 @@ export async function listReceptionPharmacyCharges(actor: AuthUser, category: st
 export async function myVisitBills(actor: AuthUser, id?: number) {
   if (actor.role !== "patient") throw forbidden();
   if (id) {
-    const account = await prisma.visitAccount.findFirst({ where: { id, patient_id: actor.id }, include: { charges: { orderBy: { id: "asc" } }, payments: { orderBy: { id: "asc" } } } });
+    const account = await prisma.visitAccount.findFirst({ where: { id, patient_id: actor.id }, include: ledgerIncludes });
     if (!account) throw notFound("Visit bill not found.");
-    return { ...account, ...summarizeBill(account) };
+    await syncBedCharges(id);
+    const refreshed = await prisma.visitAccount.findFirst({ where: { id, patient_id: actor.id }, include: ledgerIncludes });
+    if (!refreshed) throw notFound("Visit bill not found.");
+    return clinicalReconciliation(refreshed);
   }
-  const rows = await prisma.visitAccount.findMany({ where: { patient_id: actor.id }, include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });
+  let rows = await prisma.visitAccount.findMany({ where: { patient_id: actor.id }, include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });
+  if (await refreshOpenBedAccounts(rows)) {
+    rows = await prisma.visitAccount.findMany({ where: { patient_id: actor.id }, include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });
+  }
   return rows.map(a => ({ id: a.id, kind: a.kind, appointment_id: a.appointment_id, admission_id: a.admission_id, status: a.status, ...summarizeBill(a) }));
 }
 
@@ -286,7 +372,7 @@ export async function listPendingCheckIns(actor: AuthUser) {
 
 async function lockAccount(tx: Tx, id: number) {
   await tx.$queryRaw`SELECT id FROM visit_account WHERE id = ${id} FOR UPDATE`;
-  const account = await tx.visitAccount.findUnique({ where: { id }, include: { charges: true, payments: true } });
+  const account = await tx.visitAccount.findUnique({ where: { id }, include: ledgerIncludes });
   if (!account) throw notFound("Visit bill not found.");
   if (account.status !== "open") throw conflict("This visit bill is closed.");
   return account;
@@ -313,13 +399,14 @@ export async function recordVisitPayment(actor: AuthUser, id: number, body: any)
     }
     const totals = summarizeBill(account);
     if (amount > totals.balance) throw badRequest("Payment exceeds the priced balance.");
-    if (chargeId) {
-      const charge = account.charges.find((c: any) => c.id === chargeId);
-      if (!charge || !["medicine", "procedure"].includes(charge.category) || charge.unit_price === null) throw badRequest("Select a priced medicine or procedure charge.");
-      const allocated = chargePayments(account.charges, account.payments).get(chargeId) || 0;
-      if (amount > charge.quantity * charge.unit_price - allocated) throw badRequest("Payment exceeds this charge's balance.");
+    const existing: Allocation[] = account.payments.flatMap((p: any) => p.allocations || []);
+    if (account.payments.reduce((n: number, p: any) => n + p.amount, 0) !== existing.reduce((n, a) => n + a.amount, 0)) {
+      throw conflict("Allocate historical payments before recording another payment.");
     }
-    return tx.visitPayment.create({ data: { account_id: id, request_key: key, amount, method, received_by: actor.id } });
+    const plan = planAllocations(account.charges, existing, amount, chargeId);
+    if (plan.remaining) throw badRequest("Payment exceeds the selected charges' balance.");
+    return tx.visitPayment.create({ data: { account_id: id, request_key: key, amount, method, received_by: actor.id,
+      allocations: { create: plan.allocations.map(a => ({ ...a, recorded_by: actor.id })) } } });
   });
 }
 
@@ -338,10 +425,15 @@ export async function priceVisitCharge(actor: AuthUser, id: number, chargeId: nu
 export async function closeVisitBill(actor: AuthUser, id: number) {
   if (!cashierRoles.includes(actor.role)) throw forbidden();
   await syncBedCharges(id);
+  const snapshot = await prisma.visitAccount.findUnique({ where: { id }, include: ledgerIncludes });
+  if (!snapshot) throw notFound("Visit bill not found.");
+  const report = await clinicalReconciliation(snapshot);
+  if (report.reconciliation.issues.length) throw conflict("Resolve reconciliation discrepancies before closing.");
   return prisma.$transaction(async tx => {
     const account = await lockAccount(tx, id);
     if (account.review_required) throw conflict("An administrator must reconcile this imported bill first.");
     const totals = summarizeBill(account);
+    if (account.payments.flatMap((p: any) => p.allocations || []).reduce((n: number, a: any) => n + a.amount, 0) !== totals.paid) throw conflict("Allocate all receipts before closing.");
     if (totals.pending || totals.balance > 0) throw conflict("Price all charges and settle the balance before closing.");
     if (account.appointment_id) {
       const appointment = await tx.appointment.findUnique({ where: { id: account.appointment_id } });
@@ -377,11 +469,42 @@ export async function closeVisitBill(actor: AuthUser, id: number) {
 }
 
 export async function reviewImportedBill(actor: AuthUser, id: number) {
-  if (!cashierRoles.includes(actor.role)) throw forbidden();
+  if (actor.role !== "admin") throw forbidden();
+  const snapshot = await prisma.visitAccount.findUnique({ where: { id }, include: ledgerIncludes });
+  if (!snapshot) throw notFound("Visit bill not found.");
+  const report = await clinicalReconciliation(snapshot);
+  if (report.reconciliation.issues.length) throw conflict("Resolve reconciliation discrepancies first.");
   return prisma.$transaction(async tx => {
     const account = await lockAccount(tx, id);
     if (!account.review_required) return account;
-    return tx.visitAccount.update({ where: { id }, data: { review_required: false } });
+    const allocated = account.payments.flatMap((p: any) => p.allocations || []).reduce((n: number, a: any) => n + a.amount, 0);
+    if (allocated !== account.payments.reduce((n: number, p: any) => n + p.amount, 0)) {
+      throw conflict("Allocate all historical payments before confirming reconciliation.");
+    }
+    return tx.visitAccount.update({ where: { id }, data: { review_required: false, reconciled_at: new Date(), reconciled_by: actor.id } });
+  });
+}
+
+/** Allocate an existing receipt without creating another payment. */
+export async function allocateHistoricalPayment(actor: AuthUser, id: number, body: any) {
+  if (actor.role !== "admin") throw forbidden();
+  const paymentId = validId(body?.payment_id), chargeId = validId(body?.charge_id);
+  const amount = money(body?.amount);
+  const note = String(body?.note ?? "").trim().slice(0, 200);
+  if (!paymentId || !chargeId || !amount || !note) throw badRequest("Select a receipt and charge, and enter an amount and reason.");
+  return prisma.$transaction(async tx => {
+    const account = await lockAccount(tx, id);
+    if (!account.review_required) throw conflict("This bill is not awaiting reconciliation.");
+    const payment = account.payments.find((p: any) => p.id === paymentId);
+    const charge = account.charges.find((c: any) => c.id === chargeId);
+    if (!payment || !charge || charge.unit_price == null) throw badRequest("Select a priced charge and receipt from this bill.");
+    const all: Allocation[] = account.payments.flatMap((p: any) => p.allocations || []);
+    const used = (payment.allocations || []).reduce((n: number, a: any) => n + a.amount, 0);
+    const chargeUsed = allocatedByCharge(all).get(chargeId) || 0;
+    if (amount > payment.amount - used || amount > charge.quantity * charge.unit_price - chargeUsed) throw badRequest("Allocation exceeds the receipt or charge balance.");
+    const prior = (payment.allocations || []).find((a: any) => a.charge_id === chargeId);
+    if (prior) throw conflict("This receipt is already allocated to that charge. Review the existing allocation.");
+    return tx.visitPaymentAllocation.create({ data: { payment_id: paymentId, charge_id: chargeId, amount, recorded_by: actor.id, note } });
   });
 }
 
@@ -409,9 +532,16 @@ export async function syncBedCharges(id: number) {
   const start = new Date(admission.admission_date.toISOString().slice(0, 10) + "T00:00:00Z");
   const end = new Date(today + "T00:00:00Z");
   if ((end.getTime() - start.getTime()) / 86400000 > 3650) throw badRequest("Admission date requires billing review.");
+  const existing = await prisma.visitCharge.findMany({ where: { account_id: id, category: "bed" }, select: { source_key: true } });
+  const keys = new Set(existing.map((c: any) => c.source_key));
+  const missing: string[] = [];
+  for (let day = start.getTime(); day <= end.getTime(); day += 86400000) {
+    const date = new Date(day).toISOString().slice(0, 10);
+    if (!keys.has(`bed:${account.admission_id}:${date}`)) missing.push(date);
+  }
+  if (!missing.length) return;
   await prisma.$transaction(async tx => {
-    for (let day = start.getTime(); day <= end.getTime(); day += 86400000) {
-      const date = new Date(day).toISOString().slice(0, 10);
+    for (const date of missing) {
       await addVisitCharge(tx, { admissionId: account.admission_id }, { source: `bed:${account.admission_id}:${date}`, category: "bed", label: `Bed charge ${date}`, tariff: "bed_day" });
     }
   });

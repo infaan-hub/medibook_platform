@@ -10,26 +10,31 @@ const db = vi.hoisted(() => ({
   user: { findMany: vi.fn() },
   visitPayment: { findUnique: vi.fn(), create: vi.fn() },
   pharmacyBill: { findMany: vi.fn() }, visitCharge: { findMany: vi.fn() },
+  pharmacyDispense: { findMany: vi.fn() }, visitPaymentAllocation: { create: vi.fn() },
+  ipdAdmission: { findUnique: vi.fn() },
 }));
 vi.mock("@/lib/db", () => ({ prisma: db }));
-import { closeVisitBill, recordVisitPayment, myVisitBills, staffVisitWorklist, listReceptionPharmacyCharges } from "@/services/visit-billing.service";
-import { chargePayments } from "@/lib/visit-charge-payments";
+import { closeVisitBill, recordVisitPayment, myVisitBills, staffVisitWorklist, listReceptionPharmacyCharges, allocateHistoricalPayment } from "@/services/visit-billing.service";
+import { chargePayments, planAllocations, allocatedByCharge } from "@/lib/visit-charge-payments";
 
 const cashier = { id: 12, role: "reception" } as any;
 const account = { id: 1, kind: "OPD", status: "open", review_required: false, appointment_id: null,
-  charges: [{ quantity: 2, unit_price: 5000 }], payments: [] };
+  charges: [{ id: 1, source_key: "consultation:1", quantity: 2, unit_price: 5000 }], payments: [] };
 beforeEach(() => {
   vi.resetAllMocks();
   db.$transaction.mockImplementation(fn => fn(db));
   db.$queryRaw.mockResolvedValue([]);
   db.visitAccount.findUnique.mockResolvedValue(account);
+  db.labOrder.findMany.mockResolvedValue([]);
+  db.pharmacyDispense.findMany.mockResolvedValue([]);
+  db.ipdAdmission.findUnique.mockResolvedValue(null);
 });
 
 describe("pharmacy charge listing", () => {
   it.each(["medicine", "procedure"])("loads %s charges and legacy bills", async category => {
     db.visitAccount.findMany.mockResolvedValue([{
       ...account, patient_id: 42, charges: [{ id: 2, source_key: "pharmacy_bill:9", category, label: "Charge", quantity: 1, unit_price: 100 }],
-      payments: [{ amount: 25, request_key: "general-payment" }],
+      payments: [{ amount: 25, allocations: [{ charge_id: 2, amount: 25 }] }],
     }]);
     db.user.findMany.mockResolvedValue([{ id: 42, first_name: "Test", last_name: "Patient", username: "test" }]);
     db.pharmacyBill.findMany.mockResolvedValueOnce([{
@@ -42,6 +47,21 @@ describe("pharmacy charge listing", () => {
   });
 });
 describe("visit bill transactions", () => {
+  it.each(["OPD", "WALK_IN", "IPD"])("records charge allocations for %s", async kind => {
+    db.visitAccount.findUnique.mockResolvedValue({ ...account, kind, admission_id: kind === "IPD" ? 3 : null });
+    db.visitPayment.create.mockResolvedValue({ id: 7 });
+    await recordVisitPayment(cashier, 1, { amount: 3000, method: "cash", request_key: "payment-123" });
+    expect(db.visitPayment.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+      allocations: { create: [{ charge_id: 1, amount: 3000, recorded_by: cashier.id }] },
+    }) });
+  });
+  it("does not allocate more than a historical receipt contains", async () => {
+    db.visitAccount.findUnique.mockResolvedValue({ ...account, review_required: true,
+      payments: [{ id: 9, amount: 100, allocations: [] }] });
+    await expect(allocateHistoricalPayment({ id: 1, role: "admin" } as any, 1,
+      { payment_id: 9, charge_id: 1, amount: 101, note: "Receipt review" })).rejects.toThrow(/exceeds/);
+    expect(db.visitPaymentAllocation.create).not.toHaveBeenCalled();
+  });
   it("rejects payment exceeding the visit balance", async () => {
     await expect(recordVisitPayment(cashier, 1, { amount: 10001, method: "cash", request_key: "payment-123" })).rejects.toThrow(/exceeds/);
     expect(db.visitPayment.create).not.toHaveBeenCalled();
@@ -58,7 +78,7 @@ describe("visit bill transactions", () => {
   });
   it("blocks closing with an outstanding or unpriced charge", async () => {
     await expect(closeVisitBill(cashier, 1)).rejects.toThrow(/settle/);
-    db.visitAccount.findUnique.mockResolvedValue({ ...account, charges: [{ quantity: 1, unit_price: null }] });
+    db.visitAccount.findUnique.mockResolvedValue({ ...account, charges: [{ id: 1, source_key: "consultation:1", quantity: 1, unit_price: null }] });
     await expect(closeVisitBill(cashier, 1)).rejects.toThrow(/Price/);
     expect(db.visitAccount.update).not.toHaveBeenCalled();
   });
@@ -103,6 +123,16 @@ describe("pharmacy charge payments", () => {
     { id: 2, quantity: 2, unit_price: 3000 },
     { id: 3, quantity: 1, unit_price: null },
   ];
+  it("allocates a new receipt without changing prior allocations", () => {
+    const existing = [{ payment_id: 7, charge_id: 1, amount: 2000 }];
+    expect(planAllocations(charges, existing, 5000)).toEqual({
+      allocations: [{ charge_id: 1, amount: 3000 }, { charge_id: 2, amount: 2000 }], remaining: 0,
+    });
+    expect([...allocatedByCharge(existing)]).toEqual([[1, 2000]]);
+    expect(planAllocations(charges, existing, 7000, 2)).toEqual({
+      allocations: [{ charge_id: 2, amount: 6000 }], remaining: 1000,
+    });
+  });
   it("allocates a targeted procedure payment without marking the medicine paid", () => {
     const paid = chargePayments(charges, [{ amount: 6000, request_key: "charge_2_payment-123" }]);
     expect([...paid]).toEqual([[1, 0], [2, 6000], [3, 0]]);
@@ -119,6 +149,6 @@ describe("pharmacy charge payments", () => {
       { id: 1, category: "medicine", quantity: 1, unit_price: 5000 },
       { id: 2, category: "procedure", quantity: 1, unit_price: 3000 },
     ] });
-    await expect(recordVisitPayment(cashier, 1, { charge_id: 2, amount: 4000, method: "cash", request_key: "payment-123" })).rejects.toThrow(/charge's balance/);
+    await expect(recordVisitPayment(cashier, 1, { charge_id: 2, amount: 4000, method: "cash", request_key: "payment-123" })).rejects.toThrow(/selected charges' balance/);
   });
 });
