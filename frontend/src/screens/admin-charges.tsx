@@ -229,7 +229,7 @@ export function AdminProcedureEquipChargesScreen() {
           <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Name</th><th>Type</th><th>Stock</th><th>Unit price</th></tr></thead><tbody>
             {filtered.map((r:any)=> (
               <tr key={r.id} className="doctor-prescription-list__row" role="link" tabIndex={0} onClick={() => navigate(`/admin/charges/procedure/equip/${r.id}`)} onKeyDown={(e)=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault(); navigate(`/admin/charges/procedure/equip/${r.id}`);} }}>
-                <td>{r.name}</td><td>{r.type || r.category || "-"}</td><td>{r.quantity ?? 0}</td><td>{tsh(r.unit_price ?? 0)}</td>
+                <td>{r.name}</td><td>{r.kind || r.category || "-"}</td><td>{r.stock ?? 0}</td><td>{tsh(r.price ?? 0)}</td>
               </tr>
             ))}
           </tbody></table></div>
@@ -248,7 +248,7 @@ export function AdminProcedureEquipChargeDetailScreen() {
   const [qty, setQty] = useState("");
   const [busy, setBusy] = useState(false);
   const load = async () => {
-    try { const res = await getEquipment(Number(id)); const d = (res as any)?.data ?? null; if (!d) throw new Error("Equipment not found."); setRow(d); setPrice(String(d.unit_price ?? 0)); setError(null); }
+    try { const res = await getEquipment(Number(id)); const d = (res as any)?.data ?? null; if (!d) throw new Error("Equipment not found."); setRow(d); setPrice(String(d.price ?? 0)); setError(null); }
     catch (e:any) { setError(e?.message ?? "Failed to load equipment."); }
   };
   useEffect(() => { void load(); }, [id]);
@@ -262,8 +262,8 @@ export function AdminProcedureEquipChargeDetailScreen() {
       </div>
       <Card className="admin-table-card">
         <div className="admin-card-heading"><div><h2>Equipment price</h2></div></div>
-        <form onSubmit={async (e)=>{ e.preventDefault(); setBusy(true); try { await updateEquipment(row.id, { unit_price: Number(price||0) }); notify("success","Price saved."); await load(); } catch(err:any){ notify("error", err?.message ?? "Failed to save price."); } finally { setBusy(false); } }} style={{ display:"grid", gap:10, maxWidth:420 }}>
-          <div><div className="admin-eyebrow">Current stock</div><strong>{row.quantity ?? 0}</strong></div>
+        <form onSubmit={async (e)=>{ e.preventDefault(); setBusy(true); try { await updateEquipment(row.id, { price: Number(price||0) }); notify("success","Price saved."); await load(); } catch(err:any){ notify("error", err?.message ?? "Failed to save price."); } finally { setBusy(false); } }} style={{ display:"grid", gap:10, maxWidth:420 }}>
+          <div><div className="admin-eyebrow">Current stock</div><strong>{row.stock ?? 0}</strong></div>
           <label>Unit price (TSh)<input className="field__input" type="number" min="0" step="0.01" value={price} onChange={(e)=>setPrice(e.target.value)} /></label>
           <div><button className="admin-primary-button" disabled={busy} type="submit">{busy?"Saving...":"Save price"}</button></div>
         </form>
