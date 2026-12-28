@@ -7,7 +7,7 @@ import { allocatedByCharge, planAllocations, type Allocation } from "@/lib/visit
 type Tx = any;
 type Context = { appointmentId?: number | null; admissionId?: number | null };
 const billingRoles = ["reception", "admin", "coordinator", "pharmacist"];
-const cashierRoles = ["reception", "admin"];
+const cashierRoles = ["reception", "admin", "coordinator"];
 const validId = (id: unknown) => Number.isSafeInteger(Number(id)) && Number(id) > 0 ? Number(id) : null;
 const money = (value: unknown) => {
   const n = Number(value);
@@ -167,7 +167,7 @@ export async function visitBillDetail(actor: AuthUser, id: number) {
   if (!billingRoles.includes(actor.role)) throw forbidden();
   await syncBedCharges(id);
   const account = await prisma.visitAccount.findUnique({ where: { id }, include: ledgerIncludes });
-  if (!account || account.kind === "IPD" || account.admission_id) throw notFound("Visit bill not found.");
+  if (!account) throw notFound("Visit bill not found.");
   const patient = await prisma.user.findUnique({ where: { id: account.patient_id }, select: { id: true, first_name: true, last_name: true, username: true, email: true, phone: true } });
   let appointment: any = null;
   let admission: any = null;
@@ -194,9 +194,9 @@ export async function visitBillDetail(actor: AuthUser, id: number) {
   return { ...report, patient, appointment, admission, doctor_name };
 }
 
-export async function listVisitBills(actor: AuthUser) {
+export async function listVisitBills(actor: AuthUser, opts?: { includeIpd?: boolean }) {
   if (!billingRoles.includes(actor.role)) throw forbidden();
-  const where = { kind: { not: "IPD" as const }, admission_id: null };
+  const where: any = opts?.includeIpd ? {} : { kind: { not: "IPD" as const }, admission_id: null };
   let rows = await prisma.visitAccount.findMany({ where, include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });
   if (await refreshOpenBedAccounts(rows)) {
     rows = await prisma.visitAccount.findMany({ where, include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });

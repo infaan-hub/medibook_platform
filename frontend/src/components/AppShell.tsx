@@ -57,6 +57,7 @@ import {
   Brain,
   Baby,
   Folder,
+  Pill,
 } from "lucide-react";
 
 const DESKTOP_BP = 1200;
@@ -120,14 +121,7 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/coordinator/psychotherapy", label: "Psychotherapy", labelKey: "nav.psychotherapy", icon: <Brain size={20} /> },
       { to: "/coordinator/rch", label: "RCH Service", labelKey: "nav.rchService", icon: <Baby size={20} /> },
       { to: "/coordinator/physiotherapy", label: "Physiotherapy", labelKey: "nav.physiotherapy", icon: <Activity size={20} /> },
-      { to: "/pharmacy/dashboard", label: "Pharmacy", labelKey: "nav.pharmacyDashboard", icon: <LayoutDashboard size={20} /> },
-      { to: "/pharmacy/prescriptions", label: "Pharmacy Prescriptions", labelKey: "nav.pharmacyPrescriptions", icon: <Stethoscope size={20} /> },
-      { to: "/pharmacy/inventory", label: "Pharmacy Inventory", labelKey: "nav.pharmacyInventory", icon: <FileText size={20} /> },
-      { to: "/pharmacy/billing/opd", label: "Outpatient Billing", labelKey: "nav.pharmacyOpd", icon: <UserCircle size={20} /> },
-
-      { to: "/pharmacy/expiry", label: "Expiry Alerts", labelKey: "nav.pharmacyExpiry", icon: <Activity size={20} /> },
-      { to: "/pharmacy/reports", label: "Pharmacy Reports", labelKey: "nav.pharmacyReports", icon: <Activity size={20} /> },
-      { to: "/pharmacy/audit", label: "Pharmacy Audit", labelKey: "nav.pharmacyAudit", icon: <FileText size={20} /> },
+      { to: "/coordinator/pharmacy", label: "Pharmacy", icon: <Pill size={20} /> },
     ];
   }
   if ((user?.role as string) === "reception") {

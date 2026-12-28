@@ -19,7 +19,7 @@ export const GET = handler(async ({ req, user }) => {
     if (user.role !== "admin") throw unauthorized();
     return ok(await prisma.visitTariff.findMany({ orderBy: { code: "asc" } }));
   }
-  return ok(query.has("id") ? await billing.visitBillDetail(user, idOf(query.get("id"))) : await billing.listVisitBills(user));
+  return ok(query.has("id") ? await billing.visitBillDetail(user, idOf(query.get("id"))) : await billing.listVisitBills(user, { includeIpd: query.get("scope") === "all" }));
 });
 export const POST = handler(async ({ req, user }) => {
   if (!user) throw unauthorized();
