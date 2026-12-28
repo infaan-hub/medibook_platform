@@ -309,7 +309,7 @@ function VisitBillingContent({ id }: { id?: string }) {
       {data.review_required && (
         <Card style={{ borderLeft: "4px solid #f59e0b" }}>
           <p style={{ marginTop: 0 }}>Imported active visit. Reconcile existing receipts and any unlinked charges before approving this bill.</p>
-          {user?.role === "admin" && <button className="admin-primary-button" disabled={busy} onClick={() => { if (window.confirm("Have you reconciled all historical charges and payments for this visit?")) void submit({ action: "review" }); }}>Confirm reconciliation</button>}
+          {(user?.role === "admin" || user?.role === "reception") && <button className="admin-primary-button" disabled={busy} onClick={() => { if (window.confirm("Have you reconciled all historical charges and payments for this visit?")) void submit({ action: "review" }); }}>Confirm reconciliation</button>}
         </Card>
       )}
 

@@ -377,7 +377,7 @@ export async function closeVisitBill(actor: AuthUser, id: number) {
 }
 
 export async function reviewImportedBill(actor: AuthUser, id: number) {
-  if (actor.role !== "admin") throw forbidden();
+  if (!cashierRoles.includes(actor.role)) throw forbidden();
   return prisma.$transaction(async tx => {
     const account = await lockAccount(tx, id);
     if (!account.review_required) return account;
