@@ -148,7 +148,7 @@ export function AdminMedicineChargesScreen() {
           <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Medicine</th><th>Category</th><th>Stock</th><th>Price</th></tr></thead><tbody>
             {filtered.map((m:any) => (
               <tr key={m.id} className="doctor-prescription-list__row" role="link" tabIndex={0} onClick={() => navigate(`/admin/charges/medicine/${m.id}`)} onKeyDown={(e)=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault(); navigate(`/admin/charges/medicine/${m.id}`);} }}>
-                <td>{m.name}</td><td>{m.category || "-"}</td><td>{m.quantity ?? 0}</td><td>{tsh(m.selling_price ?? 0)}</td>
+                <td>{m.name}</td><td>{m.category || "-"}</td><td>{m.stock ?? m.quantity ?? 0}</td><td>{tsh(m.selling_price ?? 0)}</td>
               </tr>
             ))}
           </tbody></table></div>
@@ -187,7 +187,7 @@ export function AdminMedicineChargeDetailScreen() {
       <Card className="admin-table-card">
         <div className="admin-card-heading"><div><h2>Medicine price</h2></div></div>
         <form onSubmit={async (e)=>{ e.preventDefault(); setBusy(true); try { await saveMedicine({ id: med.id, name: med.name, selling_price: Number(price||0), category: med.category, form: med.form, strength: med.strength, unit: med.unit, manufacturer: med.manufacturer, reorder_level: med.reorder_level, is_active: med.is_active }); notify("success","Price saved."); await load(); } catch(err:any){ notify("error", err?.message ?? "Failed to save price."); } finally { setBusy(false); } }} style={{ display:"grid", gap:10, maxWidth:420 }}>
-          <div><div className="admin-eyebrow">Current stock</div><strong>{med.quantity ?? 0}</strong></div>
+          <div><div className="admin-eyebrow">Current stock</div><strong>{med.stock ?? med.quantity ?? 0}</strong></div>
           <label>Selling price (TSh)<input className="field__input" type="number" min="0" step="0.01" value={price} onChange={(e)=>setPrice(e.target.value)} /></label>
           <div><button className="admin-primary-button" disabled={busy} type="submit">{busy?"Saving...":"Save price"}</button></div>
         </form>
