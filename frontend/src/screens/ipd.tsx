@@ -84,7 +84,8 @@ export function ReceptionIpdScreen() {
       notify("success", "Patient discharged.");
       await load();
     } catch (e: any) {
-      notify("error", e?.message ?? "Could not discharge patient.");
+      const msg = e?.message ?? "Could not discharge patient.";
+      notify("error", /bill|settle|close|reconcile|payment|discharge/i.test(msg) ? `${msg} Open IPD billing to settle/close the bill first.` : msg);
     } finally {
       setBusyId(null);
     }
@@ -98,7 +99,8 @@ export function ReceptionIpdScreen() {
       notify("success", "Discharge request approved. Patient discharged.");
       await load();
     } catch (e: any) {
-      notify("error", e?.message ?? "Could not approve discharge request.");
+      const msg = e?.message ?? "Could not approve discharge request.";
+      notify("error", /bill|settle|close|reconcile|payment|discharge/i.test(msg) ? `${msg} Open IPD billing to settle/close the bill first.` : msg);
     } finally {
       setRequestBusyId(null);
     }
@@ -184,6 +186,13 @@ export function ReceptionIpdScreen() {
                     {(user?.role !== "nurse" && user?.role !== "doctor" && user?.role !== "reception") ? <td><span className="admin-status-pill is-confirmed">{statusLabel(r.status)}</span></td> : null}
                     {canManage ? (
                       <td style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                        <Link
+                          className="admin-outline-button"
+                          to={user?.role === "admin" ? `/admin/ipd/billing/${r.id}` : user?.role === "coordinator" ? `/coordinator/ipd/billing/${r.id}` : "/billing/visits"}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          Billing
+                        </Link>
                         <button
                           className="admin-outline-button"
                           type="button"
