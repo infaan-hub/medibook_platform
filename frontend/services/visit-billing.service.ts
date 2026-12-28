@@ -39,10 +39,11 @@ function ledgerView(account: any) {
 
 async function refreshOpenBedAccounts(rows: Array<{ id: number; kind: string; status: string }>) {
   const ids = rows.filter(r => r.kind === "IPD" && r.status === "open").map(r => r.id);
+  if (!ids.length) return false;
   for (let i = 0; i < ids.length; i += 4) {
     await Promise.all(ids.slice(i, i + 4).map(id => syncBedCharges(id)));
   }
-  return ids.length > 0;
+  return true;
 }
 
 /** Compare the encounter ledger with the recorded clinical sources. */
@@ -258,7 +259,8 @@ export async function listVisitBills(actor: AuthUser, opts?: { includeIpd?: bool
   if (!billingRoles.includes(actor.role)) throw forbidden();
   const where: any = opts?.includeIpd ? {} : { kind: { not: "IPD" as const }, admission_id: null };
   let rows = await prisma.visitAccount.findMany({ where, include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });
-  if (await refreshOpenBedAccounts(rows)) {
+  // Only refresh bed charges for IPD-inclusive views; OPD list doesn't need IPD bed sync.
+  if (opts?.includeIpd && await refreshOpenBedAccounts(rows)) {
     rows = await prisma.visitAccount.findMany({ where, include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });
   }
   const patients = await prisma.user.findMany({
@@ -280,7 +282,7 @@ export async function listReceptionPharmacyCharges(actor: AuthUser, category: st
       id: true, patient_id: true, kind: true, appointment_id: true, admission_id: true,
       status: true, review_required: true,
       charges: { orderBy: { id: "asc" }, select: { id: true, source_key: true, category: true, label: true, quantity: true, unit_price: true } },
-      payments: { select: { allocations: true } },
+      payments: { select: { amount: true, allocations: { select: { amount: true, charge_id: true } } } },
     },
     orderBy: { id: "desc" }, take: 200,
   });
