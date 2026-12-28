@@ -159,12 +159,6 @@ export function CoordinatorDashboard({
           <Link to="/coordinator/appointment" className="doctor-primary-button">
             <CalendarDays size={16} /> {t("coordinatorDashboard.appointmentDesk")}
           </Link>
-          <Link to="/coordinator/psychotherapy" className="doctor-outline-button">
-            <Brain size={16} /> {t("coordinatorDashboard.managePsychology")}
-          </Link>
-          <Link to="/coordinator/rch" className="doctor-outline-button">
-            <Baby size={16} /> {t("coordinatorDashboard.manageRch")}
-          </Link>
         </div>
       </div>
 

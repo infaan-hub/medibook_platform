@@ -133,6 +133,7 @@ function MiniBar({ percent, gradient, label }: { percent: number; gradient: stri
 
 export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashboard" | "orders" | "results" | "all" }) {
   const params = useParams();
+  const basePath = typeof window !== "undefined" && window.location.pathname.startsWith("/coordinator") ? "/coordinator/lab" : "/lab/orders";
   const [sp] = useSearchParams();
   const { notify } = useToast();
   const [rows, setRows] = useState<LabOrder[]>([]);
@@ -508,7 +509,7 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
                 return (
                   <Link
                     key={o.id}
-                    to={`/lab/orders/${o.id}`}
+                    to={`${basePath}/${o.id}`}
                     className="lab-order-card"
                     aria-label={`Open lab order #${o.id} for ${o.test_name}`}
                   >
@@ -651,7 +652,7 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
                           <Printer size={15} /> Print report
                         </button>
                         <Link
-                          to={`/lab/orders/${o.id}`}
+                          to={`${basePath}/${o.id}`}
                           className="admin-outline-button"
                           aria-label={`Open lab order #${o.id} for ${o.test_name}`}
                         >

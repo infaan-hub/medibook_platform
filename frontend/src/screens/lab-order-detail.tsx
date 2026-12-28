@@ -15,6 +15,7 @@ import {
   type ReactNode,
 } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useSession } from "../state/app-context";
 import {
   Activity,
   AlertTriangle,
@@ -162,6 +163,10 @@ export function LabOrderDetailScreen() {
   const orderId = Number(id);
   const validId = Number.isInteger(orderId) && orderId > 0;
   const { notify } = useToast();
+  const { user } = useSession();
+  const isCoordinator = user?.role === "coordinator";
+  const ordersPath = isCoordinator ? "/coordinator/lab" : "/lab/orders";
+  const canManageLab = user?.role === "lab_technician";
 
   const [order, setOrder] = useState<LabOrder | null>(null);
   const [loading, setLoading] = useState(true);
@@ -226,7 +231,7 @@ export function LabOrderDetailScreen() {
   if (loading) {
     return (
       <div className="admin-workspace">
-        <Link to="/lab/orders" className="lab-back-link">
+        <Link to={ordersPath} className="lab-back-link">
           <ArrowLeft size={16} /> Back to lab orders
         </Link>
         <Skeleton lines={8} />
@@ -237,7 +242,7 @@ export function LabOrderDetailScreen() {
   if (!order) {
     return (
       <div className="admin-workspace">
-        <Link to="/lab/orders" className="lab-back-link">
+        <Link to={ordersPath} className="lab-back-link">
           <ArrowLeft size={16} /> Back to lab orders
         </Link>
         <div className="admin-page-header">
@@ -252,7 +257,7 @@ export function LabOrderDetailScreen() {
           onRetry={validId ? () => { setLoading(true); void load(true); } : undefined}
         />
         <div>
-          <Link to="/lab/orders" className="admin-outline-button">
+          <Link to={ordersPath} className="admin-outline-button">
             <ArrowLeft size={16} /> Back to orders
           </Link>
         </div>
@@ -400,7 +405,7 @@ export function LabOrderDetailScreen() {
 
   return (
     <div className="admin-workspace">
-      <Link to="/lab/orders" className="lab-back-link">
+      <Link to={ordersPath} className="lab-back-link">
         <ArrowLeft size={16} /> Back to lab orders
       </Link>
 
@@ -411,7 +416,7 @@ export function LabOrderDetailScreen() {
           <p>Review what was ordered, then enter and confirm the result for this specific order.</p>
         </div>
         <div className="admin-header-actions">
-          <Link to={`/lab/orders/${id}/equip`} className="admin-outline-button">Request equipments</Link>
+           {canManageLab ? <Link to={`/lab/orders/${id}/equip`} className="admin-outline-button">Request equipments</Link> : null}
           <button
             type="button"
             className="admin-outline-button"
