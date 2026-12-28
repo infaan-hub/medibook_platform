@@ -3,9 +3,9 @@ import { badRequest, forbidden, notFound } from "@/lib/errors";
 import type { AuthUser } from "@/lib/auth";
 import { linkPharmacyCharge, resolveVisitContext } from "./visit-billing.service";
 
-const PHARM_ROLES = ["pharmacist"]; // only pharmacist dispenses/adjusts stock/bills
+const PHARM_ROLES = ["pharmacist", "admin"]; // pharmacist and admin can manage pharmacy stock/prices/billing actions
 const VIEW_ROLES = ["pharmacist","admin","coordinator","doctor","nurse","reception"]; // lab tech not part of pharmacy medicine workflow
-function assertPharmacy(actor: AuthUser) { if (!PHARM_ROLES.includes(actor.role)) throw forbidden("Only pharmacy staff can perform this action."); }
+function assertPharmacy(actor: AuthUser) { if (!PHARM_ROLES.includes(actor.role)) throw forbidden("Only pharmacy staff or admin can perform this action."); }
 function assertView(actor: AuthUser) { if (!VIEW_ROLES.includes(actor.role)) throw forbidden(); }
 const n = (v:any) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
 const i = (v:any) => { const x = parseInt(String(v),10); return Number.isFinite(x) ? x : 0; };
