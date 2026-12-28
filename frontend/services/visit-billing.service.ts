@@ -128,7 +128,11 @@ export async function addVisitCharge(tx: Tx, context: Context, input: {
 }
 
 export async function openAppointmentBill(tx: Tx, appointmentId: number) {
-  return addVisitCharge(tx, { appointmentId }, { source: `consultation:${appointmentId}`, category: "consultation", label: "Consultation", tariff: "consultation" });
+  const appt = await tx.appointment.findUnique({ where: { id: appointmentId }, include: { doctor: true } });
+  const doctorFee = Number((appt as any)?.doctor?.appointment_fee ?? (appt as any)?.doctor?.consultation_fee ?? 0);
+  const price = doctorFee > 0 ? Math.round(doctorFee) : undefined;
+  const doctorName = (appt as any)?.doctor ? `Consultation` : "Consultation";
+  return addVisitCharge(tx, { appointmentId }, { source: `consultation:${appointmentId}`, category: "consultation", label: doctorName, ...(price != null ? { price } : { tariff: "consultation" }) });
 }
 
 /** Resolve only an unambiguous active encounter; never guess between visits. */
@@ -608,12 +612,14 @@ export async function addManualVisitCharge(actor: AuthUser, id: number, body: an
   const label = String(body?.label ?? "").trim().slice(0, 200);
   const key = String(body?.request_key ?? "");
   const quantity = Number(body?.quantity ?? 1);
-  if (!["consultation", "lab", "procedure", "bed", "other", "medicine", "vital"].includes(category) || !label || !/^[a-zA-Z0-9_-]{8,100}$/.test(key) || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 10000) throw badRequest("Enter a valid charge.");
-  const price = money(body?.unit_price);
+  const tariff = String(body?.tariff ?? "").trim().toLowerCase();
+  if (!["consultation", "lab", "procedure", "bed", "other", "medicine", "vital", "home_service", "rch", "psychological", "physiotherapy", "emergency"].includes(category) || !label || !/^[a-zA-Z0-9_-]{8,100}$/.test(key) || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 10000) throw badRequest("Enter a valid charge.");
+  const rawPrice = body?.unit_price;
+  const price = rawPrice === undefined || rawPrice === null || rawPrice === "" ? undefined : money(rawPrice);
   return prisma.$transaction(async tx => {
     const account = await lockAccount(tx, id);
     if (account.review_required) throw conflict("Reconcile this imported bill before adding manual charges.");
-    return addVisitCharge(tx, { appointmentId: account.appointment_id, admissionId: account.admission_id }, { source: `manual:${key}`, category, label, quantity, price });
+    return addVisitCharge(tx, { appointmentId: account.appointment_id, admissionId: account.admission_id }, { source: `manual:${key}`, category, label, quantity, ...(price !== undefined ? { price } : {}), ...(tariff ? { tariff } : {}) });
   });
 }
 

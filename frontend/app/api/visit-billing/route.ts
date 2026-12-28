@@ -16,7 +16,7 @@ export const GET = handler(async ({ req, user }) => {
   if (query.get("scope") === "worklist") return ok(await billing.staffVisitWorklist(user));
   if (query.get("scope") === "checkins") return ok(await billing.listPendingCheckIns(user));
   if (query.get("scope") === "tariffs") {
-    if (user.role !== "admin") throw unauthorized();
+    if (!["admin", "reception"].includes(user.role)) throw unauthorized();
     return ok(await prisma.visitTariff.findMany({ orderBy: { code: "asc" } }));
   }
   return ok(query.has("id") ? await billing.visitBillDetail(user, idOf(query.get("id"))) : await billing.listVisitBills(user, { includeIpd: query.get("scope") === "all" }));

@@ -40,10 +40,11 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
     try {
       const res = await fetchBill(id);
       const bill = id ? billingDetail(res.data) : billingList(res.data);
-      if (!id && user?.role === "admin") {
-        const value = (await apiGet<any>("/visit-billing/?scope=tariffs")).data;
-        if (!Array.isArray(value) || value.some(t => !t || typeof t.code !== "string")) throw new Error("Could not load tariffs. Please retry.");
-        setTariffs(value);
+      if (user?.role === "admin" || user?.role === "reception") {
+        try {
+          const value = (await apiGet<any>("/visit-billing/?scope=tariffs")).data;
+          if (Array.isArray(value)) setTariffs(value.filter((t: any) => t && typeof t.code === "string"));
+        } catch {}
       }
       setData(bill);
       setError("");
@@ -223,9 +224,15 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
             { key: "medicine", label: "Total medical bill", amount: sum((c) => c.category === "medicine" || /medicine|drug/i.test(String(c.label || ""))) },
             { key: "procedure", label: "Total medical procedure", amount: sum((c) => c.category === "procedure" || /procedure/i.test(String(c.label || ""))) },
             { key: "consultation", label: "Total consultation fee", amount: sum((c) => c.category === "consultation" || /consult/i.test(String(c.label || ""))) },
-            ...(isIpd ? [{ key: "bed", label: "Total bed fee bill", amount: sum((c) => c.category === "bed" || c.category === "ipd_bed" || /bed/i.test(String(c.label || ""))) }] : []),
+            { key: "home_service", label: "Home service fee", amount: sum((c) => c.category === "home_service" || /home service/i.test(String(c.label || ""))) },
+            { key: "rch", label: "RCH fee", amount: sum((c) => c.category === "rch" || /^rch/i.test(String(c.label || ""))) },
+            { key: "psychological", label: "Psychological fee", amount: sum((c) => c.category === "psychological" || /psycholog/i.test(String(c.label || ""))) },
+            { key: "physiotherapy", label: "Physiotherapy fee", amount: sum((c) => c.category === "physiotherapy" || /physiotherap/i.test(String(c.label || ""))) },
+            { key: "emergency", label: "Emergency fee", amount: sum((c) => c.category === "emergency" || /emergency/i.test(String(c.label || ""))) },
+            ...(isIpd ? [{ key: "bed", label: "Total bed/stay fee", amount: sum((c) => c.category === "bed" || c.category === "ipd_bed" || /bed/i.test(String(c.label || ""))) }] : []),
             { key: "lab", label: "Tests fee", amount: sum((c) => c.category === "lab" || /test|lab/i.test(String(c.label || ""))) },
             { key: "vital", label: "Vital fee", amount: sum((c) => c.category === "vital" || /vital/i.test(String(c.label || ""))) },
+            { key: "other", label: "Other charges", amount: sum((c) => c.category === "other") },
           ];
           const paidInFull = Number(data.balance || 0) <= 0;
           return (
@@ -347,6 +354,29 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
 
       {open && cashier && (
         <div className="admin-dashboard-grid">
+          <Card className="admin-chart-card">
+            <div className="admin-card-heading"><div><h2>Apply service charge</h2><p>Apply a configured fee to this bill (shown in bill summary).</p></div></div>
+            <form style={{ display: "grid", gap: 10 }} onSubmit={e => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              const tariff = String(f.get("tariff") || "");
+              const t = tariffs.find((x: any) => x.code === tariff);
+              if (!t) { notify("error", "Select a configured fee."); return; }
+              const categoryMap: Record<string, string> = { consultation: "consultation", bed_day: "bed", bed_hour: "bed", home_service: "home_service", home_service_day: "home_service", home_service_hour: "home_service", rch: "rch", rch_visit: "rch", psychological: "psychological", psychological_session: "psychological", physiotherapy: "physiotherapy", physiotherapy_visit: "physiotherapy", emergency: "emergency" };
+              const category = categoryMap[tariff] || (tariff.startsWith("lab:") ? "lab" : tariff.startsWith("vital") ? "vital" : "other");
+              const label = String(t.label || tariff);
+              const key = `svc-${tariff}-${Date.now()}`;
+              void submit({ action: "charge", category, label, unit_price: Number(t.unit_price || 0), tariff, request_key: key }).then(ok => { if (ok) (e.target as HTMLFormElement).reset(); });
+            }}>
+              <label className="admin-field"><span>Configured fee</span>
+                <select name="tariff" required defaultValue="">
+                  <option value="">Select fee...</option>
+                  {tariffs.filter((t:any)=>t?.active !== false).map((t:any) => <option key={t.code} value={t.code}>{t.label || t.code} — {tsh(t.unit_price)}</option>)}
+                </select>
+              </label>
+              <div><button className="admin-primary-button" disabled={busy || data.review_required}>Apply charge</button></div>
+            </form>
+          </Card>
           <Card className="admin-chart-card">
             <div className="admin-card-heading"><div><h2>Record payment</h2><p>Record a payment against this bill.</p></div></div>
             <form style={{ display: "grid", gap: 10 }} onSubmit={e => {
