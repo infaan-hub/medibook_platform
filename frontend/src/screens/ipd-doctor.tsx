@@ -305,7 +305,7 @@ export function IpdDoctorHistoryScreen() {
 }
 
 
-export function IpdDoctorResultsScreen() {
+export function IpdResultsScreen() {
   const { id } = useParams();
   const location = useLocation();
   const base = location.pathname.startsWith("/nurse/") ? "/nurse/ipd" : "/doctor/ipd";
@@ -394,3 +394,5 @@ export function IpdDoctorResultsScreen() {
     </div>
   );
 }
+
+export { IpdResultsScreen as IpdDoctorResultsScreen };
