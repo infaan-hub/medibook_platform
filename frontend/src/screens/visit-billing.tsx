@@ -348,25 +348,7 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
               <div><button className="admin-primary-button" disabled={busy}>Apply charge</button></div>
             </form>
           </Card>
-          <Card className="admin-chart-card">
-            <div className="admin-card-heading"><div><h2>Record payment</h2><p>Record a payment against this bill.</p></div></div>
-            <form style={{ display: "grid", gap: 10 }} onSubmit={e => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              const amount = Number(f.get("amount")), charge = Number(f.get("charge")) || undefined;
-              if (!window.confirm(`Confirm receiving ${tsh(amount)}?`)) return;
-              paymentKey.current ||= newKey();
-              void submit({ action: "payment", amount, charge_id: charge, method: f.get("method"), request_key: paymentKey.current })
-                .then(ok => { if (ok) paymentKey.current = ""; });
-            }}>
-              <label className="admin-field"><span>Charge</span><select name="charge"><option value="">General visit payment</option>
-                {data.charges.filter((c: any) => c.balance > 0).map((c: any) => <option key={c.id} value={c.id}>{c.label} - {tsh(c.balance)}</option>)}
-              </select></label>
-              <label className="admin-field"><span>Amount (TSh)</span><input name="amount" type="number" min="1" max={data.balance} step="1" required placeholder="TSh received" /></label>
-              <label className="admin-field"><span>Method</span><select name="method">{["cash", "mobile_money", "card", "bank", "insurance"].map(m => <option key={m} value={m}>{m.replace("_", " ")}</option>)}</select></label>
-              <div><button className="admin-primary-button" disabled={busy || data.balance <= 0}>Record payment</button></div>
-            </form>
-          </Card>
+
 
         </div>
       )}
