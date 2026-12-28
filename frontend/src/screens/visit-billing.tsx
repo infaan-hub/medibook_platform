@@ -12,18 +12,19 @@ const fetchBill = (id?: string) => apiGet<any>("/visit-billing/" + (id ? "?id=" 
 const action = (body: any) => apiPost<any>("/visit-billing/", body);
 const newKey = () => crypto.randomUUID();
 
-export function VisitBillingScreen() {
+export function VisitBillingScreen({ basePath }: { basePath?: string }) {
   const { id } = useParams();
-  return <VisitBillingContent key={id ?? "list"} id={id} />;
+  return <VisitBillingContent key={id ?? "list"} id={id} basePath={basePath} />;
 }
 
-function VisitBillingContent({ id }: { id?: string }) {
+function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useSession();
   const { notify } = useToast();
-  const backTo = (location.state as any)?.from || "/billing/visits";
-  const cashier = user?.role === "reception" || user?.role === "admin";
+  const base = basePath || "/billing/visits";
+  const backTo = (location.state as any)?.from || base;
+  const cashier = ["reception", "admin", "coordinator"].includes(String(user?.role ?? ""));
   const [data, setData] = useState<any>(null);
   const [tariffs, setTariffs] = useState<any[]>([]);
   const [error, setError] = useState("");
@@ -89,7 +90,7 @@ function VisitBillingContent({ id }: { id?: string }) {
           balance,
           paid,
           percent: total > 0 ? Math.round((paid / total) * 100) : 0,
-          to: "/billing/visits/" + b.id,
+          to: base + "/" + b.id,
           status: b.payment_status || "unpaid",
         });
       } else {
@@ -101,7 +102,7 @@ function VisitBillingContent({ id }: { id?: string }) {
         const current = existing.bills.find((x: any) => x.id === Number(String(existing.to).split("/").pop()));
         const currentOpen = current && (current.status === "open" || Number(current.balance || 0) > 0);
         const thisOpen = b.status === "open" || Number(b.balance || 0) > 0;
-        if (!currentOpen && thisOpen) existing.to = "/billing/visits/" + b.id;
+        if (!currentOpen && thisOpen) existing.to = base + "/" + b.id;
         existing.status = existing.balance <= 0 ? "paid" : existing.paid > 0 ? "partial" : "unpaid";
       }
       return map;
@@ -187,7 +188,7 @@ function VisitBillingContent({ id }: { id?: string }) {
           <p>{[data.patient?.first_name, data.patient?.last_name].filter(Boolean).join(" ") || data.patient?.username} · {data.admission_id ? "Admission #" + data.admission_id : "Appointment #" + data.appointment_id} · {data.status}</p>
         </div>
         <div className="admin-header-actions">
-          <Link className="admin-outline-button" to="/billing/visits"><ArrowLeft size={16} /> Back to visit billing</Link>
+          <Link className="admin-outline-button" to={base}><ArrowLeft size={16} /> Back to visit billing</Link>
         </div>
       </div>
 
@@ -268,8 +269,8 @@ function VisitBillingContent({ id }: { id?: string }) {
         })()}
       </Card>
 
-      {data.kind === "IPD" && user?.role === "reception" && (
-        <Card><p style={{ margin: 0 }}>{open ? "Settle and close this bill before discharge. " : "Bill closed. "}<Link to="/reception/ipd">Open IPD admissions</Link></p></Card>
+      {data.kind === "IPD" && (user?.role === "reception" || user?.role === "coordinator") && (
+        <Card><p style={{ margin: 0 }}>{open ? "Settle and close this bill before discharge. " : "Bill closed. "}<Link to={user?.role === "reception" ? "/reception/ipd" : "/coordinator/ipd/billing"}>Open IPD admissions</Link></p></Card>
       )}
 
       {data.review_required && (

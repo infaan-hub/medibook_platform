@@ -263,6 +263,8 @@ const CoordinatorPharmacyStocksScreen = lazyWithRetry(() => import("./screens/co
 const CoordinatorPharmacyBillsScreen = lazyWithRetry(() => import("./screens/coordinator-pharmacy").then((m) => ({ default: m.CoordinatorPharmacyBillsScreen })));
 const CoordinatorPharmacyBillDetailScreen = lazyWithRetry(() => import("./screens/coordinator-pharmacy").then((m) => ({ default: m.CoordinatorPharmacyBillDetailScreen })));
 const CoordinatorPharmacyReportsScreen = lazyWithRetry(() => import("./screens/coordinator-pharmacy").then((m) => ({ default: m.CoordinatorPharmacyReportsScreen })));
+const CoordinatorIpdbillingListScreen = lazyWithRetry(() => import("./screens/coordinator-ipd-billing").then((m) => ({ default: m.CoordinatorIpdbillingListScreen })));
+const CoordinatorIpdbillingDetailScreen = lazyWithRetry(() => import("./screens/coordinator-ipd-billing").then((m) => ({ default: m.CoordinatorIpdbillingDetailScreen })));
 
 export default function App() {
   const [booted, setBooted] = useState(false);
@@ -546,6 +548,10 @@ export default function App() {
             <Route path="/coordinator/pharmacy/bills" element={<RequireRole role="coordinator"><CoordinatorPharmacyBillsScreen /></RequireRole>} />
             <Route path="/coordinator/pharmacy/reports" element={<RequireRole role="coordinator"><CoordinatorPharmacyReportsScreen /></RequireRole>} />
             <Route path="/coordinator/pharmacy" element={<RequireRole role="coordinator"><CoordinatorPharmacyHomeScreen /></RequireRole>} />
+            <Route path="/coordinator/billing/visits" element={<RequireRole role="coordinator"><VisitBillingScreen basePath="/coordinator/billing/visits" /></RequireRole>} />
+            <Route path="/coordinator/billing/visits/:id" element={<RequireRole role="coordinator"><VisitBillingScreen basePath="/coordinator/billing/visits" /></RequireRole>} />
+            <Route path="/coordinator/ipd/billing" element={<RequireRole role="coordinator"><CoordinatorIpdbillingListScreen /></RequireRole>} />
+            <Route path="/coordinator/ipd/billing/:id" element={<RequireRole role="coordinator"><CoordinatorIpdbillingDetailScreen /></RequireRole>} />
 <Route path="/admin" element={<RequireRole role="admin"><AdminDashboardScreen /></RequireRole>} />
                 <Route path="/admin/users" element={<RequireRole role="admin"><AdminUsersScreen /></RequireRole>} />
                 <Route path="/admin/doctors" element={<RequireRole role="admin"><AdminDoctorsScreen /></RequireRole>} />
