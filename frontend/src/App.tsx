@@ -585,7 +585,6 @@ export default function App() {
                 <Route path="/admin/pharmacy/accounts" element={<RequireRole role="admin"><AdminRoleAccountsScreen role="pharmacist" title="Pharmacy accounts" singular="Pharmacist" basePath="/admin/pharmacy/accounts" /></RequireRole>} />
                 <Route path="/admin/pharmacy/accounts/:id" element={<RequireRole role="admin"><AdminAccountDetailScreen role="pharmacist" title="Pharmacy accounts" singular="Pharmacist" basePath="/admin/pharmacy/accounts" /></RequireRole>} />
                 <Route path="/admin/users/new" element={<RequireRole role="admin"><AdminCreateUserScreen /></RequireRole>} />
-                <Route path="/admin/doctors/new" element={<RequireRole role="admin"><AdminCreateDoctorScreen /></RequireRole>} />
                 <Route path="/admin/audit" element={<RequireRole role="admin"><AdminAuditScreen /></RequireRole>} />
                 <Route path="/admin/pharmacy/stocks" element={<RequireRole role="admin"><CoordinatorPharmacyStocksScreen basePath="/admin/pharmacy" eyebrow="Admin" /></RequireRole>} />
                 <Route path="/admin/pharmacy/bills/:id" element={<RequireRole role="admin"><CoordinatorPharmacyBillDetailScreen basePath="/admin/pharmacy" eyebrow="Admin" /></RequireRole>} />
