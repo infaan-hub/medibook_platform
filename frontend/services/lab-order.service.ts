@@ -283,7 +283,10 @@ export async function destroyLabOrder(user: AuthUser, id: number) {
   if (isConfirmedResultLocked(row, new Date())) {
     throw conflict(lockedResultMessage(row.resulted_at));
   }
-  await labs.deleteLabOrder(id);
+  await prisma.$transaction(async tx => {
+    await cancelLabCharge(tx, id);
+    await tx.labOrder.delete({ where: { id } });
+  });
   broadcastPlatformDataUpdated("patient-history");
   return { data: null as null, message: "Lab order deleted." };
 }

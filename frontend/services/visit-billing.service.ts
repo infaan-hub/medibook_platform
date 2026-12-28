@@ -191,8 +191,10 @@ export const labTariffCode = (name: string) => "lab:" + name.toLowerCase().trim(
 export async function cancelLabCharge(tx: Tx, labId: number) {
   const charge = await tx.visitCharge.findUnique({ where: { source_key: `lab_order:${labId}` } });
   if (!charge) return;
-  const account = await lockAccount(tx, charge.account_id);
-  // allow cancellation handling without reconciliation block.
+  const account = await lockAccount(tx, charge.account_id, { allowClosed: true });
+  const paid = (account.payments || []).reduce((n: number, p: any) => n + (p.allocations || []).reduce((a: number, x: any) => a + (x.charge_id === charge.id ? x.amount : 0), 0), 0);
+  if (paid > 0) throw conflict("This lab charge already has payments. Resolve the payment before cancelling.");
+  if (account.status === "closed") throw conflict("This visit bill is closed.");
   await tx.visitCharge.update({ where: { id: charge.id }, data: { unit_price: 0, label: ("Cancelled: " + charge.label).slice(0, 200) } });
 }
 
