@@ -163,35 +163,91 @@ export function AdminMedicineChargeDetailScreen() {
   const { notify } = useToast();
   const [med, setMed] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
-  const [price, setPrice] = useState("");
-  const [batch, setBatch] = useState({ batch_number: "", quantity: "", expiry_date: "", purchase_price: "" });
   const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState<any>({});
+  const [batch, setBatch] = useState({ batch_number: "", quantity: "", expiry_date: "", purchase_price: "" });
   const load = async () => {
     try {
       const res = await listMedicines();
       const rows = (res as any)?.data ?? [];
       const found = rows.find((m: any) => String(m.id) === String(id));
       if (!found) throw new Error("Medicine not found.");
-      setMed(found); setPrice(String(found.selling_price ?? 0)); setError(null);
+      setMed(found);
+      setForm({
+        name: found.name || "",
+        generic_name: found.generic_name || "",
+        category: found.category || "",
+        form: found.form || "",
+        strength: found.strength || "",
+        unit: found.unit || "",
+        unit_of_measure: found.unit_of_measure || "",
+        manufacturer: found.manufacturer || "",
+        barcode: found.barcode || "",
+        reorder_level: found.reorder_level ?? 0,
+        selling_price: found.selling_price ?? 0,
+        requires_prescription: !!found.requires_prescription,
+        description: found.description || "",
+        total_packages: found.total_packages ?? "",
+        package_size: found.package_size ?? "",
+        is_active: found.is_active !== false,
+      });
+      setError(null);
     } catch (e: any) { setError(e?.message ?? "Failed to load medicine."); }
   };
   useEffect(() => { void load(); }, [id]);
   if (error) return <div className="admin-workspace"><ErrorState message={error} /></div>;
   if (!med) return <div className="admin-workspace"><Skeleton lines={6} /></div>;
+  const set = (k: string, v: any) => setForm((f: any) => ({ ...f, [k]: v }));
   return (
     <div className="admin-workspace">
       <div className="admin-page-header">
-        <div><p className="admin-eyebrow">Admin / Charges / Medicine</p><h1>{med.name}</h1><p>Set price and add stock.</p></div>
+        <div><p className="admin-eyebrow">Admin / Charges / Medicine</p><h1>{med.name}</h1><p>Full medicine information, price and stock.</p></div>
         <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges/medicine" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
       </div>
+
       <Card className="admin-table-card">
-        <div className="admin-card-heading"><div><h2>Medicine price</h2></div></div>
-        <form onSubmit={async (e)=>{ e.preventDefault(); setBusy(true); try { await saveMedicine({ id: med.id, name: med.name, selling_price: Number(price||0), category: med.category, form: med.form, strength: med.strength, unit: med.unit, manufacturer: med.manufacturer, reorder_level: med.reorder_level, is_active: med.is_active }); notify("success","Price saved."); await load(); } catch(err:any){ notify("error", err?.message ?? "Failed to save price."); } finally { setBusy(false); } }} style={{ display:"grid", gap:10, maxWidth:420 }}>
-          <div><div className="admin-eyebrow">Current stock</div><strong>{med.stock ?? med.quantity ?? 0}</strong></div>
-          <label>Selling price (TSh)<input className="field__input" type="number" min="0" step="0.01" value={price} onChange={(e)=>setPrice(e.target.value)} /></label>
-          <div><button className="admin-primary-button" disabled={busy} type="submit">{busy?"Saving...":"Save price"}</button></div>
+        <div className="admin-card-heading"><div><h2>Medicine information</h2><p>Current details (type/generic as pharmacy).</p></div></div>
+        <div className="ipd-info-grid">
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Name</span><strong className="ipd-info-item__value">{med.name || "-"}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Generic name</span><strong className="ipd-info-item__value">{med.generic_name || "-"}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Category</span><strong className="ipd-info-item__value">{med.category || "-"}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Form</span><strong className="ipd-info-item__value">{med.form || "-"}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Strength</span><strong className="ipd-info-item__value">{med.strength || "-"}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Unit</span><strong className="ipd-info-item__value">{med.unit || "-"}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Unit of measure</span><strong className="ipd-info-item__value">{med.unit_of_measure || "-"}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Manufacturer</span><strong className="ipd-info-item__value">{med.manufacturer || "-"}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Barcode</span><strong className="ipd-info-item__value">{med.barcode || "-"}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Selling price</span><strong className="ipd-info-item__value">{tsh(med.selling_price ?? 0)}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Stock (batches)</span><strong className="ipd-info-item__value">{med.stock ?? med.quantity ?? 0}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Reorder level</span><strong className="ipd-info-item__value">{med.reorder_level ?? 0}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Requires prescription</span><strong className="ipd-info-item__value">{med.requires_prescription ? "Yes" : "No"}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Status</span><strong className="ipd-info-item__value">{med.is_active === false ? "Inactive" : "Active"}</strong></div>
+        </div>
+      </Card>
+
+      <Card className="admin-table-card">
+        <div className="admin-card-heading"><div><h2>Edit medicine information</h2><p>Update medicine details and price.</p></div></div>
+        <form onSubmit={async (e)=>{ e.preventDefault(); setBusy(true); try { await saveMedicine({ id: med.id, ...form, reorder_level: Number(form.reorder_level||0), selling_price: Number(form.selling_price||0), total_packages: form.total_packages === "" ? null : Number(form.total_packages||0), package_size: form.package_size === "" ? null : Number(form.package_size||0) }); notify("success","Medicine saved."); await load(); } catch(err:any){ notify("error", err?.message ?? "Failed to save medicine."); } finally { setBusy(false); } }} style={{ display:"grid", gap:10, gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))" }}>
+          <label>Name<input className="field__input" value={form.name} onChange={(e)=>set("name",e.target.value)} required /></label>
+          <label>Generic name<input className="field__input" value={form.generic_name} onChange={(e)=>set("generic_name",e.target.value)} /></label>
+          <label>Category<input className="field__input" value={form.category} onChange={(e)=>set("category",e.target.value)} /></label>
+          <label>Form<input className="field__input" value={form.form} onChange={(e)=>set("form",e.target.value)} placeholder="Tablet / Syrup / Injection..." /></label>
+          <label>Strength<input className="field__input" value={form.strength} onChange={(e)=>set("strength",e.target.value)} placeholder="e.g. 500mg" /></label>
+          <label>Unit<input className="field__input" value={form.unit} onChange={(e)=>set("unit",e.target.value)} placeholder="e.g. tablet, ml" /></label>
+          <label>Type / Unit of measure<select className="field__input" value={form.unit_of_measure} onChange={(e)=>set("unit_of_measure",e.target.value)}><option value="">Select type</option><option value="each">Each</option><option value="tablet">Tablet</option><option value="capsule">Capsule</option><option value="strip">Strip</option><option value="bottle">Bottle</option><option value="ml">ml</option><option value="box">Box</option><option value="pack">Pack</option></select></label>
+          <label>Manufacturer<input className="field__input" value={form.manufacturer} onChange={(e)=>set("manufacturer",e.target.value)} /></label>
+          <label>Barcode<input className="field__input" value={form.barcode} onChange={(e)=>set("barcode",e.target.value)} /></label>
+          <label>Reorder level<input className="field__input" type="number" min="0" value={form.reorder_level} onChange={(e)=>set("reorder_level",e.target.value)} /></label>
+          <label>Selling price (TSh)<input className="field__input" type="number" min="0" step="0.01" value={form.selling_price} onChange={(e)=>set("selling_price",e.target.value)} /></label>
+          <label>Total packages<input className="field__input" type="number" min="0" value={form.total_packages} onChange={(e)=>set("total_packages",e.target.value)} /></label>
+          <label>Package size<input className="field__input" type="number" min="0" value={form.package_size} onChange={(e)=>set("package_size",e.target.value)} /></label>
+          <label style={{ display:"flex", gap:8, alignItems:"center" }}><input type="checkbox" checked={!!form.requires_prescription} onChange={(e)=>set("requires_prescription",e.target.checked)} /> Requires prescription</label>
+          <label style={{ display:"flex", gap:8, alignItems:"center" }}><input type="checkbox" checked={!!form.is_active} onChange={(e)=>set("is_active",e.target.checked)} /> Active</label>
+          <label style={{ gridColumn:"1/-1" }}>Description<textarea className="field__input" value={form.description} onChange={(e)=>set("description",e.target.value)} rows={3} /></label>
+          <div style={{ gridColumn:"1/-1" }}><button className="admin-primary-button" disabled={busy} type="submit">{busy?"Saving...":"Save medicine"}</button></div>
         </form>
       </Card>
+
       <Card className="admin-table-card">
         <div className="admin-card-heading"><div><h2>Add stock batch</h2></div></div>
         <form onSubmit={async (e)=>{ e.preventDefault(); setBusy(true); try { await saveBatch({ medicine_id: med.id, batch_number: batch.batch_number.trim(), quantity: Number(batch.quantity||0), received_qty: Number(batch.quantity||0), expiry_date: batch.expiry_date, purchase_price: Number(batch.purchase_price||0) }); notify("success","Stock added."); setBatch({ batch_number:"", quantity:"", expiry_date:"", purchase_price:"" }); await load(); } catch(err:any){ notify("error", err?.message ?? "Failed to add stock."); } finally { setBusy(false); } }} style={{ display:"grid", gap:10, maxWidth:420 }}>

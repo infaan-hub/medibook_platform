@@ -47,7 +47,13 @@ export async function saveMedicine(actor: AuthUser, body: any) {
     generic_name: s(body?.generic_name,200), category: s(body?.category,120), form: s(body?.form,80), strength: s(body?.strength,80),
     unit: s(body?.unit,40), manufacturer: s(body?.manufacturer,200), reorder_level: Math.max(0, i(body?.reorder_level)), selling_price: Math.max(0, n(body?.selling_price)),
     is_active: body?.is_active === false ? false : true,
+    unit_of_measure: s(body?.unit_of_measure,40),
+    requires_prescription: !!body?.requires_prescription,
+    description: s(body?.description, 2000),
+    barcode: s(body?.barcode, 12),
   };
+  if (body?.total_packages !== undefined && body?.total_packages !== "") data.total_packages = Math.max(0, i(body.total_packages));
+  if (body?.package_size !== undefined && body?.package_size !== "") data.package_size = Math.max(0, i(body.package_size));
   if (!data.name) throw badRequest("Medicine name is required.");
   let row;
   if (body?.id) row = await prisma.medicine.update({ where: { id: Number(body.id) }, data });
