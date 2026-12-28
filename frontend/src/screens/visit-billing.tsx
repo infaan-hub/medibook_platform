@@ -198,23 +198,22 @@ function VisitBillingContent({ id }: { id?: string }) {
         <Card className="admin-metric"><span className="admin-metric__icon admin-metric__icon--violet"><Search size={19} /></span><span className="admin-metric__label">Status</span><strong style={{ fontSize: "1.1rem" }}>{data.payment_status} · {data.percent}%</strong></Card>
       </div>
 
-      <div className="admin-dashboard-grid">
-        <Card className="admin-chart-card">
-          <div className="admin-card-heading"><div><h2>Patient information</h2><p>Visit and patient details.</p></div></div>
-          <div className="ipd-info-grid">
-            <div className="ipd-info-item"><span className="ipd-info-item__label">Patient name</span><strong className="ipd-info-item__value">{[data.patient?.first_name, data.patient?.last_name].filter(Boolean).join(" ") || data.patient?.username || "-"}</strong></div>
-            <div className="ipd-info-item"><span className="ipd-info-item__label">Patient ID</span><strong className="ipd-info-item__value">{data.patient?.id ?? data.patient_id ?? "-"}</strong></div>
-            <div className="ipd-info-item"><span className="ipd-info-item__label">Visit type</span><strong className="ipd-info-item__value" style={{ textTransform: "capitalize" }}>{String(data.kind || "-").replace(/_/g, " ")}</strong></div>
-            <div className="ipd-info-item"><span className="ipd-info-item__label">Doctor</span><strong className="ipd-info-item__value">{data.doctor_name || "-"}</strong></div>
-            <div className="ipd-info-item"><span className="ipd-info-item__label">Appointment</span><strong className="ipd-info-item__value">{data.appointment_id ? `#${data.appointment_id}` : "-"}</strong></div>
-            <div className="ipd-info-item"><span className="ipd-info-item__label">Admission</span><strong className="ipd-info-item__value">{data.admission_id ? `#${data.admission_id}` : "-"}</strong></div>
-            <div className="ipd-info-item"><span className="ipd-info-item__label">Phone</span><strong className="ipd-info-item__value">{data.patient?.phone || "-"}</strong></div>
-            <div className="ipd-info-item"><span className="ipd-info-item__label">Email</span><strong className="ipd-info-item__value">{data.patient?.email || "-"}</strong></div>
-          </div>
-        </Card>
+      <Card className="admin-chart-card">
+        <div className="admin-card-heading"><div><h2>Patient information</h2><p>Visit and patient details.</p></div></div>
+        <div className="ipd-info-grid">
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Patient name</span><strong className="ipd-info-item__value">{[data.patient?.first_name, data.patient?.last_name].filter(Boolean).join(" ") || data.patient?.username || "-"}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Patient ID</span><strong className="ipd-info-item__value">{data.patient?.id ?? data.patient_id ?? "-"}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Visit type</span><strong className="ipd-info-item__value" style={{ textTransform: "capitalize" }}>{String(data.kind || "-").replace(/_/g, " ")}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Doctor</span><strong className="ipd-info-item__value">{data.doctor_name || "-"}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Appointment</span><strong className="ipd-info-item__value">{data.appointment_id ? `#${data.appointment_id}` : "-"}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Admission</span><strong className="ipd-info-item__value">{data.admission_id ? `#${data.admission_id}` : "-"}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Phone</span><strong className="ipd-info-item__value">{data.patient?.phone || "-"}</strong></div>
+          <div className="ipd-info-item"><span className="ipd-info-item__label">Email</span><strong className="ipd-info-item__value">{data.patient?.email || "-"}</strong></div>
+        </div>
+      </Card>
 
-        <Card className="admin-chart-card">
-          <div className="admin-card-heading"><div><h2>Bill summary</h2><p>Charges by category. Add charges where needed.</p></div></div>
+      <Card className="admin-chart-card" style={{ marginTop: 16 }}>
+        <div className="admin-card-heading"><div><h2>Bill summary</h2><p>Charges by category. Add charges where needed.</p></div></div>
           {(() => {
             const charges = Array.isArray(data.charges) ? data.charges : [];
             const sum = (pred: (c: any) => boolean) => charges.filter(pred).reduce((n: number, c: any) => n + (c.total != null ? Number(c.total) : Number(c.quantity || 0) * Number(c.unit_price || 0)), 0);
@@ -302,7 +301,6 @@ function VisitBillingContent({ id }: { id?: string }) {
             );
           })()}
         </Card>
-      </div>
 
       {data.kind === "IPD" && user?.role === "reception" && (
         <Card><p style={{ margin: 0 }}>{open ? "Settle and close this bill before discharge. " : "Bill closed. "}<Link to="/reception/ipd">Open IPD admissions</Link></p></Card>
