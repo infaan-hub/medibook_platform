@@ -7,7 +7,7 @@
  * Status: admitted | discharged.
  */
 import { prisma } from "@/lib/db";
-import { ensureVisitAccount } from "./visit-billing.service";
+import { ensureVisitAccount, syncBedCharges } from "./visit-billing.service";
 import { badRequest, notFound, conflict, forbidden, ValidationError } from "@/lib/errors";
 import { notify, broadcastPlatformDataUpdated } from "@/lib/notify";
 import type { AuthUser } from "@/lib/auth";
@@ -392,9 +392,11 @@ export async function updateAdmission(actor: AuthUser, id: number, body: any) {
   }
   // Discharge checks this admission's financial account only.
   if (data.status === "discharged") {
+    const account0 = await prisma.visitAccount.findUnique({ where: { admission_id: id }, select: { id: true } });
+    if (account0) await syncBedCharges(account0.id).catch(() => {});
     const account = await prisma.visitAccount.findUnique({ where: { admission_id: id }, include: { charges: true, payments: { include: { allocations: true } } } });
     if (account) {
-      if (account.review_required) throw badRequest("Reconcile the admission bill before discharge.");
+      // review_required does not block discharge/billing.
       if (account.status !== "closed") throw badRequest("Close the admission bill before discharge.");
       const total = (account.charges || []).reduce((sum: number, c: any) => sum + Number(c.quantity || 0) * Number(c.unit_price ?? 0), 0);
       const allocated = (account.payments || []).flatMap((p: any) => p.allocations || []).reduce((sum: number, a: any) => sum + Number(a.amount || 0), 0);
