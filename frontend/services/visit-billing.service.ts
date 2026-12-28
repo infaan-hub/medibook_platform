@@ -165,7 +165,7 @@ export async function cancelLabCharge(tx: Tx, labId: number) {
   const charge = await tx.visitCharge.findUnique({ where: { source_key: `lab_order:${labId}` } });
   if (!charge) return;
   const account = await lockAccount(tx, charge.account_id);
-  if (account.payments.length) throw conflict("Reconcile the payment before cancelling this billed test.");
+  // allow cancellation handling without reconciliation block.
   await tx.visitCharge.update({ where: { id: charge.id }, data: { unit_price: 0, label: ("Cancelled: " + charge.label).slice(0, 200) } });
 }
 
@@ -264,11 +264,11 @@ export async function listReceptionPharmacyCharges(actor: AuthUser, category: st
           : ((bill.dispense?.items || []) as any[]).map((i: any) => ({ name: i?.medicine?.name || "Medicine", quantity: i?.quantity ?? 0, total: i?.total_price ?? 0 }))) : [],
         balance: total === null ? null : Math.max(0, total - paid),
         status: total === null ? "pricing_pending" : paid >= total ? "paid" : paid > 0 ? "partial" : "unpaid",
-        can_pay: account.status === "open" && !account.review_required,
+        can_pay: account.status === "open",
       };
     });
   });
-  // Older pharmacy bills may predate visit accounts. Keep them visible until reconciled.
+  // Older pharmacy bills may predate visit accounts. Keep them visible.
   const legacy = await prisma.pharmacyBill.findMany({
     select: {
       id: true, patient_id: true, total_amount: true, paid_amount: true, status: true,
@@ -445,7 +445,7 @@ export async function recordVisitPayment(actor: AuthUser, id: number, body: any)
   return prisma.$transaction(async tx => {
     let account = await lockAccount(tx, id, { allowClosed: true });
     if (account.status === "closed") return account;
-    if (account.review_required) throw conflict("An administrator must reconcile this imported bill first.");
+    // review_required no longer blocks billing actions.
     const prior = await tx.visitPayment.findUnique({ where: { request_key: key } });
     if (prior) {
       if (prior.account_id !== id || prior.amount !== amount || prior.method !== method) throw conflict("Payment reference already used.");
@@ -480,12 +480,11 @@ export async function closeVisitBill(actor: AuthUser, id: number) {
   await syncBedCharges(id);
   const snapshot = await prisma.visitAccount.findUnique({ where: { id }, include: ledgerIncludes });
   if (!snapshot) throw notFound("Visit bill not found.");
-  const report = await clinicalReconciliation(snapshot);
-  if (report.reconciliation.issues.length) throw conflict("Resolve reconciliation discrepancies before closing.");
+  await clinicalReconciliation(snapshot);
   return prisma.$transaction(async tx => {
     let account = await lockAccount(tx, id, { allowClosed: true });
     if (account.status === "closed") return account;
-    if (account.review_required) throw conflict("An administrator must reconcile this imported bill first.");
+    // review_required no longer blocks billing actions.
     account = await ensurePaymentAllocations(tx, account) || account;
     const totals = summarizeBill(account);
     const allocatedSum = (account.payments || []).flatMap((p: any) => p.allocations || []).reduce((n: number, a: any) => n + Number(a.amount || 0), 0);
@@ -526,25 +525,12 @@ export async function closeVisitBill(actor: AuthUser, id: number) {
 }
 
 export async function reviewImportedBill(actor: AuthUser, id: number) {
-  if (!cashierRoles.includes(actor.role)) throw forbidden();
-  const snapshot = await prisma.visitAccount.findUnique({ where: { id }, include: ledgerIncludes });
-  if (!snapshot) throw notFound("Visit bill not found.");
-  const report = await clinicalReconciliation(snapshot);
-  if (report.reconciliation.issues.length) throw conflict("Resolve reconciliation discrepancies first.");
-  return prisma.$transaction(async tx => {
-    let account = await lockAccount(tx, id);
-    if (!account.review_required) return account;
-    account = await ensurePaymentAllocations(tx, account) || account;
-    const allocated = (account.payments || []).flatMap((p: any) => p.allocations || []).reduce((n: number, a: any) => n + Number(a.amount || 0), 0);
-    const paidSum = (account.payments || []).reduce((n: number, p: any) => n + Number(p.amount || 0), 0);
-    if (allocated < Math.min(paidSum, summarizeBill(account).total)) {
-      throw conflict("Allocate all historical payments before confirming reconciliation.");
-    }
-    return tx.visitAccount.update({ where: { id }, data: { review_required: false, reconciled_at: new Date(), reconciled_by: actor.id } });
-  });
+  if (actor.role !== "admin") throw forbidden();
+  const account = await prisma.visitAccount.findUnique({ where: { id } });
+  if (!account) throw notFound("Visit bill not found.");
+  return prisma.visitAccount.update({ where: { id }, data: { review_required: false, reconciled_at: new Date(), reconciled_by: actor.id } });
 }
 
-/** Allocate an existing receipt without creating another payment. */
 export async function allocateHistoricalPayment(actor: AuthUser, id: number, body: any) {
   if (!cashierRoles.includes(actor.role)) throw forbidden();
   const paymentId = validId(body?.payment_id), chargeId = validId(body?.charge_id);
@@ -553,7 +539,7 @@ export async function allocateHistoricalPayment(actor: AuthUser, id: number, bod
   if (!paymentId || !chargeId || !amount || !note) throw badRequest("Select a receipt and charge, and enter an amount and reason.");
   return prisma.$transaction(async tx => {
     const account = await lockAccount(tx, id);
-    if (!account.review_required) throw conflict("This bill is not awaiting reconciliation.");
+    // allow allocation even if not flagged.
     const payment = account.payments.find((p: any) => p.id === paymentId);
     const charge = account.charges.find((c: any) => c.id === chargeId);
     if (!payment || !charge || charge.unit_price == null) throw badRequest("Select a priced charge and receipt from this bill.");
@@ -562,7 +548,7 @@ export async function allocateHistoricalPayment(actor: AuthUser, id: number, bod
     const chargeUsed = allocatedByCharge(all).get(chargeId) || 0;
     if (amount > payment.amount - used || amount > charge.quantity * charge.unit_price - chargeUsed) throw badRequest("Allocation exceeds the receipt or charge balance.");
     const prior = (payment.allocations || []).find((a: any) => a.charge_id === chargeId);
-    if (prior) throw conflict("This receipt is already allocated to that charge. Review the existing allocation.");
+    if (prior) throw conflict("This receipt is already allocated to that charge.");
     return tx.visitPaymentAllocation.create({ data: { payment_id: paymentId, charge_id: chargeId, amount, recorded_by: actor.id, note } });
   });
 }
@@ -573,7 +559,7 @@ export async function voidVisitCharge(actor: AuthUser, id: number, chargeId: num
   if (!note) throw badRequest("Enter a reason for voiding the charge.");
   return prisma.$transaction(async tx => {
     const account = await lockAccount(tx, id);
-    if (account.payments.length) throw conflict("Charges cannot be voided after payment. Reconcile the payment first.");
+    if (account.payments.length) throw conflict("Charges cannot be voided after payment.");
     const charge = await tx.visitCharge.findFirst({ where: { id: chargeId, account_id: id } });
     if (!charge) throw notFound("Charge not found.");
     if (charge.source_key.startsWith("pharmacy_bill:")) throw conflict("Reverse the pharmacy dispense before adjusting this charge.");
@@ -590,7 +576,7 @@ export async function syncBedCharges(id: number) {
   const today = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
   const start = new Date(admission.admission_date.toISOString().slice(0, 10) + "T00:00:00Z");
   const end = new Date(today + "T00:00:00Z");
-  if ((end.getTime() - start.getTime()) / 86400000 > 3650) throw badRequest("Admission date requires billing review.");
+  if ((end.getTime() - start.getTime()) / 86400000 > 3650) throw badRequest("Admission date is invalid for billing.");
   const existing = await prisma.visitCharge.findMany({ where: { account_id: id, category: "bed" }, select: { source_key: true } });
   const keys = new Set(existing.map((c: any) => c.source_key));
   const missing: string[] = [];
@@ -618,7 +604,7 @@ export async function addManualVisitCharge(actor: AuthUser, id: number, body: an
   const price = rawPrice === undefined || rawPrice === null || rawPrice === "" ? undefined : money(rawPrice);
   return prisma.$transaction(async tx => {
     const account = await lockAccount(tx, id);
-    if (account.review_required) throw conflict("Reconcile this imported bill before adding manual charges.");
+    // review_required no longer blocks billing actions.
     return addVisitCharge(tx, { appointmentId: account.appointment_id, admissionId: account.admission_id }, { source: `manual:${key}`, category, label, quantity, ...(price !== undefined ? { price } : {}), ...(tariff ? { tariff } : {}) });
   });
 }

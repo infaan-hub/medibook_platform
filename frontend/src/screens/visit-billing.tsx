@@ -280,35 +280,6 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
         <Card><p style={{ margin: 0 }}>{open ? "Settle and close this bill before discharge. " : "Bill closed. "}<Link to={user?.role === "reception" ? "/reception/ipd" : user?.role === "admin" ? "/admin/ipd/billing" : "/coordinator/ipd/billing"}>Open IPD admissions</Link></p></Card>
       )}
 
-      {data.review_required && (
-        <Card style={{ borderLeft: "4px solid #f59e0b" }}>
-          <p style={{ marginTop: 0 }}>Imported active visit. Reconcile existing receipts and any unlinked charges before approving this bill.</p>
-          {user?.role === "admin" && <button className="admin-primary-button" disabled={busy || data.unallocated !== 0 || !!data.reconciliation?.issues?.length} onClick={() => { if (window.confirm("Have you verified the clinical records, charges and receipts?")) void submit({ action: "review" }); }}>Confirm reconciliation</button>}
-        </Card>
-      )}
-
-      <Card className="admin-chart-card">
-        <h2>Reconciliation</h2>
-        <p>Compare recorded clinical activity, charges and receipts.</p>
-        {(data.reconciliation?.issues || []).map((issue: string) => <p key={issue}>{issue}</p>)}
-        {!data.reconciliation?.issues?.length && <p>No discrepancies found in linked lab and pharmacy records.</p>}
-        <p>Unallocated receipts · {tsh(data.unallocated)}</p>
-        {data.review_required && user?.role === "admin" && data.unallocated > 0 && (
-          <form onSubmit={e => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            void submit({ action: "allocate", payment_id: Number(f.get("payment")), charge_id: Number(f.get("charge")), amount: Number(f.get("amount")), note: f.get("note") });
-          }} style={{ display: "grid", gap: 8 }}>
-            <label>Receipt <select name="payment" required>{data.payments.filter((p: any) => p.amount > (p.allocations || []).reduce((n: number, a: any) => n + a.amount, 0)).map((p: any) => <option key={p.id} value={p.id}>#{p.id} · {tsh(p.amount)}</option>)}</select></label>
-            <label>Charge <select name="charge" required>{data.charges.filter((c: any) => c.balance > 0).map((c: any) => <option key={c.id} value={c.id}>{c.label} · {tsh(c.balance)}</option>)}</select></label>
-            <label>Amount <input name="amount" type="number" min="1" step="1" required /></label>
-            <label>Reason / source reference <input name="note" required maxLength={200} /></label>
-            <button className="admin-primary-button" disabled={busy}>Allocate existing receipt</button>
-          </form>
-        )}
-        {data.reconciled_at && <p>Reviewed {new Date(data.reconciled_at).toLocaleString()} · Staff #{data.reconciled_by}</p>}
-      </Card>
-
       {data.pending > 0 && <Card style={{ borderLeft: "4px solid #f59e0b" }}><p style={{ margin: 0 }}>{data.pending} charge(s) require pricing before closure.</p></Card>}
 
       <Card className="admin-table-card visit-bill-charges-card">
@@ -374,7 +345,7 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
                   {tariffs.filter((t:any)=>t?.active !== false).map((t:any) => <option key={t.code} value={t.code}>{t.label || t.code} — {tsh(t.unit_price)}</option>)}
                 </select>
               </label>
-              <div><button className="admin-primary-button" disabled={busy || data.review_required}>Apply charge</button></div>
+              <div><button className="admin-primary-button" disabled={busy}>Apply charge</button></div>
             </form>
           </Card>
           <Card className="admin-chart-card">
@@ -393,7 +364,7 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
               </select></label>
               <label className="admin-field"><span>Amount (TSh)</span><input name="amount" type="number" min="1" max={data.balance} step="1" required placeholder="TSh received" /></label>
               <label className="admin-field"><span>Method</span><select name="method">{["cash", "mobile_money", "card", "bank", "insurance"].map(m => <option key={m} value={m}>{m.replace("_", " ")}</option>)}</select></label>
-              <div><button className="admin-primary-button" disabled={busy || data.balance <= 0 || data.review_required}>Record payment</button></div>
+              <div><button className="admin-primary-button" disabled={busy || data.balance <= 0}>Record payment</button></div>
             </form>
           </Card>
 

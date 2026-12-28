@@ -31,7 +31,6 @@ export const POST = handler(async ({ req, user }) => {
   if (body.action === "charge") return ok(await billing.addManualVisitCharge(user, id, body));
   if (body.action === "void") return ok(await billing.voidVisitCharge(user, id, idOf(body.charge_id), body.reason));
   if (body.action === "close") return ok(await billing.closeVisitBill(user, id));
-  if (body.action === "review") return ok(await billing.reviewImportedBill(user, id));
   if (body.action === "allocate") return ok(await billing.allocateHistoricalPayment(user, id, body));
   throw badRequest("Unknown billing action.");
 });
