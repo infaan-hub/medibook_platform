@@ -74,7 +74,42 @@ export const createUser = (data: CreateUserInput) =>
 export const updateUser = (id: number, data: Prisma.UserUpdateInput, tx?: Prisma.TransactionClient) =>
   (tx ?? prisma).user.update({ where: { id }, data });
 
-export const deleteUser = (id: number) => prisma.user.delete({ where: { id } });
+export async function deleteUser(id: number) {
+  return prisma.$transaction(async (tx) => {
+    // Remove visit-billing records (Restrict FKs) for this patient.
+    const accounts = await tx.visitAccount.findMany({ where: { patient_id: id }, select: { id: true } });
+    const accountIds = accounts.map((a) => a.id);
+    if (accountIds.length) {
+      const charges = await tx.visitCharge.findMany({ where: { account_id: { in: accountIds } }, select: { id: true } });
+      const chargeIds = charges.map((c) => c.id);
+      const payments = await tx.visitPayment.findMany({ where: { account_id: { in: accountIds } }, select: { id: true } });
+      const paymentIds = payments.map((p) => p.id);
+      if (paymentIds.length || chargeIds.length) {
+        await tx.visitPaymentAllocation.deleteMany({ where: { OR: [
+          ...(paymentIds.length ? [{ payment_id: { in: paymentIds } }] : []),
+          ...(chargeIds.length ? [{ charge_id: { in: chargeIds } }] : []),
+        ] as any } });
+      }
+      if (chargeIds.length) await tx.visitCharge.deleteMany({ where: { id: { in: chargeIds } } });
+      if (paymentIds.length) await tx.visitPayment.deleteMany({ where: { id: { in: paymentIds } } });
+      await tx.visitAccount.deleteMany({ where: { id: { in: accountIds } } });
+    }
+
+    // Pharmacy dispenses/bills for patient (patient FK is SetNull).
+    const dispenses = await tx.pharmacyDispense.findMany({ where: { patient_id: id }, select: { id: true } });
+    const dispenseIds = dispenses.map((d) => d.id);
+    if (dispenseIds.length) {
+      await tx.pharmacyBill.deleteMany({ where: { dispense_id: { in: dispenseIds } } });
+      await tx.pharmacyDispenseItem.deleteMany({ where: { dispense_id: { in: dispenseIds } } });
+      await tx.pharmacyDispense.deleteMany({ where: { id: { in: dispenseIds } } });
+    }
+
+    // Remove user-owned media references that may block deletion.
+    await tx.user.update({ where: { id }, data: { profile_image_id: null } as any }).catch(() => {});
+
+    return tx.user.delete({ where: { id } });
+  });
+}
 
 export const listUsers = (opts: {
   role?: string;
