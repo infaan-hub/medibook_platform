@@ -81,8 +81,8 @@ export function CoordinatorIpdbillingDetailScreen({ basePath = "/coordinator/ipd
         if (!adm) throw new Error("Admission not found.");
         const billRes = await apiGet<any>("/visit-billing/?scope=all");
         const all = Array.isArray(billRes?.data) ? billRes.data : [];
-        const patientBills = all.filter((b: any) => b.patient_id === adm.patient_id);
-        if (alive) { setAdmission(adm); setBills(patientBills); }
+        const admissionBills = all.filter((b: any) => b.patient_id === adm.patient_id && Number(b.admission_id) === Number(adm.id));
+        if (alive) { setAdmission(adm); setBills(admissionBills); }
       } catch (e: any) { if (alive) setError(e?.message ?? "Failed to load IPD patient bills."); }
     })();
     return () => { alive = false; };
