@@ -35,7 +35,6 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
   const [chargeLabel, setChargeLabel] = useState("");
   const [chargeAmount, setChargeAmount] = useState("");
   const [savingCharge, setSavingCharge] = useState(false);
-  const [payMethod, setPayMethod] = useState("cash");
 
   const load = useCallback(async () => {
     try {
@@ -255,16 +254,11 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
                 </div>
                 <div>
                   {open && cashier && Number(data.balance || 0) > 0 ? (
-                    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                      <select className="field__input" value={payMethod} onChange={(e) => setPayMethod(e.target.value)} style={{ width: 160 }}>
-                        {["cash", "mobile_money", "card", "bank"].map((m) => <option key={m} value={m}>{m.replace("_", " ")}</option>)}
-                      </select>
-                      <button className="admin-primary-button" type="button" disabled={busy} onClick={async () => {
-                        if (!window.confirm(`Confirm receiving ${tsh(Number(data.balance || 0))} full payment (${payMethod.replace("_", " ")})?`)) return;
-                        const ok = await submit({ action: "payment", amount: Number(data.balance || 0), method: payMethod, request_key: newKey() });
-                        if (ok) notify("success", "Payment confirmed. Patient has no bill.");
-                      }}>{busy ? "Saving..." : "Confirm payment"}</button>
-                    </div>
+                    <button className="admin-primary-button" type="button" disabled={busy} onClick={async () => {
+                      if (!window.confirm(`Confirm receiving ${tsh(Number(data.balance || 0))} full payment?`)) return;
+                      const ok = await submit({ action: "payment", amount: Number(data.balance || 0), method: "cash", request_key: newKey() });
+                      if (ok) notify("success", "Payment confirmed. Patient has no bill.");
+                    }}>{busy ? "Saving..." : "Confirm payment"}</button>
                   ) : open && cashier && paidInFull ? (
                     <button className="admin-primary-button" type="button" disabled={busy} onClick={async () => {
                       if (!window.confirm("Finalize this bill?")) return;
