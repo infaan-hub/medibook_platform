@@ -24,7 +24,7 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
   const { notify } = useToast();
   const base = basePath || "/billing/visits";
   const backTo = (location.state as any)?.from || base;
-  const cashier = ["reception", "admin", "coordinator"].includes(String(user?.role ?? ""));
+  const cashier = ["reception", "admin"].includes(String(user?.role ?? ""));
   const [data, setData] = useState<any>(null);
   const [tariffs, setTariffs] = useState<any[]>([]);
   const [error, setError] = useState("");

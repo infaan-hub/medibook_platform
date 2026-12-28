@@ -6,8 +6,10 @@ import { allocatedByCharge, planAllocations, type Allocation } from "@/lib/visit
 
 type Tx = any;
 type Context = { appointmentId?: number | null; admissionId?: number | null };
-const billingRoles = ["reception", "admin", "coordinator", "pharmacist"];
-const cashierRoles = ["reception", "admin", "coordinator"];
+// View: billing desk + clinical staff may see billing context; patients use myVisitBills().
+const billingRoles = ["reception", "admin", "coordinator", "pharmacist", "doctor", "nurse", "lab_technician"];
+// Cashier actions (confirm payment / finalize / price / allocate / review): reception + admin only.
+const cashierRoles = ["reception", "admin"];
 const validId = (id: unknown) => Number.isSafeInteger(Number(id)) && Number(id) > 0 ? Number(id) : null;
 const money = (value: unknown) => {
   const n = Number(value);
@@ -447,10 +449,11 @@ export async function recordVisitPayment(actor: AuthUser, id: number, body: any)
     }
     account = await ensurePaymentAllocations(tx, account) || account;
     const totals = summarizeBill(account);
-    if (amount > totals.balance) throw badRequest("Payment exceeds the priced balance.");
+    if (totals.balance <= 0) throw badRequest("This bill has no outstanding balance.");
+    if (amount !== totals.balance) throw badRequest("Confirm the full outstanding balance payment.");
     const existing: Allocation[] = (account.payments || []).flatMap((p: any) => p.allocations || []);
     const plan = planAllocations(account.charges, existing, amount, chargeId);
-    if (plan.remaining) throw badRequest("Payment exceeds the selected charges' balance.");
+    if (plan.remaining) throw badRequest("Payment could not be fully allocated to priced charges.");
     return tx.visitPayment.create({ data: { account_id: id, request_key: key, amount, method, received_by: actor.id,
       allocations: { create: plan.allocations.map(a => ({ ...a, recorded_by: actor.id, note: "Auto-allocated" })) } } });
   });

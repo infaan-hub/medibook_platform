@@ -4,7 +4,7 @@ import { Boxes, Receipt, BarChart3, ArrowLeft, Package, Pill, Users } from "luci
 import { apiGet, apiPost } from "../api/client";
 import { listInventory, pharmacyReports } from "../api/pharmacy";
 import { listEquipment } from "../api/equipment";
-import { useToast } from "../state/app-context";
+import { useSession, useToast } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
 
 const tsh = (v: number) => "TSh " + Number(v || 0).toLocaleString();
@@ -165,6 +165,9 @@ export function CoordinatorPharmacyBillsScreen({ basePath = "/coordinator/pharma
 export function CoordinatorPharmacyBillDetailScreen({ basePath = "/coordinator/pharmacy", eyebrow = "Coordinator" }: BaseProps) {
   const { id } = useParams();
   const { notify } = useToast();
+  const session = (useSession() as any);
+  const role = session?.user?.role ?? session?.role;
+  const canCashier = role === "admin" || role === "reception";
   const [bill, setBill] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -197,13 +200,14 @@ export function CoordinatorPharmacyBillDetailScreen({ basePath = "/coordinator/p
           <div className="ipd-info-item"><span className="ipd-info-item__label">Status</span><strong className="ipd-info-item__value" style={{ textTransform:"capitalize" }}>{String(bill.payment_status || bill.status || "-").replace(/_/g," ")}</strong></div>
         </div>
         <div style={{ marginTop: 14, display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {bill.status === "open" && balance > 0 ? (
-            <button className="admin-primary-button" disabled={busy} onClick={async ()=>{ if(!window.confirm(`Confirm receiving ${tsh(balance)} payment?`)) return; setBusy(true); try { await apiPost("/visit-billing/", { action:"payment", id: bill.id, amount: balance, method:"cash", request_key: crypto.randomUUID() }); notify("success", isIpd ? "Payment confirmed." : "Payment confirmed."); await load(); } catch(e:any){ notify("error", e?.message ?? "Payment failed."); } finally { setBusy(false); } }}>{busy?"Saving...":(isIpd ? "Confirm payment (IPD)" : "Confirm payment")}</button>
+          {canCashier && bill.status === "open" && balance > 0 ? (
+            <button className="admin-primary-button" disabled={busy} onClick={async ()=>{ if(!window.confirm(`Confirm receiving ${tsh(balance)} full payment?`)) return; setBusy(true); try { await apiPost("/visit-billing/", { action:"payment", id: bill.id, amount: balance, method:"cash", request_key: crypto.randomUUID() }); notify("success", "Payment confirmed."); await load(); } catch(e:any){ notify("error", e?.message ?? "Payment failed."); } finally { setBusy(false); } }}>{busy?"Saving...":"Confirm full payment"}</button>
           ) : null}
-          {bill.status === "open" && balance <= 0 ? (
+          {canCashier && bill.status === "open" && balance <= 0 ? (
             <button className="admin-primary-button" disabled={busy} onClick={async ()=>{ if(!window.confirm(isIpd ? "Clear/finalize this IPD bill?" : "Finalize this OPD bill?")) return; setBusy(true); try { await apiPost("/visit-billing/", { action:"close", id: bill.id }); notify("success","Bill finalized/cleared."); await load(); } catch(e:any){ notify("error", e?.message ?? "Could not finalize bill."); } finally { setBusy(false); } }}>{busy?"Saving...":(isIpd ? "Clear bill" : "Finalize bill")}</button>
           ) : null}
           {bill.status !== "open" ? <span className="admin-status-pill is-confirmed">Bill cleared</span> : null}
+          {!canCashier && bill.status === "open" ? <span style={{ fontSize: 13, color: "#64748b" }}>View only. Reception/Admin confirms payment and finalizes.</span> : null}
         </div>
       </Card>
       <Card className="admin-table-card">
