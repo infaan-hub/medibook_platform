@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Boxes, Receipt, BarChart3, ArrowLeft, Package, Pill } from "lucide-react";
+import { Boxes, Receipt, BarChart3, ArrowLeft, Package, Pill, Users } from "lucide-react";
 import { apiGet, apiPost } from "../api/client";
 import { listInventory, pharmacyReports } from "../api/pharmacy";
 import { listEquipment } from "../api/equipment";
@@ -16,6 +16,7 @@ export function CoordinatorPharmacyHomeScreen({ basePath = "/coordinator/pharmac
     { to: `${basePath}/stocks`, title: "Stocks", desc: "Medicine and equipment stocks.", icon: <Boxes size={20} /> },
     { to: `${basePath}/bills`, title: "Bills", desc: "Patients with bills. Open, confirm payment and finalize.", icon: <Receipt size={20} /> },
     { to: `${basePath}/reports`, title: "Reports", desc: "Pharmacy and stock usage reports.", icon: <BarChart3 size={20} /> },
+    ...(basePath === "/admin/pharmacy" ? [{ to: `${basePath}/accounts`, title: "Pharmacy accounts", desc: "Manage pharmacist accounts.", icon: <Users size={20} /> }] : []),
   ];
   return (
     <div className="admin-workspace">

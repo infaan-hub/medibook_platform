@@ -26,6 +26,14 @@ export function listAdminUsers(
   return apiGet<Paginated<User>>("/admin/users/", params);
 }
 
+export function getAdminUser(userId: number): Promise<Envelope<User>> {
+  return apiGet<User>(`/admin/users/${userId}/`);
+}
+
+export function updateAdminUser(userId: number, payload: Partial<User>): Promise<Envelope<User>> {
+  return apiPatch<User>(`/admin/users/${userId}/`, payload);
+}
+
 /** Approve or suspend a doctor (toggle is_available). */
 export function approveDoctor(
   doctorId: number,

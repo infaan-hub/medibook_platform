@@ -265,6 +265,8 @@ const CoordinatorPharmacyBillDetailScreen = lazyWithRetry(() => import("./screen
 const CoordinatorPharmacyReportsScreen = lazyWithRetry(() => import("./screens/coordinator-pharmacy").then((m) => ({ default: m.CoordinatorPharmacyReportsScreen })));
 const CoordinatorIpdbillingListScreen = lazyWithRetry(() => import("./screens/coordinator-ipd-billing").then((m) => ({ default: m.CoordinatorIpdbillingListScreen })));
 const CoordinatorIpdbillingDetailScreen = lazyWithRetry(() => import("./screens/coordinator-ipd-billing").then((m) => ({ default: m.CoordinatorIpdbillingDetailScreen })));
+const AdminRoleAccountsScreen = lazyWithRetry(() => import("./screens/admin-accounts").then((m) => ({ default: m.AdminRoleAccountsScreen })));
+const AdminAccountDetailScreen = lazyWithRetry(() => import("./screens/admin-accounts").then((m) => ({ default: m.AdminAccountDetailScreen })));
 
 export default function App() {
   const [booted, setBooted] = useState(false);
@@ -556,6 +558,18 @@ export default function App() {
                 <Route path="/admin/users" element={<RequireRole role="admin"><AdminUsersScreen /></RequireRole>} />
                 <Route path="/admin/doctors" element={<RequireRole role="admin"><AdminDoctorsScreen /></RequireRole>} />
                 <Route path="/admin/doctors/:id" element={<RequireRole role="admin"><AdminDoctorDetailScreen /></RequireRole>} />
+                <Route path="/admin/patient" element={<RequireRole role="admin"><AdminRoleAccountsScreen role="patient" title="Patients" singular="Patient" basePath="/admin/patient" /></RequireRole>} />
+                <Route path="/admin/patient/:id" element={<RequireRole role="admin"><AdminAccountDetailScreen role="patient" title="Patients" singular="Patient" basePath="/admin/patient" /></RequireRole>} />
+                <Route path="/admin/nurse" element={<RequireRole role="admin"><AdminRoleAccountsScreen role="nurse" title="Nurses" singular="Nurse" basePath="/admin/nurse" /></RequireRole>} />
+                <Route path="/admin/nurse/:id" element={<RequireRole role="admin"><AdminAccountDetailScreen role="nurse" title="Nurses" singular="Nurse" basePath="/admin/nurse" /></RequireRole>} />
+                <Route path="/admin/lab" element={<RequireRole role="admin"><AdminRoleAccountsScreen role="lab_technician" title="Lab Technicians" singular="Lab technician" basePath="/admin/lab" /></RequireRole>} />
+                <Route path="/admin/lab/:id" element={<RequireRole role="admin"><AdminAccountDetailScreen role="lab_technician" title="Lab Technicians" singular="Lab technician" basePath="/admin/lab" /></RequireRole>} />
+                <Route path="/admin/coordinator" element={<RequireRole role="admin"><AdminRoleAccountsScreen role="coordinator" title="Coordinators" singular="Coordinator" basePath="/admin/coordinator" /></RequireRole>} />
+                <Route path="/admin/coordinator/:id" element={<RequireRole role="admin"><AdminAccountDetailScreen role="coordinator" title="Coordinators" singular="Coordinator" basePath="/admin/coordinator" /></RequireRole>} />
+                <Route path="/admin/reception" element={<RequireRole role="admin"><AdminRoleAccountsScreen role="reception" title="Receptionists" singular="Receptionist" basePath="/admin/reception" /></RequireRole>} />
+                <Route path="/admin/reception/:id" element={<RequireRole role="admin"><AdminAccountDetailScreen role="reception" title="Receptionists" singular="Receptionist" basePath="/admin/reception" /></RequireRole>} />
+                <Route path="/admin/pharmacy/accounts" element={<RequireRole role="admin"><AdminRoleAccountsScreen role="pharmacist" title="Pharmacy accounts" singular="Pharmacist" basePath="/admin/pharmacy/accounts" /></RequireRole>} />
+                <Route path="/admin/pharmacy/accounts/:id" element={<RequireRole role="admin"><AdminAccountDetailScreen role="pharmacist" title="Pharmacy accounts" singular="Pharmacist" basePath="/admin/pharmacy/accounts" /></RequireRole>} />
                 <Route path="/admin/users/new" element={<RequireRole role="admin"><AdminCreateUserScreen /></RequireRole>} />
                 <Route path="/admin/doctors/new" element={<RequireRole role="admin"><AdminCreateDoctorScreen /></RequireRole>} />
                 <Route path="/admin/audit" element={<RequireRole role="admin"><AdminAuditScreen /></RequireRole>} />
