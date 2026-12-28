@@ -537,7 +537,7 @@ export default function App() {
             <Route path="/medicines/:id" element={<RequireSession><MedicineDetailScreen /></RequireSession>} />
             <Route path="/stock" element={<RequireSession><StockScreen /></RequireSession>} />
             <Route path="/checkout" element={<RequireSession><CheckoutScreen /></RequireSession>} />
-                <Route path="/doctor/lab-results/:id" element={<RequireRole role="doctor"><LabDashboardScreen section="results" /></RequireRole>} />
+                <Route path="/doctor/lab-results/:id" element={<RequireRole role="doctor"><LabOrderDetailScreen /></RequireRole>} />
                 <Route path="/doctor/ipd" element={<RequireRole role="doctor"><ReceptionIpdScreen /></RequireRole>} />
                 <Route path="/doctor/ipd/:id" element={<RequireRole role="doctor"><IpdDoctorPatientDetailScreen /></RequireRole>} />
                 <Route path="/doctor/ipd/:id/medical-treatment" element={<RequireRole role="doctor"><IpdDoctorMedicalTreatmentScreen /></RequireRole>} />
