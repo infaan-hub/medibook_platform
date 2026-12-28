@@ -36,6 +36,7 @@ import {
   User,
 } from "lucide-react";
 import { uploadProfileImage } from "../api/auth";
+import { compressImageFile } from "../lib/compress-image";
 import {
   completeDoctorOnboarding,
   getDoctorOnboarding,
@@ -285,23 +286,24 @@ export function DoctorOnboardingScreen() {
         setStepError("Please select an image file.");
         return;
       }
-    if (file.size > 5 * 1024 * 1024) {
-      setStepError("Image must be under 5 MB.");
-      return;
+      const prepared = await compressImageFile(file, { maxDim: 1600, quality: 0.82, maxBytes: 2 * 1024 * 1024 }).catch(() => file);
+      if (prepared.size > 5 * 1024 * 1024) {
+        setStepError("Image must be under 5 MB.");
+        return;
+      }
+      setStepError(null);
+      setUploading(true);
+      try {
+        const response = await uploadProfileImage(prepared);
+        setUser(response.data);
+        await refreshStatus();
+        notify("success", "Photo updated - it now appears on your doctor card.");
+      } catch (reason) {
+        setStepError(message(reason));
+      } finally {
+        setUploading(false);
+      }
     }
-    setStepError(null);
-    setUploading(true);
-    try {
-      const response = await uploadProfileImage(file);
-      setUser(response.data);
-      await refreshStatus();
-      notify("success", "Photo updated - it now appears on your doctor card.");
-    } catch (reason) {
-      setStepError(message(reason));
-    } finally {
-      setUploading(false);
-    }
-  }
 
   /* ---------------- Step 5 - server-validated completion --------------------- */
 
