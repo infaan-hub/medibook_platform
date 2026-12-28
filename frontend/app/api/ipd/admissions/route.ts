@@ -96,6 +96,11 @@ export const POST = handler(async ({ req, user }) => {
     if (id === null) throw badRequest("Missing admission id.");
     return ok(await ipd.rejectDischargeRequest(user, id, body?.note), "Discharge request rejected.");
   }
+  if (action === "discharge") {
+    const id = parseId(body?.id ?? body?.admission_id);
+    if (id === null) throw badRequest("Missing admission id.");
+    return ok(await ipd.dischargeAdmission(user, id), "Patient discharged.");
+  }
 
   throw badRequest("Unknown action.");
 });
