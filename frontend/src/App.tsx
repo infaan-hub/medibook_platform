@@ -275,6 +275,11 @@ const AdminMedicineChargeDetailScreen = lazyWithRetry(() => import("./screens/ad
 const AdminProcedureEquipChargesScreen = lazyWithRetry(() => import("./screens/admin-charges").then((m) => ({ default: m.AdminProcedureEquipChargesScreen })));
 const AdminProcedureEquipChargeDetailScreen = lazyWithRetry(() => import("./screens/admin-charges").then((m) => ({ default: m.AdminProcedureEquipChargeDetailScreen })));
 const AdminTestVitalChargesScreen = lazyWithRetry(() => import("./screens/admin-charges").then((m) => ({ default: m.AdminTestVitalChargesScreen })));
+const AdminHomeServiceChargeScreen = lazyWithRetry(() => import("./screens/admin-charges").then((m) => ({ default: m.AdminHomeServiceChargeScreen })));
+const AdminRchChargeScreen = lazyWithRetry(() => import("./screens/admin-charges").then((m) => ({ default: m.AdminRchChargeScreen })));
+const AdminPsychologicalChargeScreen = lazyWithRetry(() => import("./screens/admin-charges").then((m) => ({ default: m.AdminPsychologicalChargeScreen })));
+const AdminPhysiotherapyChargeScreen = lazyWithRetry(() => import("./screens/admin-charges").then((m) => ({ default: m.AdminPhysiotherapyChargeScreen })));
+const AdminEmergencyChargeScreen = lazyWithRetry(() => import("./screens/admin-charges").then((m) => ({ default: m.AdminEmergencyChargeScreen })));
 
 export default function App() {
   const [booted, setBooted] = useState(false);
@@ -589,6 +594,11 @@ export default function App() {
 
                 <Route path="/admin/charges" element={<RequireRole role="admin"><AdminChargesHomeScreen /></RequireRole>} />
                 <Route path="/admin/charges/consult" element={<RequireRole role="admin"><AdminConsultChargeScreen /></RequireRole>} />
+                <Route path="/admin/charges/home-service" element={<RequireRole role="admin"><AdminHomeServiceChargeScreen /></RequireRole>} />
+                <Route path="/admin/charges/rch" element={<RequireRole role="admin"><AdminRchChargeScreen /></RequireRole>} />
+                <Route path="/admin/charges/psychological" element={<RequireRole role="admin"><AdminPsychologicalChargeScreen /></RequireRole>} />
+                <Route path="/admin/charges/physiotherapy" element={<RequireRole role="admin"><AdminPhysiotherapyChargeScreen /></RequireRole>} />
+                <Route path="/admin/charges/emergency" element={<RequireRole role="admin"><AdminEmergencyChargeScreen /></RequireRole>} />
                 <Route path="/admin/charges/stay" element={<RequireRole role="admin"><AdminStayChargeScreen /></RequireRole>} />
                 <Route path="/admin/charges/medicine" element={<RequireRole role="admin"><AdminMedicineChargesScreen /></RequireRole>} />
                 <Route path="/admin/charges/medicine/:id" element={<RequireRole role="admin"><AdminMedicineChargeDetailScreen /></RequireRole>} />

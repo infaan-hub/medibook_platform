@@ -12,6 +12,11 @@ const tsh = (n: any) => `TSh ${Number(n || 0).toLocaleString()}`;
 export function AdminChargesHomeScreen() {
   const cards = [
     { to: "/admin/charges/consult", title: "Consultation fee", desc: "Set consultation charge.", icon: <Stethoscope size={20} /> },
+    { to: "/admin/charges/home-service", title: "Home service fee", desc: "Set home service charge.", icon: <Stethoscope size={20} /> },
+    { to: "/admin/charges/rch", title: "RCH fee", desc: "Set RCH service charge.", icon: <Stethoscope size={20} /> },
+    { to: "/admin/charges/psychological", title: "Psychological fee", desc: "Set psychological service charge.", icon: <Stethoscope size={20} /> },
+    { to: "/admin/charges/physiotherapy", title: "Physiotherapy fee", desc: "Set physiotherapy charge.", icon: <Stethoscope size={20} /> },
+    { to: "/admin/charges/emergency", title: "Emergency fee", desc: "Set emergency service charge.", icon: <Stethoscope size={20} /> },
     { to: "/admin/charges/medicine", title: "Medicine fees & stock", desc: "Set medicine prices and add stock.", icon: <Pill size={20} /> },
     { to: "/admin/charges/procedure/equip", title: "Medical procedure / equipment", desc: "Set equipment stock and price.", icon: <Wrench size={20} /> },
     { to: "/admin/charges/stay", title: "Bed / stay fee", desc: "Set inpatient bed day charge.", icon: <BedDouble size={20} /> },
@@ -95,6 +100,26 @@ export function AdminConsultChargeScreen() {
 
 export function AdminStayChargeScreen() {
   return <TariffEditor code="bed_day" label="Bed day fee" title="Bed / stay fee" description="Set the inpatient bed/stay daily charge." />;
+}
+
+export function AdminHomeServiceChargeScreen() {
+  return <TariffEditor code="home_service" label="Home service fee" title="Home service fee" description="Set the home service charge." />;
+}
+
+export function AdminRchChargeScreen() {
+  return <TariffEditor code="rch" label="RCH fee" title="RCH fee" description="Set the RCH service charge." />;
+}
+
+export function AdminPsychologicalChargeScreen() {
+  return <TariffEditor code="psychological" label="Psychological fee" title="Psychological fee" description="Set the psychological service charge." />;
+}
+
+export function AdminPhysiotherapyChargeScreen() {
+  return <TariffEditor code="physiotherapy" label="Physiotherapy fee" title="Physiotherapy fee" description="Set the physiotherapy charge." />;
+}
+
+export function AdminEmergencyChargeScreen() {
+  return <TariffEditor code="emergency" label="Emergency fee" title="Emergency fee" description="Set the emergency service charge." />;
 }
 
 export function AdminMedicineChargesScreen() {
