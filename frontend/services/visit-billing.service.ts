@@ -383,12 +383,46 @@ export async function listPendingCheckIns(actor: AuthUser) {
   });
 }
 
-async function lockAccount(tx: Tx, id: number) {
+async function lockAccount(tx: Tx, id: number, opts?: { allowClosed?: boolean }) {
   await tx.$queryRaw`SELECT id FROM visit_account WHERE id = ${id} FOR UPDATE`;
   const account = await tx.visitAccount.findUnique({ where: { id }, include: ledgerIncludes });
   if (!account) throw notFound("Visit bill not found.");
-  if (account.status !== "open") throw conflict("This visit bill is closed.");
+  if (account.status !== "open" && !opts?.allowClosed) throw conflict("This visit bill is closed.");
   return account;
+}
+
+async function ensurePaymentAllocations(tx: Tx, account: any) {
+  const charges = [...(account.charges || [])].sort((a: any, b: any) => a.id - b.id);
+  const allocations: Allocation[] = (account.payments || []).flatMap((p: any) => p.allocations || []);
+  const byCharge = allocatedByCharge(allocations);
+  let changed = false;
+  for (const payment of (account.payments || [])) {
+    const used = (payment.allocations || []).reduce((n: number, a: any) => n + Number(a.amount || 0), 0);
+    let remaining = Math.max(0, Number(payment.amount || 0) - used);
+    if (remaining <= 0) continue;
+    for (const charge of charges) {
+      if (remaining <= 0) break;
+      if (charge.unit_price == null) continue;
+      const chargeTotal = Number(charge.quantity || 0) * Number(charge.unit_price || 0);
+      const already = byCharge.get(charge.id) || 0;
+      const room = Math.max(0, chargeTotal - already);
+      if (room <= 0) continue;
+      const apply = Math.min(remaining, room);
+      const existing = (payment.allocations || []).find((a: any) => a.charge_id === charge.id);
+      if (existing) {
+        await tx.visitPaymentAllocation.update({ where: { payment_id_charge_id: { payment_id: payment.id, charge_id: charge.id } }, data: { amount: Number(existing.amount || 0) + apply } });
+        existing.amount = Number(existing.amount || 0) + apply;
+      } else {
+        const created = await tx.visitPaymentAllocation.create({ data: { payment_id: payment.id, charge_id: charge.id, amount: apply, note: "Auto-allocated" } });
+        payment.allocations = [...(payment.allocations || []), created];
+      }
+      byCharge.set(charge.id, already + apply);
+      remaining -= apply;
+      changed = true;
+    }
+  }
+  if (!changed) return account;
+  return tx.visitAccount.findUnique({ where: { id: account.id }, include: ledgerIncludes });
 }
 
 export async function recordVisitPayment(actor: AuthUser, id: number, body: any) {
@@ -403,23 +437,22 @@ export async function recordVisitPayment(actor: AuthUser, id: number, body: any)
   if (!amount || !/^[a-zA-Z0-9_-]{8,100}$/.test(key) || !["cash", "mobile_money", "card", "insurance", "bank"].includes(method)) throw badRequest("Enter a payment amount, method and reference.");
   await syncBedCharges(id);
   return prisma.$transaction(async tx => {
-    const account = await lockAccount(tx, id);
+    let account = await lockAccount(tx, id, { allowClosed: true });
+    if (account.status === "closed") return account;
     if (account.review_required) throw conflict("An administrator must reconcile this imported bill first.");
     const prior = await tx.visitPayment.findUnique({ where: { request_key: key } });
     if (prior) {
       if (prior.account_id !== id || prior.amount !== amount || prior.method !== method) throw conflict("Payment reference already used.");
       return prior;
     }
+    account = await ensurePaymentAllocations(tx, account) || account;
     const totals = summarizeBill(account);
     if (amount > totals.balance) throw badRequest("Payment exceeds the priced balance.");
-    const existing: Allocation[] = account.payments.flatMap((p: any) => p.allocations || []);
-    if (account.payments.reduce((n: number, p: any) => n + p.amount, 0) !== existing.reduce((n, a) => n + a.amount, 0)) {
-      throw conflict("Allocate historical payments before recording another payment.");
-    }
+    const existing: Allocation[] = (account.payments || []).flatMap((p: any) => p.allocations || []);
     const plan = planAllocations(account.charges, existing, amount, chargeId);
     if (plan.remaining) throw badRequest("Payment exceeds the selected charges' balance.");
     return tx.visitPayment.create({ data: { account_id: id, request_key: key, amount, method, received_by: actor.id,
-      allocations: { create: plan.allocations.map(a => ({ ...a, recorded_by: actor.id })) } } });
+      allocations: { create: plan.allocations.map(a => ({ ...a, recorded_by: actor.id, note: "Auto-allocated" })) } } });
   });
 }
 
@@ -443,10 +476,14 @@ export async function closeVisitBill(actor: AuthUser, id: number) {
   const report = await clinicalReconciliation(snapshot);
   if (report.reconciliation.issues.length) throw conflict("Resolve reconciliation discrepancies before closing.");
   return prisma.$transaction(async tx => {
-    const account = await lockAccount(tx, id);
+    let account = await lockAccount(tx, id, { allowClosed: true });
+    if (account.status === "closed") return account;
     if (account.review_required) throw conflict("An administrator must reconcile this imported bill first.");
+    account = await ensurePaymentAllocations(tx, account) || account;
     const totals = summarizeBill(account);
-    if (account.payments.flatMap((p: any) => p.allocations || []).reduce((n: number, a: any) => n + a.amount, 0) !== totals.paid) throw conflict("Allocate all receipts before closing.");
+    const allocatedSum = (account.payments || []).flatMap((p: any) => p.allocations || []).reduce((n: number, a: any) => n + Number(a.amount || 0), 0);
+    const paidSum = (account.payments || []).reduce((n: number, p: any) => n + Number(p.amount || 0), 0);
+    if (allocatedSum < Math.min(paidSum, totals.total)) throw conflict("Allocate all receipts before closing.");
     if (totals.pending || totals.balance > 0) throw conflict("Price all charges and settle the balance before closing.");
     if (account.appointment_id) {
       const appointment = await tx.appointment.findUnique({ where: { id: account.appointment_id } });
@@ -488,10 +525,12 @@ export async function reviewImportedBill(actor: AuthUser, id: number) {
   const report = await clinicalReconciliation(snapshot);
   if (report.reconciliation.issues.length) throw conflict("Resolve reconciliation discrepancies first.");
   return prisma.$transaction(async tx => {
-    const account = await lockAccount(tx, id);
+    let account = await lockAccount(tx, id);
     if (!account.review_required) return account;
-    const allocated = account.payments.flatMap((p: any) => p.allocations || []).reduce((n: number, a: any) => n + a.amount, 0);
-    if (allocated !== account.payments.reduce((n: number, p: any) => n + p.amount, 0)) {
+    account = await ensurePaymentAllocations(tx, account) || account;
+    const allocated = (account.payments || []).flatMap((p: any) => p.allocations || []).reduce((n: number, a: any) => n + Number(a.amount || 0), 0);
+    const paidSum = (account.payments || []).reduce((n: number, p: any) => n + Number(p.amount || 0), 0);
+    if (allocated < Math.min(paidSum, summarizeBill(account).total)) {
       throw conflict("Allocate all historical payments before confirming reconciliation.");
     }
     return tx.visitAccount.update({ where: { id }, data: { review_required: false, reconciled_at: new Date(), reconciled_by: actor.id } });
@@ -570,6 +609,7 @@ export async function addManualVisitCharge(actor: AuthUser, id: number, body: an
   const price = money(body?.unit_price);
   return prisma.$transaction(async tx => {
     const account = await lockAccount(tx, id);
+    if (account.review_required) throw conflict("Reconcile this imported bill before adding manual charges.");
     return addVisitCharge(tx, { appointmentId: account.appointment_id, admissionId: account.admission_id }, { source: `manual:${key}`, category, label, quantity, price });
   });
 }
