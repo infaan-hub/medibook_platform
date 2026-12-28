@@ -12,6 +12,7 @@ const api = vi.hoisted(() => ({
 vi.mock("../api/lab-orders", () => api);
 vi.mock("../state/app-context", () => ({
   useToast: () => ({ notify: vi.fn() }),
+  useSession: () => ({ user: null }),
 }));
 vi.mock("../realtime/socket", () => ({
   useRealtimeSync: vi.fn(),
