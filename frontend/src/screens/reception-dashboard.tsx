@@ -50,7 +50,8 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
   const [receipt, setReceipt] = useState<WalkInQueueItem | null>(null);
 
   const [reg, setReg] = useState({ username: "", email: "", password: "Patient@123", first_name: "", last_name: "", phone: "", role: "patient" });
-  const [visit, setVisit] = useState({ doctor: "", date: new Date().toISOString().slice(0,10), start_time: "09:00", end_time: "09:15", reason: "Walk-in visit", payment_status: "unpaid" });
+  const tzToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Dar_es_Salaam", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const [visit, setVisit] = useState({ doctor: "", date: tzToday(), start_time: "09:00", end_time: "09:15", reason: "Walk-in visit", payment_status: "unpaid" });
 
   const load = useCallback(async () => {
     setLoading(true);

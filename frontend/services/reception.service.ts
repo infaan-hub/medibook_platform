@@ -74,7 +74,8 @@ export async function createWalkInPatient(req: Request, actor: AuthUser, body: u
 export async function createWalkInAppointment(req: Request, actor: AuthUser, body: any) {
   const patientId = Number(body?.patient_id ?? body?.patient);
   const doctorId = Number(body?.doctor_id ?? body?.doctor);
-  const appointmentDate = String(body?.appointment_date || body?.date || "").slice(0,10) || new Date().toISOString().slice(0,10);
+  const tzToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Dar_es_Salaam", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const appointmentDate = String(body?.appointment_date || body?.date || "").slice(0,10) || tzToday;
   const now = new Date();
   const hh = String(now.getHours()).padStart(2,'0');
   const mm = String(now.getMinutes()).padStart(2,'0');
