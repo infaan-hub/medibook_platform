@@ -9,17 +9,19 @@ import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
 
 const tsh = (v: number) => "TSh " + Number(v || 0).toLocaleString();
 
-export function CoordinatorPharmacyHomeScreen() {
+type BaseProps = { basePath?: string; eyebrow?: string };
+
+export function CoordinatorPharmacyHomeScreen({ basePath = "/coordinator/pharmacy", eyebrow = "Coordinator" }: BaseProps) {
   const cards = [
-    { to: "/coordinator/pharmacy/stocks", title: "Stocks", desc: "Medicine and equipment stocks.", icon: <Boxes size={20} /> },
-    { to: "/coordinator/pharmacy/bills", title: "Bills", desc: "Patients with bills. Open, confirm payment and finalize.", icon: <Receipt size={20} /> },
-    { to: "/coordinator/pharmacy/reports", title: "Reports", desc: "Pharmacy and stock usage reports.", icon: <BarChart3 size={20} /> },
+    { to: `${basePath}/stocks`, title: "Stocks", desc: "Medicine and equipment stocks.", icon: <Boxes size={20} /> },
+    { to: `${basePath}/bills`, title: "Bills", desc: "Patients with bills. Open, confirm payment and finalize.", icon: <Receipt size={20} /> },
+    { to: `${basePath}/reports`, title: "Reports", desc: "Pharmacy and stock usage reports.", icon: <BarChart3 size={20} /> },
   ];
   return (
     <div className="admin-workspace">
       <div className="admin-page-header">
         <div>
-          <p className="admin-eyebrow">Coordinator</p>
+          <p className="admin-eyebrow">{eyebrow}</p>
           <h1>Pharmacy</h1>
           <p>Stock, bills and reports.</p>
         </div>
@@ -45,7 +47,7 @@ export function CoordinatorPharmacyHomeScreen() {
   );
 }
 
-export function CoordinatorPharmacyStocksScreen() {
+export function CoordinatorPharmacyStocksScreen({ basePath = "/coordinator/pharmacy", eyebrow = "Coordinator" }: BaseProps) {
   const [tab, setTab] = useState<"medicine" | "equipment">("medicine");
   const [rows, setRows] = useState<any[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -64,11 +66,11 @@ export function CoordinatorPharmacyStocksScreen() {
     <div className="admin-workspace">
       <div className="admin-page-header">
         <div>
-          <p className="admin-eyebrow">Coordinator / Pharmacy</p>
+          <p className="admin-eyebrow">{eyebrow} / Pharmacy</p>
           <h1>Stocks</h1>
           <p>All medicine and equipment stocks.</p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to="/coordinator/pharmacy" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to={basePath} className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
       </div>
       <Card className="admin-table-card">
         <div className="admin-card-heading">
@@ -98,7 +100,7 @@ export function CoordinatorPharmacyStocksScreen() {
   );
 }
 
-export function CoordinatorPharmacyBillsScreen() {
+export function CoordinatorPharmacyBillsScreen({ basePath = "/coordinator/pharmacy", eyebrow = "Coordinator" }: BaseProps) {
   const [rows, setRows] = useState<any[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState("");
@@ -115,25 +117,25 @@ export function CoordinatorPharmacyBillsScreen() {
           const total = Number(b.total || 0);
           const balance = Number(b.balance || 0);
           const paid = Math.max(0, total - balance);
-          if (!existing) map.set(key, { key, patient_id: b.patient_id, patient_name: b.patient_name || `Patient #${b.patient_id ?? "-"}`, bills: [b], total, paid, balance, to: "/coordinator/pharmacy/bills/" + b.id });
-          else { existing.bills.push(b); existing.total += total; existing.paid += paid; existing.balance += balance; const cur = existing.bills.find((x:any)=>x.id===Number(String(existing.to).split("/").pop())); const curOpen = cur && (cur.status==="open" || Number(cur.balance||0)>0); const thisOpen = b.status==="open" || Number(b.balance||0)>0; if(!curOpen && thisOpen) existing.to = "/coordinator/pharmacy/bills/"+b.id; }
+          if (!existing) map.set(key, { key, patient_id: b.patient_id, patient_name: b.patient_name || `Patient #${b.patient_id ?? "-"}`, bills: [b], total, paid, balance, to: `${basePath}/bills/${b.id}` });
+          else { existing.bills.push(b); existing.total += total; existing.paid += paid; existing.balance += balance; const cur = existing.bills.find((x:any)=>x.id===Number(String(existing.to).split("/").pop())); const curOpen = cur && (cur.status==="open" || Number(cur.balance||0)>0); const thisOpen = b.status==="open" || Number(b.balance||0)>0; if(!curOpen && thisOpen) existing.to = `${basePath}/bills/${b.id}`; }
           return map;
         }, new Map<string, any>()).values()).filter((p:any)=>p.balance > 0 || p.bills.some((b:any)=>b.status==="open")).sort((a:any,b:any)=>String(a.patient_name).localeCompare(String(b.patient_name)));
         if (alive) setRows(grouped);
       } catch (e: any) { if (alive) setError(e?.message ?? "Failed to load bills."); }
     })();
     return () => { alive = false; };
-  }, []);
+  }, [basePath]);
   const filtered = (rows || []).filter((p:any)=> !q.trim() || `${p.patient_name} ${p.patient_id}`.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <div className="admin-workspace">
       <div className="admin-page-header">
         <div>
-          <p className="admin-eyebrow">Coordinator / Pharmacy</p>
+          <p className="admin-eyebrow">{eyebrow} / Pharmacy</p>
           <h1>Bills</h1>
           <p>Patients with bills.</p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to="/coordinator/pharmacy" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to={basePath} className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
       </div>
       <Card className="admin-table-card">
         <div className="admin-card-heading"><div><h2>Patient bills</h2></div><input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search patient..." style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10, width: "min(220px,100%)" }} /></div>
@@ -159,7 +161,7 @@ export function CoordinatorPharmacyBillsScreen() {
   );
 }
 
-export function CoordinatorPharmacyBillDetailScreen() {
+export function CoordinatorPharmacyBillDetailScreen({ basePath = "/coordinator/pharmacy", eyebrow = "Coordinator" }: BaseProps) {
   const { id } = useParams();
   const { notify } = useToast();
   const [bill, setBill] = useState<any>(null);
@@ -179,11 +181,11 @@ export function CoordinatorPharmacyBillDetailScreen() {
     <div className="admin-workspace">
       <div className="admin-page-header">
         <div>
-          <p className="admin-eyebrow">Coordinator / Pharmacy / Bills</p>
+          <p className="admin-eyebrow">{eyebrow} / Pharmacy / Bills</p>
           <h1>{bill.patient?.first_name || ""} {bill.patient?.last_name || ""} <span style={{ color:"#64748b", fontSize:16 }}>Bill #{bill.id}</span></h1>
           <p>{isIpd ? "IPD admission bill" : "OPD/walk-in/appointment bill"} · Status: {bill.status} · {balance > 0 ? `Balance ${tsh(balance)}` : "Paid in full"}</p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to="/coordinator/pharmacy/bills" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to={`${basePath}/bills`} className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
       </div>
       <Card className="admin-chart-card">
         <div className="admin-card-heading"><div><h2>Bill summary</h2></div></div>
@@ -217,7 +219,7 @@ export function CoordinatorPharmacyBillDetailScreen() {
   );
 }
 
-export function CoordinatorPharmacyReportsScreen() {
+export function CoordinatorPharmacyReportsScreen({ basePath = "/coordinator/pharmacy", eyebrow = "Coordinator" }: BaseProps) {
   const [report, setReport] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -240,11 +242,11 @@ export function CoordinatorPharmacyReportsScreen() {
     <div className="admin-workspace">
       <div className="admin-page-header">
         <div>
-          <p className="admin-eyebrow">Coordinator / Pharmacy</p>
+          <p className="admin-eyebrow">{eyebrow} / Pharmacy</p>
           <h1>Reports</h1>
           <p>Stock, dispensing usage and billing reports.</p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to="/coordinator/pharmacy" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to={basePath} className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
       </div>
       {error ? <ErrorState message={error} /> : !report ? <Skeleton lines={6} /> : (
         <>

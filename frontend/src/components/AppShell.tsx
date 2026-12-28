@@ -94,8 +94,7 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/admin/physiotherapy", label: "Physiotherapy", labelKey: "nav.physiotherapy", icon: <Activity size={20} /> },
       { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
       { to: "/admin/audit", label: "Audit log", labelKey: "nav.auditLog", icon: <Activity size={20} /> },
-      { to: "/pharmacy/dashboard", label: "Pharmacy (View)", labelKey: "nav.pharmacyDashboard", icon: <LayoutDashboard size={20} /> },
-      { to: "/pharmacy/audit", label: "Pharmacy Audit", labelKey: "nav.pharmacyAudit", icon: <FileText size={20} /> },
+      { to: "/admin/pharmacy", label: "Pharmacy", icon: <Pill size={20} /> },
     ];
   }
   if (user?.role === "admin") {

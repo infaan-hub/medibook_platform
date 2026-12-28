@@ -1,4 +1,4 @@
-/**
+﻿/**
  * MediBook root (PHASE 5 - React Authentication).
  * Providers -> routes. Guest-only screens render without the app shell;
  * every app screen sits behind RequireSession (+ RequireRole/RequirePatient
@@ -208,7 +208,7 @@ function PageFallback() {
 }
 
 /**
- * First-run flag (Â§21 onboarding). Written by `OnboardingScreen` when the
+ * First-run flag (Ã‚Â§21 onboarding). Written by `OnboardingScreen` when the
  * carousel is finished or skipped, and deliberately kept across logout so a
  * returning visitor lands on /login instead of the carousel again.
  */
@@ -384,8 +384,8 @@ export default function App() {
     self-request screens now return to the patient's MCH Clinic view. */}
 <Route path="/mch-clinic/request" element={<Navigate to="/mch-clinic" replace />} />
 <Route path="/mch-clinic/success" element={<Navigate to="/mch-clinic" replace />} />
-{/* /rch → the user's RCH home (the clinic list lives under each staff
-    role path); /rch/new/* → the 4-step ANC-RCH4 registration wizard. The
+{/* /rch â†’ the user's RCH home (the clinic list lives under each staff
+    role path); /rch/new/* â†’ the 4-step ANC-RCH4 registration wizard. The
     record itself is maintained on the clinic pages under each role. */}
 <Route path="/rch" element={<RchEntryRedirect />} />
 <Route path="/rch/new/*" element={<RchRegisterScreen />} />
@@ -481,16 +481,16 @@ export default function App() {
             <Route path="/lab/orders/:id" element={<RequireRole role="lab_technician"><LabOrderDetailScreen /></RequireRole>} />
                 <Route path="/lab/orders" element={<RequireRole role="lab_technician"><LabDashboardScreen section="orders" /></RequireRole>} />
                 <Route path="/lab/results" element={<RequireRole role="lab_technician"><LabDashboardScreen section="results" /></RequireRole>} />
-            <Route path="/pharmacy/dashboard" element={<RequireRole roles={["pharmacist","admin","doctor","nurse","reception"]}><PharmacyScreen section="dashboard" /></RequireRole>} />
+            <Route path="/pharmacy/dashboard" element={<RequireRole roles={["pharmacist","doctor","nurse","reception"]}><PharmacyScreen section="dashboard" /></RequireRole>} />
             <Route path="/pharmacy/equip" element={<RequireRole roles={["pharmacist","admin","nurse","lab_technician","doctor"]}><EquipmentListScreen /></RequireRole>} />
             <Route path="/pharmacy/equip/:id" element={<RequireRole roles={["pharmacist","admin","nurse","lab_technician","doctor"]}><EquipmentDetailScreen /></RequireRole>} />
             <Route path="/pharmacy/eqiup" element={<Navigate to="/pharmacy/equip" replace />} />
             <Route path="/pharmacy/eqiup/:id" element={<Navigate to="/pharmacy/equip" replace />} />
-            <Route path="/pharmacy/categories" element={<RequireRole roles={["pharmacist","admin"]}><PharmacyScreen section="categories" /></RequireRole>} />
+            <Route path="/pharmacy/categories" element={<RequireRole roles={["pharmacist"]}><PharmacyScreen section="categories" /></RequireRole>} />
             <Route path="/pharmacy/catalogue" element={<RequireRole roles={["pharmacist","doctor","nurse"]}><PharmacyScreen section="catalogue" /></RequireRole>} />
-            <Route path="/pharmacy/catalogue/new/generic" element={<RequireRole roles={["pharmacist","admin"]}><GenericPickerScreen /></RequireRole>} />
-            <Route path="/pharmacy/catalogue/new" element={<RequireRole roles={["pharmacist","admin"]}><MedicineNewScreen /></RequireRole>} />
-            <Route path="/pharmacy/catalogue/:id" element={<RequireRole roles={["pharmacist","doctor","nurse","admin"]}><MedicineDetailScreen /></RequireRole>} />
+            <Route path="/pharmacy/catalogue/new/generic" element={<RequireRole roles={["pharmacist"]}><GenericPickerScreen /></RequireRole>} />
+            <Route path="/pharmacy/catalogue/new" element={<RequireRole roles={["pharmacist"]}><MedicineNewScreen /></RequireRole>} />
+            <Route path="/pharmacy/catalogue/:id" element={<RequireRole roles={["pharmacist","doctor","nurse"]}><MedicineDetailScreen /></RequireRole>} />
             <Route path="/pharmacy/inventory" element={<RequireRole roles={["pharmacist"]}><PharmacyScreen section="inventory" /></RequireRole>} />
             <Route path="/pharmacy/inventory/new" element={<RequireRole roles={["pharmacist"]}><PharmacyScreen section="inventory-new" /></RequireRole>} />
             <Route path="/pharmacy/prescriptions" element={<RequireRole roles={["pharmacist","doctor","nurse"]}><PharmacyScreen section="prescriptions" /></RequireRole>} />
@@ -513,8 +513,8 @@ export default function App() {
             <Route path="/reception/pharmacy-billing/procedures" element={<RequireRole roles={["reception","admin","pharmacist","coordinator"]}><ReceptionPharmacyBillingScreen category="procedure" /></RequireRole>} />
             <Route path="/reception/pharmacy-billing/procedures/:id" element={<RequireRole roles={["reception","admin","pharmacist","coordinator"]}><PharmacyBillingDetailScreen /></RequireRole>} />
 <Route path="/pharmacy/billing/:id" element={<RequireRole roles={["pharmacist","reception","admin"]}><PharmacyBillingDetailScreen /></RequireRole>} />
-            <Route path="/pharmacy/reports" element={<RequireRole roles={["pharmacist","admin"]}><PharmacyScreen section="reports" /></RequireRole>} />
-            <Route path="/pharmacy/audit" element={<RequireRole roles={["pharmacist","admin"]}><PharmacyScreen section="audit" /></RequireRole>} />
+            <Route path="/pharmacy/reports" element={<RequireRole roles={["pharmacist"]}><PharmacyScreen section="reports" /></RequireRole>} />
+            <Route path="/pharmacy/audit" element={<RequireRole roles={["pharmacist"]}><PharmacyScreen section="audit" /></RequireRole>} />
             <Route path="/medicines" element={<RequireSession><MedicinesListScreen /></RequireSession>} />
             <Route path="/medicines/new/generic" element={<RequireSession><GenericPickerScreen /></RequireSession>} />
             <Route path="/medicines/new" element={<RequireSession><MedicineNewScreen /></RequireSession>} />
@@ -558,8 +558,13 @@ export default function App() {
                 <Route path="/admin/doctors/:id" element={<RequireRole role="admin"><AdminDoctorDetailScreen /></RequireRole>} />
                 <Route path="/admin/users/new" element={<RequireRole role="admin"><AdminCreateUserScreen /></RequireRole>} />
                 <Route path="/admin/doctors/new" element={<RequireRole role="admin"><AdminCreateDoctorScreen /></RequireRole>} />
-                <Route path="/admin/audit" element={<RequireRole role="admin"><AdminAuditScreen /></RequireRole>} />                <Route path="/admin/psychotherapy" element={<RequireRole role="admin"><AdminPsychotherapyScreen /></RequireRole>} />
-                <Route path="/admin/rch" element={<RequireRole role="admin"><RchClinicListScreen basePath="/admin/rch" directRecord /></RequireRole>} />
+                <Route path="/admin/audit" element={<RequireRole role="admin"><AdminAuditScreen /></RequireRole>} />
+                <Route path="/admin/pharmacy/stocks" element={<RequireRole role="admin"><CoordinatorPharmacyStocksScreen basePath="/admin/pharmacy" eyebrow="Admin" /></RequireRole>} />
+                <Route path="/admin/pharmacy/bills/:id" element={<RequireRole role="admin"><CoordinatorPharmacyBillDetailScreen basePath="/admin/pharmacy" eyebrow="Admin" /></RequireRole>} />
+                <Route path="/admin/pharmacy/bills" element={<RequireRole role="admin"><CoordinatorPharmacyBillsScreen basePath="/admin/pharmacy" eyebrow="Admin" /></RequireRole>} />
+                <Route path="/admin/pharmacy/reports" element={<RequireRole role="admin"><CoordinatorPharmacyReportsScreen basePath="/admin/pharmacy" eyebrow="Admin" /></RequireRole>} />
+                <Route path="/admin/pharmacy" element={<RequireRole role="admin"><CoordinatorPharmacyHomeScreen basePath="/admin/pharmacy" eyebrow="Admin" /></RequireRole>} />
+                <Route path="/admin/psychotherapy" element={<RequireRole role="admin"><AdminPsychotherapyScreen /></RequireRole>} />
                 <Route path="/admin/rch/:id/mchdetail" element={<RequireRole role="admin"><RchClinicRecordDetailsScreen basePath="/admin/rch" directRecord /></RequireRole>} />
                 <Route path="/admin/rch/:id/anc/:visitId" element={<RequireRole role="admin"><RchClinicAncScreen basePath="/admin/rch" directRecord /></RequireRole>} />
                 <Route path="/admin/rch/:id/:section" element={<RequireRole role="admin"><RchClinicSectionScreen basePath="/admin/rch" directRecord /></RequireRole>} />
@@ -578,7 +583,7 @@ export default function App() {
               </Route>
             </Routes>
           </Suspense>
-          {/* PWA banners (Â§18) live at app level; the stack keeps them clear of
+          {/* PWA banners (Ã‚Â§18) live at app level; the stack keeps them clear of
               each other and of the guest screens (which have no bottom nav). */}
           <div className="prompt-stack">
             <UpdatePrompt />
