@@ -86,7 +86,6 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/admin/users", label: "Users", labelKey: "nav.users", icon: <UsersIcon size={20} /> },
       { to: "/admin/users/new", label: "Add user", labelKey: "nav.addUser", icon: <UserPlus size={20} /> },
       { to: "/admin/doctors", label: "Doctors", labelKey: "nav.doctors", icon: <Stethoscope size={20} /> },
-      { to: "/admin/doctors/new", label: "Add doctor", labelKey: "nav.addDoctor", icon: <FilePlus2 size={20} /> },
       { to: "/admin/appointments", label: "Appointments", labelKey: "nav.appointments", icon: <Calendar size={20} /> },
       { to: "/billing/visits", label: "Visit billing", icon: <ClipboardList size={20} /> },
       { to: "/admin/home-visit", label: "Home Service", labelKey: "nav.homeService", icon: <House size={20} /> },
