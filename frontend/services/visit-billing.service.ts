@@ -167,26 +167,39 @@ export async function visitBillDetail(actor: AuthUser, id: number) {
   if (!billingRoles.includes(actor.role)) throw forbidden();
   await syncBedCharges(id);
   const account = await prisma.visitAccount.findUnique({ where: { id }, include: ledgerIncludes });
-  if (!account) throw notFound("Visit bill not found.");
+  if (!account || account.kind === "IPD" || account.admission_id) throw notFound("Visit bill not found.");
   const patient = await prisma.user.findUnique({ where: { id: account.patient_id }, select: { id: true, first_name: true, last_name: true, username: true, email: true, phone: true } });
-  const appointment = account.appointment_id
-    ? await prisma.appointment.findUnique({
+  let appointment: any = null;
+  let admission: any = null;
+  let doctor_name: string | null = null;
+  try {
+    if (account.appointment_id) {
+      appointment = await prisma.appointment.findUnique({
         where: { id: account.appointment_id },
-        select: { id: true, appointment_type: true, status: true, doctor: { select: { user: { select: { first_name: true, last_name: true } } } } },
-      })
-    : null;
-  const admission = account.admission_id
-    ? await prisma.ipdAdmission.findUnique({ where: { id: account.admission_id }, select: { id: true, admission_number: true, status: true } })
-    : null;
-  const doctor_name = [appointment?.doctor?.user?.first_name, appointment?.doctor?.user?.last_name].filter(Boolean).join(" ") || null;
-  return { ...await clinicalReconciliation(account), patient, appointment, admission, doctor_name };
+        select: { id: true, appointment_type: true, status: true, doctor_id: true },
+      });
+      if (appointment?.doctor_id) {
+        const doc = await prisma.doctor.findUnique({ where: { id: appointment.doctor_id }, select: { user: { select: { first_name: true, last_name: true } } } });
+        doctor_name = [doc?.user?.first_name, doc?.user?.last_name].filter(Boolean).join(" ") || null;
+      }
+    }
+    if (account.admission_id) {
+      admission = await prisma.ipdAdmission.findUnique({ where: { id: account.admission_id }, select: { id: true, admission_number: true, status: true } });
+    }
+  } catch {
+    // enrichment is optional
+  }
+  let report: any;
+  try { report = await clinicalReconciliation(account); } catch { report = { ...account, ...summarizeBill(account), charges: account.charges || [], payments: account.payments || [] }; }
+  return { ...report, patient, appointment, admission, doctor_name };
 }
 
 export async function listVisitBills(actor: AuthUser) {
   if (!billingRoles.includes(actor.role)) throw forbidden();
-  let rows = await prisma.visitAccount.findMany({ include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });
+  const where = { kind: { not: "IPD" as const }, admission_id: null };
+  let rows = await prisma.visitAccount.findMany({ where, include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });
   if (await refreshOpenBedAccounts(rows)) {
-    rows = await prisma.visitAccount.findMany({ include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });
+    rows = await prisma.visitAccount.findMany({ where, include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });
   }
   const patients = await prisma.user.findMany({
     where: { id: { in: [...new Set(rows.map(r => r.patient_id))] } },
