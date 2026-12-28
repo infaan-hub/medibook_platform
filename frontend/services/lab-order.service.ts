@@ -18,7 +18,7 @@ import { getPatientProfile } from "@/repositories/users.repo";
 import type { AuthUser } from "@/lib/auth";
 import type { LabOrderStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { addVisitCharge, cancelLabCharge, labTariffCode, resolveVisitContext } from "./visit-billing.service";
+import { addVisitCharge, cancelLabCharge, restoreLabCharge, labTariffCode, resolveVisitContext } from "./visit-billing.service";
 
 /* ------------------------------- Pure helpers ------------------------------ */
 
@@ -255,6 +255,7 @@ export async function patchLabOrder(user: AuthUser, id: number, body: unknown) {
   }
   const updated = await prisma.$transaction(async tx => {
   if (input.status === "cancelled") await cancelLabCharge(tx, id);
+  if (row.status === "cancelled" && input.status && input.status !== "cancelled") await restoreLabCharge(tx, id, row.test_name);
   return labs.updateLabOrder(id, {
     ...(input.appointment !== undefined ? { appointment_id: input.appointment } : {}),
     ...(input.status !== undefined ? { status } : {}),

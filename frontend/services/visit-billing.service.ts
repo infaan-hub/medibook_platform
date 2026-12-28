@@ -177,8 +177,19 @@ export async function resolveVisitContext(tx: Tx, patientId: number, context: Co
   }
   const admissions = await tx.ipdAdmission.findMany({ where: { patient_id: patientId, status: "admitted" }, take: 2 });
   const appointments = await tx.appointment.findMany({ where: { patient_id: patientId, checked_in_at: { not: null }, status: { in: ["accepted", "in_progress"] }, deleted_at: null }, take: 2 });
-  if (admissions.length + appointments.length !== 1) throw badRequest("Select the patient's appointment or admission for billing.");
-  return admissions.length ? { admissionId: admissions[0].id } : { appointmentId: appointments[0].id };
+  if (admissions.length + appointments.length === 1) {
+    return admissions.length ? { admissionId: admissions[0].id } : { appointmentId: appointments[0].id };
+  }
+  if (admissions.length + appointments.length > 1) {
+    throw badRequest("Select the patient's appointment or admission for billing.");
+  }
+  const openAccounts = await tx.visitAccount.findMany({ where: { patient_id: patientId, status: "open" }, orderBy: { id: "desc" }, take: 2 });
+  if (openAccounts.length === 1) {
+    const a = openAccounts[0];
+    if (a.admission_id) return { admissionId: a.admission_id };
+    if (a.appointment_id) return { appointmentId: a.appointment_id };
+  }
+  throw badRequest("No active visit bill found for this patient. Check in/admit the patient first.");
 }
 
 export async function linkPharmacyCharge(tx: Tx, patientId: number, context: Context, billId: number, label: string, amount: number, category = "medicine") {
@@ -196,6 +207,19 @@ export async function cancelLabCharge(tx: Tx, labId: number) {
   if (paid > 0) throw conflict("This lab charge already has payments. Resolve the payment before cancelling.");
   if (account.status === "closed") throw conflict("This visit bill is closed.");
   await tx.visitCharge.update({ where: { id: charge.id }, data: { unit_price: 0, label: ("Cancelled: " + charge.label).slice(0, 200) } });
+}
+
+export async function restoreLabCharge(tx: Tx, labId: number, label: string) {
+  const charge = await tx.visitCharge.findUnique({ where: { source_key: `lab_order:${labId}` } });
+  if (!charge) return;
+  const account = await tx.visitAccount.findUnique({ where: { id: charge.account_id } });
+  if (!account || account.status !== "open") return;
+  const alloc = await tx.visitPaymentAllocation.findFirst({ where: { charge_id: charge.id } });
+  if (alloc) return;
+  const cleaned = String(charge.label || label).replace(/^Cancelled:\s*/i, "").slice(0, 200) || label.slice(0, 200);
+  const tariff = await tx.visitTariff.findUnique({ where: { code: labTariffCode(label) } });
+  const price = tariff?.active ? tariff.unit_price : null;
+  await tx.visitCharge.update({ where: { id: charge.id }, data: { label: cleaned, unit_price: price } });
 }
 
 export async function visitBillDetail(actor: AuthUser, id: number) {
