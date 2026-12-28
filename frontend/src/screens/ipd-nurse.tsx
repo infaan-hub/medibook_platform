@@ -273,15 +273,18 @@ export function IpdNursePatientDetailScreen() {
                       ) : canDischarge ? (
                         <button className="admin-primary-button" type="button" disabled={billBusy} onClick={async () => {
                           if (!admission || billBusy) return;
-                          if (!window.confirm("Discharge this patient?")) return;
+                          if (!window.confirm("Close bill and discharge this patient?")) return;
                           setBillBusy(true);
                           try {
+                            if (bill?.id && (bill as any)?.status !== "closed") {
+                              await apiPost("/visit-billing/", { action: "close", id: bill.id });
+                            }
                             await apiPost("/ipd/admissions/", { action: "discharge", id: admission.id });
-                            notify("success", "Patient discharged.");
+                            notify("success", "Bill closed and patient discharged.");
                             await load();
-                          } catch (e: any) { notify("error", e?.message ?? "Could not discharge patient."); }
+                          } catch (e: any) { notify("error", e?.message ?? "Could not close bill/discharge patient."); }
                           finally { setBillBusy(false); }
-                        }}>{billBusy ? "Saving..." : "Discharge"}</button>
+                        }}>{billBusy ? "Saving..." : (bill?.id && (bill as any)?.status !== "closed" ? "Close bill & Discharge" : "Discharge")}</button>
                       ) : (
                         <span style={{ fontSize: 13, color: "#64748b" }}>{admission?.status === "discharged" ? "Patient discharged" : !bill?.id ? "No bill account found for this admission." : "No bill action available"}</span>
                       )}
