@@ -468,7 +468,7 @@ export async function recordVisitPayment(actor: AuthUser, id: number, body: any)
   if (rawKey.startsWith("charge_")) throw badRequest("Invalid payment reference.");
   const key = chargeId ? `charge_${chargeId}_${rawKey}` : rawKey;
   const method = String(body?.method ?? "");
-  if (!amount || !/^[a-zA-Z0-9_-]{8,100}$/.test(key) || !["cash", "mobile_money", "card", "insurance", "bank"].includes(method)) throw badRequest("Enter a payment amount, method and reference.");
+  if (!amount || !/^[a-zA-Z0-9_-]{8,100}$/.test(key) || !["cash", "mobile_money", "card", "bank"].includes(method)) throw badRequest("Enter a payment amount, method and reference.");
   await syncBedCharges(id);
   return prisma.$transaction(async tx => {
     let account = await lockAccount(tx, id, { allowClosed: true });

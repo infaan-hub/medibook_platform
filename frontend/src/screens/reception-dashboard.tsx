@@ -50,7 +50,7 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
   const [receipt, setReceipt] = useState<WalkInQueueItem | null>(null);
 
   const [reg, setReg] = useState({ username: "", email: "", password: "Patient@123", first_name: "", last_name: "", phone: "", role: "patient" });
-  const [visit, setVisit] = useState({ doctor: "", date: new Date().toISOString().slice(0,10), start_time: "09:00", end_time: "09:15", reason: "Walk-in visit", payment_status: "unpaid", insurance_provider: "", insurance_number: "" });
+  const [visit, setVisit] = useState({ doctor: "", date: new Date().toISOString().slice(0,10), start_time: "09:00", end_time: "09:15", reason: "Walk-in visit", payment_status: "unpaid" });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -88,15 +88,11 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
     }
     const reason = params.get("reason");
     const payment_status = params.get("payment_status");
-    const insurance_provider = params.get("insurance_provider");
-    const insurance_number = params.get("insurance_number");
-    if (reason || payment_status || insurance_provider || insurance_number) {
+    if (reason || payment_status) {
       setVisit((v) => ({
         ...v,
         reason: reason ?? v.reason,
         payment_status: payment_status ?? v.payment_status,
-        insurance_provider: insurance_provider ?? v.insurance_provider,
-        insurance_number: insurance_number ?? v.insurance_number,
       }));
     }
     return () => { active = false; };
@@ -119,7 +115,7 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
   }, [queue]);
 
   const paymentBars = useMemo(() => {
-    const counts: Record<string, number> = { unpaid: 0, paid: 0, insurance: 0, waived: 0 };
+    const counts: Record<string, number> = { unpaid: 0, paid: 0, waived: 0 };
     queue.forEach((item: any) => { const k = (item.payment_status || "unpaid").toLowerCase(); counts[k] = (counts[k] || 0) + 1; });
     const entries = Object.entries(counts);
     const max = Math.max(...entries.map(([, v]) => v), 1);
@@ -215,7 +211,7 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
           <div className="admin-card-heading"><div><h2>Payment overview</h2><p>Walk-in payment status breakdown.</p></div><ClipboardCheck size={19} /></div>
           <div className="admin-donut" style={{ ["--donut" as any]: `${paymentBars.paidPct}%` }}><span>{paymentBars.paidPct}%<small>Paid</small></span></div>
           <div className="admin-legend">
-            {paymentBars.entries.map(([k, v]) => <span key={k}><i className={`admin-dot ${k === "paid" ? "admin-dot--teal" : k === "insurance" ? "admin-dot--violet" : "admin-dot--amber"}`} /> {k} <b>{v}</b></span>)}
+            {paymentBars.entries.map(([k, v]) => <span key={k}><i className={`admin-dot ${k === "paid" ? "admin-dot--teal" : "admin-dot--amber"}`} /> {k} <b>{v}</b></span>)}
           </div>
         </Card>
       </div>}

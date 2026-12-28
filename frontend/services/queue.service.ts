@@ -109,7 +109,7 @@ export function localDateString(value: Date, timeZone: string): string {
 
 /** `YYYY-MM-DD` today, UTC (default when no date query param is supplied). */
 function todayUtc(): string {
-  return new Date().toISOString().slice(0, 10);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Dar_es_Salaam", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
 
 /* --------------------------------- Reads ---------------------------------- */

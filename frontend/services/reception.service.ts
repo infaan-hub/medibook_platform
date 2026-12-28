@@ -13,8 +13,11 @@ import { openAppointmentBill } from "./visit-billing.service";
 import type { Prisma } from "@prisma/client";
 
 function todayUtc() {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Dar_es_Salaam", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const y = Number(parts.find((p) => p.type === "year")?.value || "0");
+  const m = Number(parts.find((p) => p.type === "month")?.value || "1");
+  const d = Number(parts.find((p) => p.type === "day")?.value || "1");
+  return new Date(Date.UTC(y, m - 1, d));
 }
 
 function activeAssignment(): Prisma.AppointmentWhereInput {
@@ -81,7 +84,6 @@ export async function createWalkInAppointment(req: Request, actor: AuthUser, bod
   const reason = String(body?.reason || "").trim();
   const notes = String(body?.notes || "").trim();
   const paymentStatus = String(body?.payment_status || "unpaid").trim();
-  const insurance = String(body?.insurance || [body?.insurance_provider, body?.insurance_number].filter(Boolean).join(" / ") || "").trim();
 
   if (!patientId || !doctorId || !appointmentDate) {
     throw badRequest("patient_id, doctor_id, appointment_date are required.");
@@ -116,7 +118,7 @@ export async function createWalkInAppointment(req: Request, actor: AuthUser, bod
       start_time: startTime,
       end_time: endTime,
       reason,
-      notes: [notes, paymentStatus ? `Payment: ${paymentStatus}` : "", insurance ? `Insurance: ${insurance}` : ""].filter(Boolean).join(" | "),
+      notes: [notes, paymentStatus ? `Payment: ${paymentStatus}` : ""].filter(Boolean).join(" | "),
       status: "accepted",
       appointment_type: "WALK_IN" as any,
       checked_in_at: new Date(),
