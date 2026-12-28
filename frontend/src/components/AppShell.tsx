@@ -58,6 +58,7 @@ import {
   Baby,
   Folder,
   Pill,
+  BadgeDollarSign,
 } from "lucide-react";
 
 const DESKTOP_BP = 1200;
@@ -94,6 +95,7 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/admin/appointments", label: "Appointments", labelKey: "nav.appointments", icon: <Calendar size={20} /> },
       { to: "/admin/billing/visits", label: "Visit billing", icon: <ClipboardList size={20} /> },
       { to: "/admin/ipd/billing", label: "IPD Billing", icon: <BedDouble size={20} /> },
+      { to: "/admin/charges", label: "Charges / Fees", icon: <BadgeDollarSign size={20} /> },
       { to: "/admin/home-visit", label: "Home Service", labelKey: "nav.homeService", icon: <House size={20} /> },
       { to: "/admin/psychotherapy", label: "Psychology service", labelKey: "nav.psychologyService", icon: <Brain size={20} /> },
       { to: "/admin/rch", label: "RCH Service", labelKey: "nav.rchService", icon: <Baby size={20} /> },
@@ -108,6 +110,7 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/work/visits", label: "Visit oversight", icon: <ClipboardList size={20} /> },
       { to: "/admin/billing/visits", label: "Billing and tariffs", icon: <FileText size={20} /> },
       { to: "/admin/ipd/billing", label: "IPD Billing", icon: <BedDouble size={20} /> },
+      { to: "/admin/charges", label: "Charges / Fees", icon: <BadgeDollarSign size={20} /> },
       { to: "/admin/appointments", label: "Appointments", icon: <Calendar size={20} /> },
       { to: "/notifications", label: "Notifications", icon: <Bell size={20} /> },
       { to: "/profile", label: "Profile", icon: <UserCircle size={20} /> },

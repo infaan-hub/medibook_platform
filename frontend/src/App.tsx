@@ -267,6 +267,14 @@ const CoordinatorIpdbillingListScreen = lazyWithRetry(() => import("./screens/co
 const CoordinatorIpdbillingDetailScreen = lazyWithRetry(() => import("./screens/coordinator-ipd-billing").then((m) => ({ default: m.CoordinatorIpdbillingDetailScreen })));
 const AdminRoleAccountsScreen = lazyWithRetry(() => import("./screens/admin-accounts").then((m) => ({ default: m.AdminRoleAccountsScreen })));
 const AdminAccountDetailScreen = lazyWithRetry(() => import("./screens/admin-accounts").then((m) => ({ default: m.AdminAccountDetailScreen })));
+const AdminChargesHomeScreen = lazyWithRetry(() => import("./screens/admin-charges").then((m) => ({ default: m.AdminChargesHomeScreen })));
+const AdminConsultChargeScreen = lazyWithRetry(() => import("./screens/admin-charges").then((m) => ({ default: m.AdminConsultChargeScreen })));
+const AdminStayChargeScreen = lazyWithRetry(() => import("./screens/admin-charges").then((m) => ({ default: m.AdminStayChargeScreen })));
+const AdminMedicineChargesScreen = lazyWithRetry(() => import("./screens/admin-charges").then((m) => ({ default: m.AdminMedicineChargesScreen })));
+const AdminMedicineChargeDetailScreen = lazyWithRetry(() => import("./screens/admin-charges").then((m) => ({ default: m.AdminMedicineChargeDetailScreen })));
+const AdminProcedureEquipChargesScreen = lazyWithRetry(() => import("./screens/admin-charges").then((m) => ({ default: m.AdminProcedureEquipChargesScreen })));
+const AdminProcedureEquipChargeDetailScreen = lazyWithRetry(() => import("./screens/admin-charges").then((m) => ({ default: m.AdminProcedureEquipChargeDetailScreen })));
+const AdminTestVitalChargesScreen = lazyWithRetry(() => import("./screens/admin-charges").then((m) => ({ default: m.AdminTestVitalChargesScreen })));
 
 export default function App() {
   const [booted, setBooted] = useState(false);
@@ -578,6 +586,15 @@ export default function App() {
                 <Route path="/admin/pharmacy/bills" element={<RequireRole role="admin"><CoordinatorPharmacyBillsScreen basePath="/admin/pharmacy" eyebrow="Admin" /></RequireRole>} />
                 <Route path="/admin/pharmacy/reports" element={<RequireRole role="admin"><CoordinatorPharmacyReportsScreen basePath="/admin/pharmacy" eyebrow="Admin" /></RequireRole>} />
                 <Route path="/admin/pharmacy" element={<RequireRole role="admin"><CoordinatorPharmacyHomeScreen basePath="/admin/pharmacy" eyebrow="Admin" /></RequireRole>} />
+
+                <Route path="/admin/charges" element={<RequireRole role="admin"><AdminChargesHomeScreen /></RequireRole>} />
+                <Route path="/admin/charges/consult" element={<RequireRole role="admin"><AdminConsultChargeScreen /></RequireRole>} />
+                <Route path="/admin/charges/stay" element={<RequireRole role="admin"><AdminStayChargeScreen /></RequireRole>} />
+                <Route path="/admin/charges/medicine" element={<RequireRole role="admin"><AdminMedicineChargesScreen /></RequireRole>} />
+                <Route path="/admin/charges/medicine/:id" element={<RequireRole role="admin"><AdminMedicineChargeDetailScreen /></RequireRole>} />
+                <Route path="/admin/charges/procedure/equip" element={<RequireRole role="admin"><AdminProcedureEquipChargesScreen /></RequireRole>} />
+                <Route path="/admin/charges/procedure/equip/:id" element={<RequireRole role="admin"><AdminProcedureEquipChargeDetailScreen /></RequireRole>} />
+                <Route path="/admin/charges/tests" element={<RequireRole role="admin"><AdminTestVitalChargesScreen /></RequireRole>} />
                 <Route path="/admin/billing/visits" element={<RequireRole role="admin"><VisitBillingScreen basePath="/admin/billing/visits" /></RequireRole>} />
                 <Route path="/admin/billing/visits/:id" element={<RequireRole role="admin"><VisitBillingScreen basePath="/admin/billing/visits" /></RequireRole>} />
                 <Route path="/admin/ipd/billing" element={<RequireRole role="admin"><CoordinatorIpdbillingListScreen basePath="/admin/ipd/billing" eyebrow="Admin" visitBillingBase="/admin/billing/visits" /></RequireRole>} />
