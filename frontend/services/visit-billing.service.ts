@@ -132,7 +132,34 @@ export async function openAppointmentBill(tx: Tx, appointmentId: number) {
   const doctorFee = Number((appt as any)?.doctor?.appointment_fee ?? (appt as any)?.doctor?.consultation_fee ?? 0);
   const price = doctorFee > 0 ? Math.round(doctorFee) : undefined;
   const doctorName = (appt as any)?.doctor ? `Consultation` : "Consultation";
+  const existing = await tx.visitCharge.findUnique({ where: { source_key: `consultation:${appointmentId}` } });
+  if (existing) {
+    if (price != null) {
+      const account = await tx.visitAccount.findUnique({ where: { id: existing.account_id }, include: { payments: { include: { allocations: true } } } });
+      const alloc = (account?.payments || []).flatMap((p: any) => p.allocations || []).some((a: any) => a.charge_id === existing.id);
+      if (account?.status === "open" && !alloc && existing.unit_price !== price) {
+        await tx.visitCharge.update({ where: { id: existing.id }, data: { unit_price: price, label: doctorName } });
+      }
+    }
+    return existing;
+  }
   return addVisitCharge(tx, { appointmentId }, { source: `consultation:${appointmentId}`, category: "consultation", label: doctorName, ...(price != null ? { price } : { tariff: "consultation" }) });
+}
+
+export async function syncConsultationCharge(id: number) {
+  const account = await prisma.visitAccount.findUnique({ where: { id } });
+  if (!account || account.status !== "open" || !account.appointment_id) return;
+  const appt = await prisma.appointment.findUnique({ where: { id: account.appointment_id }, include: { doctor: true } });
+  if (!appt) return;
+  const doctorFee = Number((appt as any)?.doctor?.appointment_fee ?? (appt as any)?.doctor?.consultation_fee ?? 0);
+  if (!(doctorFee > 0)) return;
+  const price = Math.round(doctorFee);
+  const charge = await prisma.visitCharge.findUnique({ where: { source_key: `consultation:${account.appointment_id}` } });
+  if (!charge || charge.account_id !== account.id) return;
+  const alloc = await prisma.visitPaymentAllocation.findFirst({ where: { charge_id: charge.id } });
+  if (alloc) return;
+  if (charge.unit_price === price) return;
+  await prisma.visitCharge.update({ where: { id: charge.id }, data: { unit_price: price } });
 }
 
 /** Resolve only an unambiguous active encounter; never guess between visits. */
@@ -172,6 +199,7 @@ export async function cancelLabCharge(tx: Tx, labId: number) {
 export async function visitBillDetail(actor: AuthUser, id: number) {
   if (!billingRoles.includes(actor.role)) throw forbidden();
   await syncBedCharges(id);
+  await syncConsultationCharge(id);
   const account = await prisma.visitAccount.findUnique({ where: { id }, include: ledgerIncludes });
   if (!account) throw notFound("Visit bill not found.");
   const patient = await prisma.user.findUnique({ where: { id: account.patient_id }, select: { id: true, first_name: true, last_name: true, username: true, email: true, phone: true } });
