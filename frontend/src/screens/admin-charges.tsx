@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, BadgeDollarSign, BedDouble, FlaskConical, Package, Pill, Stethoscope, Wrench } from "lucide-react";
+import { ArrowLeft, BedDouble, FlaskConical, Pill, Stethoscope, Wrench } from "lucide-react";
 import { apiGet, apiPost } from "../api/client";
 import { listMedicines, saveMedicine, saveBatch } from "../api/pharmacy";
 import { listEquipment, getEquipment, createEquipment, updateEquipment, addEquipmentStock } from "../api/equipment";
+import { listDoctors, getDoctor } from "../api/doctors";
+import { updateAdminDoctorFees } from "../api/admin";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
 import { useToast } from "../state/app-context";
 
@@ -11,16 +13,16 @@ const tsh = (n: any) => `TSh ${Number(n || 0).toLocaleString()}`;
 
 export function AdminChargesHomeScreen() {
   const cards = [
-    { to: "/admin/charges/consult", title: "Consultation fee", desc: "Set consultation charge.", icon: <Stethoscope size={20} /> },
-    { to: "/admin/charges/home-service", title: "Home service fee", desc: "Set home service charge.", icon: <Stethoscope size={20} /> },
-    { to: "/admin/charges/rch", title: "RCH fee", desc: "Set RCH service charge.", icon: <Stethoscope size={20} /> },
-    { to: "/admin/charges/psychological", title: "Psychological fee", desc: "Set psychological service charge.", icon: <Stethoscope size={20} /> },
-    { to: "/admin/charges/physiotherapy", title: "Physiotherapy fee", desc: "Set physiotherapy charge.", icon: <Stethoscope size={20} /> },
+    { to: "/admin/charges/consult", title: "Consultation fee", desc: "Set consultation fee per doctor.", icon: <Stethoscope size={20} /> },
+    { to: "/admin/charges/home-service", title: "Home service fee", desc: "Set home service fee per day / per hour.", icon: <Stethoscope size={20} /> },
+    { to: "/admin/charges/rch", title: "RCH fee", desc: "Set RCH fee per visit.", icon: <Stethoscope size={20} /> },
+    { to: "/admin/charges/psychological", title: "Psychological fee", desc: "Set psychological fee per session.", icon: <Stethoscope size={20} /> },
+    { to: "/admin/charges/physiotherapy", title: "Physiotherapy fee", desc: "Set physiotherapy fee per visit.", icon: <Stethoscope size={20} /> },
     { to: "/admin/charges/emergency", title: "Emergency fee", desc: "Set emergency service charge.", icon: <Stethoscope size={20} /> },
     { to: "/admin/charges/medicine", title: "Medicine fees & stock", desc: "Set medicine prices and add stock.", icon: <Pill size={20} /> },
     { to: "/admin/charges/procedure/equip", title: "Medical procedure / equipment", desc: "Set equipment stock and price.", icon: <Wrench size={20} /> },
-    { to: "/admin/charges/stay", title: "Bed / stay fee", desc: "Set inpatient bed day charge.", icon: <BedDouble size={20} /> },
-    { to: "/admin/charges/tests", title: "Vital / test fees", desc: "Set charges for tests and vitals.", icon: <FlaskConical size={20} /> },
+    { to: "/admin/charges/stay", title: "Bed / stay fee", desc: "Set stay fee per day / per hour.", icon: <BedDouble size={20} /> },
+    { to: "/admin/charges/tests", title: "Vital / test fees", desc: "Set price for each test/vital name.", icon: <FlaskConical size={20} /> },
   ];
   return (
     <div className="admin-workspace">
@@ -94,28 +96,149 @@ function TariffEditor({ code, label, title, description }: { code: string; label
   );
 }
 
+function MultiTariffEditor({ title, description, items }: { title: string; description: string; items: { code: string; label: string; hint?: string }[] }) {
+  const { notify } = useToast();
+  const { tariffs, error, reload } = useTariffs();
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [busyCode, setBusyCode] = useState<string | null>(null);
+  useEffect(() => {
+    const next: Record<string, string> = {};
+    items.forEach((it) => { const t = (tariffs || []).find((x: any) => x.code === it.code); next[it.code] = t ? String(t.unit_price ?? "") : ""; });
+    setValues(next);
+  }, [tariffs]);
+  return (
+    <div className="admin-workspace">
+      <div className="admin-page-header">
+        <div><p className="admin-eyebrow">Admin / Charges</p><h1>{title}</h1><p>{description}</p></div>
+        <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+      </div>
+      <Card className="admin-table-card">
+        {error ? <ErrorState message={error} onRetry={() => void reload()} /> : !tariffs ? <Skeleton lines={4} /> : (
+          <div style={{ display:"grid", gap:16, maxWidth: 520 }}>
+            {items.map((it) => {
+              const current = (tariffs || []).find((x: any) => x.code === it.code);
+              return (
+                <form key={it.code} onSubmit={async (e) => { e.preventDefault(); setBusyCode(it.code); try { await apiPost("/visit-billing/", { action: "tariff", code: it.code, label: it.label, unit_price: Number(values[it.code] || 0) }); notify("success", `${it.label} saved.`); await reload(); } catch (err: any) { notify("error", err?.message ?? "Failed to save charge."); } finally { setBusyCode(null); } }} style={{ display:"grid", gap:8, paddingBottom:12, borderBottom:"1px solid #eef2f7" }}>
+                  <div><div className="admin-eyebrow">{it.label}</div><div style={{ fontSize: 18, fontWeight: 700 }}>{current ? tsh(current.unit_price) : "Not set"}{it.hint ? <span style={{ fontSize:12, fontWeight:500, color:"#64748b", marginLeft:8 }}>{it.hint}</span> : null}</div></div>
+                  <div style={{ display:"flex", gap:8, alignItems:"end", flexWrap:"wrap" }}>
+                    <label style={{ flex:"1 1 220px" }}>Price (TSh)<input className="field__input" type="number" min="0" step="1" value={values[it.code] ?? ""} onChange={(e) => setValues(v => ({ ...v, [it.code]: e.target.value }))} required /></label>
+                    <button className="admin-primary-button" disabled={busyCode === it.code} type="submit">{busyCode === it.code ? "Saving..." : "Save"}</button>
+                  </div>
+                </form>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
 export function AdminConsultChargeScreen() {
-  return <TariffEditor code="consultation" label="Consultation fee" title="Consultation fee" description="Set the consultation charge used for visits." />;
+  const navigate = useNavigate();
+  const [rows, setRows] = useState<any[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const res = await listDoctors({ page_size: 200 } as any);
+        const data: any = (res as any)?.data ?? res;
+        const list = Array.isArray(data) ? data : (data?.results ?? []);
+        if (alive) setRows(list);
+      } catch (e: any) { if (alive) setError(e?.message ?? "Failed to load doctors."); }
+    })();
+    return () => { alive = false; };
+  }, []);
+  const filtered = (rows || []).filter((d: any) => {
+    if (!q.trim()) return true;
+    const name = `${d?.user?.first_name || ""} ${d?.user?.last_name || ""} ${d?.user?.username || ""}`.toLowerCase();
+    return name.includes(q.toLowerCase());
+  });
+  return (
+    <div className="admin-workspace">
+      <div className="admin-page-header">
+        <div><p className="admin-eyebrow">Admin / Charges</p><h1>Consultation fee</h1><p>Select a doctor to set consultation fee.</p></div>
+        <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+      </div>
+      <Card className="admin-table-card">
+        <div className="admin-card-heading"><div><h2>Doctors</h2></div><input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search doctor..." style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10, width: "min(220px,100%)" }} /></div>
+        {error ? <ErrorState message={error} /> : !rows ? <Skeleton lines={5} /> : filtered.length === 0 ? <EmptyState title="No doctors" description="No doctors found." /> : (
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Doctor</th><th>Specialty</th><th>Consultation fee</th></tr></thead><tbody>
+            {filtered.map((d: any) => {
+              const name = [d?.user?.first_name, d?.user?.last_name].filter(Boolean).join(" ") || d?.user?.username || `Doctor #${d.id}`;
+              const spec = Array.isArray(d?.specialties) ? d.specialties.map((s:any)=>s?.name || s).filter(Boolean).join(", ") : (d?.specialty_name || "-");
+              const fee = d?.appointment_fee ?? d?.consultation_fee ?? 0;
+              return (
+                <tr key={d.id} className="doctor-prescription-list__row" role="link" tabIndex={0} onClick={() => navigate(`/admin/charges/consult/${d.id}`)} onKeyDown={(e)=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault(); navigate(`/admin/charges/consult/${d.id}`);} }}>
+                  <td>{name}</td><td>{spec || "-"}</td><td>{tsh(fee)}</td>
+                </tr>
+              );
+            })}
+          </tbody></table></div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+export function AdminConsultChargeDetailScreen() {
+  const { id } = useParams();
+  const { notify } = useToast();
+  const [doc, setDoc] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [fee, setFee] = useState("");
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const res = await getDoctor(Number(id));
+        const d: any = (res as any)?.data ?? res;
+        if (alive) { setDoc(d); setFee(String(d?.appointment_fee ?? d?.consultation_fee ?? 0)); }
+      } catch (e: any) { if (alive) setError(e?.message ?? "Failed to load doctor."); }
+    })();
+    return () => { alive = false; };
+  }, [id]);
+  if (error) return <div className="admin-workspace"><ErrorState message={error} /></div>;
+  if (!doc) return <div className="admin-workspace"><Skeleton lines={5} /></div>;
+  const name = [doc?.user?.first_name, doc?.user?.last_name].filter(Boolean).join(" ") || doc?.user?.username || `Doctor #${doc.id}`;
+  return (
+    <div className="admin-workspace">
+      <div className="admin-page-header">
+        <div><p className="admin-eyebrow">Admin / Charges / Consultation</p><h1>{name}</h1><p>Set consultation fee for this doctor.</p></div>
+        <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges/consult" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+      </div>
+      <Card className="admin-table-card">
+        <form onSubmit={async (e)=>{ e.preventDefault(); setBusy(true); try { await updateAdminDoctorFees(Number(id), { appointment_fee: String(Number(fee||0)) }); notify("success","Consultation fee saved."); } catch(err:any){ notify("error", err?.message ?? "Failed to save fee."); } finally { setBusy(false); } }} style={{ display:"grid", gap:12, maxWidth:420 }}>
+          <div><div className="admin-eyebrow">Current consultation fee</div><div style={{ fontSize:20, fontWeight:700 }}>{tsh(doc?.appointment_fee ?? doc?.consultation_fee ?? 0)}</div></div>
+          <label>Consultation fee (TSh)<input className="field__input" type="number" min="0" step="1" value={fee} onChange={(e)=>setFee(e.target.value)} required /></label>
+          <div><button className="admin-primary-button" disabled={busy} type="submit">{busy ? "Saving..." : "Save fee"}</button></div>
+        </form>
+      </Card>
+    </div>
+  );
 }
 
 export function AdminStayChargeScreen() {
-  return <TariffEditor code="bed_day" label="Bed day fee" title="Bed / stay fee" description="Set the inpatient bed/stay daily charge." />;
+  return <MultiTariffEditor title="Bed / stay fee" description="Set inpatient stay charges per day and per hour." items={[{ code: "bed_day", label: "Bed / stay fee (per day)", hint: "per day" }, { code: "bed_hour", label: "Bed / stay fee (per hour)", hint: "per hour" }]} />;
 }
 
 export function AdminHomeServiceChargeScreen() {
-  return <TariffEditor code="home_service" label="Home service fee" title="Home service fee" description="Set the home service charge." />;
+  return <MultiTariffEditor title="Home service fee" description="Set home service charges per day and per hour." items={[{ code: "home_service_day", label: "Home service fee (per day)", hint: "per day" }, { code: "home_service_hour", label: "Home service fee (per hour)", hint: "per hour" }]} />;
 }
 
 export function AdminRchChargeScreen() {
-  return <TariffEditor code="rch" label="RCH fee" title="RCH fee" description="Set the RCH service charge." />;
+  return <MultiTariffEditor title="RCH fee" description="Set RCH service charge per visit." items={[{ code: "rch_visit", label: "RCH fee (per visit)", hint: "per visit" }]} />;
 }
 
 export function AdminPsychologicalChargeScreen() {
-  return <TariffEditor code="psychological" label="Psychological fee" title="Psychological fee" description="Set the psychological service charge." />;
+  return <MultiTariffEditor title="Psychological fee" description="Set psychological service charge per session." items={[{ code: "psychological_session", label: "Psychological fee (per session)", hint: "per session" }]} />;
 }
 
 export function AdminPhysiotherapyChargeScreen() {
-  return <TariffEditor code="physiotherapy" label="Physiotherapy fee" title="Physiotherapy fee" description="Set the physiotherapy charge." />;
+  return <MultiTariffEditor title="Physiotherapy fee" description="Set physiotherapy charge per visit." items={[{ code: "physiotherapy_visit", label: "Physiotherapy fee (per visit)", hint: "per visit" }]} />;
 }
 
 export function AdminEmergencyChargeScreen() {
@@ -347,35 +470,56 @@ export function AdminProcedureEquipChargeDetailScreen() {
 
 export function AdminTestVitalChargesScreen() {
   const { notify } = useToast();
-  const { tariffs, error, reload } = useTariffs();
-  const [name, setName] = useState("");
-  const [kind, setKind] = useState<"lab" | "vital">("lab");
+  const [rows, setRows] = useState<any[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  const [selectedId, setSelectedId] = useState<number | "">("");
   const [price, setPrice] = useState("");
   const [busy, setBusy] = useState(false);
-  const rows = (tariffs || []).filter((t:any) => String(t.code).startsWith("lab:") || String(t.code) === "vital" || String(t.code).startsWith("vital:"));
+  const load = async () => {
+    try {
+      const res = await listEquipment();
+      const all = ((res as any)?.data ?? []) as any[];
+      setRows(all.filter((r: any) => r.kind === "test" || r.kind === "vital"));
+      setError(null);
+    } catch (e: any) { setError(e?.message ?? "Failed to load tests/vitals."); }
+  };
+  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    const row = (rows || []).find((r: any) => String(r.id) === String(selectedId));
+    if (row) setPrice(String(row.price ?? 0));
+  }, [selectedId, rows]);
+  const filtered = (rows || []).filter((r: any) => !q.trim() || `${r.name} ${r.kind} ${r.test_name || ""}`.toLowerCase().includes(q.toLowerCase()));
+  const selected = (rows || []).find((r: any) => String(r.id) === String(selectedId));
   return (
     <div className="admin-workspace">
       <div className="admin-page-header">
-        <div><p className="admin-eyebrow">Admin / Charges</p><h1>Vital / test fees</h1><p>Set charges for lab tests and vitals.</p></div>
+        <div><p className="admin-eyebrow">Admin / Charges</p><h1>Vital / test fees</h1><p>Select a test or vital name and set its price.</p></div>
         <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
       </div>
       <Card className="admin-table-card">
-        <div className="admin-card-heading"><div><h2>Add / update fee</h2></div></div>
-        <form onSubmit={async (e)=>{ e.preventDefault(); const n = name.trim(); if(!n) return; const code = kind === "lab" ? `lab:${n.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'')}` : (n.toLowerCase()==='vital' ? 'vital' : `vital:${n.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'')}`); setBusy(true); try { await apiPost("/visit-billing/", { action:"tariff", code, label: n, unit_price: Number(price||0) }); notify("success","Fee saved."); setName(""); setPrice(""); await reload(); } catch(err:any){ notify("error", err?.message ?? "Failed to save fee."); } finally { setBusy(false); } }} style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"end" }}>
-          <label>Type<select className="field__input" value={kind} onChange={(e)=>setKind(e.target.value as any)}><option value="lab">Lab test</option><option value="vital">Vital</option></select></label>
-          <label>Name<input className="field__input" value={name} onChange={(e)=>setName(e.target.value)} placeholder={kind === "lab" ? "e.g. Malaria test" : "e.g. Blood pressure"} required /></label>
-          <label>Price (TSh)<input className="field__input" type="number" min="0" step="1" value={price} onChange={(e)=>setPrice(e.target.value)} required /></label>
-          <button className="admin-primary-button" disabled={busy} type="submit">{busy?"Saving...":"Save fee"}</button>
+        <div className="admin-card-heading"><div><h2>Set price</h2><p>Select test/vital name, then fill price.</p></div></div>
+        <form onSubmit={async (e)=>{ e.preventDefault(); if(!selectedId) { notify("error","Select a test or vital name."); return; } setBusy(true); try { await updateEquipment(Number(selectedId), { price: Number(price||0) }); notify("success","Price saved."); await load(); } catch(err:any){ notify("error", err?.message ?? "Failed to save price."); } finally { setBusy(false); } }} style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"end" }}>
+          <label style={{ minWidth: 260 }}>Name (test/vital)
+            <select className="field__input" value={selectedId} onChange={(e)=>setSelectedId(e.target.value ? Number(e.target.value) : "")} required>
+              <option value="">Select test/vital...</option>
+              {(rows || []).map((r:any)=> <option key={r.id} value={r.id}>{r.name} ({r.kind})</option>)}
+            </select>
+          </label>
+          <label>Price (TSh)<input className="field__input" type="number" min="0" step="0.01" value={price} onChange={(e)=>setPrice(e.target.value)} required /></label>
+          <button className="admin-primary-button" disabled={busy} type="submit">{busy?"Saving...":"Save price"}</button>
         </form>
+        {selected ? <div style={{ marginTop:10, color:"#475569" }}>Selected: <strong>{selected.name}</strong> ({selected.kind}) — current {tsh(selected.price ?? 0)}</div> : null}
       </Card>
       <Card className="admin-table-card">
-        <div className="admin-card-heading"><div><h2>Configured test/vital fees</h2></div></div>
-        {error ? <ErrorState message={error} /> : !tariffs ? <Skeleton lines={4} /> : rows.length === 0 ? <EmptyState title="No fees set" description="Add a lab test or vital fee above." /> : (
-          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Type</th><th>Name</th><th>Code</th><th>Price</th></tr></thead><tbody>
-            {rows.map((t:any)=> (<tr key={t.code}><td>{String(t.code).startsWith("lab:") ? "Lab test" : "Vital"}</td><td>{t.label}</td><td>{t.code}</td><td>{tsh(t.unit_price)}</td></tr>))}
+        <div className="admin-card-heading"><div><h2>Tests &amp; vitals</h2></div><input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search..." style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10, width: "min(220px,100%)" }} /></div>
+        {error ? <ErrorState message={error} /> : !rows ? <Skeleton lines={4} /> : filtered.length === 0 ? <EmptyState title="No tests/vitals" description="No test or vital equipment found." /> : (
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Name</th><th>Type</th><th>Price</th></tr></thead><tbody>
+            {filtered.map((r:any)=>(<tr key={r.id} className="doctor-prescription-list__row" role="button" tabIndex={0} onClick={()=>setSelectedId(r.id)} onKeyDown={(e)=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault(); setSelectedId(r.id);} }}><td>{r.name}</td><td>{r.kind}</td><td>{tsh(r.price ?? 0)}</td></tr>))}
           </tbody></table></div>
         )}
       </Card>
     </div>
   );
 }
+

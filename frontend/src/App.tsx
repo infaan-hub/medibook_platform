@@ -269,6 +269,7 @@ const AdminRoleAccountsScreen = lazyWithRetry(() => import("./screens/admin-acco
 const AdminAccountDetailScreen = lazyWithRetry(() => import("./screens/admin-accounts").then((m) => ({ default: m.AdminAccountDetailScreen })));
 const AdminChargesHomeScreen = lazyWithRetry(() => import("./screens/admin-charges").then((m) => ({ default: m.AdminChargesHomeScreen })));
 const AdminConsultChargeScreen = lazyWithRetry(() => import("./screens/admin-charges").then((m) => ({ default: m.AdminConsultChargeScreen })));
+const AdminConsultChargeDetailScreen = lazyWithRetry(() => import("./screens/admin-charges").then((m) => ({ default: m.AdminConsultChargeDetailScreen })));
 const AdminStayChargeScreen = lazyWithRetry(() => import("./screens/admin-charges").then((m) => ({ default: m.AdminStayChargeScreen })));
 const AdminMedicineChargesScreen = lazyWithRetry(() => import("./screens/admin-charges").then((m) => ({ default: m.AdminMedicineChargesScreen })));
 const AdminMedicineChargeDetailScreen = lazyWithRetry(() => import("./screens/admin-charges").then((m) => ({ default: m.AdminMedicineChargeDetailScreen })));
@@ -594,6 +595,7 @@ export default function App() {
 
                 <Route path="/admin/charges" element={<RequireRole role="admin"><AdminChargesHomeScreen /></RequireRole>} />
                 <Route path="/admin/charges/consult" element={<RequireRole role="admin"><AdminConsultChargeScreen /></RequireRole>} />
+                <Route path="/admin/charges/consult/:id" element={<RequireRole role="admin"><AdminConsultChargeDetailScreen /></RequireRole>} />
                 <Route path="/admin/charges/home-service" element={<RequireRole role="admin"><AdminHomeServiceChargeScreen /></RequireRole>} />
                 <Route path="/admin/charges/rch" element={<RequireRole role="admin"><AdminRchChargeScreen /></RequireRole>} />
                 <Route path="/admin/charges/psychological" element={<RequireRole role="admin"><AdminPsychologicalChargeScreen /></RequireRole>} />
