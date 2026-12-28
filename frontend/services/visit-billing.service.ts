@@ -482,7 +482,7 @@ export async function closeVisitBill(actor: AuthUser, id: number) {
 }
 
 export async function reviewImportedBill(actor: AuthUser, id: number) {
-  if (actor.role !== "admin") throw forbidden();
+  if (!cashierRoles.includes(actor.role)) throw forbidden();
   const snapshot = await prisma.visitAccount.findUnique({ where: { id }, include: ledgerIncludes });
   if (!snapshot) throw notFound("Visit bill not found.");
   const report = await clinicalReconciliation(snapshot);
@@ -500,7 +500,7 @@ export async function reviewImportedBill(actor: AuthUser, id: number) {
 
 /** Allocate an existing receipt without creating another payment. */
 export async function allocateHistoricalPayment(actor: AuthUser, id: number, body: any) {
-  if (actor.role !== "admin") throw forbidden();
+  if (!cashierRoles.includes(actor.role)) throw forbidden();
   const paymentId = validId(body?.payment_id), chargeId = validId(body?.charge_id);
   const amount = money(body?.amount);
   const note = String(body?.note ?? "").trim().slice(0, 200);
