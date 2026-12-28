@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Boxes, Receipt, BarChart3, ArrowLeft, Package, Pill } from "lucide-react";
 import { apiGet, apiPost } from "../api/client";
-import { listInventory } from "../api/pharmacy";
+import { listInventory, pharmacyReports } from "../api/pharmacy";
 import { listEquipment } from "../api/equipment";
 import { useToast } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
@@ -223,35 +223,50 @@ export function CoordinatorPharmacyReportsScreen() {
   useEffect(() => {
     let alive = true;
     (async () => {
-      try { const res = await apiGet<any>("/pharmacy/reports/"); if (alive) setReport((res as any)?.data ?? res); }
-      catch (e: any) { if (alive) setError(e?.message ?? "Failed to load reports."); }
+      try {
+        const res = await pharmacyReports();
+        if (alive) setReport((res as any)?.data ?? res);
+      } catch (e: any) { if (alive) setError(e?.message ?? "Failed to load reports."); }
     })();
     return () => { alive = false; };
   }, []);
-  const recent = Array.isArray(report?.recent_dispensing) ? report.recent_dispensing : [];
+  const stockRows = Array.isArray(report?.stock) ? report.stock : [];
+  const dispensedRows = Array.isArray(report?.dispensed) ? report.dispensed : [];
+  const billing = report?.billing ?? null;
+  const totalDispensed = dispensedRows.reduce((n: number, r: any) => n + Number(r.quantity || 0), 0);
+  const billed = Number(billing?._sum?.total_amount || 0);
+  const paid = Number(billing?._sum?.paid_amount || 0);
   return (
     <div className="admin-workspace">
       <div className="admin-page-header">
         <div>
           <p className="admin-eyebrow">Coordinator / Pharmacy</p>
           <h1>Reports</h1>
-          <p>Usage and dispensing reports.</p>
+          <p>Stock, dispensing usage and billing reports.</p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to="/coordinator/pharmacy" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
       </div>
       {error ? <ErrorState message={error} /> : !report ? <Skeleton lines={6} /> : (
         <>
           <div className="admin-metrics">
-            <Card className="admin-metric"><span className="admin-metric__label">Dispensing records</span><strong>{report.total_dispensing_records ?? 0}</strong></Card>
-            <Card className="admin-metric"><span className="admin-metric__label">Stock entries</span><strong>{report.total_stock_entries ?? 0}</strong></Card>
+            <Card className="admin-metric"><span className="admin-metric__label">Stock entries</span><strong>{stockRows.length}</strong></Card>
+            <Card className="admin-metric"><span className="admin-metric__label">Dispensed items</span><strong>{totalDispensed}</strong></Card>
+            <Card className="admin-metric"><span className="admin-metric__label">Total billed</span><strong>{tsh(billed)}</strong></Card>
+            <Card className="admin-metric"><span className="admin-metric__label">Total paid</span><strong>{tsh(paid)}</strong></Card>
           </div>
           <Card className="admin-table-card">
-            <div className="admin-card-heading"><div><h2>Recent dispensing</h2></div></div>
-            {recent.length === 0 ? <EmptyState title="No dispensing records" description="No usage yet." /> : (
-              <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Date</th><th>Patient</th><th>Status</th><th>Items</th></tr></thead><tbody>
-                {recent.map((d:any)=>(
-                  <tr key={d.id}><td>{d.dispensed_at ? String(d.dispensed_at).slice(0,10) : "-"}</td><td>{d.patient_name || "-"}</td><td>{d.status || "-"}</td><td>{Array.isArray(d.items) ? d.items.map((i:any)=>i.medicine_name || i.name).filter(Boolean).join(", ") : "-"}</td></tr>
-                ))}
+            <div className="admin-card-heading"><div><h2>Stock report</h2></div></div>
+            {stockRows.length === 0 ? <EmptyState title="No stock entries" description="No medicines found." /> : (
+              <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Medicine</th><th>Stock</th><th>Reorder level</th></tr></thead><tbody>
+                {stockRows.map((r: any) => (<tr key={r.id}><td>{r.name}</td><td>{r.stock ?? 0}</td><td>{r.reorder_level ?? 0}</td></tr>))}
+              </tbody></table></div>
+            )}
+          </Card>
+          <Card className="admin-table-card">
+            <div className="admin-card-heading"><div><h2>Dispensed usage</h2></div></div>
+            {dispensedRows.length === 0 ? <EmptyState title="No dispensing usage" description="No usage recorded." /> : (
+              <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Medicine</th><th>Quantity</th><th>Total price</th></tr></thead><tbody>
+                {dispensedRows.map((r: any) => (<tr key={r.medicine_id}><td>{r.medicine_id ?? "-"}</td><td>{r.quantity ?? 0}</td><td>{tsh(Number(r.total_price || 0))}</td></tr>))}
               </tbody></table></div>
             )}
           </Card>
