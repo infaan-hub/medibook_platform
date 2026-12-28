@@ -773,6 +773,7 @@ model LabOrder {
   @@index([appointment_id])
   @@index([ipd_admission_id])
   @@index([created_at])
+  @@index([status, created_at], map: "lab_order_status_created_idx")
   @@map("labs_laborder")
 }
 
@@ -1556,6 +1557,7 @@ model PharmacyDispense {
   @@index([patient_id])
   @@index([admission_id])
   @@index([type, dispensed_at])
+  @@index([status, created_at], map: "pharmacy_dispense_status_created_idx")
   @@map("pharmacy_dispense")
 }
 
@@ -1668,6 +1670,8 @@ model VisitAccount {
   charges        VisitCharge[]
   payments       VisitPayment[]
   @@index([patient_id, created_at])
+  @@index([status, created_at], map: "visit_account_status_created_idx")
+  @@index([kind, status], map: "visit_account_kind_status_idx")
   @@map("visit_account")
 }
 
