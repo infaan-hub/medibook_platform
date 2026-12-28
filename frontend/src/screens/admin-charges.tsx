@@ -208,14 +208,14 @@ export function AdminMedicineChargeDetailScreen() {
 
 export function AdminProcedureEquipChargesScreen() {
   const navigate = useNavigate();
+  const { notify } = useToast();
   const [rows, setRows] = useState<any[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState("");
-  useEffect(() => {
-    let alive = true;
-    (async () => { try { const res = await listEquipment(); if (alive) setRows((res as any)?.data ?? []); } catch (e:any) { if (alive) setError(e?.message ?? "Failed to load equipment."); } })();
-    return () => { alive = false; };
-  }, []);
+  const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState({ name: "", kind: "procedure", price: "", stock: "" });
+  const load = async () => { try { const res = await listEquipment(); setRows((res as any)?.data ?? []); setError(null); } catch (e:any) { setError(e?.message ?? "Failed to load equipment."); } };
+  useEffect(() => { void load(); }, []);
   const filtered = (rows || []).filter((r:any)=> !q.trim() || `${r.name} ${r.type || ""} ${r.category || ""}`.toLowerCase().includes(q.toLowerCase()));
   return (
     <div className="admin-workspace">
@@ -223,6 +223,16 @@ export function AdminProcedureEquipChargesScreen() {
         <div><p className="admin-eyebrow">Admin / Charges</p><h1>Medical procedure / equipment</h1><p>Manage equipment stock and price.</p></div>
         <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
       </div>
+      <Card className="admin-table-card">
+        <div className="admin-card-heading"><div><h2>Add equipment</h2><p>Create new procedure/medical equipment with stock and price.</p></div></div>
+        <form onSubmit={async (e)=>{ e.preventDefault(); if(!form.name.trim()) return; setBusy(true); try { await createEquipment({ name: form.name.trim(), kind: form.kind, price: Number(form.price||0), stock: Number(form.stock||0) }); notify("success","Equipment added."); setForm({ name:"", kind:"procedure", price:"", stock:"" }); await load(); } catch(err:any){ notify("error", err?.message ?? "Failed to add equipment."); } finally { setBusy(false); } }} style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"end" }}>
+          <label>Name<input className="field__input" value={form.name} onChange={(e)=>setForm(f=>({...f,name:e.target.value}))} required /></label>
+          <label>Type<select className="field__input" value={form.kind} onChange={(e)=>setForm(f=>({...f,kind:e.target.value}))}><option value="procedure">Procedure</option><option value="vital">Vital</option><option value="test">Test</option></select></label>
+          <label>Price (TSh)<input className="field__input" type="number" min="0" step="0.01" value={form.price} onChange={(e)=>setForm(f=>({...f,price:e.target.value}))} /></label>
+          <label>Stock<input className="field__input" type="number" min="0" step="1" value={form.stock} onChange={(e)=>setForm(f=>({...f,stock:e.target.value}))} /></label>
+          <button className="admin-primary-button" disabled={busy} type="submit">{busy?"Saving...":"Add equipment"}</button>
+        </form>
+      </Card>
       <Card className="admin-table-card">
         <div className="admin-card-heading"><div><h2>Equipment</h2></div><input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search equipment..." style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10, width: "min(220px,100%)" }} /></div>
         {error ? <ErrorState message={error} /> : !rows ? <Skeleton lines={5} /> : filtered.length === 0 ? <EmptyState title="No equipment" description="No equipment found." /> : (
