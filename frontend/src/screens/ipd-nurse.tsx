@@ -286,7 +286,10 @@ export function IpdNursePatientDetailScreen() {
                           finally { setBillBusy(false); }
                         }}>{billBusy ? "Saving..." : (bill?.id && (bill as any)?.status !== "closed" ? "Close bill & Discharge" : "Discharge")}</button>
                       ) : (
-                        <span style={{ fontSize: 13, color: "#64748b" }}>{admission?.status === "discharged" ? "Patient discharged" : !bill?.id ? "No bill account found for this admission." : "No bill action available"}</span>
+                        <span style={{ fontSize: 13, color: "#64748b", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                          <span>{admission?.status === "discharged" ? "Patient discharged" : !bill?.id ? "No bill account found for this admission." : "No bill action available"}</span>
+                          {admission?.status === "discharged" && bill?.id && window.location.pathname.startsWith("/reception/ipd") && <Link className="admin-outline-button" to={`/reception/discharge/${bill.id}`}>Discharge summary</Link>}
+                        </span>
                       )}
                     </div>
                   </div>

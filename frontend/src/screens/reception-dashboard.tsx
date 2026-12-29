@@ -4,6 +4,7 @@ import { Activity, CheckCircle2, ClipboardCheck, Clock3, Printer, Search, Stetho
 import { createWalkIn, getWalkInQueue, registerWalkInPatient, searchUnassignedWalkInPatients, type WalkInQueueItem } from "../api/reception";
 import { getAppointment, listAllAppointments } from "../api/appointments";
 import { listDoctors } from "../api/doctors";
+import { apiGet } from "../api/client";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
 import { useToast } from "../state/app-context";
 import { useRealtimeSync } from "../realtime/socket";
@@ -363,6 +364,7 @@ export function ReceptionQueueDetailScreen() {
   const [item, setItem] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [visitAccountId, setVisitAccountId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -392,6 +394,17 @@ export function ReceptionQueueDetailScreen() {
   }, [id, type]);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    if (!item) return;
+    const apptId = Number(item.appointment_id || (item.__type === "appointment" ? item.id : 0));
+    if (!Number.isFinite(apptId) || apptId <= 0) { setVisitAccountId(null); return; }
+    void apiGet<any>("/visit-billing/", { appointment_id: apptId }).then((res) => {
+      const rows = Array.isArray(res.data) ? res.data : (Array.isArray((res.data as any)?.data) ? (res.data as any).data : []);
+      const found = rows[0];
+      setVisitAccountId(found?.id ?? null);
+    }).catch(() => setVisitAccountId(null));
+  }, [item]);
 
   function fmtStart(value: any) {
     if (!value) return "-";
@@ -481,8 +494,13 @@ export function ReceptionQueueDetailScreen() {
             <p><b>Start consultation:</b> {fmtStart(start)}</p>
             <p><b>Status:</b> {item.status || "-"}</p>
             <p><b>Payment:</b> {item.payment_status || item.payment?.status || "-"}</p>
-            <div style={{ marginTop: 10 }}>
+            {String(item.status || "").toLowerCase() === "done" && !item.admission_id && (
+              <p style={{ marginTop: 8, color: "#1d4ed8" }}><b>Appointment completed:</b> confirm all bills, then open discharge summary.</p>
+            )}
+            <div style={{ marginTop: 10, display: "flex", gap: 8, flexWrap: "wrap" }}>
               <button className="admin-primary-button" type="button" onClick={printReceipt} style={{ color: "#fff" }}><Printer size={14} /> Print queue receipt</button>
+              {visitAccountId && <Link className="admin-outline-button" to={`/billing/visits/${visitAccountId}`}>Confirm bills</Link>}
+              {visitAccountId && <Link className="admin-outline-button" to={`/reception/discharge/${visitAccountId}`}>Discharge summary</Link>}
             </div>
           </div>
         </Card>

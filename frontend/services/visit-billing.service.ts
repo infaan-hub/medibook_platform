@@ -279,9 +279,12 @@ export async function visitBillDetail(actor: AuthUser, id: number) {
   return { ...report, patient, appointment, admission, doctor_name };
 }
 
-export async function listVisitBills(actor: AuthUser, opts?: { includeIpd?: boolean }) {
+export async function listVisitBills(actor: AuthUser, opts?: { includeIpd?: boolean; appointmentId?: number; admissionId?: number }) {
   if (!billingRoles.includes(actor.role)) throw forbidden();
-  const where: any = opts?.includeIpd ? {} : { kind: { not: "IPD" as const }, admission_id: null };
+  const where: any = opts?.appointmentId ? { appointment_id: opts.appointmentId }
+    : opts?.admissionId ? { admission_id: opts.admissionId }
+    : opts?.includeIpd ? {}
+    : { kind: { not: "IPD" as const }, admission_id: null };
   let rows = await prisma.visitAccount.findMany({ where, include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });
   // Only refresh bed charges for IPD-inclusive views; OPD list doesn't need IPD bed sync.
   if (opts?.includeIpd && await refreshOpenBedAccounts(rows)) {
@@ -555,6 +558,92 @@ export async function priceVisitCharge(actor: AuthUser, id: number, chargeId: nu
     return tx.visitCharge.update({ where: { id: chargeId }, data: { unit_price: price } });
   });
 }
+
+export async function dischargeSummary(actor: AuthUser, id: number) {
+  if (!["admin", "reception"].includes(actor.role)) throw forbidden();
+  await syncBedCharges(id);
+  await syncConsultationCharge(id);
+  await syncPendingLabChargePrices(id);
+  const account = await prisma.visitAccount.findUnique({ where: { id }, include: ledgerIncludes });
+  if (!account) throw notFound("Visit bill not found.");
+  const patient = await prisma.user.findUnique({
+    where: { id: account.patient_id },
+    select: {
+      id: true, first_name: true, last_name: true, username: true, email: true, phone: true,
+      patient: { select: { gender: true, date_of_birth: true } },
+    },
+  });
+  const appointment = account.appointment_id ? await prisma.appointment.findUnique({
+    where: { id: account.appointment_id },
+    include: { doctor: { include: { user: { select: { first_name: true, last_name: true, phone: true, email: true } } } } },
+  }) : null;
+  const admission = account.admission_id ? await prisma.ipdAdmission.findUnique({ where: { id: account.admission_id } }) : null;
+  const apptId = account.appointment_id ?? undefined;
+  const admId = account.admission_id ?? undefined;
+  const patientId = account.patient_id;
+  const [treatments, prescriptions, labOrders, vitals, healthRecords] = await Promise.all([
+    prisma.medicalTreatment.findMany({
+      where: apptId ? { appointment_id: apptId } : { patient_id: patientId },
+      orderBy: { created_at: "desc" }, take: 100,
+      include: { doctor: { include: { user: { select: { first_name: true, last_name: true } } } }, prescriptions: { include: { items: { orderBy: { sort_order: "asc" } } } } },
+    }).catch(() => []),
+    prisma.prescription.findMany({
+      where: apptId ? { appointment_id: apptId } : { patient_id: patientId },
+      orderBy: { created_at: "desc" }, take: 100,
+      include: { doctor: { include: { user: { select: { first_name: true, last_name: true } } } }, items: { orderBy: { sort_order: "asc" } } },
+    }).catch(() => []),
+    prisma.labOrder.findMany({
+      where: apptId ? { appointment_id: apptId } : admId ? { ipd_admission_id: admId } : { patient_id: patientId },
+      orderBy: { ordered_at: "desc" }, take: 100,
+    }).catch(() => []),
+    prisma.vital.findMany({
+      where: apptId ? { appointment_id: apptId } : admId ? { ipd_admission_id: admId } : { patient_id: patientId },
+      orderBy: { recorded_at: "desc" }, take: 100,
+    }).catch(() => []),
+    prisma.healthRecord.findMany({
+      where: apptId ? { appointment_id: apptId } : { patient_id: patientId },
+      orderBy: { created_at: "desc" }, take: 100,
+    }).catch(() => []),
+  ]);
+  let report: any;
+  try { report = await clinicalReconciliation(account); } catch { report = { ...account, ...summarizeBill(account), charges: account.charges || [], payments: account.payments || [] }; }
+  const doctorName = appointment?.doctor?.user ? [appointment.doctor.user.first_name, appointment.doctor.user.last_name].filter(Boolean).join(" ") : null;
+  return {
+    generated_at: new Date().toISOString(),
+    account: report,
+    patient,
+    appointment: appointment ? {
+      id: appointment.id,
+      appointment_type: appointment.appointment_type,
+      status: appointment.status,
+      appointment_date: appointment.appointment_date,
+      start_time: appointment.start_time,
+      end_time: appointment.end_time,
+      reason: (appointment as any).reason,
+      notes: (appointment as any).notes,
+      checked_in_at: (appointment as any).checked_in_at ?? null,
+      consultation_started_at: (appointment as any).consultation_started_at ?? null,
+      doctor_name: doctorName,
+      doctor: appointment.doctor?.user ? { first_name: appointment.doctor.user.first_name, last_name: appointment.doctor.user.last_name, phone: appointment.doctor.user.phone, email: appointment.doctor.user.email } : null,
+    } : null,
+    admission: admission ? {
+      id: admission.id,
+      admission_number: (admission as any).admission_number,
+      status: admission.status,
+      admission_date: (admission as any).admission_date,
+      discharged_at: (admission as any).discharged_at,
+      ward: (admission as any).ward,
+      bed: (admission as any).bed,
+      diagnosis: (admission as any).diagnosis,
+    } : null,
+    treatments,
+    prescriptions,
+    lab_orders: labOrders,
+    vitals,
+    health_records: healthRecords,
+  };
+}
+
 
 export async function closeVisitBill(actor: AuthUser, id: number) {
   if (!cashierRoles.includes(actor.role)) throw forbidden();

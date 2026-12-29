@@ -19,6 +19,8 @@ export const GET = handler(async ({ req, user }) => {
     if (!["admin", "reception"].includes(user.role)) throw unauthorized();
     return ok(await prisma.visitTariff.findMany({ orderBy: { code: "asc" } }));
   }
+  if (query.has("appointment_id")) return ok(await billing.listVisitBills(user, { appointmentId: idOf(query.get("appointment_id")) }));
+  if (query.has("admission_id")) return ok(await billing.listVisitBills(user, { admissionId: idOf(query.get("admission_id")) }));
   return ok(query.has("id") ? await billing.visitBillDetail(user, idOf(query.get("id"))) : await billing.listVisitBills(user, { includeIpd: query.get("scope") === "all" }));
 });
 export const POST = handler(async ({ req, user }) => {

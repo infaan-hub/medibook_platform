@@ -203,6 +203,11 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
         <Card className="admin-metric"><span className="admin-metric__icon admin-metric__icon--violet"><Search size={19} /></span><span className="admin-metric__label">Status</span><strong style={{ fontSize: "1.1rem" }}>{data.payment_status} · {data.percent}%</strong></Card>
       </div>
 
+      {open && cashier && data.appointment && String(data.appointment.status || "").toLowerCase() === "done" && !data.admission_id && (
+        <Card style={{ borderLeft: "4px solid #2563eb", marginBottom: 16 }}>
+          <p style={{ margin: 0 }}><strong>Appointment completed.</strong> Review the connected bill summary below, confirm full payment for all bills, then open the discharge summary.</p>
+        </Card>
+      )}
       <Card className="admin-chart-card">
         <div className="admin-card-heading"><div><h2>Patient information</h2><p>Visit and patient details.</p></div></div>
         <div className="ipd-info-grid">
@@ -273,15 +278,21 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
                         if (!window.confirm(`Confirm receiving ${tsh(Number(data.balance || 0))} full payment (${payMethod.replace("_", " ")})?`)) return;
                         const ok = await submit({ action: "payment", amount: Number(data.balance || 0), method: payMethod, request_key: newKey() });
                         if (ok) notify("success", "Payment confirmed. Patient has no bill.");
-                      }}>{busy ? "Saving..." : "Confirm payment"}</button>
+                      }}>{busy ? "Saving..." : "Confirm payment (all bills)"}</button>
                     </div>
                   ) : open && cashier && paidInFull ? (
-                    <button className="admin-primary-button" type="button" disabled={busy} onClick={async () => {
-                      if (!window.confirm("Finalize this bill?")) return;
-                      await submit({ action: "close" });
-                    }}>{busy ? "Saving..." : "Finalize bill"}</button>
+                    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                      <button className="admin-primary-button" type="button" disabled={busy} onClick={async () => {
+                        if (!window.confirm("Finalize this bill?")) return;
+                        await submit({ action: "close" });
+                      }}>{busy ? "Saving..." : "Finalize bill"}</button>
+                      {user?.role === "reception" && <Link className="admin-outline-button" to={`/reception/discharge/${data.id}`}>Discharge summary</Link>}
+                    </div>
                   ) : !open ? (
-                    <span className="admin-status-pill is-confirmed">Paid</span>
+                    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                      <span className="admin-status-pill is-confirmed">Paid</span>
+                      {user?.role === "reception" && <Link className="admin-outline-button" to={`/reception/discharge/${data.id}`}>Discharge summary</Link>}
+                    </div>
                   ) : (
                     <span style={{ fontSize: 13, color: "#64748b" }}>No bill action available</span>
                   )}
