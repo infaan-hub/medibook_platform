@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Activity, CheckCircle2, ClipboardCheck, Clock3, Printer, Search, Stethoscope, UserPlus, Users } from "lucide-react";
+import { Activity, ArrowLeft, CheckCircle2, ClipboardCheck, Clock3, Printer, Search, Stethoscope, UserPlus, Users } from "lucide-react";
 import { createWalkIn, getWalkInQueue, registerWalkInPatient, searchUnassignedWalkInPatients, type WalkInQueueItem } from "../api/reception";
 import { getAppointment, listAllAppointments } from "../api/appointments";
 import { listDoctors } from "../api/doctors";
@@ -188,7 +188,11 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
         <h1>{title}</h1>
         <p>{subtitle}</p>
       </div>
-
+      {section !== "dashboard" ? (
+        <div className="admin-header-actions">
+          <Link to="/reception/dashboard" className="admin-outline-button"><ArrowLeft size={16} /> Back to dashboard</Link>
+        </div>
+      ) : null}
     </div>
 
     {error && <ErrorState message={error} onRetry={() => void load()} />}

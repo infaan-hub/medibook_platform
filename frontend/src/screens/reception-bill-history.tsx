@@ -1,9 +1,9 @@
 ﻿import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { apiGet } from "../api/client";
 import { billingList } from "../lib/visit-billing-view";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
-import { Receipt } from "lucide-react";
+import { ArrowLeft, Receipt } from "lucide-react";
 
 const tsh = (v: number) => "TSh " + Number(v || 0).toLocaleString();
 
@@ -73,6 +73,9 @@ export function ReceptionBillHistoryScreen() {
           <p className="admin-eyebrow">Reception</p>
           <h1>Patient bill history</h1>
           <p>Patients with paid or unfinished bills. View payment progress by percentage.</p>
+        </div>
+        <div className="admin-header-actions">
+          <Link className="admin-outline-button" to="/reception/dashboard"><ArrowLeft size={16} /> Back to dashboard</Link>
         </div>
       </div>
 

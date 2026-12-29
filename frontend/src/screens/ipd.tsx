@@ -1,6 +1,6 @@
 ﻿import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { BedDouble, Building2, ClipboardPlus, Search, UserPlus, Users } from "lucide-react";
+import { ArrowLeft, BedDouble, Building2, ClipboardPlus, Search, UserPlus, Users } from "lucide-react";
 import { useSession, useToast } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
 import { listDoctors } from "../api/doctors";
@@ -128,7 +128,10 @@ export function ReceptionIpdScreen() {
           <h1>Inpatient Department (IPD)</h1>
           <p>All patients currently admitted to IPD.</p>
         </div>
-        {canManage ? <Link to="/ipd/admission" className="admin-primary-button"><ClipboardPlus size={16} /> Request admission</Link> : null}
+        <div className="admin-header-actions">
+          <Link className="admin-outline-button" to={user?.role === "nurse" ? "/nurse/dashboard" : user?.role === "doctor" ? "/doctor/dashboard" : "/reception/dashboard"}><ArrowLeft size={16} /> Back to dashboard</Link>
+          {canManage ? <Link to="/ipd/admission" className="admin-primary-button"><ClipboardPlus size={16} /> Request admission</Link> : null}
+        </div>
       </div>
 
       {error && <ErrorState message={error} onRetry={() => void load()} />}
@@ -291,7 +294,10 @@ export function IpdAdmissionListScreen() {
           <h1>Admit to IPD</h1>
           <p>Patients not currently admitted. Select a patient to admit, or register a new patient.</p>
         </div>
-        <Link to="/ipd/admission/patient-new" className="admin-primary-button"><UserPlus size={16} /> Register IPD patient</Link>
+        <div className="admin-header-actions">
+          <Link className="admin-outline-button" to="/reception/ipd"><ArrowLeft size={16} /> Back to IPD</Link>
+          <Link to="/ipd/admission/patient-new" className="admin-primary-button"><UserPlus size={16} /> Register IPD patient</Link>
+        </div>
       </div>
       {error && <ErrorState message={error} onRetry={() => void load()} />}
       <Card className="admin-table-card">
@@ -435,7 +441,9 @@ export function IpdAdmitFormScreen() {
           <h1>Admit to IPD</h1>
           <p>Confirm patient details and fill admission information.</p>
         </div>
-        <Link to="/ipd/admission" className="admin-outline-button">Back</Link>
+        <div className="admin-header-actions">
+          <Link to="/ipd/admission" className="admin-outline-button"><ArrowLeft size={16} /> Back to patient list</Link>
+        </div>
       </div>
       {error && <ErrorState message={error} />}
       {loading ? <Skeleton lines={6} /> : (
@@ -537,10 +545,12 @@ export function IpdPatientNewScreen() {
       <div className="admin-page-header">
         <div>
           <p className="admin-eyebrow">IPD / Admission</p>
-          <h1>Register & admit IPD patient</h1>
+          <h1>Register &amp; admit IPD patient</h1>
           <p>Register a new patient and admit them to IPD.</p>
         </div>
-        <Link to="/ipd/admission" className="admin-outline-button">Back</Link>
+        <div className="admin-header-actions">
+          <Link to="/ipd/admission" className="admin-outline-button"><ArrowLeft size={16} /> Back to patient list</Link>
+        </div>
       </div>
 
       <Card className="admin-table-card" style={{ maxWidth: 920 }}>

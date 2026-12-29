@@ -5,7 +5,7 @@ import { useSession } from "../state/app-context";
 import { formatTsh } from "../components/VisitReceipts";
 import { billingList } from "../lib/visit-billing-view";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
-import { ArrowRight, ClipboardList, Stethoscope } from "lucide-react";
+import { ArrowLeft, ArrowRight, ClipboardList, Stethoscope } from "lucide-react";
 
 export function AppointmentCheckInScreen() {
   const [rows, setRows] = useState<any[] | null>(null);
@@ -24,6 +24,7 @@ export function AppointmentCheckInScreen() {
           <p>Patients whose consultation has started and appointment is not done (OPD/IPD/follow-up).</p>
         </div>
         <div className="admin-header-actions">
+          <Link className="admin-outline-button" to={window.location.pathname.startsWith("/admin") ? "/admin" : "/reception/dashboard"}><ArrowLeft size={16} /> Back to dashboard</Link>
           <Link className="admin-outline-button" to="/reception/queue">Queue</Link>
         </div>
       </div>
