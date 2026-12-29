@@ -133,11 +133,18 @@ export function NotificationsScreen() {
 
   useRealtimeSync({
     refresh,
-    events: ["notification.created", "notification.updated"],
+    events: ["notification.created", "notification.updated", "notification.deleted"],
+    // Reconcile after an SSE reconnect (serverless streams reconnect each
+    // minute) or returning to the tab so no read/delete is missed in a gap.
+    reconcileOnFocus: true,
   });
 
-  // Optimistic mark-read from other tabs / server echoes.
+  // Optimistic updates from other tabs / server echoes.
   useRealtimeEvent((event, payload) => {
+    if (event === "notification.deleted" && payload?.id) {
+      const id = Number(payload.id);
+      setNotifications((prev) => prev.filter((n) => n.id !== id));
+    }
     if (event === "notification.updated" && payload?.id) {
       const id = Number(payload.id);
       const isRead = payload.is_read === true;

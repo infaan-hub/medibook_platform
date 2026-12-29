@@ -3,6 +3,10 @@ import { handler, ok, forbidden } from "@/lib/route";
 import { sendDueReminders } from "@/lib/reminders";
 import { purgeExpiredAppointments } from "@/services/emergency.service";
 
+// Web-push attempts are awaited (each capped at 4s) so the instance is not
+// frozen mid-delivery; give a batch enough room to finish.
+export const maxDuration = 60;
+
 export const POST = handler(async ({ req }) => {
   const secret = process.env.CRON_SECRET ?? "";
   const header =

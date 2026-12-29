@@ -18,7 +18,6 @@
  *    actually happened instead of a blanket "permission was not granted".
  */
 import { API_BASE_URL } from "../api/client";
-import { tokenStore } from "../api/tokens";
 import { ensureServiceWorker, isSecureContextForSw } from "../lib/pwa";
 import { getNotificationCapability } from "../lib/platform";
 import type { PushFailureReason } from "./prompt";
@@ -35,11 +34,9 @@ export async function getVapidPublicKey(): Promise<string | null> {
 
   keyPromise = (async () => {
     try {
-      const headers: Record<string, string> = {};
-      const token = tokenStore.getAccess();
-      if (token) headers.Authorization = `Bearer ${token}`;
+      // The endpoint is public and ignores auth; never send a (possibly
+      // expired) access token here or a 401 would turn into "push disabled".
       const res = await fetch(`${API_BASE_URL}/push/vapid-public-key/`, {
-        headers,
         credentials: "include",
       });
       if (!res.ok) return null;
@@ -248,7 +245,7 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
 
 /** base64url of the applicationServerKey the subscription was created with, or null
  *  when the engine does not expose it (then the localStorage binding is the source). */
-function subscriptionBoundKey(sub: PushSubscription): string | null {
+export function subscriptionBoundKey(sub: PushSubscription): string | null {
   try {
     const raw = sub.options?.applicationServerKey as ArrayBuffer | null | undefined;
     if (!raw) return null;

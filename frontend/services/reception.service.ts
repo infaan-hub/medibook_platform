@@ -130,8 +130,8 @@ export async function createWalkInAppointment(req: Request, actor: AuthUser, bod
   return row;
   });
 
-  await notify(patientId, `You were checked in for a walk-in visit with Dr. ${doctor.user.first_name} ${doctor.user.last_name}.`, "Walk-in check-in").catch(() => {});
-  await notify(doctor.user_id, `Walk-in patient checked in: ${patient.first_name} ${patient.last_name} (${startTime}-${endTime}).`, "Walk-in check-in").catch(() => {});
+  await notify(patientId, "system", `You were checked in for a walk-in visit with Dr. ${doctor.user.first_name} ${doctor.user.last_name}.`, null, "Walk-in check-in").catch(() => {});
+  await notify(doctor.user_id, "system", `Walk-in patient checked in: ${patient.first_name} ${patient.last_name} (${startTime}-${endTime}).`, null, "Walk-in check-in").catch(() => {});
   broadcastAppointmentEvent(appt as any, "appointment.created", [doctor.user_id, patientId]);
   broadcastPlatformDataUpdated("appointments");
   return appointmentDto(appt as any);

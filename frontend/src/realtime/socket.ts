@@ -10,7 +10,7 @@
  * - Jittered exponential backoff reconnect (1s → 30s), ping keepalive every 25s.
  *
  * Events (no chat):
- *   notification.created / notification.updated
+ *   notification.created / notification.updated / notification.deleted
  *   appointment.created / appointment.updated / appointment.deleted
  *   doctor.availability.updated
  *   connected / pong (control frames, not delivered to app handlers)
@@ -23,6 +23,7 @@ import { tokenStore } from "../api/tokens";
 export type RealtimeEvent =
   | "notification.created"
   | "notification.updated"
+  | "notification.deleted"
   | "appointment.created"
   | "appointment.updated"
   | "appointment.deleted"
@@ -148,6 +149,26 @@ function resolveRealtimePlan(
     ...origin,
     useWebSocket: !isVercelHost(page.host) && !isVercelHost(origin.host),
   };
+}
+
+/**
+ * True when a JWT access token's `exp` claim is already due. SSE cannot set an
+ * Authorization header, so its token rides in the URL; when a serverless
+ * stream closes on the 60s function cap and reconnects after the access token
+ * expired, the stale token would 401 forever. Checking locally lets the
+ * reconnect refresh the token first instead of looping on a dead credential.
+ */
+function accessTokenExpired(token: string, skewMs = 10_000): boolean {
+  const part = token.split(".")[1];
+  if (!part) return false;
+  try {
+    const base64 = part.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+    const payload = JSON.parse(atob(padded)) as { exp?: unknown };
+    return typeof payload.exp === "number" && payload.exp * 1000 <= Date.now() + skewMs;
+  } catch {
+    return false;
+  }
 }
 
 function entityKey(event: string, entityId: string | number | null | undefined): string | null {
@@ -334,7 +355,7 @@ class RealtimeClient {
 
     this.setStatus(this.attempts > 0 ? "reconnecting" : "connecting");
     const token = tokenStore.getAccess();
-    if (!token) {
+    if (!token || accessTokenExpired(token)) {
       void refreshAccessToken().then((access) => {
         if (access && this.userId !== null) this.openSSE();
         else this.gaveUp = true;
@@ -370,12 +391,20 @@ class RealtimeClient {
     };
 
     this.eventSource.onerror = (_event) => {
-      if (this.eventSource?.readyState === EventSource.CLOSED) {
+      const readyState = this.eventSource?.readyState;
+      if (readyState === EventSource.CLOSED) {
         this.cleanupSSE();
         if (!this.closing && this.userId !== null) {
           this.scheduleReconnect();
         }
+        return;
       }
+      // CONNECTING: the stream ended (e.g. a serverless 60s function cap) and
+      // EventSource is auto-reconnecting. Mark the transport down so
+      // useRealtimeSync reconciles once it reopens instead of silently missing
+      // events emitted during the gap.
+      this.setConnected(false);
+      if (!this.closing) this.setStatus("reconnecting");
     };
   }
 
@@ -425,7 +454,7 @@ class RealtimeClient {
     this.setStatus(this.attempts > 0 ? "reconnecting" : "connecting");
 
     const token = tokenStore.getAccess();
-    if (!token) {
+    if (!token || accessTokenExpired(token)) {
       void refreshAccessToken().then((access) => {
         if (access && this.userId !== null) this.open();
         else this.gaveUp = true;
@@ -635,7 +664,8 @@ export function useRealtimeStatus(): RealtimeStatus {
  * React hook: connection-aware sync.
  *
  * - Realtime events matching `events` → immediate silent refresh.
- * - No background polling or focus-triggered API reconciliation.
+ * - No background polling by default; pass `reconcileOnFocus` for a catch-up
+ *   read after reconnect/online/visibility changes.
  */
 export function useRealtimeSync({
   refresh,
@@ -723,4 +753,11 @@ export function useRealtimeSync({
 }
 
 /** Exported for unit tests: entity version key + stale-version rule. */
-export const __test = { entityKey, RealtimeClient, parseRealtimeOrigin, resolveOrigin, resolveRealtimePlan };
+export const __test = {
+  entityKey,
+  RealtimeClient,
+  parseRealtimeOrigin,
+  resolveOrigin,
+  resolveRealtimePlan,
+  accessTokenExpired,
+};

@@ -2,6 +2,7 @@
  * Web Push sender — delivers browser push via VAPID + web-push.
  * Secrets (VAPID_PRIVATE_KEY) never leave the server.
  */
+import { createECDH } from "node:crypto";
 import { prisma } from "./db";
 
 export type PushResult = {
@@ -13,8 +14,14 @@ export type PushResult = {
 };
 
 let webPushModule: typeof import("web-push") | null = null;
-let configured: boolean | null = null;
-let skipWarned = false;
+type VapidConfig = {
+  publicKey: string;
+  privateKey: string;
+  subject: string;
+  problem: string | null;
+};
+let vapidCache: VapidConfig | null = null;
+const warnedReasons = new Set<string>();
 const zeroSubsWarned = new Set<number>();
 
 /**
@@ -29,10 +36,10 @@ export function __setPushTransport(wp: typeof import("web-push") | null): void {
   webPushModule = null;
 }
 
-/** Log skip reasons once per process — these used to be completely silent. */
+/** Log each distinct skip reason once per process — these used to be completely silent. */
 function warnSkipped(reason: string): void {
-  if (skipWarned) return;
-  skipWarned = true;
+  if (warnedReasons.has(reason)) return;
+  warnedReasons.add(reason);
   console.warn(`[push] web push SKIPPED: ${reason}`);
 }
 
@@ -58,25 +65,83 @@ async function loadWebPush(): Promise<typeof import("web-push") | null> {
   return webPushModule;
 }
 
+const normalizeVapidKey = (value: string): string => value.trim().replace(/=+$/, "");
+
+function decodeVapidKey(value: string, expectedBytes: number): Buffer | null {
+  if (!/^[A-Za-z0-9_-]+$/.test(value)) return null;
+  const bytes = Buffer.from(value, "base64url");
+  return bytes.length === expectedBytes ? bytes : null;
+}
+
+/**
+ * Validate the VAPID triple before it is served to clients or handed to
+ * web-push. A PEM block or placeholder pasted into VAPID_PUBLIC_KEY used to be
+ * served verbatim (the browser then failed every subscribe with an opaque
+ * error and every send was rejected). Format: `npx web-push generate-vapid-keys`
+ * produces one 87-char URL-safe base64 public key and one 43-char private key,
+ * bound to the same P-256 keypair. VAPID_SUBJECT is a mailto: or https: URL.
+ */
+function vapidProblem(publicKey: string, privateKey: string, subject: string): string | null {
+  if (!publicKey || !privateKey || !subject) {
+    return "VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY / VAPID_SUBJECT missing or empty in the server environment.";
+  }
+  if (publicKey.startsWith("-----") || privateKey.startsWith("-----") || /\s/.test(publicKey + privateKey)) {
+    return "VAPID keys look like PEM/multiline text; expected single-line URL-safe base64 keys from `npx web-push generate-vapid-keys`.";
+  }
+  if (!/^(mailto:|https:\/\/)/i.test(subject)) {
+    return "VAPID_SUBJECT must start with mailto: or https:// (e.g. mailto:admin@your-domain.com).";
+  }
+  const publicBytes = decodeVapidKey(publicKey, 65);
+  if (!publicBytes || publicBytes[0] !== 0x04) {
+    return "VAPID_PUBLIC_KEY is not a valid uncompressed P-256 public key (87-character URL-safe base64).";
+  }
+  const privateBytes = decodeVapidKey(privateKey, 32);
+  if (!privateBytes) {
+    return "VAPID_PRIVATE_KEY is not a valid P-256 private key (43-character URL-safe base64).";
+  }
+  try {
+    const ecdh = createECDH("prime256v1");
+    ecdh.setPrivateKey(privateBytes);
+    if (!ecdh.getPublicKey().equals(publicBytes)) {
+      return "VAPID_PUBLIC_KEY does not match VAPID_PRIVATE_KEY; generate the pair together.";
+    }
+  } catch {
+    return "VAPID key pair could not be validated.";
+  }
+  return null;
+}
+
+function loadVapidConfig(): VapidConfig {
+  const publicKey = normalizeVapidKey(process.env.VAPID_PUBLIC_KEY ?? "");
+  const privateKey = normalizeVapidKey(process.env.VAPID_PRIVATE_KEY ?? "");
+  const subject = (process.env.VAPID_SUBJECT ?? "").trim();
+  if (
+    vapidCache &&
+    vapidCache.publicKey === publicKey &&
+    vapidCache.privateKey === privateKey &&
+    vapidCache.subject === subject
+  ) {
+    return vapidCache;
+  }
+  const problem = vapidProblem(publicKey, privateKey, subject);
+  vapidCache = { publicKey, privateKey, subject, problem };
+  if (problem) warnSkipped(problem);
+  return vapidCache;
+}
+
 export function vapidConfigured(): boolean {
-  if (configured !== null) return configured;
-  configured = Boolean(
-    process.env.VAPID_PUBLIC_KEY &&
-      process.env.VAPID_PRIVATE_KEY &&
-      process.env.VAPID_SUBJECT
-  );
-  return configured;
+  return loadVapidConfig().problem === null;
 }
 
 export function vapidPublicKey(): string {
-  return process.env.VAPID_PUBLIC_KEY ?? "";
+  const config = loadVapidConfig();
+  return config.problem === null ? config.publicKey : "";
 }
 
 async function ensureConfigured(): Promise<boolean> {
-  if (!vapidConfigured()) {
-    warnSkipped(
-      "VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY / VAPID_SUBJECT missing or empty in the server environment"
-    );
+  const config = loadVapidConfig();
+  if (config.problem !== null) {
+    warnSkipped(config.problem);
     return false;
   }
   const wp = await loadWebPush();
@@ -84,11 +149,7 @@ async function ensureConfigured(): Promise<boolean> {
     warnSkipped("web-push package failed to load (is it installed in node_modules?)");
     return false;
   }
-  wp.setVapidDetails(
-    process.env.VAPID_SUBJECT!,
-    process.env.VAPID_PUBLIC_KEY!,
-    process.env.VAPID_PRIVATE_KEY!
-  );
+  wp.setVapidDetails(config.subject, config.publicKey, config.privateKey);
   return true;
 }
 

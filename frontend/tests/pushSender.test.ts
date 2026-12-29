@@ -59,12 +59,13 @@ function pushError(statusCode: number, body?: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  // Placeholder keypair, NOT the real one: web-push is replaced by the fake
-  // transport below, so these only need to be non-empty for vapidConfigured().
-// A real VAPID_PRIVATE_KEY must never live in the repo - it is the secret that
-  // authorises this server to send pushes to every subscriber.
-  process.env.VAPID_PUBLIC_KEY = "TESTONLY-pub";
-  process.env.VAPID_PRIVATE_KEY = "TESTONLY-priv";
+  // Test-only keypair generated with web-push, NOT a production secret: the
+  // validator requires a real P-256 pair (87-char public / 43-char private
+  // URL-safe base64). A real VAPID_PRIVATE_KEY must never live in the repo - it
+  // is the secret that authorises this server to send pushes to every subscriber.
+  process.env.VAPID_PUBLIC_KEY =
+    "BAqEzOXbTv7Yqny5HVoqlRGw25pxt8RcxphrEUCWbevw_BijvuEpup9DsHz19Fwkyioa2roK6NYBqWq0vslxs8w";
+  process.env.VAPID_PRIVATE_KEY = "GjEKTCib5WFuYs7t9MXSmb3nJyDImyzJWUl65T810jo";
   process.env.VAPID_SUBJECT = "mailto:ops@example.com";
   __setPushTransport({
     setVapidDetails: state.setVapidDetails,
@@ -245,14 +246,50 @@ describe("sendWebPushToUser", () => {
 
     expect(result.skipped).toBe(true);
     expect(state.sendNotification).not.toHaveBeenCalled();
+    expect(fresh.vapidConfigured()).toBe(false);
     // Restore for any later test in this file.
-    process.env.VAPID_PUBLIC_KEY = "PUB";
-    process.env.VAPID_PRIVATE_KEY = "PRIV";
+    process.env.VAPID_PUBLIC_KEY =
+      "BAqEzOXbTv7Yqny5HVoqlRGw25pxt8RcxphrEUCWbevw_BijvuEpup9DsHz19Fwkyioa2roK6NYBqWq0vslxs8w";
+    process.env.VAPID_PRIVATE_KEY = "GjEKTCib5WFuYs7t9MXSmb3nJyDImyzJWUl65T810jo";
     process.env.VAPID_SUBJECT = "mailto:ops@example.com";
     __setPushTransport({
       setVapidDetails: state.setVapidDetails,
       sendNotification: state.sendNotification,
     } as unknown as typeof import("web-push"));
+  });
+
+  it("rejects PEM or mismatched VAPID keys instead of serving a broken public key", async () => {
+    const original = {
+      publicKey: process.env.VAPID_PUBLIC_KEY,
+      privateKey: process.env.VAPID_PRIVATE_KEY,
+      subject: process.env.VAPID_SUBJECT,
+    };
+    try {
+      process.env.VAPID_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----";
+      process.env.VAPID_PRIVATE_KEY = "-----BEGIN PRIVATE KEY-----";
+      process.env.VAPID_SUBJECT = "mailto:ops@example.com";
+      vi.resetModules();
+      const pem = await import("@/lib/push");
+      expect(pem.vapidConfigured()).toBe(false);
+      expect(pem.vapidPublicKey()).toBe("");
+
+      process.env.VAPID_PUBLIC_KEY =
+        "BAqEzOXbTv7Yqny5HVoqlRGw25pxt8RcxphrEUCWbevw_BijvuEpup9DsHz19Fwkyioa2roK6NYBqWq0vslxs8w";
+      expect(pem.vapidConfigured()).toBe(false); // same private key was restored below
+      process.env.VAPID_PRIVATE_KEY = "GjEKTCib5WFuYs7t9MXSmb3nJyDImyzJWUl65T810jo";
+      process.env.VAPID_SUBJECT = "not-a-mailto";
+      expect(pem.vapidConfigured()).toBe(false);
+      process.env.VAPID_SUBJECT = "mailto:ops@example.com";
+      expect(pem.vapidConfigured()).toBe(true);
+    } finally {
+      if (original.publicKey === undefined) delete process.env.VAPID_PUBLIC_KEY;
+      else process.env.VAPID_PUBLIC_KEY = original.publicKey;
+      if (original.privateKey === undefined) delete process.env.VAPID_PRIVATE_KEY;
+      else process.env.VAPID_PRIVATE_KEY = original.privateKey;
+      if (original.subject === undefined) delete process.env.VAPID_SUBJECT;
+      else process.env.VAPID_SUBJECT = original.subject;
+      vi.resetModules();
+    }
   });
 });
 

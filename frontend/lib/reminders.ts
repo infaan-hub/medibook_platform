@@ -160,6 +160,17 @@ export async function sendDueReminders(): Promise<ReminderRunResult> {
       continue;
     }
 
+    // A late cron run must never announce a visit that has already started
+    // (the daily Hobby schedule can lag by hours). Claiming the row still marks
+    // it handled so it is not retried on the next run.
+    const datePart =
+      dateStr(appointment.appointment_date) ?? appointment.appointment_date.toISOString().slice(0, 10);
+    const startsAt = combineDateTime(datePart, appointment.start_time);
+    if (Number.isNaN(startsAt.getTime()) || startsAt.getTime() <= now.getTime()) {
+      result.skipped += 1;
+      continue;
+    }
+
     try {
       const message = buildMessage(reminder);
       // notify() creates the inbox row, emits notification.created, and sends web push.

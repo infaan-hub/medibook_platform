@@ -8,7 +8,11 @@ import { notificationDto, pushSubscriptionDto } from "@/lib/serializers";
 import { notificationPatchSchema, pushSubscriptionSchema } from "@/validators/misc";
 import { parse } from "@/validators/base";
 import * as notifications from "@/repositories/notifications.repo";
-import { broadcastNotificationUpdated, notify } from "@/lib/notify";
+import {
+  broadcastNotificationDeleted,
+  broadcastNotificationUpdated,
+  notify,
+} from "@/lib/notify";
 import type { AuthUser } from "@/lib/auth";
 
 const isUnreadOnly = (req: Request): boolean => {
@@ -45,6 +49,7 @@ export async function destroyOwn(user: AuthUser, id: number): Promise<void> {
   const row = await notifications.findNotificationOwned(id, user.id);
   if (!row) throw notFound();
   await notifications.deleteNotification(id);
+  broadcastNotificationDeleted(row);
 }
 
 /* --------------------------- Push subscriptions ---------------------------- */
@@ -266,17 +271,48 @@ const TEST_NOTIFICATION_MESSAGE =
  * Zero devices means nobody can receive push anywhere - the fix is asking
  * users to re-enable notifications from their own Profile.
  */
+/** Run async work with bounded parallelism so a platform-wide fan-out cannot
+ *  spend one 4s push timeout per user serially or flood the DB all at once. */
+async function settleWithConcurrency<T>(
+  items: T[],
+  limit: number,
+  fn: (item: T) => Promise<unknown>
+): Promise<PromiseSettledResult<unknown>[]> {
+  const results: PromiseSettledResult<unknown>[] = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    for (;;) {
+      const index = next++;
+      if (index >= items.length) return;
+      try {
+        results[index] = { status: "fulfilled", value: await fn(items[index]) };
+      } catch (reason) {
+        results[index] = { status: "rejected", reason };
+      }
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, () => worker())
+  );
+  return results;
+}
+
 export async function sendTestNotificationToAllDevices(actor: AuthUser) {
   if (actor.role !== "admin" && !actor.is_superuser) {
     throw forbidden("Only administrators can send platform-wide test notifications.");
   }
   const userIds = await notifications.listUserIdsWithActivePush();
   const push_subscriptions = await notifications.countAllActivePushSubscriptions();
-  for (const userId of userIds) {
-    await notify(userId, "system", TEST_NOTIFICATION_MESSAGE, null, "MediBook test notification");
+  const settled = await settleWithConcurrency(userIds, 6, (userId) =>
+    notify(userId, "system", TEST_NOTIFICATION_MESSAGE, null, "MediBook test notification")
+  );
+  const reached = settled.filter((entry) => entry.status === "fulfilled").length;
+  const failed = userIds.length - reached;
+  if (failed > 0) {
+    console.warn(`[notifications] platform test failed for ${failed} user(s)`);
   }
   console.log(
-    `[notifications] platform test sent by=${actor.id} users=${userIds.length} active_push_subs=${push_subscriptions}`
+    `[notifications] platform test sent by=${actor.id} users=${reached} failed=${failed} active_push_subs=${push_subscriptions}`
   );
-  return { users: userIds.length, push_subscriptions };
+  return { users: reached, push_subscriptions };
 }

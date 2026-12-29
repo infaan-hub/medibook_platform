@@ -472,6 +472,22 @@ describe("password reset handle + shared counter", () => {
     expect(tokenRow.used_at).toBeNull();
   });
 
+  it("still returns the reset handle when SMTP delivery fails", async () => {
+    seed({ email: "smtp.fail@example.com" });
+    harness.mail.sendMail.mockRejectedValueOnce(new Error("SMTP is not configured"));
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    const { reset_handle } = await passwordResetRequest({ email: "smtp.fail@example.com" });
+
+    expect(reset_handle).toBeTruthy();
+    expect(harness.resetTokens[0].token).toBe(reset_handle);
+    expect(errorLog).toHaveBeenCalledWith(
+      "[mail] password reset email failed:",
+      "SMTP is not configured"
+    );
+    errorLog.mockRestore();
+  });
+
   it("still rejects an unknown email explicitly", async () => {
     const error = await passwordResetRequest({ email: "nobody@example.com" }).catch(
       (e) => e as ApiError

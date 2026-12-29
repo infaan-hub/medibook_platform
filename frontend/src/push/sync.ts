@@ -26,6 +26,7 @@ import {
   getVapidPublicKey,
   readNotificationPermission,
   readVapidBinding,
+  subscriptionBoundKey,
   subscribeToPush,
 } from "./notifications";
 
@@ -77,10 +78,13 @@ async function run(): Promise<SyncOutcome> {
     // so nothing else here would notice. Destroy it and build a fresh one bound
     // to the current key. Only unsubscribe() can break that binding.
     if (sub) {
-      const [currentKey, boundKey] = await Promise.all([
+      const [currentKey, storedKey] = await Promise.all([
         getVapidPublicKey(),
         Promise.resolve(readVapidBinding()),
       ]);
+      // Prefer the browser's own bound key (survives cleared storage); fall
+      // back to our localStorage copy for engines that do not expose it.
+      const boundKey = subscriptionBoundKey(sub) ?? storedKey;
       if (currentKey && boundKey && boundKey !== currentKey) {
         await sub.unsubscribe().catch(() => undefined);
         const rebuilt = await subscribeToPush();

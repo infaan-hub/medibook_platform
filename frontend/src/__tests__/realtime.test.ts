@@ -117,6 +117,24 @@ describe("resource-scoped realtime refresh", () => {
   });
 });
 
+describe("realtime access-token expiry", () => {
+  const { accessTokenExpired } = __test;
+  const tokenWithExp = (exp: number) =>
+    `hdr.${Buffer.from(JSON.stringify({ exp })).toString("base64url")}.sig`;
+
+  it("detects an expired or soon-expiring access token", () => {
+    const nowSec = Math.floor(Date.now() / 1000);
+    expect(accessTokenExpired(tokenWithExp(nowSec - 60))).toBe(true);
+    expect(accessTokenExpired(tokenWithExp(nowSec + 5))).toBe(true);
+    expect(accessTokenExpired(tokenWithExp(nowSec + 600))).toBe(false);
+  });
+
+  it("does not force a refresh for tokens without a readable exp claim", () => {
+    expect(accessTokenExpired("not-a-jwt")).toBe(false);
+    expect(accessTokenExpired("hdr.!!!.sig")).toBe(false);
+  });
+});
+
 describe("realtime origin parsing", () => {
   const { parseRealtimeOrigin } = __test;
 

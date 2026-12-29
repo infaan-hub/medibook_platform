@@ -71,7 +71,9 @@ async function expirePsychotherapySessions(now: Date, result: SessionExpiryResul
     result.psychotherapy_requests += 1;
     await notify(
       request.patient_id,
+      "system",
       "Your psychotherapy request has expired because sessions were not started in time. Please request a new session.",
+      null,
       "Psychotherapy expired"
     ).catch((error) => console.error("[session-expiry] psychotherapy notification failed", error));
   }

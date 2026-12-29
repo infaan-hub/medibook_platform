@@ -300,7 +300,7 @@ function useIsDesktop(): boolean {
   return isDesktop;
 }
 
-/** Notification bell with unread count badge (live via WebSocket + poll fallback). */
+/** Notification bell with unread count badge (live via realtime + reconnect/focus catch-up). */
 function NotificationBell() {
   const { t } = useTranslation();
   const [unreadCount, setUnreadCount] = useState(0);
@@ -315,7 +315,19 @@ function NotificationBell() {
 
   useEffect(() => { refresh(); }, [refresh]);
 
-  useRealtimeSync({ refresh, events: ["notification.created", "appointment.created", "appointment.updated"] });
+  useRealtimeSync({
+    refresh,
+    events: [
+      "notification.created",
+      "notification.updated",
+      "notification.deleted",
+      "appointment.created",
+      "appointment.updated",
+    ],
+    // Catch up after an offline/SSE-gap period or returning to the tab without
+    // polling the API while the realtime transport is healthy.
+    reconcileOnFocus: true,
+  });
 
   // Toast on new notification (not handled by useRealtimeSync).
   useRealtimeEvent((event, payload) => {

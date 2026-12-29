@@ -188,7 +188,17 @@ export async function passwordResetRequest(body: unknown): Promise<{ reset_handl
   const token = randomBytes(48).toString("base64url"); // secrets.token_urlsafe(48)
   await users.createPasswordResetToken(user.id, token);
   await users.expireLiveResetTokens(user.id, token); // older live tokens → used
-  await sendMail(passwordResetMail(user, token));
+  // The reset handle is also returned in the response and consumed directly by
+  // the forgot-password screen, so SMTP being unset/failing must not 500 the
+  // request after the token was already rotated. Log the exact cause instead.
+  try {
+    await sendMail(passwordResetMail(user, token));
+  } catch (error) {
+    console.error(
+      "[mail] password reset email failed:",
+      error instanceof Error ? error.message : error
+    );
+  }
   return { reset_handle: token };
 }
 

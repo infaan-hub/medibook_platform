@@ -315,7 +315,7 @@ export async function createAdmission(actor: AuthUser, body: any) {
       }
       return created;
       });
-      await notify(patientId, `You have been admitted to IPD (${row.admission_number}).`, "IPD admission").catch(() => {});
+      await notify(patientId, "system", `You have been admitted to IPD (${row.admission_number}).`, null, "IPD admission").catch(() => {});
       broadcastPlatformDataUpdated("ipd");
       return serializeAdmission(row);
     } catch (e: any) {
@@ -450,9 +450,9 @@ export async function requestDischarge(actor: AuthUser, id: number, note?: unkno
   });
   if (nextStatus === "pending_doctor") {
     // notify referring doctor if available
-    if (row.referring_doctor?.user?.id) await notify(row.referring_doctor.user.id, `Nurse requested discharge for ${(row as any).admission_number || "an IPD patient"}. Please review.`, "IPD discharge request").catch(() => {});
+    if (row.referring_doctor?.user?.id) await notify(row.referring_doctor.user.id, "system", `Nurse requested discharge for ${(row as any).admission_number || "an IPD patient"}. Please review.`, null, "IPD discharge request").catch(() => {});
   }
-  await notify(row.patient_id, "A discharge request has been submitted for your IPD admission.", "IPD discharge request").catch(() => {});
+  await notify(row.patient_id, "system", "A discharge request has been submitted for your IPD admission.", null, "IPD discharge request").catch(() => {});
   broadcastPlatformDataUpdated("ipd");
   return serializeAdmission(row);
 }
@@ -505,7 +505,7 @@ export async function approveDischargeRequest(actor: AuthUser, id: number, note?
     },
     include: includeFull,
   });
-  await notify(row.patient_id, "Your IPD discharge request has been approved. You have been discharged.", "IPD discharge approved").catch(() => {});
+  await notify(row.patient_id, "system", "Your IPD discharge request has been approved. You have been discharged.", null, "IPD discharge approved").catch(() => {});
   broadcastPlatformDataUpdated("ipd");
   return serializeAdmission(row);
 }
@@ -521,7 +521,7 @@ export async function rejectDischargeRequest(actor: AuthUser, id: number, note?:
     data: { discharge_request_status: "rejected_by_reception", discharge_decided_at: new Date(), discharge_decided_by: actor.id, discharge_decision_note: optText(note, 500) },
     include: includeFull,
   });
-  await notify(row.patient_id, "Your IPD discharge request was rejected. You remain admitted.", "IPD discharge rejected").catch(() => {});
+  await notify(row.patient_id, "system", "Your IPD discharge request was rejected. You remain admitted.", null, "IPD discharge rejected").catch(() => {});
   broadcastPlatformDataUpdated("ipd");
   return serializeAdmission(row);
 }

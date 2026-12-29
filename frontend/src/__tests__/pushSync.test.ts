@@ -23,6 +23,7 @@ const browser = vi.hoisted(() => ({
   unsubscribeFromPush: vi.fn(),
   getVapidPublicKey: vi.fn(async (): Promise<string | null> => "CURRENT-VAPID-KEY"),
   readVapidBinding: vi.fn((): string | null => "CURRENT-VAPID-KEY"),
+  subscriptionBoundKey: vi.fn((): string | null => null),
 }));
 
 vi.mock("../api/notifications", () => api);
@@ -128,6 +129,7 @@ beforeEach(() => {
   // Default: this device is bound to the CURRENT key, so no rekey is needed.
   browser.getVapidPublicKey.mockResolvedValue("CURRENT-VAPID-KEY");
   browser.readVapidBinding.mockReturnValue("CURRENT-VAPID-KEY");
+  browser.subscriptionBoundKey.mockReturnValue(null);
   browser.subscribeToPush.mockResolvedValue({ ok: false, reason: "failed" });
   api.listPushSubscriptions.mockResolvedValue(rows([]));
   api.registerPushSubscription.mockResolvedValue({ success: true, message: "", data: {} });
@@ -198,6 +200,25 @@ describe("ensureServerSubscription - iOS/Android/desktop delivery self-heal", ()
         device_info: expect.objectContaining({ resynced: true, rekeyed: true }),
       })
     );
+  });
+
+  it("uses the browser subscription's bound key when the localStorage binding is missing", async () => {
+    setUA(DESKTOP_CHROME);
+    setWebPushSurface("granted");
+    browser.readVapidBinding.mockReturnValue(null);
+    browser.subscriptionBoundKey.mockReturnValue("OLD-VAPID-KEY");
+    browser.getVapidPublicKey.mockResolvedValue("NEW-VAPID-KEY");
+    const stale = sub("https://push.example/no-storage");
+    browser.getPushSubscription.mockResolvedValue(stale);
+    browser.subscribeToPush.mockResolvedValue({
+      ok: true,
+      subscription: sub("https://push.example/fresh"),
+    });
+    api.listPushSubscriptions.mockResolvedValue(rows([]));
+
+    await expect(ensureServerSubscription()).resolves.toBe("rekeyed");
+    expect(stale.unsubscribe).toHaveBeenCalledTimes(1);
+    expect(browser.subscribeToPush).toHaveBeenCalledTimes(1);
   });
 
   it("never asks the server key when nothing is subscribed yet", async () => {

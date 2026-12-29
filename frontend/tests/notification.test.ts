@@ -13,21 +13,25 @@
  *     say exactly what happened; zero devices is still a successful run.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { sendTestNotificationToAllDevices } from "@/services/notification.service";
+import { destroyOwn, sendTestNotificationToAllDevices } from "@/services/notification.service";
 import type { AuthUser } from "@/lib/auth";
 
 const repo = vi.hoisted(() => ({
   listUserIdsWithActivePush: vi.fn(),
   countAllActivePushSubscriptions: vi.fn(),
+  findNotificationOwned: vi.fn(),
+  deleteNotification: vi.fn(),
 }));
 
 const notify = vi.hoisted(() => vi.fn());
+const broadcastNotificationDeleted = vi.hoisted(() => vi.fn());
 
 vi.mock("@/repositories/notifications.repo", () => repo);
 
 vi.mock("@/lib/notify", () => ({
   notify,
   broadcastNotificationUpdated: vi.fn(),
+  broadcastNotificationDeleted,
   broadcastAppointmentEvent: vi.fn(),
   broadcastAvailabilityUpdated: vi.fn(),
   pushRaw: vi.fn(),
@@ -48,7 +52,10 @@ const DOCTOR = { id: 8, role: "doctor", is_superuser: false } as AuthUser;
 beforeEach(() => {
   repo.listUserIdsWithActivePush.mockReset();
   repo.countAllActivePushSubscriptions.mockReset();
+  repo.findNotificationOwned.mockReset();
+  repo.deleteNotification.mockReset();
   notify.mockReset();
+  broadcastNotificationDeleted.mockReset();
 });
 
 describe("sendTestNotificationToAllDevices", () => {
@@ -87,5 +94,32 @@ describe("sendTestNotificationToAllDevices", () => {
 
     expect(result).toEqual({ users: 0, push_subscriptions: 0 });
     expect(notify).not.toHaveBeenCalled();
+  });
+
+  it("keeps going when one recipient fails and reports only reached users", async () => {
+    repo.listUserIdsWithActivePush.mockResolvedValue([3, 4, 9]);
+    repo.countAllActivePushSubscriptions.mockResolvedValue(5);
+    notify.mockImplementation(async (userId: number) => {
+      if (userId === 4) throw new Error("recipient failed");
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+
+    const result = await sendTestNotificationToAllDevices(ADMIN);
+
+    expect(notify).toHaveBeenCalledTimes(3);
+    expect(result).toEqual({ users: 2, push_subscriptions: 5 });
+    warn.mockRestore();
+    log.mockRestore();
+  });
+
+  it("broadcasts notification.deleted after an owned notification is removed", async () => {
+    repo.findNotificationOwned.mockResolvedValue({ id: 42, recipient_id: PATIENT.id });
+    repo.deleteNotification.mockResolvedValue(undefined);
+
+    await destroyOwn(PATIENT, 42);
+
+    expect(repo.deleteNotification).toHaveBeenCalledWith(42);
+    expect(broadcastNotificationDeleted).toHaveBeenCalledWith({ id: 42, recipient_id: PATIENT.id });
   });
 });

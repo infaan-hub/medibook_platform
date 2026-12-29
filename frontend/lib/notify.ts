@@ -144,6 +144,18 @@ export function broadcastNotificationUpdated(notification: Notification): void {
   });
 }
 
+/** Emit notification.deleted so every open tab drops the row and refreshes its badge. */
+export function broadcastNotificationDeleted(
+  notification: Pick<Notification, "id" | "recipient_id">
+): void {
+  pushEvent(
+    [notification.recipient_id],
+    "notification.deleted",
+    { id: notification.id },
+    { version: Date.now(), entityId: notification.id }
+  );
+}
+
 /** Push appointment events to both parties. */
 export function broadcastAppointmentEvent(
   appointment: Appointment,
