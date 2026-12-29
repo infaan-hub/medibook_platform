@@ -188,10 +188,10 @@ export function ReceptionIpdScreen() {
                       <td style={{ display: "flex", gap: 8, alignItems: "center" }}>
                         <Link
                           className="admin-outline-button"
-                          to={user?.role === "admin" ? `/admin/ipd/billing/${r.id}` : user?.role === "coordinator" ? `/coordinator/ipd/billing/${r.id}` : "/billing/visits"}
+                          to={user?.role === "admin" ? `/admin/ipd/billing/${r.id}` : user?.role === "coordinator" ? `/coordinator/ipd/billing/${r.id}` : `/reception/ipd/billing/${r.id}`}
                           onClick={(e) => e.stopPropagation()}
                         >
-                          Billing
+                          IPD Billing
                         </Link>
                         <button
                           className="admin-outline-button"

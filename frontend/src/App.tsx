@@ -478,6 +478,8 @@ export default function App() {
                 <Route path="/reception/queue/:id" element={<RequireRole role="reception"><ReceptionQueueDetailScreen /></RequireRole>} />
                 <Route path="/reception/bill-history" element={<RequireRole role="reception"><ReceptionBillHistoryScreen /></RequireRole>} />
                 <Route path="/reception/discharge/:id" element={<RequireRole role="reception"><ReceptionDischargeSummaryScreen /></RequireRole>} />
+            <Route path="/reception/ipd/billing" element={<RequireRole role="reception"><CoordinatorIpdbillingListScreen basePath="/reception/ipd/billing" eyebrow="Reception" visitBillingBase="/billing/visits" /></RequireRole>} />
+            <Route path="/reception/ipd/billing/:id" element={<RequireRole role="reception"><CoordinatorIpdbillingDetailScreen basePath="/reception/ipd/billing" eyebrow="Reception" visitBillingBase="/billing/visits" /></RequireRole>} />
             <Route path="/reception/ipd/:id" element={<RequireRole role="reception"><IpdNursePatientDetailScreen /></RequireRole>} />
             <Route path="/reception/ipd" element={<RequireRole role="reception"><ReceptionIpdScreen /></RequireRole>} />
                 <Route path="/ipd/admission" element={<RequireRole role="reception"><IpdAdmissionListScreen /></RequireRole>} />
