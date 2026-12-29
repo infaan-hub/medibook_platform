@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import { useToast } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
 import { createIpdNursingNote, listIpdAdmissions, listIpdNursingNotes, type IpdAdmission, type IpdNursingNote } from "../api/ipd";
@@ -42,7 +44,7 @@ export function NurseNotesScreen() {
   }
 
   return <div className="admin-workspace">
-    <div className="admin-page-header"><div><p className="admin-eyebrow">Nurse</p><h1>Nursing notes / progress notes</h1><p>Notes visible to all nurses. Add and review nursing progress notes.</p></div></div>
+    <div className="admin-page-header"><div><p className="admin-eyebrow">Nurse</p><h1>Nursing notes / progress notes</h1><p>Notes visible to all nurses. Add and review nursing progress notes.</p></div><div className="admin-header-actions"><Link className="admin-outline-button" to="/nurse/dashboard"><ArrowLeft size={16} /> Back to dashboard</Link></div></div>
     {error && <ErrorState message={error} onRetry={() => void load()} />}
     {loading ? <Skeleton lines={6} /> : <>
       <Card className="admin-chart-card" style={{ marginBottom: 16 }}>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Activity, CheckCircle2, Clock3, HeartPulse, Stethoscope, Users } from "lucide-react";
+import { ArrowLeft, Activity, CheckCircle2, Clock3, HeartPulse, Stethoscope, Users } from "lucide-react";
 import { getWalkInQueue, type WalkInQueueItem } from "../api/reception";
 import { createVital } from "../api/vitals";
 import { listLabOrders, type LabOrder } from "../api/lab-orders";
@@ -141,7 +141,9 @@ export function NurseDashboardScreen({ section = "dashboard" }: { section?: "das
         <h1>{title}</h1>
         <p>{subtitle}</p>
       </div>
-      <div className="admin-header-actions" />
+      <div className="admin-header-actions">
+        {section !== "dashboard" ? <Link to="/nurse/dashboard" className="admin-outline-button"><ArrowLeft size={16} /> Back to dashboard</Link> : null}
+      </div>
 
     </div>
 

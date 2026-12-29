@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import { apiGet } from "../api/client";
 import { billingList } from "../lib/visit-billing-view";
 import { useToast } from "../state/app-context";
@@ -42,7 +43,7 @@ export function NurseProcedureScreen() {
   }
 
   return <div className="admin-workspace">
-    <div className="admin-page-header"><div><p className="admin-eyebrow">Nurse</p><h1>Medical Procedures</h1><p>Procedures recorded by nurses. Any nurse can finalize.</p></div></div>
+    <div className="admin-page-header"><div><p className="admin-eyebrow">Nurse</p><h1>Medical Procedures</h1><p>Procedures recorded by nurses. Any nurse can finalize.</p></div><div className="admin-header-actions"><Link className="admin-outline-button" to="/nurse/dashboard"><ArrowLeft size={16} /> Back to dashboard</Link></div></div>
     <Card className="admin-table-card">
       <div className="admin-card-heading"><div><h2>Procedures</h2><p>Finalized procedures disappear after 2 days.</p></div></div>
       {error ? <ErrorState message={error} onRetry={() => void load()} /> : !rows ? <Skeleton lines={5} /> : !rows.length ? <EmptyState title="No procedures" description="Recorded medical procedures will appear here." /> :
@@ -106,7 +107,7 @@ export function NurseProcedureDetailScreen() {
       <div className="admin-page-header">
         <div><p className="admin-eyebrow">Nurse Procedure</p><h1>{patientName}</h1><p>Patient #{id}{admission ? (" ? Admission #"+admission.id+" ("+(admission.status||"-")+")") : " ? Walk-in/OPD"}</p></div>
         <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-          <Link className="admin-outline-button" to={nextUrl || "/nurse/procedure"}>Back</Link>
+          <Link className="admin-outline-button" to={nextUrl || "/nurse/procedure"}><ArrowLeft size={16} /> Back</Link>
           <Link className="admin-primary-button" to={requestTo}>Request equipment</Link>
           {nextUrl ? <Link className="admin-primary-button" to={nextUrl}>Continue to assessment</Link> : null}
         </div>
@@ -190,7 +191,7 @@ export function NurseProcedureRequestScreen() {
     <div className="admin-workspace">
       <div className="admin-page-header">
         <div><p className="admin-eyebrow">Nurse Procedure</p><h1>Request equipment</h1><p>{patientName ? (patientName + " ? ") : ""}Select equipment used for treatment/prescription/test/vital and confirm.</p></div>
-        <div style={{display:"flex",gap:8}}><Link className="admin-outline-button" to={"/nurse/procedure/"+id+window.location.search}>Back</Link></div>
+        <div style={{display:"flex",gap:8}}><Link className="admin-outline-button" to={"/nurse/procedure/"+id+window.location.search}><ArrowLeft size={16} /> Back</Link></div>
       </div>
       {error ? <ErrorState message={error} onRetry={() => void load()} /> : null}
       <Card className="admin-table-card">
