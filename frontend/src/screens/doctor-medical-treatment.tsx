@@ -613,27 +613,40 @@ function LabOrdersCard({
                   if (cat) { onField("unit", cat.unit); onField("reference_min", cat.reference_min == null ? "" : String(cat.reference_min)); onField("reference_max", cat.reference_max == null ? "" : String(cat.reference_max)); }
                 }}
               >
-                <option value="">Select lab test...</option>
-                {(form.test_name === "__VITALS_PANEL__" || form.test_name === "__ALL_VITALS_PANEL__") && <option value="__ALL_VITALS_PANEL__">All Vitals Panel (send all vital tests to MLT)</option>}
-                {form.test_name === "__VITALS_PANEL__" && <option value="__VITALS_PANEL__">-- Select a vitals test --</option>}
-                <optgroup label="Vitals Panel (for MLT)">
-                  {LAB_TEST_CATALOG.filter(t=>t.group==="Vitals Panel").map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
-                </optgroup>
-                <optgroup label="Hematology">
-                  {LAB_TEST_CATALOG.filter(t=>t.group==="Hematology").map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
-                </optgroup>
-                <optgroup label="Biochemistry">
-                  {LAB_TEST_CATALOG.filter(t=>t.group==="Biochemistry").map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
-                </optgroup>
-                <optgroup label="Microbiology">
-                  {LAB_TEST_CATALOG.filter(t=>t.group==="Microbiology").map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
-                </optgroup>
-                <optgroup label="Serology">
-                  {LAB_TEST_CATALOG.filter(t=>t.group==="Serology").map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
-                </optgroup>
-                <optgroup label="Other">
-                  {LAB_TEST_CATALOG.filter(t=>!["Vitals Panel","Hematology","Biochemistry","Microbiology","Serology"].includes(t.group)).map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
-                </optgroup>
+                {(() => {
+                  const isVitalsMode = form.test_name === "__VITALS_PANEL__" || form.test_name === "__ALL_VITALS_PANEL__" || LAB_TEST_CATALOG.some((t) => t.group === "Vitals Panel" && t.name === form.test_name);
+                  if (isVitalsMode) {
+                    return (
+                      <>
+                        <option value="">Select vital test...</option>
+                        <option value="__ALL_VITALS_PANEL__">All Vitals Panel (send all vital tests to MLT)</option>
+                        <optgroup label="Vitals Panel (for MLT)">
+                          {LAB_TEST_CATALOG.filter((t) => t.group === "Vitals Panel").map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
+                        </optgroup>
+                      </>
+                    );
+                  }
+                  return (
+                    <>
+                      <option value="">Select lab test...</option>
+                      <optgroup label="Hematology">
+                        {LAB_TEST_CATALOG.filter((t) => t.group === "Hematology").map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
+                      </optgroup>
+                      <optgroup label="Biochemistry">
+                        {LAB_TEST_CATALOG.filter((t) => t.group === "Biochemistry").map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
+                      </optgroup>
+                      <optgroup label="Microbiology">
+                        {LAB_TEST_CATALOG.filter((t) => t.group === "Microbiology").map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
+                      </optgroup>
+                      <optgroup label="Serology">
+                        {LAB_TEST_CATALOG.filter((t) => t.group === "Serology").map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
+                      </optgroup>
+                      <optgroup label="Other">
+                        {LAB_TEST_CATALOG.filter((t) => !["Vitals Panel", "Hematology", "Biochemistry", "Microbiology", "Serology"].includes(t.group)).map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
+                      </optgroup>
+                    </>
+                  );
+                })()}
               </select>
             </label>
             <label className="rx-field">
