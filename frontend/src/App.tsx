@@ -113,6 +113,7 @@ const AppointmentsListScreen = lazyWithRetry(() => import("./screens").then((m) 
 const AppointmentDetailScreen = lazyWithRetry(() => import("./screens").then((m) => ({ default: m.AppointmentDetailScreen })));
 const DoctorDashboardScreen = lazyWithRetry(() => import("./screens").then((m) => ({ default: m.DoctorDashboardScreen })));
 const DoctorAppointmentsScreen = lazyWithRetry(() => import("./screens").then((m) => ({ default: m.DoctorAppointmentsScreen })));
+const DoctorHomeVisitProcedureScreen = lazyWithRetry(() => import("./screens/doctor-home-visit-procedure").then((m) => ({ default: m.DoctorHomeVisitProcedureScreen })));
 const DoctorMedicalTreatmentScreen = lazyWithRetry(() => import("./screens/doctor-medical-treatment").then((m) => ({ default: m.DoctorMedicalTreatmentScreen })));
 const DoctorAvailabilityScreen = lazyWithRetry(() => import("./screens").then((m) => ({ default: m.DoctorAvailabilityScreen })));
 const DoctorPersonalScreen = lazyWithRetry(() => import("./screens").then((m) => ({ default: m.DoctorPersonalScreen })));
@@ -432,6 +433,7 @@ export default function App() {
                 <Route path="/doctor/medicine-availability/:id" element={<RequireRole role="doctor"><MedicineDetailScreen /></RequireRole>} />
                 <Route path="/doctor/notifications" element={<RequireRole role="doctor"><NotificationsScreen /></RequireRole>} />
                 <Route path="/doctor/profile" element={<RequireRole role="doctor"><ProfileScreen /></RequireRole>} />
+                <Route path="/doctor/home-visit/:id/procedure" element={<RequireRole role="doctor"><DoctorHomeVisitProcedureScreen /></RequireRole>} />
                 <Route path="/doctor/home-visit" element={<RequireRole role="doctor"><DoctorAppointmentsScreen /></RequireRole>} />
                 <Route path="/doctor/medical-treatment/new/set-medic" element={<RequireRole role="doctor"><MedicinePickerScreen /></RequireRole>} />
             <Route path="/doctor/medical-treatment/new" element={<RequireRole role="doctor"><DoctorMedicalTreatmentScreen mode="new" /></RequireRole>} />

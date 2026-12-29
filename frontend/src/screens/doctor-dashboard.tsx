@@ -449,6 +449,13 @@ function AppointmentRow({
             <CalendarClock size={14} /> {showReschedule ? t("appointments.close") : t("appointments.reschedule")}
           </Button>
         )}
+        {isHomeService && appointment.status !== "cancelled" && appointment.status !== "rejected" && (
+          <Link to={`/doctor/home-visit/${appointment.id}/procedure?patient=${appointment.patient}`} className="appt-card__detail-link">
+            <Button variant="ghost">
+              <ArrowUpRight size={14} /> Procedure
+            </Button>
+          </Link>
+        )}
         {appointment.status !== "done" && appointment.status !== "cancelled" && appointment.status !== "rejected" && (
           <Link to={`/doctor/appointments/${appointment.id}`} className="appt-card__detail-link">
             <Button variant="ghost">

@@ -326,7 +326,7 @@ export async function billEquipmentUsages(actor: AuthUser, body: any) {
 
 export async function confirmEquipmentRequest(actor: AuthUser, body: any) {
   const role = String((actor as any)?.role || "");
-  if (!["pharmacist","admin","nurse"].includes(role)) throw badRequest("Not allowed.");
+  if (!["pharmacist","admin","nurse","doctor"].includes(role)) throw badRequest("Not allowed.");
   const patientId = Math.floor(n(body?.patient_id));
   if (!Number.isFinite(patientId) || patientId <= 0) throw badRequest("patient_id is required.");
   const items = Array.isArray(body?.items) ? body.items : [];
