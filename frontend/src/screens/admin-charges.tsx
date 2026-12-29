@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { LAB_TEST_CATALOG, labTariffCode } from "../lib/lab-test-catalog";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, BedDouble, FlaskConical, Pill, Stethoscope, Wrench } from "lucide-react";
 import { apiGet, apiPost } from "../api/client";
@@ -22,7 +23,7 @@ export function AdminChargesHomeScreen() {
     { to: "/admin/charges/medicine", title: "Medicine fees & stock", desc: "Set medicine prices and add stock.", icon: <Pill size={20} /> },
     { to: "/admin/charges/procedure/equip", title: "Medical procedure / equipment", desc: "Set equipment stock and price.", icon: <Wrench size={20} /> },
     { to: "/admin/charges/stay", title: "Bed / stay fee", desc: "Set stay fee per day / per hour.", icon: <BedDouble size={20} /> },
-    { to: "/admin/charges/tests", title: "Vital / test fees", desc: "Set price for each test/vital name.", icon: <FlaskConical size={20} /> },
+    { to: "/admin/charges/tests", title: "Test & vital fees", desc: "Set fee for each test and vital (each billed separately).", icon: <FlaskConical size={20} /> },
   ];
   return (
     <div className="admin-workspace">
@@ -470,56 +471,131 @@ export function AdminProcedureEquipChargeDetailScreen() {
 
 export function AdminTestVitalChargesScreen() {
   const { notify } = useToast();
-  const [rows, setRows] = useState<any[] | null>(null);
+  const [tariffs, setTariffs] = useState<any[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState("");
-  const [selectedId, setSelectedId] = useState<number | "">("");
+  const [selectedName, setSelectedName] = useState("");
   const [price, setPrice] = useState("");
   const [busy, setBusy] = useState(false);
+
   const load = async () => {
     try {
-      const res = await listEquipment();
-      const all = ((res as any)?.data ?? []) as any[];
-      setRows(all.filter((r: any) => r.kind === "test" || r.kind === "vital"));
+      const res = await apiGet<any[]>("/visit-billing/?scope=tariffs");
+      const all = ((res as any)?.data ?? res ?? []) as any[];
+      setTariffs(all.filter((t: any) => String(t?.code || "").startsWith("lab:")));
       setError(null);
-    } catch (e: any) { setError(e?.message ?? "Failed to load tests/vitals."); }
+    } catch (e: any) {
+      setError(e?.message ?? "Failed to load test/vital fees.");
+    }
   };
   useEffect(() => { void load(); }, []);
+
+  const catalogRows = LAB_TEST_CATALOG.map((item) => {
+    const code = labTariffCode(item.name);
+    const tariff = (tariffs || []).find((t: any) => String(t.code) === code);
+    return {
+      name: item.name,
+      group: item.group,
+      kind: item.group === "Vitals Panel" ? "Vital" : "Test",
+      code,
+      price: tariff ? Number(tariff.unit_price || 0) : null,
+      hasTariff: !!tariff,
+    };
+  });
+
+  // Include any custom lab tariffs not in catalog.
+  const knownCodes = new Set(catalogRows.map((r) => r.code));
+  const extraRows = (tariffs || [])
+    .filter((t: any) => !knownCodes.has(String(t.code)))
+    .map((t: any) => ({
+      name: String(t.label || t.code).trim(),
+      group: "Other",
+      kind: "Test",
+      code: String(t.code),
+      price: Number(t.unit_price || 0),
+      hasTariff: true,
+    }));
+  const rows = [...catalogRows, ...extraRows];
+
   useEffect(() => {
-    const row = (rows || []).find((r: any) => String(r.id) === String(selectedId));
-    if (row) setPrice(String(row.price ?? 0));
-  }, [selectedId, rows]);
-  const filtered = (rows || []).filter((r: any) => !q.trim() || `${r.name} ${r.kind} ${r.test_name || ""}`.toLowerCase().includes(q.toLowerCase()));
-  const selected = (rows || []).find((r: any) => String(r.id) === String(selectedId));
+    const row = rows.find((r) => r.name === selectedName);
+    if (row) setPrice(row.price == null ? "" : String(row.price));
+  }, [selectedName, tariffs]);
+
+  const filtered = rows.filter((r) => !q.trim() || `${r.name} ${r.group} ${r.kind}`.toLowerCase().includes(q.toLowerCase()));
+  const selected = rows.find((r) => r.name === selectedName);
+  const vitalRows = filtered.filter((r) => r.kind === "Vital");
+  const testRows = filtered.filter((r) => r.kind === "Test");
+
+  async function saveFee(e: FormEvent) {
+    e.preventDefault();
+    const name = selectedName.trim();
+    if (!name) { notify("error", "Select a test or vital name."); return; }
+    const n = Number(price);
+    if (!Number.isFinite(n) || n < 0) { notify("error", "Enter a valid price."); return; }
+    setBusy(true);
+    try {
+      await apiPost("/visit-billing/", { action: "tariff", code: labTariffCode(name), label: name, unit_price: n, active: true });
+      notify("success", "Fee saved.");
+      await load();
+    } catch (err: any) {
+      notify("error", err?.message ?? "Failed to save fee.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function renderRows(items: typeof rows, emptyTitle: string) {
+    if (items.length === 0) return <EmptyState title={emptyTitle} description="No matching items." />;
+    return (
+      <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Name</th><th>Group</th><th>Fee</th><th>Bill</th></tr></thead><tbody>
+        {items.map((r) => (
+          <tr key={r.code} className="doctor-prescription-list__row" role="button" tabIndex={0} onClick={() => setSelectedName(r.name)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelectedName(r.name); } }}>
+            <td>{r.name}</td>
+            <td>{r.group}</td>
+            <td>{r.price == null ? <span style={{ color: "#b45309" }}>Not set</span> : tsh(r.price)}</td>
+            <td>{r.hasTariff ? "Own bill/fee" : <span style={{ color: "#64748b" }}>Set fee</span>}</td>
+          </tr>
+        ))}
+      </tbody></table></div>
+    );
+  }
+
   return (
     <div className="admin-workspace">
       <div className="admin-page-header">
-        <div><p className="admin-eyebrow">Admin / Charges</p><h1>Vital / test fees</h1><p>Select a test or vital name and set its price.</p></div>
+        <div><p className="admin-eyebrow">Admin / Charges</p><h1>Test &amp; vital fees</h1><p>Set each test and vital fee. Each fee is connected to its own bill/charge when that test or vital is ordered.</p></div>
         <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
       </div>
       <Card className="admin-table-card">
-        <div className="admin-card-heading"><div><h2>Set price</h2><p>Select test/vital name, then fill price.</p></div></div>
-        <form onSubmit={async (e)=>{ e.preventDefault(); if(!selectedId) { notify("error","Select a test or vital name."); return; } setBusy(true); try { await updateEquipment(Number(selectedId), { price: Number(price||0) }); notify("success","Price saved."); await load(); } catch(err:any){ notify("error", err?.message ?? "Failed to save price."); } finally { setBusy(false); } }} style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"end" }}>
-          <label style={{ minWidth: 260 }}>Name (test/vital)
-            <select className="field__input" value={selectedId} onChange={(e)=>setSelectedId(e.target.value ? Number(e.target.value) : "")} required>
+        <div className="admin-card-heading"><div><h2>Set fee</h2><p>Select a test or vital name, then set its fee (TSh).</p></div></div>
+        <form onSubmit={saveFee} style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"end" }}>
+          <label style={{ minWidth: 280 }}>Test / vital name
+            <select className="field__input" value={selectedName} onChange={(e) => setSelectedName(e.target.value)} required>
               <option value="">Select test/vital...</option>
-              {(rows || []).map((r:any)=> <option key={r.id} value={r.id}>{r.name} ({r.kind})</option>)}
+              <optgroup label="Vitals">
+                {rows.filter((r) => r.kind === "Vital").map((r) => <option key={r.code} value={r.name}>{r.name}</option>)}
+              </optgroup>
+              <optgroup label="Tests">
+                {rows.filter((r) => r.kind === "Test").map((r) => <option key={r.code} value={r.name}>{r.name}</option>)}
+              </optgroup>
             </select>
           </label>
-          <label>Price (TSh)<input className="field__input" type="number" min="0" step="0.01" value={price} onChange={(e)=>setPrice(e.target.value)} required /></label>
-          <button className="admin-primary-button" disabled={busy} type="submit">{busy?"Saving...":"Save price"}</button>
+          <label>Fee (TSh)<input className="field__input" type="number" min="0" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} required /></label>
+          <button className="admin-primary-button" disabled={busy} type="submit">{busy ? "Saving..." : "Save fee"}</button>
         </form>
-        {selected ? <div style={{ marginTop:10, color:"#475569" }}>Selected: <strong>{selected.name}</strong> ({selected.kind}) — current {tsh(selected.price ?? 0)}</div> : null}
+        {selected ? <div style={{ marginTop:10, color:"#475569" }}>Selected: <strong>{selected.name}</strong> ({selected.kind}) — {selected.price == null ? "No fee set" : tsh(selected.price)}. Billed as <code>{selected.code}</code>.</div> : null}
       </Card>
+
       <Card className="admin-table-card">
-        <div className="admin-card-heading"><div><h2>Tests &amp; vitals</h2></div><input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search..." style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10, width: "min(220px,100%)" }} /></div>
-        {error ? <ErrorState message={error} /> : !rows ? <Skeleton lines={4} /> : filtered.length === 0 ? <EmptyState title="No tests/vitals" description="No test or vital equipment found." /> : (
-          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Name</th><th>Type</th><th>Price</th></tr></thead><tbody>
-            {filtered.map((r:any)=>(<tr key={r.id} className="doctor-prescription-list__row" role="button" tabIndex={0} onClick={()=>setSelectedId(r.id)} onKeyDown={(e)=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault(); setSelectedId(r.id);} }}><td>{r.name}</td><td>{r.kind}</td><td>{tsh(r.price ?? 0)}</td></tr>))}
-          </tbody></table></div>
-        )}
+        <div className="admin-card-heading"><div><h2>Vital fees</h2><p>Each vital has its own fee.</p></div><input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search..." style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10, width: "min(220px,100%)" }} /></div>
+        {error ? <ErrorState message={error} /> : !tariffs ? <Skeleton lines={4} /> : renderRows(vitalRows, "No vitals")}
+      </Card>
+
+      <Card className="admin-table-card">
+        <div className="admin-card-heading"><div><h2>Test fees</h2><p>Each test has its own fee.</p></div></div>
+        {error ? <ErrorState message={error} /> : !tariffs ? <Skeleton lines={4} /> : renderRows(testRows, "No tests")}
       </Card>
     </div>
   );
 }
-
