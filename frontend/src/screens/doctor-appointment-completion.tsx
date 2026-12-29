@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Printer, Send, Share2, Download } from "lucide-react";
-import { apiGet, apiPost } from "../api/client";
+import { apiGet, apiPost, http } from "../api/client";
 import { getAppointment } from "../api/appointments";
 import type { Appointment, Envelope } from "../api/types";
 import { Card, ErrorState, Skeleton } from "../components/ui";
@@ -127,40 +127,59 @@ export function DoctorAppointmentCompletionScreen() {
     }
   }
 
-  function shareSummary() {
-    if (!summary) return;
-    const text = `Discharge Summary - Visit #${summary.account?.id}\nPatient: ${patientName(summary)}\nDiagnosis: ${(summary.treatments || []).map((t: any) => t.diagnosis).filter(Boolean).join("; ") || "-"}\nTotal: ${money(summary.account?.total_amount)}\nPaid: ${money(summary.account?.total_paid)}\nBalance: ${money(summary.account?.balance)}`;
-    if (navigator.share) { void navigator.share({ title: "Discharge Summary", text }).catch(() => {}); return; }
-    void navigator.clipboard?.writeText(text);
-    notify("success", "Summary copied.");
+  async function fetchSummaryPdf(): Promise<Blob> {
+    if (!summary?.account?.id) throw new Error("Discharge summary not available.");
+    const res = await http.get(`/visit-billing/discharge-summary/pdf?id=${summary.account.id}`, { responseType: "blob" });
+    return res.data as Blob;
   }
 
-  function downloadSummary() {
-    if (!summary) return;
-    const lines: string[] = [];
-    lines.push(`DISCHARGE SUMMARY - Visit #${summary.account?.id}`);
-    lines.push(`Patient: ${patientName(summary)}`);
-    lines.push(`Date: ${fmtDate(summary.generated_at)}`);
-    lines.push("");
-    lines.push("DIAGNOSIS/TREATMENTS:");
-    for (const t of summary.treatments || []) {
-      lines.push(`- Diagnosis: ${t.diagnosis || "-"}`);
-      if (t.treatment_notes) lines.push(`  Notes: ${t.treatment_notes}`);
-      if (t.doctor_description) lines.push(`  Doctor description: ${t.doctor_description}`);
-      if (t.prescription) lines.push(`  Prescription: ${t.prescription}`);
+  async function shareSummary() {
+    if (!summary?.account?.id) return;
+    try {
+      const blob = await fetchSummaryPdf();
+      const file = new File([blob], `discharge-summary-${summary.account.id}.pdf`, { type: "application/pdf" });
+      if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+        await navigator.share({ title: "Discharge Summary", text: `Discharge summary for visit #${summary.account.id}`, files: [file] });
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      window.open(url, "_blank");
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      notify("success", "PDF opened. Use share from your PDF viewer.");
+    } catch (e: any) {
+      if (e?.name === "AbortError") return;
+      notify("error", e?.message ?? "Could not share PDF.");
     }
-    lines.push("");
-    lines.push("PRESCRIPTIONS:");
-    for (const p of summary.prescriptions || []) lines.push(`- ${p.code || `Prescription #${p.id}`}: ${(p.items || []).map((i: any) => i.name || i.medication).filter(Boolean).join(", ") || "-"}`);
-    lines.push("");
-    lines.push("TESTS/LABS:");
-    for (const l of summary.labs || []) lines.push(`- ${l.test_name}: ${l.result_value || l.status || "-"} ${l.unit || ""}`.trim());
-    const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `discharge-summary-${summary.account?.id}.txt`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+  }
+
+  async function downloadSummary() {
+    if (!summary?.account?.id) return;
+    try {
+      const blob = await fetchSummaryPdf();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `discharge-summary-${summary.account.id}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e: any) {
+      notify("error", e?.message ?? "Could not download PDF.");
+    }
+  }
+
+  async function printSummary() {
+    if (!summary?.account?.id) return;
+    try {
+      const blob = await fetchSummaryPdf();
+      const url = URL.createObjectURL(blob);
+      const win = window.open(url, "_blank");
+      if (!win) { notify("error", "Popup blocked. Allow popups to print PDF."); URL.revokeObjectURL(url); return; }
+      const cleanup = () => URL.revokeObjectURL(url);
+      win.addEventListener("load", () => { try { win.focus(); win.print(); } catch {} });
+      setTimeout(cleanup, 60000);
+    } catch (e: any) {
+      notify("error", e?.message ?? "Could not print PDF.");
+    }
   }
 
   const backTo = appointment?.appointment_type === "HOME_SERVICE" ? "/doctor/home-visit" : "/doctor/appointments";
@@ -298,9 +317,9 @@ export function DoctorAppointmentCompletionScreen() {
           <Card className="admin-table-card">
             <div className="admin-card-heading"><div><h2>Actions</h2><p>Share, print, or complete this appointment.</p></div></div>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <button className="admin-outline-button" type="button" onClick={shareSummary}><Share2 size={15} /> Share</button>
-              <button className="admin-outline-button" type="button" onClick={downloadSummary}><Download size={15} /> Download</button>
-              <button className="admin-outline-button" type="button" onClick={() => window.print()}><Printer size={15} /> Print</button>
+              <button className="admin-outline-button" type="button" onClick={() => void shareSummary()}><Share2 size={15} /> Share PDF</button>
+              <button className="admin-outline-button" type="button" onClick={() => void downloadSummary()}><Download size={15} /> Download PDF</button>
+              <button className="admin-outline-button" type="button" onClick={() => void printSummary()}><Printer size={15} /> Print PDF</button>
               <button className="admin-primary-button" type="button" onClick={() => { notify("success", "Appointment completed."); navigate(backTo); }}><CheckCircle2 size={15} /> Complete appointment</button>
             </div>
           </Card>
