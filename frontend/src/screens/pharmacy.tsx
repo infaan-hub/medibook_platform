@@ -118,7 +118,7 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
             <div className="pharm-dash__hero">
               <div className="pharm-dash__hero-top">
                 <div><p className="pharm-dash__eyebrow">Pharmacy workspace</p><h1 className="pharm-dash__title">Pharmacy overview</h1><p className="pharm-dash__sub">Track stock health, dispensing, billing, and items that need attention.</p></div>
-                <div className="pharm-dash__actions"><Link to="/pharmacy/dispensing" className="pharm-dash__action pharm-dash__action--primary">Dispense <ArrowRight size={15} /></Link><Link to="/pharmacy/inventory" className="pharm-dash__action pharm-dash__action--secondary">Inventory</Link></div>
+                <div className="pharm-dash__actions"><Link to="/pharmacy/inventory" className="pharm-dash__action pharm-dash__action--secondary">Inventory</Link></div>
               </div>
               <div className="pharm-dash__stats">
                 {[
@@ -168,7 +168,7 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
             </div>
 
             <Card className="admin-table-card pharm-dash__panel">
-              <div className="pharm-dash__panel-head"><div><p className="admin-eyebrow" style={{ marginBottom: 6 }}>Recent activity</p><h2 className="pharm-dash__panel-title">Latest dispensing transactions</h2><p className="pharm-dash__panel-sub">Most recent OPD and IPD dispenses.</p></div><Link to="/pharmacy/dispensing" style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "#0f766e", fontWeight: 700, textDecoration: "none", fontSize: 14 }}>Open dispensing <ArrowRight size={15} /></Link></div>
+              <div className="pharm-dash__panel-head"><div><p className="admin-eyebrow" style={{ marginBottom: 6 }}>Recent activity</p><h2 className="pharm-dash__panel-title">Latest dispensing transactions</h2><p className="pharm-dash__panel-sub">Most recent OPD and IPD dispenses.</p></div></div>
               {dispenses.length === 0 ? <EmptyState title="No dispenses yet" description="Dispensing activity will appear here." /> : (<div className="admin-table-wrap"><table className="admin-table pharm-dash__table"><thead><tr><th>Time</th><th>Type</th><th>Patient</th><th>Items</th><th>Amount</th><th>Status</th></tr></thead><tbody>{dispenses.slice(0,8).map((x:any)=>{ const name = x.patient ? ((x.patient.first_name||"")+" "+(x.patient.last_name||"")).trim() || x.patient.username : ("Patient #"+(x.patient_id||"-")); return <tr key={x.id}><td style={{ whiteSpace: "nowrap" }}>{dt(x.dispensed_at)}</td><td><span className={"admin-status-pill "+(x.type==="IPD"?"is-pending":"is-confirmed")}>{x.type}</span></td><td style={{ fontWeight: 600, color: "#0f172a" }}>{name}</td><td style={{ color: "#475569", minWidth: 180 }}>{(x.items||[]).map((it:any)=>(it.medicine?.name||"Medicine")+" x"+it.quantity).join(", ") || "-"}</td><td style={{ fontWeight: 700, color: "#0f172a", whiteSpace: "nowrap" }}>{money(x.bill?.total_amount ?? (x.items||[]).reduce((a:number,it:any)=>a+Number(it.total_price||0),0))}</td><td><span style={{ fontSize: 12, fontWeight: 700, color: (x.bill?.status||x.status)==="paid"?"#166534":"#92400e", background: (x.bill?.status||x.status)==="paid"?"#dcfce7":"#fef3c7", padding: "5px 10px", borderRadius: 999, whiteSpace: "nowrap" }}>{x.bill?.status || x.status || "-"}</span></td></tr>; })}</tbody></table></div>)}
             </Card>
           </div>;
