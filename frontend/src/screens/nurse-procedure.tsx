@@ -182,7 +182,8 @@ export function NurseProcedureRequestScreen() {
       if (!admissionId && !appointmentId) { notify("error", "Select a visit before recording equipment."); return; }
       await pharmacyAction({ action: "confirm_equipment_request", patient_id: patientId, context, admission_id: admissionId ? Number(admissionId) : undefined, appointment_id: appointmentId ? Number(appointmentId) : undefined, notes: "Requested for procedure ("+context+") - patient #" + patientId + (patientName ? " " + patientName : ""), items });
       notify("success", "Equipment request confirmed.");
-      navigate("/nurse/procedure/" + id + window.location.search);
+      const nextUrl = new URLSearchParams(window.location.search).get("next");
+      navigate(nextUrl && nextUrl.startsWith("/") ? nextUrl : ("/nurse/procedure/" + id + window.location.search));
     } catch (e:any) { notify("error", e?.message ?? "Could not confirm equipment request."); }
   };
   return (
