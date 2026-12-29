@@ -62,9 +62,23 @@ export function EquipmentListScreen() {
   }, [filtered]);
 
   return (
-    <div className="admin-workspace">
+    <div className="admin-workspace equip-page">
+      <style>{`
+        .equip-page .admin-page-header{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+        .equip-page .equip-filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+        .equip-page .equip-filters input,.equip-page .equip-filters select{padding:10px 12px;border:1px solid #dbe3ef;border-radius:10px;min-width:0}
+        .equip-page .equip-actions{display:flex;gap:8px;flex-wrap:wrap}
+        @media (max-width: 720px){
+          .equip-page .admin-page-header h1{font-size:28px;line-height:1.2}
+          .equip-page .equip-filters{width:100%}
+          .equip-page .equip-filters input,.equip-page .equip-filters select{flex:1 1 160px;width:100%}
+          .equip-page .admin-primary-button,.equip-page .admin-outline-button{width:100%;justify-content:center}
+          .equip-page .equip-actions{width:100%}
+          .equip-page .equip-actions .admin-outline-button,.equip-page .equip-actions .admin-primary-button{width:100%}
+        }
+      `}</style>
       <div className="admin-page-header">
-        <div><p className="admin-eyebrow">Pharmacy</p><h1>Medi-Equipment (Vital, Test & Procedure supplies)</h1><p>Vital-measurement, test, and medical procedure supplies. Track stock, price and usage.</p></div>
+        <div style={{ minWidth: 0 }}><p className="admin-eyebrow">Pharmacy</p><h1 style={{ marginBottom: 8 }}>Medi-Equipment</h1><p>Vital, test and medical procedure supplies. Track stock, price and usage.</p></div>
         {canManage ? <button className="admin-primary-button" type="button" onClick={() => setShowAdd((v) => !v)}>{showAdd ? "Close" : "Add equipment"}</button> : null}
       </div>
       {error ? <ErrorState message={error} onRetry={() => void load()} /> : null}
@@ -90,9 +104,9 @@ export function EquipmentListScreen() {
       <Card className="admin-table-card">
         <div className="admin-card-heading">
           <div><h2>Vital, test & procedure supplies</h2><p>{filtered.length} item(s)</p></div>
-          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search equipment..." style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10 }} />
-            <select value={kind} onChange={(e) => setKind(e.target.value)} style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10 }}>
+          <div className="equip-filters">
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search equipment..." />
+            <select value={kind} onChange={(e) => setKind(e.target.value)}>
               <option value="all">All</option><option value="vital">Vital</option><option value="test">Test</option><option value="procedure">Procedure</option>
             </select>
           </div>
@@ -186,10 +200,20 @@ export function EquipmentDetailScreen() {
   };
 
   return (
-    <div className="admin-workspace">
+    <div className="admin-workspace equip-page">
+      <style>{`
+        .equip-page .admin-page-header{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+        .equip-page .equip-actions{display:flex;gap:8px;flex-wrap:wrap}
+        .equip-page .equip-info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+        @media (max-width: 720px){
+          .equip-page .admin-page-header h1{font-size:28px;line-height:1.2;word-break:break-word}
+          .equip-page .equip-actions{width:100%}
+          .equip-page .equip-actions .admin-outline-button,.equip-page .equip-actions .admin-primary-button{width:100%;justify-content:center}
+        }
+      `}</style>
       <div className="admin-page-header">
-        <div><p className="admin-eyebrow">Medi-Equipment</p><h1>{row.name}</h1><p>{row.description || "-"}</p></div>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ minWidth: 0 }}><p className="admin-eyebrow">Medi-Equipment</p><h1 style={{ marginBottom: 8, wordBreak: "break-word" }}>{row.name}</h1><p>{row.description || "-"}</p></div>
+        <div className="equip-actions">
           <Link className="admin-outline-button" to={base}>Back to list</Link>
           {canManage ? <button type="button" className="admin-outline-button" style={{ borderColor: "#dc2626", color: "#dc2626" }} onClick={() => void onDelete()}>Delete</button> : null}
         </div>
@@ -197,7 +221,7 @@ export function EquipmentDetailScreen() {
 
       <Card className="admin-table-card">
         <div className="admin-card-heading"><div><h2>Equipment information</h2><p>Kind, test name, price and stock.</p></div></div>
-        <div className="admin-form-grid">
+        <div className="admin-form-grid equip-info-grid">
           <div><b>Name:</b> {row.name}</div>
           <div><b>Kind:</b> {row.kind === "test" ? "Test" : row.kind === "procedure" ? "Procedure" : "Vital"}</div>
           <div><b>Group / test name:</b> {row.test_name || "-"}</div>
