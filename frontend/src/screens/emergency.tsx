@@ -677,6 +677,22 @@ export function PatientEmergencyScreen() {
    DOCTOR - live queue driven by the server state machine
    ===================================================== */
 
+const ADMISSION_REQUESTED_KEY = "medibook.emergency.admissionRequested";
+
+function readRequestedAdmissionIds(): number[] {
+  try {
+    const raw = localStorage.getItem(ADMISSION_REQUESTED_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.map((n) => Number(n)).filter((n) => Number.isFinite(n)) : [];
+  } catch { return []; }
+}
+function saveRequestedAdmissionId(id: number) {
+  try {
+    const ids = Array.from(new Set([...readRequestedAdmissionIds(), id]));
+    localStorage.setItem(ADMISSION_REQUESTED_KEY, JSON.stringify(ids));
+  } catch {}
+}
+
 export function DoctorEmergencyScreen() {
   const { t } = useTranslation();
   const { notify } = useToast();
@@ -685,6 +701,7 @@ export function DoctorEmergencyScreen() {
   const [acting, setActing] = useState<number | null>(null);
   const [rejectingId, setRejectingId] = useState<number | null>(null);
   const [rejectReason, setRejectReason] = useState("");
+  const [requestedAdmissionIds, setRequestedAdmissionIds] = useState<number[]>(() => readRequestedAdmissionIds());
 
   const load = useCallback(() => {
     listEmergencies()
@@ -759,6 +776,7 @@ export function DoctorEmergencyScreen() {
       notify("error", "Patient not found.");
       return;
     }
+    if (requestedAdmissionIds.includes(request.id)) return;
     setActing(request.id);
     try {
       await apiPost("/ipd/admissions", {
@@ -767,9 +785,18 @@ export function DoctorEmergencyScreen() {
         admission_date: request.appointment_date,
         notes: `Emergency admission requested from emergency #${request.id}.`,
       });
+      saveRequestedAdmissionId(request.id);
+      setRequestedAdmissionIds((prev) => Array.from(new Set([...prev, request.id])));
       notify("success", "Admission request sent to reception.");
-    } catch (reason) {
-      notify("error", message(reason));
+    } catch (reason: any) {
+      const msg = message(reason);
+      if (String(msg).toLowerCase().includes("already admitted")) {
+        saveRequestedAdmissionId(request.id);
+        setRequestedAdmissionIds((prev) => Array.from(new Set([...prev, request.id])));
+        notify("success", "Admission already requested.");
+      } else {
+        notify("error", msg);
+      }
     } finally {
       setActing(null);
     }
@@ -921,13 +948,19 @@ export function DoctorEmergencyScreen() {
                           <Stethoscope size={14} /> {t("emergency.treatment")}
                         </Button>
                       </Link>
-                      <Button
-                        variant="secondary"
-                        loading={acting === request.id}
-                        onClick={() => void requestAdmission(request)}
-                      >
-                        <UserIcon size={14} /> Request admission
-                      </Button>
+                      {requestedAdmissionIds.includes(request.id) ? (
+                        <Button variant="secondary" disabled>
+                          <Check size={14} /> Requested
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="secondary"
+                          loading={acting === request.id}
+                          onClick={() => void requestAdmission(request)}
+                        >
+                          <UserIcon size={14} /> Request admission
+                        </Button>
+                      )}
                       <Button
                         loading={acting === request.id}
                         onClick={() => complete(request.id)}
