@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { apiGet, apiPost } from "../api/client";
 import { Card, Button, EmptyState, Skeleton, ErrorState } from "../components/ui";
 import { useToast } from "../state/app-context";
 import { useRealtimeSync } from "../realtime/socket";
 import { downloadPsychotherapyReport, viewPsychotherapyReport } from "../api/reports";
-import { Brain, CalendarClock, Check, ClipboardList, Clock3, Download, FileText, History, UserRound, AlarmClock } from "lucide-react";
+import { ArrowLeft, Brain, CalendarClock, Check, ClipboardList, Clock3, Download, FileText, History, UserRound, AlarmClock } from "lucide-react";
 
 const APPROACHES = ["CBT", "DBT", "ACT", "supportive", "psychodynamic"];
 const FREQUENCIES = ["weekly", "biweekly", "twice_weekly"];

@@ -55,6 +55,7 @@ import {
   Clock3,
   Stethoscope,
   User as UserIcon,
+  ArrowLeft,
 } from "lucide-react";
 
 /* ---------- helpers ---------- */
