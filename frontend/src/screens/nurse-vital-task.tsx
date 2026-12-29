@@ -137,12 +137,18 @@ export function NurseVitalTaskScreen() {
   }
 
   const admissionId = Number(order?.ipd_admission_id || queryAdmissionId || 0) || 0;
+  const patientId = Number(order?.patient || 0) || 0;
+  const appointmentId = Number(order?.appointment || 0) || 0;
   const patientName = order?.patient_name || order?.patient_username || (order?.patient ? `Patient #${order.patient}` : "Patient");
   const contextLabel = admissionId > 0
     ? `IPD admission #${admissionId}`
     : order?.appointment
       ? [appointmentNatureLabel(order?.appointment_type) ?? "Online appointment", order?.appointment_date].filter(Boolean).join(" · ")
       : "Doctor order";
+  const vitalTaskPath = `/nursing/vital-task/${id || ""}${admissionId > 0 ? `?admission=${admissionId}` : ""}`;
+  const procedureRequestUrl = patientId > 0
+    ? `/nurse/procedure/${patientId}/request?context=vital${admissionId > 0 ? `&admission=${admissionId}` : ""}${appointmentId > 0 ? `&appointment=${appointmentId}` : ""}&next=${encodeURIComponent(vitalTaskPath)}`
+    : null;
 
   return (
     <div className="admin-workspace">
@@ -190,10 +196,16 @@ export function NurseVitalTaskScreen() {
             <div className="admin-card-heading">
               <div>
                 <h2>{singleSpecific ? `Record ${order.test_name}` : "Record vitals"}</h2>
-                <p>{singleSpecific ? "Enter the requested measurement only." : "Capture vitals and hand off to doctor."}</p>
+                <p>{singleSpecific ? "Select medical procedure (if used), then enter the requested measurement." : "Select medical procedure (if used), then capture vitals and hand off to doctor."}</p>
               </div>
               <HeartPulse size={19} />
             </div>
+            {procedureRequestUrl && (
+              <div style={{ marginBottom: 12, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                <Link className="admin-outline-button" to={procedureRequestUrl}>Add procedure</Link>
+                <span style={{ color: "#64748b", fontSize: 13 }}>Record equipment/procedure used before measuring (billed as usual).</span>
+              </div>
+            )}
             <form onSubmit={submitVitals}>
               <div className="admin-form-grid">
                 {!singleSpecific && (
