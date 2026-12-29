@@ -186,6 +186,23 @@ export function DoctorAppointmentCompletionScreen() {
 
   if (loading) return <div className="admin-workspace"><Skeleton lines={8} /></div>;
   if (error) return <div className="admin-workspace"><ErrorState message={error} onRetry={() => void load()} /></div>;
+  if ((appointment as any)?.discharge_completed_at) {
+    return (
+      <div className="admin-workspace">
+        <div className="admin-page-header">
+          <div>
+            <p className="admin-eyebrow">Doctor</p>
+            <h1>Appointment completed</h1>
+            <p>This appointment completion has already been finalized.</p>
+          </div>
+          <div className="admin-header-actions">
+            <Link className="admin-outline-button" to={backTo}><ArrowLeft size={16} /> Back</Link>
+          </div>
+        </div>
+        <Card className="admin-table-card"><p style={{ margin: 0, color: "#166534", fontWeight: 600 }}>Completed on {fmtDate((appointment as any).discharge_completed_at)}.</p></Card>
+      </div>
+    );
+  }
 
   return (
     <div className="admin-workspace">
@@ -321,7 +338,19 @@ export function DoctorAppointmentCompletionScreen() {
               <button className="admin-outline-button" type="button" onClick={() => void shareSummary()}><Share2 size={15} /> Share PDF</button>
               <button className="admin-outline-button" type="button" onClick={() => void downloadSummary()}><Download size={15} /> Download PDF</button>
               <button className="admin-outline-button" type="button" onClick={() => void printSummary()}><Printer size={15} /> Print PDF</button>
-              <button className="admin-primary-button" type="button" onClick={() => { notify("success", "Appointment completed."); navigate(backTo); }}><CheckCircle2 size={15} /> Complete appointment</button>
+              <button className="admin-primary-button" type="button" disabled={busy !== null || !!(appointment as any)?.discharge_completed_at} onClick={async () => {
+                if (!appointment?.id) return;
+                setBusy("complete");
+                try {
+                  await apiPost(`/appointments/${appointment.id}/discharge-complete`, {});
+                  notify("success", "Appointment completed.");
+                  navigate(backTo);
+                } catch (e: any) {
+                  notify("error", e?.message ?? "Could not complete appointment.");
+                } finally {
+                  setBusy(null);
+                }
+              }}><CheckCircle2 size={15} /> {busy === "complete" ? "Completing..." : ((appointment as any)?.discharge_completed_at ? "Completed" : "Complete appointment")}</button>
             </div>
           </Card>
         </>

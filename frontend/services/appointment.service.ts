@@ -9,6 +9,7 @@
  */
 import { Prisma } from "@prisma/client";
 import { ApiError, conflict, forbidden, notFound, badRequest, ValidationError } from "@/lib/errors";
+import { prisma } from "@/lib/db";
 import { combineDateTime, normalizeTime, todayIso } from "@/lib/dates";
 import { appointmentDto } from "@/lib/serializers";
 import { broadcastAppointmentEvent, broadcastAvailabilityUpdated, notify, pushRaw } from "@/lib/notify";
@@ -483,7 +484,7 @@ const NOTIFY_MESSAGE: Record<string, string> = {
   rejected: "Appointment rejected. Please choose another time and book again.",
 };
 
-export const isKnownAction = (action: string): boolean => action in ACTION_MAP;
+export const isKnownAction = (action: string): boolean => action in ACTION_MAP || action === "discharge-complete";
 
 /**
  * POST /api/appointments/{id}/{confirm,complete,cancel,reject}/ -
@@ -506,6 +507,20 @@ export async function runAction(
   action: string,
   body: unknown
 ) {
+  if (action === "discharge-complete") {
+    const appointment = await appointments.findAppointmentById(id);
+    if (!appointment) throw notFound();
+    if (appointment.appointment_type === "EMERGENCY") throw forbidden("Not supported for emergency.");
+    const role = user.role;
+    const isAdmin = role === "admin" || user.is_superuser;
+    const ownDoctor = await ownDoctorId(user);
+    const isOwnerDoctor = role === "doctor" && ownDoctor === appointment.doctor_id;
+    if (!isOwnerDoctor && !isAdmin) throw forbidden("You do not have permission to complete this appointment.");
+    if (appointment.status !== "done") throw conflict("Appointment must be done before completion.");
+    await prisma.appointment.update({ where: { id }, data: { discharge_completed_at: new Date() } });
+    const refreshed = await appointments.findAppointmentById(id);
+    return { appointment: refreshed ?? appointment, message: "Appointment completion saved." };
+  }
   const config = ACTION_MAP[action];
   if (!config) throw notFound();
 

@@ -514,6 +514,7 @@ export function appointmentDto(
     /** Waiting-room state (phase 11) — null until the patient checks in. */
     checked_in_at: iso(appointment.checked_in_at),
     consultation_started_at: iso(appointment.consultation_started_at),
+    discharge_completed_at: iso((appointment as any).discharge_completed_at),
     appointment_type: appointment.appointment_type,
     ...(appointment.appointment_type === "HOME_SERVICE" ? {
       home_service_latitude: appointment.home_service_latitude,

@@ -203,6 +203,8 @@ export interface Appointment {
   /** Waiting-room state (phase 11) - null until the patient checks in. */
   checked_in_at?: string | null;
   consultation_started_at?: string | null;
+  /** Set when doctor completes the post-visit discharge/completion workflow. */
+  discharge_completed_at?: string | null;
 }
 
 /** POST/GET /api/emergency/ rows (emergencyAppointmentDto). */
