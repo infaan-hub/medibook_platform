@@ -4,7 +4,7 @@ import { apiGet } from "../api/client";
 import { formatTsh } from "../components/VisitReceipts";
 import { billingList } from "../lib/visit-billing-view";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
-import { Receipt } from "lucide-react";
+import { ArrowLeft, Receipt } from "lucide-react";
 
 type Category = "all" | "medicine" | "procedure";
 

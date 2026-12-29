@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import { useSession, useToast } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
 import { addEquipmentStock, createEquipment, deleteEquipment, getEquipment, listEquipment, recordEquipmentUsage, updateEquipment } from "../api/equipment";
@@ -85,7 +86,10 @@ export function EquipmentListScreen() {
       `}</style>
       <div className="admin-page-header">
         <div style={{ minWidth: 0 }}><p className="admin-eyebrow">Pharmacy</p><h1 style={{ marginBottom: 8 }}>Medi-Equipment</h1><p>Vital, test and medical procedure supplies. Track stock, price and usage.</p></div>
-        {canManage ? <button className="admin-primary-button" type="button" onClick={() => setShowAdd((v) => !v)}>{showAdd ? "Close" : "Add equipment"}</button> : null}
+        <div className="admin-header-actions">
+          <Link className="admin-outline-button" to={user?.role === "admin" ? "/admin" : user?.role === "nurse" ? "/nurse/dashboard" : user?.role === "doctor" ? "/doctor/dashboard" : "/pharmacy/dashboard"}><ArrowLeft size={16} /> Back to dashboard</Link>
+          {canManage ? <button className="admin-primary-button" type="button" onClick={() => setShowAdd((v) => !v)}>{showAdd ? "Close" : "Add equipment"}</button> : null}
+        </div>
       </div>
       {error ? <ErrorState message={error} onRetry={() => void load()} /> : null}
 

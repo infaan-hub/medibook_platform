@@ -1,6 +1,6 @@
 ﻿import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
-import { AlertTriangle, ArrowRight, Boxes, CalendarClock, ClipboardList, PackageCheck, Pill, ReceiptText, TrendingUp, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Boxes, CalendarClock, ClipboardList, PackageCheck, Pill, ReceiptText, TrendingUp, Wallet } from "lucide-react";
 import { useToast, useSession } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
 import { expiryReport, getBillDetail, listBills, listDispenses, listInventory, listMedicines, listPharmacyPrescriptions, payBill, pharmacyAction, pharmacyAudit, pharmacyDashboard, pharmacyReports, saveBatch } from "../api/pharmacy";
@@ -83,7 +83,14 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
   const subtitleMap:any = { dashboard:"Daily pharmacy overview.", catalogue:"All registered medicines.", inventory:"Quantities, batches and locations.", "inventory-new":"Add or update a stock batch.", prescriptions:"OPD and IPD prescriptions.", expiry:"Expiring and expired medicines.", billing:"Medicine charges and payments.", "billing-opd":"Outpatient billing (OPD) only.", reports:"Stock, dispensing and financial reports.", audit:"Track pharmacy transactions." };
 
   return <div className="admin-workspace">
-    <div className="admin-page-header"><div><p className="admin-eyebrow">Pharmacy</p><h1>{titleMap[section] || "Pharmacy"}</h1><p>{subtitleMap[section] || ""}</p></div></div>
+    {section !== "dashboard" ? (
+      <div className="admin-page-header">
+        <div><p className="admin-eyebrow">Pharmacy</p><h1>{titleMap[section] || "Pharmacy"}</h1><p>{subtitleMap[section] || ""}</p></div>
+        <div className="admin-header-actions">
+          <Link to="/pharmacy/dashboard" className="admin-outline-button"><ArrowLeft size={16} /> Back to dashboard</Link>
+        </div>
+      </div>
+    ) : null}
     {error && <ErrorState message={error} onRetry={() => void load()} />}
     {loading ? <Skeleton lines={8} /> : <>
       {section === "dashboard" && <>
