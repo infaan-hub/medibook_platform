@@ -659,7 +659,7 @@ export async function dischargeSummary(actor: AuthUser, id: number) {
 
 
 export async function closeVisitBill(actor: AuthUser, id: number) {
-  if (!cashierRoles.includes(actor.role)) throw forbidden();
+  if (!cashierRoles.includes(actor.role) && actor.role !== "coordinator") throw forbidden();
   await syncBedCharges(id);
   await syncPendingLabChargePrices(id);
   const snapshot = await prisma.visitAccount.findUnique({ where: { id }, include: ledgerIncludes });

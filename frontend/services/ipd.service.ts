@@ -449,18 +449,29 @@ export async function updateAdmission(actor: AuthUser, id: number, body: any) {
   }
   // Discharge checks this admission's financial account only.
   if (data.status === "discharged") {
-    const account0 = await prisma.visitAccount.findUnique({ where: { admission_id: id }, select: { id: true, status: true } });
-    if (account0) await syncBedCharges(account0.id).catch(() => {});
     const account = await prisma.visitAccount.findUnique({ where: { admission_id: id }, include: { charges: true, payments: { include: { allocations: true } } } });
     if (account) {
-      const total = (account.charges || []).reduce((sum: number, c: any) => sum + Number(c.quantity || 0) * Number(c.unit_price ?? 0), 0);
-      const allocated = (account.payments || []).flatMap((p: any) => p.allocations || []).reduce((sum: number, a: any) => sum + Number(a.amount || 0), 0);
-      const pending = (account.charges || []).filter((c: any) => c.unit_price == null).length;
+      if (account.status !== "closed") {
+        try {
+          await closeVisitBill(actor, account.id);
+        } catch (e: any) {
+          const msg = String(e?.message || "");
+          if (msg.toLowerCase().includes("unpriced") || msg.toLowerCase().includes("pending")) {
+            throw badRequest("Settle all admission charges before discharge (some charges are not priced).");
+          }
+          if (msg.toLowerCase().includes("outstanding") || msg.toLowerCase().includes("balance") || msg.toLowerCase().includes("payment")) {
+            throw badRequest("Settle all admission charges before discharge (payment is incomplete).");
+          }
+          throw badRequest(msg || "Settle and close the admission bill before discharge.");
+        }
+      }
+      const refreshed = await prisma.visitAccount.findUnique({ where: { admission_id: id }, include: { charges: true, payments: { include: { allocations: true } } } });
+      const finalAccount = refreshed || account;
+      const total = (finalAccount.charges || []).reduce((sum: number, c: any) => sum + Number(c.quantity || 0) * Number(c.unit_price ?? 0), 0);
+      const allocated = (finalAccount.payments || []).flatMap((p: any) => p.allocations || []).reduce((sum: number, a: any) => sum + Number(a.amount || 0), 0);
+      const pending = (finalAccount.charges || []).filter((c: any) => c.unit_price == null).length;
       if (pending > 0) throw badRequest("Settle all admission charges before discharge (some charges are not priced).");
       if (allocated < total) throw badRequest("Settle all admission charges before discharge (payment is incomplete).");
-      if (account.status !== "closed") {
-        await prisma.visitAccount.update({ where: { id: account.id }, data: { status: "closed", closed_at: new Date() } });
-      }
     } else {
       const [unpaid, pendingLab] = await Promise.all([
         prisma.pharmacyBill.findMany({ where: { dispense: { admission_id: id }, status: { not: "paid" } }, select: { id: true } }),
