@@ -2198,7 +2198,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
 
           {/* Lab orders - tests ordered and results recorded (phase 3). */}
           <LabOrdersCard
-            orders={labOrders}
+            orders={(!isIpd && contextAppointmentId !== null) ? labOrders.filter((o) => o.appointment === contextAppointmentId) : labOrders}
             loading={labsLoading}
             showForm={showLabForm}
             form={labForm}
