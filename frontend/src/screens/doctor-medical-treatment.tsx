@@ -1033,7 +1033,7 @@ function TxRecord({
   }
 
   return (
-    <Card className="treat-record">
+    <Card className={`treat-record${isCurrent ? " treat-record--current" : ""}`}>
       <div className="treat-rec-hdr">
         <div className="treat-rec-title">
           <Stethoscope size={16} />
