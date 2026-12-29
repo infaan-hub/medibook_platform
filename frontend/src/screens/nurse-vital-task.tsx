@@ -6,7 +6,41 @@ import { Card, ErrorState, Skeleton, TextField } from "../components/ui";
 import { collectLabSample } from "../api/ipd";
 import { getLabOrder } from "../api/lab-orders";
 import { createVital } from "../api/vitals";
-import { appointmentNatureLabel, isVitalsPanelTest } from "../lib/lab-orders";
+import { appointmentNatureLabel, isVitalsPanelTest, vitalsTestHint } from "../lib/lab-orders";
+
+type VitalKey = "systolic_bp" | "diastolic_bp" | "pulse_bpm" | "temperature_c" | "spo2_percent" | "weight_kg" | "height_cm" | "glucose_mg_dl";
+
+const FIELD_BY_PREFIX: Record<string, VitalKey> = {
+  systolic: "systolic_bp",
+  diastolic: "diastolic_bp",
+  pulse: "pulse_bpm",
+  temperature: "temperature_c",
+  spo2: "spo2_percent",
+  "spo₂": "spo2_percent",
+  glucose: "glucose_mg_dl",
+  weight: "weight_kg",
+  height: "height_cm",
+};
+
+const FIELD_META: Record<VitalKey, { id: string; label: string; placeholder: string }> = {
+  systolic_bp: { id: "sbp", label: "Systolic BP (mmHg)", placeholder: "e.g. 118" },
+  diastolic_bp: { id: "dbp", label: "Diastolic BP (mmHg)", placeholder: "e.g. 78" },
+  pulse_bpm: { id: "pulse", label: "Pulse (bpm)", placeholder: "e.g. 72" },
+  temperature_c: { id: "temp", label: "Temperature (°C)", placeholder: "e.g. 36.8" },
+  spo2_percent: { id: "spo2", label: "SpO2 (%)", placeholder: "e.g. 98" },
+  weight_kg: { id: "wt", label: "Weight (kg)", placeholder: "e.g. 70.5" },
+  height_cm: { id: "ht", label: "Height (cm)", placeholder: "e.g. 172" },
+  glucose_mg_dl: { id: "glu", label: "Glucose (mg/dL)", placeholder: "e.g. 95" },
+};
+
+const ALL_VITAL_KEYS: VitalKey[] = ["systolic_bp", "diastolic_bp", "pulse_bpm", "temperature_c", "spo2_percent", "weight_kg", "height_cm", "glucose_mg_dl"];
+
+function fieldsForTest(testName: string): VitalKey[] {
+  const hint = vitalsTestHint(testName);
+  if (!hint) return ALL_VITAL_KEYS;
+  const key = FIELD_BY_PREFIX[hint.prefix];
+  return key ? [key] : ALL_VITAL_KEYS;
+}
 
 export function NurseVitalTaskScreen() {
   const { id } = useParams();
@@ -60,35 +94,43 @@ export function NurseVitalTaskScreen() {
 
   function num(v: string) { return v === "" ? undefined : Number(v); }
 
+  const activeFields = fieldsForTest(String(order?.test_name ?? ""));
+  const singleSpecific = activeFields.length === 1;
+
   async function submitVitals(e: FormEvent) {
     e.preventDefault();
     const patientId = Number(order?.patient ?? 0) || undefined;
     if (!patientId) { notify("error", "Patient not found for this vital order."); return; }
     const admissionId = Number(order?.ipd_admission_id || queryAdmissionId || 0) || 0;
     const appointmentId = Number(order?.appointment || 0) || null;
+    const missing = activeFields.filter((k) => form[k] === "");
+    if (missing.length > 0) {
+      notify("error", `Enter ${FIELD_META[missing[0]].label} before saving.`);
+      return;
+    }
     setSaving(true);
     try {
       await createVital({
         patient: patientId,
         appointment: appointmentId,
         ipd_admission: admissionId > 0 ? admissionId : null,
-        systolic_bp: num(form.systolic_bp),
-        diastolic_bp: num(form.diastolic_bp),
-        pulse_bpm: num(form.pulse_bpm),
-        temperature_c: num(form.temperature_c),
-        spo2_percent: num(form.spo2_percent),
-        weight_kg: num(form.weight_kg),
-        height_cm: num(form.height_cm),
-        glucose_mg_dl: num(form.glucose_mg_dl),
-        notes: [form.chief_complaint ? `Chief complaint: ${form.chief_complaint}` : "", form.triage_priority ? `Triage: ${form.triage_priority}` : "", order?.test_name ? `Doctor order: ${order.test_name}` : "", form.notes].filter(Boolean).join(" | "),
+        systolic_bp: activeFields.includes("systolic_bp") ? num(form.systolic_bp) : undefined,
+        diastolic_bp: activeFields.includes("diastolic_bp") ? num(form.diastolic_bp) : undefined,
+        pulse_bpm: activeFields.includes("pulse_bpm") ? num(form.pulse_bpm) : undefined,
+        temperature_c: activeFields.includes("temperature_c") ? num(form.temperature_c) : undefined,
+        spo2_percent: activeFields.includes("spo2_percent") ? num(form.spo2_percent) : undefined,
+        weight_kg: activeFields.includes("weight_kg") ? num(form.weight_kg) : undefined,
+        height_cm: activeFields.includes("height_cm") ? num(form.height_cm) : undefined,
+        glucose_mg_dl: activeFields.includes("glucose_mg_dl") ? num(form.glucose_mg_dl) : undefined,
+        notes: [form.chief_complaint ? `Chief complaint: ${form.chief_complaint}` : "", form.triage_priority && !singleSpecific ? `Triage: ${form.triage_priority}` : "", order?.test_name ? `Doctor order: ${order.test_name}` : "", form.notes].filter(Boolean).join(" | "),
       });
       if (order?.id && order?.sample_status !== "collected" && order?.status !== "resulted") {
         await collectLabSample(order.id, "collected").catch(() => {});
       }
-      notify("success", "Vitals saved and handed off to doctor.");
+      notify("success", "Vital saved and handed off to doctor.");
       navigate("/nurse/tasks");
     } catch (err: any) {
-      notify("error", err?.message ?? "Could not save vitals.");
+      notify("error", err?.message ?? "Could not save vital.");
     } finally {
       setSaving(false);
     }
@@ -108,7 +150,7 @@ export function NurseVitalTaskScreen() {
         <div>
           <p className="admin-eyebrow">Nurse</p>
           <h1>Vital task</h1>
-          <p>Record doctor-ordered vitals and hand off to doctor.</p>
+          <p>Record the doctor-ordered vital and hand off to doctor.</p>
         </div>
         <div className="admin-header-actions">
           <Link className="admin-outline-button" to="/nurse/tasks"><ArrowLeft size={16} /> Back to tasks</Link>
@@ -128,7 +170,7 @@ export function NurseVitalTaskScreen() {
             </div>
             <div className="admin-table-wrap">
               <table className="admin-table">
-                <thead><tr><th>Test</th><th>Patient</th><th>Status</th><th>Ordered</th></tr></thead>
+                <thead><tr><th>Requested vital</th><th>Patient</th><th>Status</th><th>Ordered</th></tr></thead>
                 <tbody>
                   <tr>
                     <td>{order.test_name}</td>
@@ -145,27 +187,42 @@ export function NurseVitalTaskScreen() {
           </Card>
 
           <Card className="admin-chart-card">
-            <div className="admin-card-heading"><div><h2>Record vitals</h2><p>Capture vitals and hand off to doctor.</p></div><HeartPulse size={19} /></div>
+            <div className="admin-card-heading">
+              <div>
+                <h2>{singleSpecific ? `Record ${order.test_name}` : "Record vitals"}</h2>
+                <p>{singleSpecific ? "Enter the requested measurement only." : "Capture vitals and hand off to doctor."}</p>
+              </div>
+              <HeartPulse size={19} />
+            </div>
             <form onSubmit={submitVitals}>
               <div className="admin-form-grid">
-                <label className="admin-field"><span>Triage priority</span>
-                  <select value={form.triage_priority} onChange={(e) => setForm({ ...form, triage_priority: e.target.value })}>
-                    <option value="normal">Normal</option><option value="urgent">Urgent</option><option value="emergency">Emergency</option>
-                  </select>
-                </label>
-                <TextField id="chief_complaint" label="Chief complaint" value={form.chief_complaint} onChange={(e) => setForm({ ...form, chief_complaint: e.target.value })} />
-                <TextField id="sbp" label="Systolic BP" value={form.systolic_bp} onChange={(e) => setForm({ ...form, systolic_bp: e.target.value })} />
-                <TextField id="dbp" label="Diastolic BP" value={form.diastolic_bp} onChange={(e) => setForm({ ...form, diastolic_bp: e.target.value })} />
-                <TextField id="pulse" label="Pulse (bpm)" value={form.pulse_bpm} onChange={(e) => setForm({ ...form, pulse_bpm: e.target.value })} />
-                <TextField id="temp" label="Temperature (C)" value={form.temperature_c} onChange={(e) => setForm({ ...form, temperature_c: e.target.value })} />
-                <TextField id="spo2" label="SpO2 (%)" value={form.spo2_percent} onChange={(e) => setForm({ ...form, spo2_percent: e.target.value })} />
-                <TextField id="wt" label="Weight (kg)" value={form.weight_kg} onChange={(e) => setForm({ ...form, weight_kg: e.target.value })} />
-                <TextField id="ht" label="Height (cm)" value={form.height_cm} onChange={(e) => setForm({ ...form, height_cm: e.target.value })} />
-                <TextField id="glu" label="Glucose (mg/dL)" value={form.glucose_mg_dl} onChange={(e) => setForm({ ...form, glucose_mg_dl: e.target.value })} />
+                {!singleSpecific && (
+                  <label className="admin-field"><span>Triage priority</span>
+                    <select value={form.triage_priority} onChange={(e) => setForm({ ...form, triage_priority: e.target.value })}>
+                      <option value="normal">Normal</option><option value="urgent">Urgent</option><option value="emergency">Emergency</option>
+                    </select>
+                  </label>
+                )}
+                {!singleSpecific && (
+                  <TextField id="chief_complaint" label="Chief complaint" value={form.chief_complaint} onChange={(e) => setForm({ ...form, chief_complaint: e.target.value })} />
+                )}
+                {activeFields.map((key) => {
+                  const meta = FIELD_META[key];
+                  return (
+                    <TextField
+                      key={key}
+                      id={meta.id}
+                      label={meta.label}
+                      value={form[key]}
+                      onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+                      placeholder={meta.placeholder}
+                    />
+                  );
+                })}
                 <TextField id="vnotes" label="Nurse notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
               </div>
               <div style={{ marginTop: 12 }}>
-                <button className="admin-primary-button" type="submit" disabled={saving}>{saving ? "Saving..." : "Save vitals / handoff to doctor"}</button>
+                <button className="admin-primary-button" type="submit" disabled={saving}>{saving ? "Saving..." : "Save vital / handoff to doctor"}</button>
               </div>
             </form>
           </Card>
