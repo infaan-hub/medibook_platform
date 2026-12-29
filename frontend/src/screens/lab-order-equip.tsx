@@ -73,7 +73,7 @@ export function LabOrderEquipScreen() {
           <p>{order ? `${order.test_name || "Lab order"} · ${order.patient_name || "Patient"}` : "Select equipment for this lab test."}</p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <Link className="admin-outline-button" to={`/lab/orders/${orderId}`}>Back to order</Link>
+          <Link className="treat-back-btn" to={`/lab/orders/${orderId}`}>Back to order</Link>
         </div>
       </div>
 

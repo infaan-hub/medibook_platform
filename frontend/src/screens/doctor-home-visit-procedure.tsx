@@ -75,7 +75,7 @@ export function DoctorHomeVisitProcedureScreen() {
           <p>Select equipment used for this home-visit appointment. The procedure bill is connected to the visit bill summary.</p>
         </div>
         <div className="admin-header-actions">
-          <Link className="admin-outline-button" to="/doctor/home-visit">Back</Link>
+          <Link className="treat-back-btn" to="/doctor/home-visit">Back</Link>
         </div>
       </div>
 

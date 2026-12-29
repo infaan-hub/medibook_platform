@@ -121,15 +121,14 @@ export function ReceptionPharmacyBillingScreen({ category = "all" }: { category?
     <div className="admin-workspace">
       <div className="admin-page-header">
         <div>
-          <p className="admin-eyebrow">Reception</p>
+          <p className="admin-eyebrow">{window.location.pathname.startsWith("/pharmacy") ? "Pharmacy" : window.location.pathname.startsWith("/admin") ? "Admin" : "Reception"}</p>
           <h1>{title}</h1>
           <p>{description}</p>
         </div>
-        {category === "all" ? (
-          <div className="admin-header-actions">
-            <Link className="admin-outline-button" to="/billing/visits">Visit billing</Link>
-          </div>
-        ) : null}
+        <div className="admin-header-actions">
+          <Link className="treat-back-btn" to={window.location.pathname.startsWith("/pharmacy") ? "/pharmacy/dashboard" : window.location.pathname.startsWith("/admin") ? "/admin" : "/reception/dashboard"}><ArrowLeft size={16} /> Back to dashboard</Link>
+          {category === "all" ? <Link className="admin-outline-button" to="/billing/visits">Visit billing</Link> : null}
+        </div>
       </div>
 
       <Card className="admin-table-card">

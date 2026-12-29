@@ -129,7 +129,7 @@ export function ReceptionIpdScreen() {
           <p>All patients currently admitted to IPD.</p>
         </div>
         <div className="admin-header-actions">
-          <Link className="admin-outline-button" to={user?.role === "nurse" ? "/nurse/dashboard" : user?.role === "doctor" ? "/doctor/dashboard" : "/reception/dashboard"}><ArrowLeft size={16} /> Back to dashboard</Link>
+          <Link className="treat-back-btn" to={user?.role === "nurse" ? "/nurse/dashboard" : user?.role === "doctor" ? "/doctor/dashboard" : "/reception/dashboard"}><ArrowLeft size={16} /> Back to dashboard</Link>
           {canManage ? <Link to="/ipd/admission" className="admin-primary-button"><ClipboardPlus size={16} /> Request admission</Link> : null}
         </div>
       </div>
@@ -295,7 +295,7 @@ export function IpdAdmissionListScreen() {
           <p>Patients not currently admitted. Select a patient to admit, or register a new patient.</p>
         </div>
         <div className="admin-header-actions">
-          <Link className="admin-outline-button" to="/reception/ipd"><ArrowLeft size={16} /> Back to IPD</Link>
+          <Link className="treat-back-btn" to="/reception/ipd"><ArrowLeft size={16} /> Back to IPD</Link>
           <Link to="/ipd/admission/patient-new" className="admin-primary-button"><UserPlus size={16} /> Register IPD patient</Link>
         </div>
       </div>
@@ -442,7 +442,7 @@ export function IpdAdmitFormScreen() {
           <p>Confirm patient details and fill admission information.</p>
         </div>
         <div className="admin-header-actions">
-          <Link to="/ipd/admission" className="admin-outline-button"><ArrowLeft size={16} /> Back to patient list</Link>
+          <Link to="/ipd/admission" className="treat-back-btn"><ArrowLeft size={16} /> Back to patient list</Link>
         </div>
       </div>
       {error && <ErrorState message={error} />}
@@ -549,7 +549,7 @@ export function IpdPatientNewScreen() {
           <p>Register a new patient and admit them to IPD.</p>
         </div>
         <div className="admin-header-actions">
-          <Link to="/ipd/admission" className="admin-outline-button"><ArrowLeft size={16} /> Back to patient list</Link>
+          <Link to="/ipd/admission" className="treat-back-btn"><ArrowLeft size={16} /> Back to patient list</Link>
         </div>
       </div>
 

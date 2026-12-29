@@ -125,7 +125,7 @@ export function NurseTasksScreen() {
   const doneTreatments = treatmentTasks.filter(t => t.completed && ((t.created_at ? new Date(t.created_at).getTime() : 0) >= since24h));
 
   return <div className="admin-workspace">
-    <div className="admin-page-header"><div><p className="admin-eyebrow">Nurse</p><h1>Nurse Tasks / Worklist</h1><p>Track pending nursing tasks and vital orders.</p></div><div className="admin-header-actions"><Link className="admin-outline-button" to="/nurse/dashboard"><ArrowLeft size={16} /> Back to dashboard</Link></div></div>
+    <div className="admin-page-header"><div><p className="admin-eyebrow">Nurse</p><h1>Nurse Tasks / Worklist</h1><p>Track pending nursing tasks and vital orders.</p></div><div className="admin-header-actions"><Link className="treat-back-btn" to="/nurse/dashboard"><ArrowLeft size={16} /> Back to dashboard</Link></div></div>
     {error && <ErrorState message={error} onRetry={() => void load()} />}
     {loading ? <Skeleton lines={6} /> : <>
       <Card className="admin-chart-card" style={{ marginBottom: 16 }}>

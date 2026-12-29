@@ -257,7 +257,7 @@ export function LabOrderDetailScreen() {
           onRetry={validId ? () => { setLoading(true); void load(true); } : undefined}
         />
         <div>
-          <Link to={ordersPath} className="admin-outline-button">
+          <Link to={ordersPath} className="treat-back-btn">
             <ArrowLeft size={16} /> Back to orders
           </Link>
         </div>
@@ -701,7 +701,7 @@ export function LabOrderDetailScreen() {
                     </button>
                     <button
                       type="button"
-                      className="admin-outline-button"
+                      className="treat-back-btn"
                       disabled={saving !== null}
                       onClick={() => setConfirming(false)}
                     >

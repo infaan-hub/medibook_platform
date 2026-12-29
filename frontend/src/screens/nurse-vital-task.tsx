@@ -159,7 +159,7 @@ export function NurseVitalTaskScreen() {
           <p>Record the doctor-ordered vital and hand off to doctor.</p>
         </div>
         <div className="admin-header-actions">
-          <Link className="admin-outline-button" to="/nurse/tasks"><ArrowLeft size={16} /> Back to tasks</Link>
+          <Link className="treat-back-btn" to="/nurse/tasks"><ArrowLeft size={16} /> Back to tasks</Link>
         </div>
       </div>
 

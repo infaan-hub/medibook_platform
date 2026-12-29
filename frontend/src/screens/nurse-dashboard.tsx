@@ -142,7 +142,7 @@ export function NurseDashboardScreen({ section = "dashboard" }: { section?: "das
         <p>{subtitle}</p>
       </div>
       <div className="admin-header-actions">
-        {section !== "dashboard" ? <Link to="/nurse/dashboard" className="admin-outline-button"><ArrowLeft size={16} /> Back to dashboard</Link> : null}
+        {section !== "dashboard" ? <Link to="/nurse/dashboard" className="treat-back-btn"><ArrowLeft size={16} /> Back to dashboard</Link> : null}
       </div>
 
     </div>

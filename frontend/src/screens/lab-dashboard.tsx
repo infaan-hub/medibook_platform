@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
   Activity,
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   CalendarDays,
   CheckCircle2,
@@ -334,7 +335,11 @@ export function LabDashboardScreen({ section = "dashboard" }: { section?: "dashb
         <h1>{title}</h1>
         <p>{subtitle}</p>
       </div>
-      <div className="admin-header-actions" />
+      <div className="admin-header-actions">
+        {section !== "dashboard" ? (
+          <Link className="treat-back-btn" to={window.location.pathname.startsWith("/coordinator") ? "/coordinator/dashboard" : window.location.pathname.startsWith("/admin") ? "/admin" : "/lab/dashboard"}><ArrowLeft size={16} /> Back to dashboard</Link>
+        ) : null}
+      </div>
     </div>
 
     {error && <ErrorState message={error} onRetry={() => void load()} />}

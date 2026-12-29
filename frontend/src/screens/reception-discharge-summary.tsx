@@ -179,7 +179,7 @@ export function ReceptionDischargeSummaryScreen() {
           <p>Full visit summary for the patient. Print, download, or share.</p>
         </div>
         <div className="admin-header-actions" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <Link className="admin-outline-button" to={`/billing/visits/${a.id}`}>Back to bill</Link>
+          <Link className="treat-back-btn" to={`/billing/visits/${a.id}`}>Back to bill</Link>
           <button className="admin-outline-button" type="button" onClick={onShare}>Share</button>
           <button className="admin-outline-button" type="button" onClick={onDownload}>Download</button>
           <button className="admin-primary-button" type="button" onClick={onPrint}>Print / Save PDF</button>

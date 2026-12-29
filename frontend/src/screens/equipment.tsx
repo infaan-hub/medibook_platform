@@ -87,7 +87,7 @@ export function EquipmentListScreen() {
       <div className="admin-page-header">
         <div style={{ minWidth: 0 }}><p className="admin-eyebrow">Pharmacy</p><h1 style={{ marginBottom: 8 }}>Medi-Equipment</h1><p>Vital, test and medical procedure supplies. Track stock, price and usage.</p></div>
         <div className="admin-header-actions">
-          <Link className="admin-outline-button" to={user?.role === "admin" ? "/admin" : user?.role === "nurse" ? "/nurse/dashboard" : user?.role === "doctor" ? "/doctor/dashboard" : "/pharmacy/dashboard"}><ArrowLeft size={16} /> Back to dashboard</Link>
+          <Link className="treat-back-btn" to={user?.role === "admin" ? "/admin" : user?.role === "nurse" ? "/nurse/dashboard" : user?.role === "doctor" ? "/doctor/dashboard" : "/pharmacy/dashboard"}><ArrowLeft size={16} /> Back to dashboard</Link>
           {canManage ? <button className="admin-primary-button" type="button" onClick={() => setShowAdd((v) => !v)}>{showAdd ? "Close" : "Add equipment"}</button> : null}
         </div>
       </div>
@@ -224,7 +224,7 @@ export function EquipmentDetailScreen() {
       <div className="admin-page-header">
         <div style={{ minWidth: 0 }}><p className="admin-eyebrow">Medi-Equipment</p><h1 style={{ marginBottom: 8, wordBreak: "break-word" }}>{row.name}</h1><p>{row.description || "-"}</p></div>
         <div className="equip-actions">
-          <Link className="admin-outline-button" to={base}>Back to list</Link>
+          <Link className="treat-back-btn" to={base}>Back to list</Link>
           {canManage ? <button type="button" className="admin-outline-button" style={{ borderColor: "#dc2626", color: "#dc2626" }} onClick={() => void onDelete()}>Delete</button> : null}
         </div>
       </div>

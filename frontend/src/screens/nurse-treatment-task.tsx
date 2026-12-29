@@ -105,7 +105,7 @@ export function NurseTreatmentAssessScreen() {
         <h1>Patient intake / assessment</h1>
         <p>Complete assessment for treatment #{treatmentId}.</p>
       </div>
-      <Link to={`/nurse/treatment-tasks/${treatmentId}?admission=${admissionId || task?.admission_id || ""}`} className="admin-outline-button"><ArrowLeft size={16} /> Back</Link>
+      <Link to={`/nurse/treatment-tasks/${treatmentId}?admission=${admissionId || task?.admission_id || ""}`} className="treat-back-btn"><ArrowLeft size={16} /> Back</Link>
     </div>
 
     <Card className="admin-chart-card">

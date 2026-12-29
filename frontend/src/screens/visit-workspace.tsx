@@ -24,7 +24,7 @@ export function AppointmentCheckInScreen() {
           <p>Patients whose consultation has started and appointment is not done (OPD/IPD/follow-up).</p>
         </div>
         <div className="admin-header-actions">
-          <Link className="admin-outline-button" to={window.location.pathname.startsWith("/admin") ? "/admin" : window.location.pathname.startsWith("/doctor") ? "/doctor/dashboard" : window.location.pathname.startsWith("/nurse") ? "/nurse/dashboard" : window.location.pathname.startsWith("/lab") ? "/lab/dashboard" : window.location.pathname.startsWith("/pharmacy") ? "/pharmacy/dashboard" : window.location.pathname.startsWith("/coordinator") ? "/coordinator/dashboard" : "/reception/dashboard"}><ArrowLeft size={16} /> Back to dashboard</Link>
+          <Link className="treat-back-btn" to={window.location.pathname.startsWith("/admin") ? "/admin" : window.location.pathname.startsWith("/doctor") ? "/doctor/dashboard" : window.location.pathname.startsWith("/nurse") ? "/nurse/dashboard" : window.location.pathname.startsWith("/lab") ? "/lab/dashboard" : window.location.pathname.startsWith("/pharmacy") ? "/pharmacy/dashboard" : window.location.pathname.startsWith("/coordinator") ? "/coordinator/dashboard" : "/reception/dashboard"}><ArrowLeft size={16} /> Back to dashboard</Link>
           <Link className="admin-outline-button" to="/reception/queue">Queue</Link>
         </div>
       </div>

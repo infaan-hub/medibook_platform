@@ -111,7 +111,7 @@ export function IpdDoctorPatientDetailScreen() {
           <p>Inpatient admission details, vitals, lab orders and treatment.</p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <Link to="/doctor/ipd" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link>
+          <Link to="/doctor/ipd" className="treat-back-btn"><ArrowLeft size={16} /> Back</Link>
           <Link to={`/doctor/ipd/${admission.id}/medical-treatment`} className="admin-outline-button"><Stethoscope size={16} /> Medical treatment</Link>
           <Link to={`/doctor/ipd/${admission.id}/history`} className="admin-outline-button"><History size={16} /> History</Link>
           <Link to={`/doctor/ipd/${admission.id}/new?patient=${patientId}`} className="admin-primary-button"><Plus size={16} /> New Treatment</Link>
@@ -352,7 +352,7 @@ export function IpdResultsScreen() {
           <p>{admission.admission_number} ? {admission.patient_mrn}</p>
         </div>
         <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
-          <Link to={`${base}/${admission.id}`} className="admin-outline-button"><ArrowLeft size={16} /> Back to inpatient</Link>
+          <Link to={`${base}/${admission.id}`} className="treat-back-btn"><ArrowLeft size={16} /> Back to inpatient</Link>
         </div>
       </div>
 

@@ -196,7 +196,7 @@ export function DoctorAppointmentCompletionScreen() {
             <p>This appointment completion has already been finalized.</p>
           </div>
           <div className="admin-header-actions">
-            <Link className="admin-outline-button" to={backTo}><ArrowLeft size={16} /> Back</Link>
+            <Link className="treat-back-btn" to={backTo}><ArrowLeft size={16} /> Back</Link>
           </div>
         </div>
         <Card className="admin-table-card"><p style={{ margin: 0, color: "#166534", fontWeight: 600 }}>Completed on {fmtDate((appointment as any).discharge_completed_at)}.</p></Card>
@@ -213,7 +213,7 @@ export function DoctorAppointmentCompletionScreen() {
           <p>Review bills, confirm payment, then share discharge summary.</p>
         </div>
         <div className="admin-header-actions">
-          <Link className="admin-outline-button" to={backTo}><ArrowLeft size={16} /> Back</Link>
+          <Link className="treat-back-btn" to={backTo}><ArrowLeft size={16} /> Back</Link>
         </div>
       </div>
 

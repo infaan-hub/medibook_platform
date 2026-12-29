@@ -75,7 +75,7 @@ export function ReceptionBillHistoryScreen() {
           <p>Patients with paid or unfinished bills. View payment progress by percentage.</p>
         </div>
         <div className="admin-header-actions">
-          <Link className="admin-outline-button" to="/reception/dashboard"><ArrowLeft size={16} /> Back to dashboard</Link>
+          <Link className="treat-back-btn" to="/reception/dashboard"><ArrowLeft size={16} /> Back to dashboard</Link>
         </div>
       </div>
 

@@ -63,7 +63,7 @@ export function AdminRoleAccountsScreen({ role, title, basePath, singular }: Rol
           <p>Manage {title.toLowerCase()} accounts.</p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <Link to="/admin" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link>
+          <Link to="/admin" className="treat-back-btn"><ArrowLeft size={16} /> Back</Link>
         </div>
       </div>
 
@@ -174,7 +174,7 @@ export function AdminAccountDetailScreen({ role, title, basePath, singular }: Ro
           <h1>{user.first_name || user.username} {user.last_name || ""}</h1>
           <p>{singular} account details and management.</p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to={basePath} className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to={basePath} className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
       </div>
 
       <Card className="admin-table-card">

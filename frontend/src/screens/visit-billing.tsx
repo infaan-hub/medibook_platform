@@ -192,7 +192,7 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
           <p>{[data.patient?.first_name, data.patient?.last_name].filter(Boolean).join(" ") || data.patient?.username} · {data.admission_id ? "Admission #" + data.admission_id : "Appointment #" + data.appointment_id} · {data.status}</p>
         </div>
         <div className="admin-header-actions">
-          <Link className="admin-outline-button" to={base}><ArrowLeft size={16} /> Back to visit billing</Link>
+          <Link className="treat-back-btn" to={base}><ArrowLeft size={16} /> Back to visit billing</Link>
         </div>
       </div>
 

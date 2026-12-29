@@ -190,7 +190,7 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
       </div>
       {section !== "dashboard" ? (
         <div className="admin-header-actions">
-          <Link to="/reception/dashboard" className="admin-outline-button"><ArrowLeft size={16} /> Back to dashboard</Link>
+          <Link to="/reception/dashboard" className="treat-back-btn"><ArrowLeft size={16} /> Back to dashboard</Link>
         </div>
       ) : null}
     </div>
@@ -461,7 +461,7 @@ export function ReceptionQueueDetailScreen() {
           <p>Patient queue information and receipt.</p>
         </div>
         <div className="admin-header-actions">
-          <Link className="admin-outline-button" to="/reception/queue">Back to queue</Link>
+          <Link className="treat-back-btn" to="/reception/queue">Back to queue</Link>
         </div>
       </div>
 

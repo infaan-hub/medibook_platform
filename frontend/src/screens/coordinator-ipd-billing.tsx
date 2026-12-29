@@ -31,7 +31,7 @@ export function CoordinatorIpdbillingListScreen({ basePath = "/coordinator/ipd/b
           <h1>IPD patients</h1>
           <p>Patients currently in IPD. Open a patient to see their bills.</p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to={basePath.replace(/\/ipd\/billing$/, "/dashboard")} className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to={basePath.replace(/\/ipd\/billing$/, "/dashboard")} className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
       </div>
       <Card className="admin-table-card">
         <div className="admin-card-heading">
@@ -120,7 +120,7 @@ export function CoordinatorIpdbillingDetailScreen({ basePath = "/coordinator/ipd
           <h1>{admission.patient_name || "IPD patient"}</h1>
           <p>{admission.admission_number} · Status: {String(admission.status || "-").replace(/_/g, " ")}</p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to={basePath} className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to={basePath} className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
       </div>
       <Card className="admin-chart-card">
         <div className="admin-card-heading"><div><h2>Patient information</h2></div></div>

@@ -71,7 +71,7 @@ export function CoordinatorPharmacyStocksScreen({ basePath = "/coordinator/pharm
           <h1>Stocks</h1>
           <p>All medicine and equipment stocks.</p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to={basePath} className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to={basePath} className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
       </div>
       <Card className="admin-table-card">
         <div className="admin-card-heading">
@@ -136,7 +136,7 @@ export function CoordinatorPharmacyBillsScreen({ basePath = "/coordinator/pharma
           <h1>Bills</h1>
           <p>Patients with bills.</p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to={basePath} className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to={basePath} className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
       </div>
       <Card className="admin-table-card">
         <div className="admin-card-heading"><div><h2>Patient bills</h2></div><input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search patient..." style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10, width: "min(220px,100%)" }} /></div>
@@ -189,7 +189,7 @@ export function CoordinatorPharmacyBillDetailScreen({ basePath = "/coordinator/p
           <h1>{bill.patient?.first_name || ""} {bill.patient?.last_name || ""} <span style={{ color:"#64748b", fontSize:16 }}>Bill #{bill.id}</span></h1>
           <p>{isIpd ? "IPD admission bill" : "OPD/walk-in/appointment bill"} · Status: {bill.status} · {balance > 0 ? `Balance ${tsh(balance)}` : "Paid in full"}</p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to={`${basePath}/bills`} className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to={`${basePath}/bills`} className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
       </div>
       <Card className="admin-chart-card">
         <div className="admin-card-heading"><div><h2>Bill summary</h2></div></div>
@@ -251,7 +251,7 @@ export function CoordinatorPharmacyReportsScreen({ basePath = "/coordinator/phar
           <h1>Reports</h1>
           <p>Stock, dispensing usage and billing reports.</p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to={basePath} className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to={basePath} className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
       </div>
       {error ? <ErrorState message={error} /> : !report ? <Skeleton lines={6} /> : (
         <>

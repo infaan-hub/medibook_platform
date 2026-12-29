@@ -33,7 +33,7 @@ export function AdminChargesHomeScreen() {
           <h1>Charges & Fees</h1>
           <p>Set service charges and prices.</p>
         </div>
-        <div style={{ display:"flex", gap:8 }}><Link to="/admin" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+        <div style={{ display:"flex", gap:8 }}><Link to="/admin" className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
       </div>
       <div className="admin-dashboard-grid">
         {cards.map((c) => (
@@ -82,7 +82,7 @@ function TariffEditor({ code, label, title, description }: { code: string; label
     <div className="admin-workspace">
       <div className="admin-page-header">
         <div><p className="admin-eyebrow">Admin / Charges</p><h1>{title}</h1><p>{description}</p></div>
-        <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+        <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges" className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
       </div>
       <Card className="admin-table-card">
         {error ? <ErrorState message={error} onRetry={() => void reload()} /> : !tariffs ? <Skeleton lines={4} /> : (
@@ -111,7 +111,7 @@ function MultiTariffEditor({ title, description, items }: { title: string; descr
     <div className="admin-workspace">
       <div className="admin-page-header">
         <div><p className="admin-eyebrow">Admin / Charges</p><h1>{title}</h1><p>{description}</p></div>
-        <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+        <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges" className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
       </div>
       <Card className="admin-table-card">
         {error ? <ErrorState message={error} onRetry={() => void reload()} /> : !tariffs ? <Skeleton lines={4} /> : (
@@ -161,7 +161,7 @@ export function AdminConsultChargeScreen() {
     <div className="admin-workspace">
       <div className="admin-page-header">
         <div><p className="admin-eyebrow">Admin / Charges</p><h1>Consultation fee</h1><p>Select a doctor to set consultation fee.</p></div>
-        <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+        <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges" className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
       </div>
       <Card className="admin-table-card">
         <div className="admin-card-heading"><div><h2>Doctors</h2></div><input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search doctor..." style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10, width: "min(220px,100%)" }} /></div>
@@ -209,7 +209,7 @@ export function AdminConsultChargeDetailScreen() {
     <div className="admin-workspace">
       <div className="admin-page-header">
         <div><p className="admin-eyebrow">Admin / Charges / Consultation</p><h1>{name}</h1><p>Set consultation fee for this doctor.</p></div>
-        <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges/consult" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+        <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges/consult" className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
       </div>
       <Card className="admin-table-card">
         <form onSubmit={async (e)=>{ e.preventDefault(); setBusy(true); try { await updateAdminDoctorFees(Number(id), { appointment_fee: String(Number(fee||0)) }); notify("success","Consultation fee saved."); } catch(err:any){ notify("error", err?.message ?? "Failed to save fee."); } finally { setBusy(false); } }} style={{ display:"grid", gap:12, maxWidth:420 }}>
@@ -264,7 +264,7 @@ export function AdminMedicineChargesScreen() {
     <div className="admin-workspace">
       <div className="admin-page-header">
         <div><p className="admin-eyebrow">Admin / Charges</p><h1>Medicine fees & stock</h1><p>Set medicine price and manage stock.</p></div>
-        <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+        <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges" className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
       </div>
       <Card className="admin-table-card">
         <div className="admin-card-heading"><div><h2>Medicines</h2></div><input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search medicine..." style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10, width: "min(220px,100%)" }} /></div>
@@ -326,7 +326,7 @@ export function AdminMedicineChargeDetailScreen() {
     <div className="admin-workspace">
       <div className="admin-page-header">
         <div><p className="admin-eyebrow">Admin / Charges / Medicine</p><h1>{med.name}</h1><p>Full medicine information, price and stock.</p></div>
-        <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges/medicine" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+        <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges/medicine" className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
       </div>
 
       <Card className="admin-table-card">
@@ -401,7 +401,7 @@ export function AdminProcedureEquipChargesScreen() {
     <div className="admin-workspace">
       <div className="admin-page-header">
         <div><p className="admin-eyebrow">Admin / Charges</p><h1>Medical procedure / equipment</h1><p>Manage equipment stock and price.</p></div>
-        <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+        <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges" className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
       </div>
       <Card className="admin-table-card">
         <div className="admin-card-heading"><div><h2>Add equipment</h2><p>Create new procedure/medical equipment with stock and price.</p></div></div>
@@ -448,7 +448,7 @@ export function AdminProcedureEquipChargeDetailScreen() {
     <div className="admin-workspace">
       <div className="admin-page-header">
         <div><p className="admin-eyebrow">Admin / Charges / Equipment</p><h1>{row.name}</h1><p>Set price and add stock.</p></div>
-        <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges/procedure/equip" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+        <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges/procedure/equip" className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
       </div>
       <Card className="admin-table-card">
         <div className="admin-card-heading"><div><h2>Equipment price</h2></div></div>
@@ -565,7 +565,7 @@ export function AdminTestVitalChargesScreen() {
     <div className="admin-workspace">
       <div className="admin-page-header">
         <div><p className="admin-eyebrow">Admin / Charges</p><h1>Test &amp; vital fees</h1><p>Set each test and vital fee. Each fee is connected to its own bill/charge when that test or vital is ordered.</p></div>
-        <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges" className="admin-outline-button"><ArrowLeft size={16} /> Back</Link></div>
+        <div style={{ display:"flex", gap:8 }}><Link to="/admin/charges" className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
       </div>
       <Card className="admin-table-card">
         <div className="admin-card-heading"><div><h2>Set fee</h2><p>Select a test or vital name, then set its fee (TSh).</p></div></div>
