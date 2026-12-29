@@ -831,6 +831,29 @@ export function DoctorAvailabilityScreen() {
     }
   }
 
+  async function applyDefaultTimesToActive() {
+    if (!newStart || !newEnd || newEnd <= newStart) {
+      setError(t("doctor.invalidTimeRange"));
+      return;
+    }
+    const active = (schedule || []).filter((s) => s.is_active);
+    if (active.length === 0) {
+      setError(t("doctor.noAvailabilitySet"));
+      return;
+    }
+    setError(null);
+    setSaving(-1);
+    try {
+      await Promise.all(active.map((item) => updateScheduleItem(item.id, { start_time: newStart, end_time: newEnd })));
+      notify("success", "Hours updated for all active days.");
+      await load();
+    } catch (reason) {
+      setError(message(reason));
+    } finally {
+      setSaving(null);
+    }
+  }
+
   return (
     <div className="page">
       <Link to="/doctor/dashboard"><ArrowLeft size={16} /> {t("nav.dashboard")}</Link>
@@ -859,7 +882,11 @@ export function DoctorAvailabilityScreen() {
             value={newEnd}
             onChange={(e) => setNewEnd(e.target.value)}
           />
+          <Button variant="primary" loading={saving === -1} onClick={() => void applyDefaultTimesToActive()}>
+            {t("common.save")}
+          </Button>
         </div>
+        <p className="page__subtitle" style={{ marginTop: 8 }}>Save applies these hours to all active days. To change one day only, use “Edit hours” in Weekly schedule below.</p>
         <div className="avail-days-grid">
           {WEEKDAY_INDEXES.map((index) => {
             const day = weekdayName(index);
