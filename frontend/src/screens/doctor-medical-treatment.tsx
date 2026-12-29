@@ -1036,9 +1036,15 @@ function TxRecord({
     <Card className={`treat-record${isCurrent ? " treat-record--current" : ""}`}>
       <div className="treat-rec-hdr">
         <div className="treat-rec-title">
-          <Stethoscope size={16} />
-          <h4>{record.diagnosis || "No diagnosis"}</h4>
-          {isCurrent && <span className="badge badge--accepted">Current</span>}
+          <div className="treat-rec-title__icon"><Stethoscope size={18} /></div>
+          <div className="treat-rec-title__body">
+            <div className="treat-rec-title__meta">
+              {isCurrent && <span className="treat-rec-status">Current</span>}
+              <span className="treat-rec-kicker">Treatment record</span>
+            </div>
+            <span className="treat-rec-lbl" style={{ marginBottom: 4 }}>Diagnosis</span>
+            <h4>{record.diagnosis || "No diagnosis recorded"}</h4>
+          </div>
         </div>
         <div className="treat-rec-acts">
           {!record.appointment && appointmentId && onAttach && <Button variant="ghost" onClick={() => onAttach(record.id)}>Attach to selected visit</Button>}
