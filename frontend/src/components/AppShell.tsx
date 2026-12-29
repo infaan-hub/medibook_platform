@@ -174,6 +174,7 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/pharmacy/expiry", label: "Expiry", labelKey: "nav.pharmacyExpiry", icon: <Activity size={20} /> },
       { to: "/pharmacy/billing", label: "Billing", labelKey: "nav.pharmacyBilling", icon: <Calendar size={20} /> },
       { to: "/billing/visits", label: "Visit billing", icon: <ClipboardList size={20} /> },
+      { to: "/pharmacy/ipd/billing", label: "IPD Billing", icon: <BedDouble size={20} /> },
       { to: "/pharmacy/reports", label: "Reports", labelKey: "nav.pharmacyReports", icon: <Activity size={20} /> },
       { to: "/pharmacy/audit", label: "Audit", labelKey: "nav.pharmacyAudit", icon: <FileText size={20} /> },
       { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },

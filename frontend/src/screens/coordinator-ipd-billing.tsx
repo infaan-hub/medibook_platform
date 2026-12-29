@@ -71,6 +71,7 @@ export function CoordinatorIpdbillingDetailScreen({ basePath = "/coordinator/ipd
   const navigate = useNavigate();
   const [admission, setAdmission] = useState<any>(null);
   const [bills, setBills] = useState<any[] | null>(null);
+  const [details, setDetails] = useState<Record<number, any>>({});
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
@@ -82,13 +83,38 @@ export function CoordinatorIpdbillingDetailScreen({ basePath = "/coordinator/ipd
         const billRes = await apiGet<any>("/visit-billing/?scope=all");
         const all = Array.isArray(billRes?.data) ? billRes.data : [];
         const admissionBills = all.filter((b: any) => b.patient_id === adm.patient_id && Number(b.admission_id) === Number(adm.id));
-        if (alive) { setAdmission(adm); setBills(admissionBills); }
+        const detailPairs = await Promise.all(admissionBills.map(async (b: any) => {
+          try { const r = await apiGet<any>("/visit-billing?id=" + b.id); return [b.id, r?.data ?? null] as const; } catch { return [b.id, null] as const; }
+        }));
+        const map: Record<number, any> = {};
+        for (const [k,v] of detailPairs) map[Number(k)] = v;
+        if (alive) { setAdmission(adm); setBills(admissionBills); setDetails(map); }
       } catch (e: any) { if (alive) setError(e?.message ?? "Failed to load IPD patient bills."); }
     })();
     return () => { alive = false; };
   }, [id]);
   if (error) return <div className="admin-workspace"><ErrorState message={error} /></div>;
   if (!admission || !bills) return <div className="admin-workspace"><Skeleton lines={6} /></div>;
+
+  const allCharges = bills.flatMap((b: any) => ((details[b.id]?.charges || []) as any[]).map((c: any) => ({ ...c, __billId: b.id })));
+  const isMed = (c: any) => String(c.source_key || "").startsWith("pharmacy:") || String(c.name || "").toLowerCase().includes("medicine");
+  const isProc = (c: any) => String(c.source_key || "").startsWith("procedure:") || String(c.source_key || "").startsWith("equipment:") || String(c.kind || "").toLowerCase().includes("procedure");
+  const isLab = (c: any) => String(c.source_key || "").startsWith("lab:") || String(c.kind || "").toLowerCase().includes("lab") || String(c.kind || "").toLowerCase().includes("test");
+  const meds = allCharges.filter(isMed);
+  const procs = allCharges.filter((c: any) => isProc(c) && !isMed(c));
+  const labs = allCharges.filter((c: any) => isLab(c) && !isMed(c) && !isProc(c));
+  const other = allCharges.filter((c: any) => !isMed(c) && !isProc(c) && !isLab(c));
+
+  const renderChargeTable = (rows: any[], emptyTitle: string, emptyDesc: string) => rows.length === 0 ? <EmptyState title={emptyTitle} description={emptyDesc} /> : (
+    <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Total</th><th>Status</th><th>Bill</th></tr></thead><tbody>
+      {rows.map((c: any) => {
+        const total = Number(c.quantity || 0) * Number(c.unit_price ?? 0);
+        const paid = String(c.payment_status || "").toLowerCase() === "paid" || Number(c.amount_paid || 0) >= total;
+        return <tr key={String(c.id) + "-" + String(c.__billId)}><td style={{ fontWeight: 600, color: "#0f172a" }}>{c.name || "-"}</td><td>{c.quantity ?? "-"}</td><td>{c.unit_price == null ? <span style={{ color: "#b45309", fontWeight: 700 }}>Not priced</span> : tsh(Number(c.unit_price))}</td><td>{c.unit_price == null ? "-" : tsh(total)}</td><td><span style={{ fontSize: 12, fontWeight: 700, color: paid ? "#166534" : "#92400e", background: paid ? "#dcfce7" : "#fef3c7", padding: "5px 10px", borderRadius: 999 }}>{paid ? "Paid" : "Unpaid"}</span></td><td>#{c.__billId}</td></tr>;
+      })}
+    </tbody></table></div>
+  );
+
   return (
     <div className="admin-workspace">
       <div className="admin-page-header">
@@ -110,8 +136,9 @@ export function CoordinatorIpdbillingDetailScreen({ basePath = "/coordinator/ipd
           <div className="ipd-info-item"><span className="ipd-info-item__label">Admission date</span><strong className="ipd-info-item__value">{admission.admission_date || "-"}</strong></div>
         </div>
       </Card>
+
       <Card className="admin-table-card">
-        <div className="admin-card-heading"><div><h2>Bills</h2><p>Visit bills recorded for this patient.</p></div></div>
+        <div className="admin-card-heading"><div><h2>IPD bills</h2><p>Visit bills recorded for this admission.</p></div></div>
         {bills.length === 0 ? <EmptyState title="No bills" description="No visit bills found for this patient." /> : (
           <div className="admin-table-wrap">
             <table className="admin-table">
@@ -132,6 +159,28 @@ export function CoordinatorIpdbillingDetailScreen({ basePath = "/coordinator/ipd
           </div>
         )}
       </Card>
+
+      <Card className="admin-table-card">
+        <div className="admin-card-heading"><div><h2>Medicines used</h2><p>Medicine charges/items used during this IPD admission.</p></div></div>
+        {renderChargeTable(meds, "No medicines", "No medicine charges recorded for this IPD admission.")}
+      </Card>
+
+      <Card className="admin-table-card">
+        <div className="admin-card-heading"><div><h2>Medical procedures / equipment used</h2><p>Procedures and medical equipment used during this IPD admission.</p></div></div>
+        {renderChargeTable(procs, "No procedures", "No procedure or equipment charges recorded for this IPD admission.")}
+      </Card>
+
+      <Card className="admin-table-card">
+        <div className="admin-card-heading"><div><h2>Tests / lab</h2><p>Lab tests and investigation charges attached to this IPD admission.</p></div></div>
+        {renderChargeTable(labs, "No tests", "No lab/test charges recorded for this IPD admission.")}
+      </Card>
+
+      {other.length > 0 ? (
+        <Card className="admin-table-card">
+          <div className="admin-card-heading"><div><h2>Other charges</h2><p>Other charges attached to this IPD admission.</p></div></div>
+          {renderChargeTable(other, "No other charges", "No other charges.")}
+        </Card>
+      ) : null}
     </div>
   );
 }

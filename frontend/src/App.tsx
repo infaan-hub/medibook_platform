@@ -519,6 +519,8 @@ export default function App() {
             <Route path="/pharmacy/inventory" element={<RequireRole roles={["pharmacist"]}><PharmacyScreen section="inventory" /></RequireRole>} />
             <Route path="/pharmacy/inventory/new" element={<RequireRole roles={["pharmacist"]}><PharmacyScreen section="inventory-new" /></RequireRole>} />
             <Route path="/pharmacy/prescriptions" element={<RequireRole roles={["pharmacist","doctor","nurse"]}><PharmacyScreen section="prescriptions" /></RequireRole>} />
+            <Route path="/pharmacy/ipd/billing" element={<RequireRole roles={["pharmacist"]}><CoordinatorIpdbillingListScreen basePath="/pharmacy/ipd/billing" eyebrow="Pharmacy" visitBillingBase="/billing/visits" /></RequireRole>} />
+            <Route path="/pharmacy/ipd/billing/:id" element={<RequireRole roles={["pharmacist"]}><CoordinatorIpdbillingDetailScreen basePath="/pharmacy/ipd/billing" eyebrow="Pharmacy" visitBillingBase="/billing/visits" /></RequireRole>} />
             <Route path="/pharmacy/billing/opd" element={<RequireRole roles={["pharmacist","reception","admin"]}><PharmacyScreen section="billing-opd" /></RequireRole>} />
             <Route path="/pharmacy/expiry" element={<RequireRole roles={["pharmacist"]}><PharmacyScreen section="expiry" /></RequireRole>} />
             <Route path="/pharmacy/billing" element={<RequireRole roles={["pharmacist","reception","admin"]}><ReceptionPharmacyBillingScreen /></RequireRole>} />
