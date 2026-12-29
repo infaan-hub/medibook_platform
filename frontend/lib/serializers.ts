@@ -388,7 +388,7 @@ export function labOrderDto(
     > | null;
     appointment?: Pick<
       Appointment,
-      "id" | "appointment_date" | "start_time" | "end_time" | "status"
+      "id" | "appointment_date" | "start_time" | "end_time" | "status" | "appointment_type"
     > | null;
   }
 ): Record<string, unknown> {
@@ -412,6 +412,8 @@ export function labOrderDto(
     appointment_start_time: appointment?.start_time ?? null,
     appointment_end_time: appointment?.end_time ?? null,
     appointment_status: appointment?.status ?? null,
+    appointment_type: appointment?.appointment_type ?? null,
+    ipd_admission_id: order.ipd_admission_id ?? null,
     status: order.status,
     test_name: order.test_name,
     result_due_date: dateStr(order.result_due_date),

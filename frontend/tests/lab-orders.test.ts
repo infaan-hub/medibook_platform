@@ -21,6 +21,7 @@ import { labOrderCreateSchema, labOrderPatchSchema } from "@/validators/clinical
 import { parse } from "@/validators/base";
 import { ValidationError } from "@/lib/errors";
 import { labOrderDto, labResultFlag } from "@/lib/serializers";
+import { appointmentNatureLabel, isVitalsPanelTest } from "@/src/lib/lab-orders";
 import type { Doctor, LabOrder, User } from "@prisma/client";
 
 describe("resolveLabOrderTarget", () => {
@@ -199,6 +200,41 @@ describe("labOrderWhere", () => {
   });
 });
 
+describe("vitals test matching", () => {
+  it("matches every doctor Vitals Panel catalog label, including Unicode symbols", () => {
+    for (const name of [
+      "Systolic (mmHg)",
+      "Diastolic (mmHg)",
+      "Pulse (bpm)",
+      "Temperature (°C)",
+      "SpO₂ (%)",
+      "Glucose (mg/dL)",
+      "Weight (kg)",
+      "Height (cm)",
+    ]) {
+      expect(isVitalsPanelTest(name)).toBe(true);
+    }
+  });
+
+  it("matches legacy ASCII labels and rejects ordinary lab tests", () => {
+    expect(isVitalsPanelTest("SpO2 (%)")).toBe(true);
+    expect(isVitalsPanelTest("Temperature (?C)")).toBe(true);
+    expect(isVitalsPanelTest("CBC")).toBe(false);
+    expect(isVitalsPanelTest("Fasting glucose")).toBe(false);
+    expect(isVitalsPanelTest("Lipid Profile")).toBe(false);
+  });
+});
+
+describe("appointmentNatureLabel", () => {
+  it("labels NORMAL appointments as online appointments like reception does", () => {
+    expect(appointmentNatureLabel("NORMAL")).toBe("Online appointment");
+    expect(appointmentNatureLabel("walk_in")).toBe("Walk-in");
+    expect(appointmentNatureLabel("HOME_SERVICE")).toBe("Home service");
+    expect(appointmentNatureLabel("EMERGENCY")).toBe("Emergency");
+    expect(appointmentNatureLabel(null)).toBeNull();
+  });
+});
+
 describe("labOrderCreateSchema", () => {
   it("requires a test name, a results date and coerces the reference bounds", () => {
     const input = parse(labOrderCreateSchema, {
@@ -365,6 +401,7 @@ describe("labOrderDto", () => {
     start_time: "09:00:00",
     end_time: "09:30:00",
     status: "accepted",
+    appointment_type: "NORMAL",
   };
 
   const order = {
@@ -372,6 +409,7 @@ describe("labOrderDto", () => {
     patient_id: 7,
     doctor_id: 5,
     appointment_id: 12,
+    ipd_admission_id: null,
     status: "resulted",
     test_name: "Fasting glucose",
     result_due_date: new Date("2026-10-05T00:00:00Z"),
@@ -414,6 +452,20 @@ describe("labOrderDto", () => {
     expect(dto.appointment_start_time).toBe("09:00:00");
     expect(dto.appointment_end_time).toBe("09:30:00");
     expect(dto.appointment_status).toBe("accepted");
+    expect(dto.appointment_type).toBe("NORMAL");
+    expect(dto.ipd_admission_id).toBeNull();
+  });
+
+  it("exposes an IPD admission id for admitted-patient vital orders", () => {
+    const dto = labOrderDto({
+      ...order,
+      appointment: null,
+      appointment_id: null,
+      ipd_admission_id: 4,
+    } as unknown as LabOrder & { doctor: Doctor & { user: User } });
+    expect(dto.appointment).toBeNull();
+    expect(dto.appointment_type).toBeNull();
+    expect(dto.ipd_admission_id).toBe(4);
   });
 
   it("falls back to the username when the patient has no full name", () => {

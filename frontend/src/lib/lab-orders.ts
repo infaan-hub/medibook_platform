@@ -55,6 +55,28 @@ export function isVitalsPanelTest(testName: string): boolean {
   return vitalsTestHint(testName) !== null;
 }
 
+/**
+ * Patient-facing label for the nature of an appointment. Reception treats every
+ * non-walk-in appointment as an "Online appointment"; keep the same wording on
+ * the nurse worklist so doctor-ordered vitals match what the patient booked.
+ */
+export function appointmentNatureLabel(
+  appointmentType: string | null | undefined
+): string | null {
+  const type = String(appointmentType ?? "").trim().toUpperCase();
+  if (!type) return null;
+  if (type === "NORMAL") return "Online appointment";
+  if (type === "WALK_IN") return "Walk-in";
+  if (type === "EMERGENCY") return "Emergency";
+  if (type === "HOME_SERVICE") return "Home service";
+  return type
+    .toLowerCase()
+    .split("_")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
 /** "High" / "Normal" / … for a flag value - null when nothing is reported. */
 export function flagText(flag: LabResultFlag | null | undefined): string | null {
   if (flag === "low") return "Low";

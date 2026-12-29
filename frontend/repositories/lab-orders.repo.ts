@@ -31,6 +31,7 @@ export const LAB_INCLUDE = {
       start_time: true,
       end_time: true,
       status: true,
+      appointment_type: true,
     },
   },
 } as const;

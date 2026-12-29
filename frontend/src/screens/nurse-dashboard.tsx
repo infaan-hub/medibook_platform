@@ -5,6 +5,7 @@ import { getWalkInQueue, type WalkInQueueItem } from "../api/reception";
 import { createVital } from "../api/vitals";
 import { listLabOrders, type LabOrder } from "../api/lab-orders";
 import { collectLabSample } from "../api/ipd";
+import { isVitalsPanelTest } from "../lib/lab-orders";
 import { Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
 import { useToast } from "../state/app-context";
 import { useRealtimeSync } from "../realtime/socket";
@@ -80,7 +81,7 @@ export function NurseDashboardScreen({ section = "dashboard" }: { section?: "das
       const patientIds = Array.from(new Set(q.map((x:any) => x?.patient?.id).filter(Boolean)));
       const orders = await Promise.all(patientIds.map(async (pid:number) => {
         const r = await listLabOrders(pid).catch(() => ({ data: [] as any[] }));
-        return (((r as any).data ?? []) as any[]).filter((l) => ["Systolic (mmHg)","Diastolic (mmHg)","Pulse (bpm)","Temperature (?C)","SpO2 (%)","Glucose (mg/dL)","Weight (kg)","Height (cm)","Systolic","Diastolic","Pulse","Temperature","SpO2","Glucose","Weight","Height"].includes(String(l.test_name)));
+        return (((r as any).data ?? []) as any[]).filter((l) => isVitalsPanelTest(String(l?.test_name ?? "")));
       }));
       setVitalOrders(orders.flat() as any);
       setError(null);

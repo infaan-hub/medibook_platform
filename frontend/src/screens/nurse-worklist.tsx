@@ -5,11 +5,38 @@ import { useToast } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
 import { collectLabSample, createIpdNurseTask, listIpdAdmissions, listIpdNurseTasks, listTreatmentTasks, updateIpdNurseTask, type IpdAdmission, type IpdNurseTask, type IpdTreatmentTask } from "../api/ipd";
 import { listLabOrders, type LabOrder } from "../api/lab-orders";
+import { appointmentNatureLabel, isVitalsPanelTest } from "../lib/lab-orders";
+import { useRealtimeSync } from "../realtime/socket";
 
 function fmtDateTime(value: string | null | undefined): string { if (!value) return "-"; const d = new Date(value); if (Number.isNaN(d.getTime())) return String(value); return d.toLocaleString(); }
-const VITAL_TEST_NAMES = new Set(["Systolic (mmHg)","Diastolic (mmHg)","Pulse (bpm)","Temperature (?C)","SpO2 (%)","Glucose (mg/dL)","Weight (kg)","Height (cm)","Systolic","Diastolic","Pulse","Temperature","SpO2","Glucose","Weight","Height"]);
 
-type VitalTask = { kind: "vital_order"; id: number; admission_id: number; patient_name: string; test_name: string; status: string; sample_status?: string | null; ordered_at?: string | null };
+type VitalTask = {
+  kind: "vital_order";
+  id: number;
+  admission_id: number | null;
+  patient_id: number;
+  patient_name: string;
+  appointment_id: number | null;
+  appointment_type: string | null;
+  context_label: string;
+  test_name: string;
+  status: string;
+  sample_status?: string | null;
+  sample_collected_at?: string | null;
+  ordered_at?: string | null;
+};
+
+function vitalTaskContext(order: LabOrder): { admissionId: number | null; context: string } {
+  const admissionId = Number(order.ipd_admission_id || 0) || null;
+  if (admissionId) return { admissionId, context: `IPD admission #${admissionId}` };
+  if (order.appointment) {
+    return {
+      admissionId: null,
+      context: appointmentNatureLabel(order.appointment_type) ?? "Online appointment",
+    };
+  }
+  return { admissionId: null, context: "Doctor order" };
+}
 
 export function NurseTasksScreen() {
   const { notify } = useToast();
@@ -26,30 +53,53 @@ export function NurseTasksScreen() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [taskRes, admRes, trRes] = await Promise.all([
+      const [taskRes, admRes, trRes, labRes] = await Promise.all([
         listIpdNurseTasks(),
         listIpdAdmissions({ status: "admitted" }).catch(() => ({ data: [] as any[] })),
         listTreatmentTasks().catch(() => ({ data: [] as any[] })),
+        listLabOrders().catch(() => ({ data: [] as any[] })),
       ]);
       setTasks((taskRes.data ?? []) as any);
       setTreatmentTasks(((trRes as any).data ?? []) as any[]);
       const adms = ((admRes as any).data ?? []) as IpdAdmission[];
       setAdmissions(adms);
-      const labResults = await Promise.all(adms.map(async (a) => {
-        const r = await listLabOrders(a.patient_id, a.id).catch(() => ({ data: [] as any[] }));
-        const rows = ((r as any).data ?? []) as LabOrder[];
-        return rows.filter((l: any) => VITAL_TEST_NAMES.has(String(l.test_name))).map((l: any) => ({
-          kind: "vital_order" as const, id: l.id, admission_id: a.id, patient_name: a.patient_name, test_name: l.test_name,
-          status: l.status, sample_status: l.sample_status ?? null, ordered_at: l.ordered_at ?? null,
-        }));
-      }));
-      setVitalOrders(labResults.flat());
+      const admissionNames = new Map(adms.map((a) => [a.id, a.patient_name]));
+      const labRows = ((labRes as any).data ?? []) as LabOrder[];
+      const vitalRows: VitalTask[] = labRows
+        .filter((l) => isVitalsPanelTest(String(l?.test_name ?? "")))
+        .map((l) => {
+          const { admissionId, context } = vitalTaskContext(l);
+          const patientName =
+            l.patient_name ||
+            (admissionId ? admissionNames.get(admissionId) : undefined) ||
+            (l.patient ? `Patient #${l.patient}` : "Patient");
+          return {
+            kind: "vital_order" as const,
+            id: l.id,
+            admission_id: admissionId,
+            patient_id: l.patient,
+            patient_name: patientName,
+            appointment_id: l.appointment ?? null,
+            appointment_type: l.appointment_type ?? null,
+            context_label: context,
+            test_name: l.test_name,
+            status: l.status,
+            sample_status: l.sample_status ?? null,
+            sample_collected_at: l.sample_collected_at ?? null,
+            ordered_at: l.ordered_at ?? null,
+          };
+        });
+      setVitalOrders(vitalRows);
       setError(null);
     }
     catch (e:any) { setError(e?.message ?? "Failed to load tasks."); }
     finally { setLoading(false); }
   }, []);
   useEffect(() => { void load(); }, [load]);
+  useRealtimeSync({
+    refresh: () => { void load(); },
+    events: ["platform.data.updated", "appointment.updated"],
+  });
   async function markDone(id:number) { try { await updateIpdNurseTask(id, { status: "done" }); notify("success","Task marked done."); await load(); } catch (e:any) { notify("error", e?.message ?? "Could not update task."); } }
   async function markVitalDone(id:number) { try { await collectLabSample(id, "collected"); notify("success","Vital order marked collected."); await load(); } catch (e:any) { notify("error", e?.message ?? "Could not update vital order."); } }
   async function submitTask(e: React.FormEvent) {
@@ -70,7 +120,7 @@ export function NurseTasksScreen() {
   const since24h = Date.now() - 24 * 60 * 60 * 1000;
   const done = tasks.filter(t => t.status !== "pending" && ((t.completed_at ? new Date(t.completed_at).getTime() : new Date(t.created_at).getTime()) >= since24h));
   const pendingVitals = vitalOrders.filter(v => v.sample_status !== "collected" && v.status !== "resulted" && v.status !== "cancelled");
-  const doneVitals = vitalOrders.filter(v => (v.sample_status === "collected" || v.status === "resulted" || v.status === "cancelled") && (((v as any).sample_collected_at ? new Date((v as any).sample_collected_at).getTime() : (v.ordered_at ? new Date(v.ordered_at).getTime() : 0)) >= since24h));
+  const doneVitals = vitalOrders.filter(v => (v.sample_status === "collected" || v.status === "resulted" || v.status === "cancelled") && ((v.sample_collected_at ? new Date(v.sample_collected_at).getTime() : (v.ordered_at ? new Date(v.ordered_at).getTime() : 0)) >= since24h));
   const pendingTreatments = treatmentTasks.filter(t => !t.completed);
   const doneTreatments = treatmentTasks.filter(t => t.completed && ((t.created_at ? new Date(t.created_at).getTime() : 0) >= since24h));
 
@@ -105,7 +155,7 @@ export function NurseTasksScreen() {
         <div className="admin-card-heading"><div><h2>Pending tasks</h2><p>Tasks that need action.</p></div><span className="admin-chart-caption"><Clock3 size={15} /> {pending.length + pendingVitals.length + pendingTreatments.length} pending</span></div>
         {(pending.length===0 && pendingVitals.length===0 && pendingTreatments.length===0) ? <EmptyState title="No pending tasks" description="Pending nursing tasks, vital orders, and treatment assessments will appear here." /> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Task</th><th>Type</th><th>Patient / Admission</th><th>Due / Ordered</th><th>Action</th></tr></thead><tbody>
           {pending.map(t => (<tr key={`task-${t.id}`}><td>{t.title}</td><td>{t.task_type}</td><td>{t.admission_id ? <Link to={`/nurse/ipd/${t.admission_id}`}>Admission #{t.admission_id}</Link> : "-"}</td><td>{fmtDateTime(t.due_at||null)}</td><td><button className="admin-primary-button" type="button" onClick={()=>void markDone(t.id)}>Mark done</button></td></tr>))}
-          {pendingVitals.map(v => (<tr key={`vital-${v.id}`}><td>{v.test_name}</td><td><span style={{display:"inline-flex",alignItems:"center",gap:6}}><FlaskConical size={14}/> Vital order</span></td><td><Link to={`/nurse/ipd/${v.admission_id}`}>{v.patient_name}</Link></td><td>{fmtDateTime(v.ordered_at||null)}</td><td><Link className="admin-primary-button" to={`/nursing/vital-task/${v.id}?admission=${v.admission_id}`}>Open</Link></td></tr>))}
+          {pendingVitals.map(v => (<tr key={`vital-${v.id}`}><td>{v.test_name}</td><td><span style={{display:"inline-flex",alignItems:"center",gap:6}}><FlaskConical size={14}/> Vital order</span></td><td>{v.admission_id ? <Link to={`/nurse/ipd/${v.admission_id}`}>{v.patient_name}</Link> : <span>{v.patient_name}</span>}<div className="admin-chart-caption" style={{marginTop:2}}>{v.context_label}</div></td><td>{fmtDateTime(v.ordered_at||null)}</td><td><Link className="admin-primary-button" to={`/nursing/vital-task/${v.id}${v.admission_id ? `?admission=${v.admission_id}` : ""}`}>Open</Link></td></tr>))}
           {pendingTreatments.map(t => (<tr key={`treat-${t.id}`}><td>Treatment #{t.id} - {t.diagnosis || "Assessment required"}</td><td>Treatment assessment</td><td><Link to={`/nurse/ipd/${t.admission_id}`}>{t.patient_name}</Link></td><td>{fmtDateTime(t.created_at)}</td><td><Link className="admin-primary-button" to={`/nurse/treatment-tasks/${t.id}?admission=${t.admission_id}`}>Open</Link></td></tr>))}
         </tbody></table></div>}
       </Card>
@@ -113,7 +163,7 @@ export function NurseTasksScreen() {
         <div className="admin-card-heading"><div><h2>Completed / other</h2><p>Completed tasks and collected vital orders (last 24 hours).</p></div><span className="admin-chart-caption"><CheckSquare size={15} /> {done.length + doneVitals.length + doneTreatments.length}</span></div>
         {(done.length===0 && doneVitals.length===0 && doneTreatments.length===0) ? <EmptyState title="No completed tasks" description="Completed tasks from the last 24 hours will show here." /> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Task</th><th>Type</th><th>Status</th><th>Completed / Ordered</th></tr></thead><tbody>
           {done.slice(0,50).map(t => (<tr key={`task-${t.id}`}><td>{t.title}</td><td>{t.task_type}</td><td>{t.status}</td><td>{fmtDateTime(t.completed_at||null)}</td></tr>))}
-          {doneVitals.slice(0,50).map(v => (<tr key={`vital-${v.id}`}><td>{v.test_name}</td><td>Vital order</td><td>{v.sample_status === "collected" ? "Collected" : v.status}</td><td>{fmtDateTime(v.ordered_at||null)}</td></tr>))}
+          {doneVitals.slice(0,50).map(v => (<tr key={`vital-${v.id}`}><td>{v.test_name}</td><td>Vital order</td><td>{v.sample_status === "collected" ? "Collected" : v.status}</td><td>{fmtDateTime(v.sample_collected_at || v.ordered_at || null)}</td></tr>))}
           {doneTreatments.slice(0,50).map(t => (<tr key={`treat-${t.id}`}><td>Treatment #{t.id} - {t.diagnosis || "Assessment"}</td><td>Treatment assessment</td><td>Completed</td><td>{fmtDateTime(t.created_at)}</td></tr>))}
         </tbody></table></div>}
       </Card>

@@ -20,6 +20,8 @@ export interface LabOrder {
   appointment_start_time?: string | null;
   appointment_end_time?: string | null;
   appointment_status?: string | null;
+  appointment_type?: string | null;
+  ipd_admission_id?: number | null;
   status: LabOrderStatus;
   test_name: string;
   result_due_date: string | null;
@@ -32,6 +34,9 @@ export interface LabOrder {
   flag: LabResultFlag;
   ordered_by: string | null;
   resulted_at: string | null;
+  sample_status?: string | null;
+  sample_collected_at?: string | null;
+  sample_collected_by?: number | null;
   ordered_at: string;
   created_at: string;
   updated_at: string;

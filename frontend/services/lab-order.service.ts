@@ -141,7 +141,7 @@ export async function retrieveLabOrder(user: AuthUser, id: number) {
   return { data: labOrderDto(row), message: "" };
 }
 
-/** Readability rule shared by GET: doctor owns it, patient is it, lab staff can view all. */
+/** Readability rule shared by GET: doctor owns it, patient is it, lab/nursing/reception staff can view all. */
 async function loadReadable(user: AuthUser, id: number) {
   if (user.role === "doctor") {
     const doctor = await ownDoctor(user);
@@ -151,7 +151,7 @@ async function loadReadable(user: AuthUser, id: number) {
     const rows = await labs.listLabOrders({ id, patient_id: user.id });
     return rows[0] ?? null;
   }
-  if (user.role === "lab_technician" || user.role === "admin" || user.role === "coordinator") {
+  if (user.role === "lab_technician" || user.role === "admin" || user.role === "coordinator" || user.role === "nurse" || user.role === "reception") {
     const rows = await labs.listLabOrders({ id } as any);
     return rows[0] ?? null;
   }

@@ -3,22 +3,20 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { ArrowLeft, HeartPulse } from "lucide-react";
 import { useToast } from "../state/app-context";
 import { Card, ErrorState, Skeleton, TextField } from "../components/ui";
-import { getIpdAdmission, collectLabSample } from "../api/ipd";
-import { listLabOrders } from "../api/lab-orders";
+import { collectLabSample } from "../api/ipd";
+import { getLabOrder } from "../api/lab-orders";
 import { createVital } from "../api/vitals";
-
-const VITAL_TESTS = new Set(["Systolic (mmHg)","Diastolic (mmHg)","Pulse (bpm)","Temperature (?C)","SpO2 (%)","Glucose (mg/dL)","Weight (kg)","Height (cm)","Systolic","Diastolic","Pulse","Temperature","SpO2","Glucose","Weight","Height"]);
+import { appointmentNatureLabel, isVitalsPanelTest } from "../lib/lab-orders";
 
 export function NurseVitalTaskScreen() {
   const { id } = useParams();
   const [sp] = useSearchParams();
-  const admissionId = Number(sp.get("admission") || 0);
+  const queryAdmissionId = Number(sp.get("admission") || 0) || 0;
   const navigate = useNavigate();
   const { notify } = useToast();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [order, setOrder] = useState<any>(null);
-  const [admission, setAdmission] = useState<any>(null);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     systolic_bp: "", diastolic_bp: "", pulse_bpm: "", temperature_c: "",
@@ -27,29 +25,36 @@ export function NurseVitalTaskScreen() {
   });
 
   const load = useCallback(async () => {
-    if (!id) return;
+    const orderId = Number(id);
+    if (!id || !Number.isInteger(orderId) || orderId <= 0) {
+      setOrder(null);
+      setError("Vital order not found.");
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
-      let found: any = null;
-      let adm: any = null;
-      if (admissionId > 0) {
-        const [ordersRes, admRes] = await Promise.all([
-          listLabOrders(undefined, admissionId),
-          getIpdAdmission(admissionId).catch(() => null),
-        ]);
-        const rows = (ordersRes.data as any[]) ?? [];
-        found = rows.find((r: any) => Number(r.id) === Number(id)) || null;
-        adm = (admRes as any)?.data ?? admRes ?? null;
+      const res = await getLabOrder(orderId);
+      const found = ((res as any)?.data ?? res) || null;
+      if (!found) {
+        setOrder(null);
+        setError("Vital order not found.");
+        return;
+      }
+      if (!isVitalsPanelTest(String(found.test_name ?? ""))) {
+        setOrder(null);
+        setError("This lab order is not a vital test.");
+        return;
       }
       setOrder(found);
-      setAdmission(adm);
-      setError(found ? null : "Vital order not found.");
+      setError(null);
     } catch (e: any) {
+      setOrder(null);
       setError(e?.message ?? "Failed to load vital order.");
     } finally {
       setLoading(false);
     }
-  }, [id, admissionId]);
+  }, [id]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -57,13 +62,16 @@ export function NurseVitalTaskScreen() {
 
   async function submitVitals(e: FormEvent) {
     e.preventDefault();
-    const patientId = order?.patient ?? admission?.patient_id ?? admission?.patient?.id;
+    const patientId = Number(order?.patient ?? 0) || undefined;
     if (!patientId) { notify("error", "Patient not found for this vital order."); return; }
+    const admissionId = Number(order?.ipd_admission_id || queryAdmissionId || 0) || 0;
+    const appointmentId = Number(order?.appointment || 0) || null;
     setSaving(true);
     try {
       await createVital({
         patient: patientId,
-        appointment: order?.appointment ?? undefined,
+        appointment: appointmentId,
+        ipd_admission: admissionId > 0 ? admissionId : null,
         systolic_bp: num(form.systolic_bp),
         diastolic_bp: num(form.diastolic_bp),
         pulse_bpm: num(form.pulse_bpm),
@@ -73,7 +81,7 @@ export function NurseVitalTaskScreen() {
         height_cm: num(form.height_cm),
         glucose_mg_dl: num(form.glucose_mg_dl),
         notes: [form.chief_complaint ? `Chief complaint: ${form.chief_complaint}` : "", form.triage_priority ? `Triage: ${form.triage_priority}` : "", order?.test_name ? `Doctor order: ${order.test_name}` : "", form.notes].filter(Boolean).join(" | "),
-      } as any);
+      });
       if (order?.id && order?.sample_status !== "collected" && order?.status !== "resulted") {
         await collectLabSample(order.id, "collected").catch(() => {});
       }
@@ -86,7 +94,13 @@ export function NurseVitalTaskScreen() {
     }
   }
 
-  const patientName = order?.patient_name || [admission?.patient?.first_name, admission?.patient?.last_name].filter(Boolean).join(" ") || admission?.patient_name || "Patient";
+  const admissionId = Number(order?.ipd_admission_id || queryAdmissionId || 0) || 0;
+  const patientName = order?.patient_name || order?.patient_username || (order?.patient ? `Patient #${order.patient}` : "Patient");
+  const contextLabel = admissionId > 0
+    ? `IPD admission #${admissionId}`
+    : order?.appointment
+      ? [appointmentNatureLabel(order?.appointment_type) ?? "Online appointment", order?.appointment_date].filter(Boolean).join(" · ")
+      : "Doctor order";
 
   return (
     <div className="admin-workspace">
@@ -108,7 +122,7 @@ export function NurseVitalTaskScreen() {
             <div className="admin-card-heading">
               <div>
                 <h2>Doctor vital order</h2>
-                <p>Patient: <b>{patientName}</b></p>
+                <p>Patient: <b>{patientName}</b> · {contextLabel}</p>
               </div>
               <HeartPulse size={19} />
             </div>
@@ -118,7 +132,10 @@ export function NurseVitalTaskScreen() {
                 <tbody>
                   <tr>
                     <td>{order.test_name}</td>
-                    <td>{patientName}</td>
+                    <td>
+                      {patientName}
+                      <div className="admin-chart-caption" style={{ marginTop: 2 }}>{contextLabel}</div>
+                    </td>
                     <td>{(order.sample_status === "collected" || order.status === "resulted") ? "Completed" : "Pending"}</td>
                     <td>{order.ordered_at ? new Date(order.ordered_at).toLocaleString() : "-"}</td>
                   </tr>
