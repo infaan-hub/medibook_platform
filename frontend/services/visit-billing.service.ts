@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { badRequest, conflict, forbidden, notFound } from "@/lib/errors";
 import type { AuthUser } from "@/lib/auth";
+import { notify } from "@/lib/notify";
 import { summarizeBill } from "@/lib/visit-billing-math";
 import { allocatedByCharge, planAllocations, type Allocation } from "@/lib/visit-charge-payments";
 
@@ -516,7 +517,7 @@ async function ensurePaymentAllocations(tx: Tx, account: any) {
 }
 
 export async function recordVisitPayment(actor: AuthUser, id: number, body: any) {
-  if (!cashierRoles.includes(actor.role)) throw forbidden("Reception or an administrator must record payments.");
+  if (!cashierRoles.includes(actor.role) && actor.role !== "doctor") throw forbidden("Reception, a doctor, or an administrator must record payments.");
   const amount = money(body?.amount);
   const rawKey = String(body?.request_key ?? "");
   const chargeId = body?.charge_id == null ? null : validId(body.charge_id);
@@ -559,8 +560,20 @@ export async function priceVisitCharge(actor: AuthUser, id: number, chargeId: nu
   });
 }
 
+export async function handoffVisitBillToReception(actor: AuthUser, id: number) {
+  if (!["doctor", "admin", "reception"].includes(actor.role)) throw forbidden();
+  const account = await prisma.visitAccount.findUnique({ where: { id }, select: { id: true, patient_id: true, appointment_id: true, status: true } });
+  if (!account) throw notFound("Visit bill not found.");
+  const patient = await prisma.user.findUnique({ where: { id: account.patient_id }, select: { first_name: true, last_name: true, username: true } });
+  const name = [patient?.first_name, patient?.last_name].filter(Boolean).join(" ").trim() || patient?.username || `Patient #${account.patient_id}`;
+  const receptionUsers = await prisma.user.findMany({ where: { role: "reception" }, select: { id: true } });
+  const message = `Appointment completed for ${name}. Please confirm payment for visit bill #${account.id}.`;
+  await Promise.all(receptionUsers.map((u) => notify(u.id, "visit_billing", message, account.appointment_id ?? account.id)));
+  return { ok: true, notified: receptionUsers.length, account_id: account.id };
+}
+
 export async function dischargeSummary(actor: AuthUser, id: number) {
-  if (!["admin", "reception"].includes(actor.role)) throw forbidden();
+  if (!["admin", "reception", "doctor", "nurse", "lab_technician"].includes(actor.role)) throw forbidden();
   await syncBedCharges(id);
   await syncConsultationCharge(id);
   await syncPendingLabChargePrices(id);

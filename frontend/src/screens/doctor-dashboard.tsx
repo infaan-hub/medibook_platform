@@ -444,6 +444,13 @@ function AppointmentRow({
             <FileText size={14} /> {showNotes ? t("appointments.closeNotes") : t("appointments.viewNotes")}
           </Button>
         )}
+        {appointment.status === "done" && (
+          <Link to={isHomeService ? `/doctor/home-visit/${appointment.id}/completion` : `/doctor/appointments/${appointment.id}/completion`} className="appt-card__detail-link">
+            <Button variant="primary">
+              <CheckCircle2 size={14} /> Complete appointment
+            </Button>
+          </Link>
+        )}
         {canReschedule && (
           <Button variant="secondary" onClick={() => setShowReschedule(!showReschedule)}>
             <CalendarClock size={14} /> {showReschedule ? t("appointments.close") : t("appointments.reschedule")}
