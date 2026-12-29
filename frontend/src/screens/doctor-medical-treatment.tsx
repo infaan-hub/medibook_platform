@@ -1511,10 +1511,7 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
       notify("error", "Select a patient before creating a treatment.");
       return;
     }
-    if (form.follow_up_date && !form.follow_up_time) {
-      notify("error", "Choose the exact time for the follow-up appointment.");
-      return;
-    }
+    const hasFollowUp = Boolean(form.follow_up_date && form.follow_up_time);
     setSaving(true);
     try {
       const payload = {
@@ -1523,8 +1520,8 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
         doctor_description: form.doctor_description,
         items: toPrescriptionItems(form.items),
         prescription_notes: form.prescription_notes,
-        follow_up_date: form.follow_up_date || null,
-        follow_up_time: form.follow_up_time || undefined,
+        follow_up_date: hasFollowUp ? form.follow_up_date : null,
+        follow_up_time: hasFollowUp ? form.follow_up_time : undefined,
         follow_up_notes: form.follow_up_notes,
       };
       const result = editing
@@ -1946,13 +1943,12 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
           />
         </div>
         <div className="treat-pf">
-          <label htmlFor="tx-followup-time">Follow-up Time</label>
+          <label htmlFor="tx-followup-time">Follow-up Time (optional)</label>
           <input
             id="tx-followup-time"
             className="field__input"
             type="time"
             step={60}
-            required={Boolean(form.follow_up_date)}
             value={form.follow_up_time}
             onChange={(e) => setForm({ ...form, follow_up_time: e.target.value })}
           />
