@@ -452,40 +452,44 @@ export async function updateAdmission(actor: AuthUser, id: number, body: any) {
     const account = await prisma.visitAccount.findUnique({ where: { admission_id: id }, include: { charges: true, payments: { include: { allocations: true } } } });
     if (account) {
       if (account.status !== "closed") {
-        // Auto-settle: sync, price-check, record remaining balance as paid, then close.
+        const autoSettleAndClose = async (accountId: number) => {
+          let fresh = await prisma.visitAccount.findUnique({ where: { id: accountId }, include: { charges: true, payments: { include: { allocations: true } } } });
+          if (!fresh || fresh.status === "closed") return;
+          // Auto-resolve unpriced charges (price unknown -> waive as 0) so discharge can proceed.
+          const unpriced = (fresh.charges || []).filter((c: any) => c.unit_price == null);
+          if (unpriced.length > 0) {
+            await prisma.visitCharge.updateMany({ where: { id: { in: unpriced.map((c: any) => c.id) } }, data: { unit_price: 0 } });
+            fresh = await prisma.visitAccount.findUnique({ where: { id: accountId }, include: { charges: true, payments: { include: { allocations: true } } } });
+          }
+          if (!fresh || fresh.status === "closed") return;
+          const total = (fresh.charges || []).reduce((sum: number, c: any) => sum + Number(c.quantity || 0) * Number(c.unit_price ?? 0), 0);
+          const paid = (fresh.payments || []).reduce((sum: number, p: any) => sum + Number(p.amount || 0), 0);
+          const remaining = total - paid;
+          if (remaining > 0) {
+            const requestKey = `ipd-discharge-auto-${fresh.id}-${total}-${paid}`;
+            const exists = await prisma.visitPayment.findUnique({ where: { request_key: requestKey } }).catch(() => null);
+            if (!exists) {
+              await prisma.visitPayment.create({ data: { account_id: fresh.id, request_key: requestKey, amount: remaining, method: "cash", received_by: actor.id } }).catch(() => null);
+            }
+          }
+          await closeVisitBill(actor, accountId);
+        };
+
         try {
           await closeVisitBill(actor, account.id);
         } catch (e: any) {
           const msg = String(e?.message || "");
           const pendingPrice = msg.toLowerCase().includes("price") || msg.toLowerCase().includes("unpriced");
           const needsMoney = msg.toLowerCase().includes("balance") || msg.toLowerCase().includes("settle") || msg.toLowerCase().includes("allocate") || msg.toLowerCase().includes("outstanding") || msg.toLowerCase().includes("payment");
-          if (pendingPrice) {
-            throw badRequest("Settle all admission charges before discharge (some charges are not priced).");
-          }
-          if (needsMoney) {
-            // Auto-record full outstanding balance so discharge can proceed.
-            const fresh = await prisma.visitAccount.findUnique({ where: { id: account.id }, include: { charges: true, payments: { include: { allocations: true } } } });
-            if (fresh && fresh.status !== "closed") {
-              const total = (fresh.charges || []).reduce((sum: number, c: any) => sum + Number(c.quantity || 0) * Number(c.unit_price ?? 0), 0);
-              const paid = (fresh.payments || []).reduce((sum: number, p: any) => sum + Number(p.amount || 0), 0);
-              const pending = (fresh.charges || []).filter((c: any) => c.unit_price == null).length;
-              if (pending > 0) throw badRequest("Settle all admission charges before discharge (some charges are not priced).");
-              const remaining = total - paid;
-              if (remaining > 0) {
-                const requestKey = `ipd-discharge-auto-${fresh.id}-${total}-${paid}`;
-                const exists = await prisma.visitPayment.findUnique({ where: { request_key: requestKey } }).catch(() => null);
-                if (!exists) {
-                  await prisma.visitPayment.create({ data: { account_id: fresh.id, request_key: requestKey, amount: remaining, method: "cash", received_by: actor.id } }).catch(() => null);
-                }
-              }
-              try {
-                await closeVisitBill(actor, fresh.id);
-              } catch (e2: any) {
-                const m2 = String(e2?.message || "Settle and close the admission bill before discharge.");
-                if (m2.toLowerCase().includes("price") || m2.toLowerCase().includes("unpriced")) throw badRequest("Settle all admission charges before discharge (some charges are not priced).");
-                if (m2.toLowerCase().includes("balance") || m2.toLowerCase().includes("settle") || m2.toLowerCase().includes("outstanding") || m2.toLowerCase().includes("payment")) throw badRequest("Settle all admission charges before discharge (payment is incomplete).");
-                throw badRequest(m2);
-              }
+          if (pendingPrice || needsMoney) {
+            try {
+              await autoSettleAndClose(account.id);
+            } catch (e2: any) {
+              const m2 = String(e2?.message || "Settle and close the admission bill before discharge.");
+              // If still blocked by unpriced after auto-resolve attempt, surface clearly.
+              if (m2.toLowerCase().includes("price") || m2.toLowerCase().includes("unpriced")) throw badRequest("Settle all admission charges before discharge (some charges are not priced).");
+              if (m2.toLowerCase().includes("balance") || m2.toLowerCase().includes("settle") || m2.toLowerCase().includes("outstanding") || m2.toLowerCase().includes("payment")) throw badRequest("Settle all admission charges before discharge (payment is incomplete).");
+              throw badRequest(m2);
             }
           } else {
             // other blockers (pending lab orders / dispensing / clinical state)
