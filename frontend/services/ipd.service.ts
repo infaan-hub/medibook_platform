@@ -19,7 +19,7 @@ import { adminUserCreateSchema } from "@/validators/more";
 import * as users from "@/repositories/users.repo";
 import { userPayload } from "@/lib/serializers";
 
-const STAFF_ROLES = ["reception", "nurse", "doctor", "coordinator", "admin"];
+const STAFF_ROLES = ["reception", "nurse", "doctor", "coordinator", "admin", "pharmacist"];
 const ADMIT_ROLES = ["reception", "coordinator", "admin"];
 
 export const IPD_STATUSES = ["admitted", "discharged"] as const;

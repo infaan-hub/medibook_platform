@@ -97,13 +97,10 @@ export function CoordinatorIpdbillingDetailScreen({ basePath = "/coordinator/ipd
   if (!admission || !bills) return <div className="admin-workspace"><Skeleton lines={6} /></div>;
 
   const allCharges = bills.flatMap((b: any) => ((details[b.id]?.charges || []) as any[]).map((c: any) => ({ ...c, __billId: b.id })));
-  const isMed = (c: any) => String(c.source_key || "").startsWith("pharmacy:") || String(c.name || "").toLowerCase().includes("medicine");
-  const isProc = (c: any) => String(c.source_key || "").startsWith("procedure:") || String(c.source_key || "").startsWith("equipment:") || String(c.kind || "").toLowerCase().includes("procedure");
-  const isLab = (c: any) => String(c.source_key || "").startsWith("lab:") || String(c.kind || "").toLowerCase().includes("lab") || String(c.kind || "").toLowerCase().includes("test");
+  const isMed = (c: any) => String(c.source_key || "").startsWith("pharmacy:") || String(c.name || "").toLowerCase().includes("medicine") || String(c.kind || "").toLowerCase().includes("medicine");
+  const isProc = (c: any) => String(c.source_key || "").startsWith("procedure:") || String(c.source_key || "").startsWith("equipment:") || String(c.kind || "").toLowerCase().includes("procedure") || String(c.kind || "").toLowerCase().includes("equipment");
   const meds = allCharges.filter(isMed);
   const procs = allCharges.filter((c: any) => isProc(c) && !isMed(c));
-  const labs = allCharges.filter((c: any) => isLab(c) && !isMed(c) && !isProc(c));
-  const other = allCharges.filter((c: any) => !isMed(c) && !isProc(c) && !isLab(c));
 
   const renderChargeTable = (rows: any[], emptyTitle: string, emptyDesc: string) => rows.length === 0 ? <EmptyState title={emptyTitle} description={emptyDesc} /> : (
     <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Total</th><th>Status</th><th>Bill</th></tr></thead><tbody>
@@ -161,26 +158,16 @@ export function CoordinatorIpdbillingDetailScreen({ basePath = "/coordinator/ipd
       </Card>
 
       <Card className="admin-table-card">
-        <div className="admin-card-heading"><div><h2>Medicines used</h2><p>Medicine charges/items used during this IPD admission.</p></div></div>
+        <div className="admin-card-heading"><div><h2>Medicines used</h2><p>Medicines used while the patient was in IPD.</p></div></div>
         {renderChargeTable(meds, "No medicines", "No medicine charges recorded for this IPD admission.")}
       </Card>
 
       <Card className="admin-table-card">
-        <div className="admin-card-heading"><div><h2>Medical procedures / equipment used</h2><p>Procedures and medical equipment used during this IPD admission.</p></div></div>
+        <div className="admin-card-heading"><div><h2>Medical procedures / equipment used</h2><p>Medical procedures and equipment used while the patient was in IPD.</p></div></div>
         {renderChargeTable(procs, "No procedures", "No procedure or equipment charges recorded for this IPD admission.")}
       </Card>
 
-      <Card className="admin-table-card">
-        <div className="admin-card-heading"><div><h2>Tests / lab</h2><p>Lab tests and investigation charges attached to this IPD admission.</p></div></div>
-        {renderChargeTable(labs, "No tests", "No lab/test charges recorded for this IPD admission.")}
-      </Card>
 
-      {other.length > 0 ? (
-        <Card className="admin-table-card">
-          <div className="admin-card-heading"><div><h2>Other charges</h2><p>Other charges attached to this IPD admission.</p></div></div>
-          {renderChargeTable(other, "No other charges", "No other charges.")}
-        </Card>
-      ) : null}
     </div>
   );
 }
