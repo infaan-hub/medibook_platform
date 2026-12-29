@@ -160,7 +160,7 @@ export function RchStaffScreen({ role }: { role: StaffRole }) {
             <Link to="/rch/new" className="admin-primary-button">
               <UserPlus size={16} /> {t("rch.registerPatient")}
             </Link>
-            <Link to="/admin" className="admin-outline-button">
+            <Link to={(role as string) === "doctor" ? "/doctor/dashboard" : (role as string) === "coordinator" ? "/coordinator/dashboard" : "/admin"} className="treat-back-btn">
               <ArrowLeft size={16} /> {t("rch.backToOverview")}
             </Link>
           </div>
