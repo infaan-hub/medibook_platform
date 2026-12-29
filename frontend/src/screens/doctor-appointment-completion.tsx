@@ -199,27 +199,46 @@ export function DoctorAppointmentCompletionScreen() {
         </div>
         {!bill ? <p style={{ color: "#64748b" }}>No bill was found for this appointment.</p> : (
           <>
-            <div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", marginBottom: 14 }}>
-              <div><div style={{ color: "#64748b", fontSize: 12 }}>Total</div><div style={{ fontWeight: 700 }}>{money(bill.total_amount)}</div></div>
-              <div><div style={{ color: "#64748b", fontSize: 12 }}>Paid</div><div style={{ fontWeight: 700 }}>{money(bill.total_paid)}</div></div>
-              <div><div style={{ color: "#64748b", fontSize: 12 }}>Balance</div><div style={{ fontWeight: 700, color: Number(bill.balance||0) > 0 ? "#b91c1c" : "#166534" }}>{money(bill.balance)}</div></div>
-            </div>
-            <div className="admin-table-wrap">
-              <table className="admin-table">
-                <thead><tr><th>Charge</th><th>Category</th><th>Amount</th><th>Status</th></tr></thead>
-                <tbody>
-                  {(bill.charges || []).map((c: any) => (
-                    <tr key={c.id}>
-                      <td>{c.label || c.description || `Charge #${c.id}`}</td>
-                      <td>{String(c.category || "-").replace(/_/g, " ")}</td>
-                      <td>{money(c.total_amount ?? c.amount)}</td>
-                      <td>{String(c.status || "posted").replace(/_/g, " ")}</td>
-                    </tr>
-                  ))}
-                  {(!bill.charges || bill.charges.length === 0) && <tr><td colSpan={4} style={{ color: "#64748b" }}>No charges found.</td></tr>}
-                </tbody>
-              </table>
-            </div>
+            {(() => {
+              const charges = Array.isArray(bill.charges) ? bill.charges : [];
+              const total = charges.reduce((s: number, c: any) => s + (Number(c.total_amount ?? c.amount ?? (Number(c.unit_price || 0) * Number(c.quantity || 0))) || 0), 0);
+              const paid = charges.reduce((s: number, c: any) => s + (Number(c.paid ?? c.amount_paid ?? 0) || 0), 0);
+              const balance = Math.max(0, total - paid);
+              const showTotal = Number(bill.total_amount || 0) > 0 ? Number(bill.total_amount) : total;
+              const showPaid = Number(bill.total_paid || 0) > 0 ? Number(bill.total_paid) : paid;
+              const showBalance = (Number(bill.total_amount || 0) > 0 || Number(bill.total_paid || 0) > 0) ? Number(bill.balance || 0) : balance;
+              return (
+                <>
+                  <div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", marginBottom: 14 }}>
+                    <div><div style={{ color: "#64748b", fontSize: 12 }}>Total</div><div style={{ fontWeight: 700 }}>{money(showTotal)}</div></div>
+                    <div><div style={{ color: "#64748b", fontSize: 12 }}>Paid</div><div style={{ fontWeight: 700 }}>{money(showPaid)}</div></div>
+                    <div><div style={{ color: "#64748b", fontSize: 12 }}>Balance</div><div style={{ fontWeight: 700, color: showBalance > 0 ? "#b91c1c" : "#166534" }}>{money(showBalance)}</div></div>
+                  </div>
+                  <div className="admin-table-wrap">
+                    <table className="admin-table">
+                      <thead><tr><th>Charge</th><th>Category</th><th>Paid amount</th><th>Status</th></tr></thead>
+                      <tbody>
+                        {charges.map((c: any) => {
+                          const amount = Number(c.total_amount ?? c.amount ?? (Number(c.unit_price || 0) * Number(c.quantity || 0))) || 0;
+                          const paidAmt = Number(c.paid ?? c.amount_paid ?? 0) || 0;
+                          const chargeBalance = c.balance != null ? Number(c.balance) : Math.max(0, amount - paidAmt);
+                          const status = (isPaid || (chargeBalance <= 0 && (amount > 0 || paidAmt > 0))) ? "Paid" : (String(c.status || "posted").replace(/_/g, " "));
+                          return (
+                            <tr key={c.id}>
+                              <td>{c.label || c.description || `Charge #${c.id}`}</td>
+                              <td>{String(c.category || "-").replace(/_/g, " ")}</td>
+                              <td>{money(paidAmt > 0 ? paidAmt : amount)}</td>
+                              <td>{status}</td>
+                            </tr>
+                          );
+                        })}
+                        {charges.length === 0 && <tr><td colSpan={4} style={{ color: "#64748b" }}>No charges found.</td></tr>}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              );
+            })()}
 
             {!isPaid && (
               <div style={{ marginTop: 14, display: "flex", gap: 10, flexWrap: "wrap" }}>
