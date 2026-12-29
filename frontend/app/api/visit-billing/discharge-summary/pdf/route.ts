@@ -112,8 +112,8 @@ async function renderDischargePdf(data: any): Promise<Buffer> {
   }
 
   addSection(doc, "Tests / labs");
-  const labs = Array.isArray(data.labs) ? data.labs : [];
-  if (labs.length === 0) doc.fontSize(10).fillColor("#64748b").text("No lab results.");
+  const labs = Array.isArray(data.lab_orders) ? data.lab_orders : (Array.isArray(data.labs) ? data.labs : []);
+  if (labs.length === 0) doc.fontSize(10).fillColor("#64748b").text("No lab/test results.");
   for (const l of labs) {
     addCard(doc, [
       ["Test", l.test_name],
@@ -121,7 +121,8 @@ async function renderDischargePdf(data: any): Promise<Buffer> {
       ["Result", l.result_value],
       ["Unit", l.unit],
       ["Reference", (l.reference_min != null || l.reference_max != null) ? `${l.reference_min ?? ""}-${l.reference_max ?? ""}` : ""],
-      ["Date", fmtDate(l.created_at)],
+      ["Result date", fmtDate(l.resulted_at)],
+      ["Date", fmtDate(l.ordered_at || l.created_at)],
     ]);
   }
 

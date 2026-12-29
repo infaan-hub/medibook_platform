@@ -296,12 +296,13 @@ export function DoctorAppointmentCompletionScreen() {
             status: p.status || "-",
           }))} />
 
-          <SummaryBlock title="Tests / labs" rows={(summary.labs || []).map((l: any) => ({
+          <SummaryBlock title="Tests / labs" rows={((summary.lab_orders || summary.labs || []) as any[]).map((l: any) => ({
             test: l.test_name,
             status: l.status,
             result: l.result_value || "",
             unit: l.unit || "",
             reference: (l.reference_min != null || l.reference_max != null) ? `${l.reference_min ?? ""}-${l.reference_max ?? ""}` : "",
+            result_date: l.resulted_at ? fmtDate(l.resulted_at) : "",
           }))} />
 
           <SummaryBlock title="Vitals" rows={(summary.vitals || []).map((v: any) => ({
