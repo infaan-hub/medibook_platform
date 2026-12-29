@@ -263,6 +263,62 @@ async function cancelActiveAppointmentsForAdmittedPatient(tx: any, patientId: nu
   });
 }
 
+export async function requestEmergencyAdmission(actor: AuthUser, body: any) {
+  const role = String(actor.role || "");
+  if (!["doctor", "admin"].includes(role)) throw forbidden("Only doctors can request emergency admission.");
+  const patientId = Number(body?.patient_id ?? body?.patient);
+  if (!Number.isInteger(patientId) || patientId <= 0) throw badRequest("Select a patient to admit.");
+  await ensurePatientUser(patientId);
+
+  const existing = await prisma.ipdAdmission.findFirst({ where: { patient_id: patientId, status: "admitted" }, select: { id: true, admission_number: true } });
+  if (existing) throw conflict(`This patient is already admitted (${existing.admission_number}).`);
+
+  const admissionDate = parseAdmissionDate(body?.admission_date);
+  const bed = optText(body?.bed, 60);
+  const room = optText(body?.room, 60);
+  const notes = optText(body?.notes, 2000) || "Emergency admission requested by doctor.";
+  const referringDoctorId = role === "doctor" ? (await prisma.doctor.findUnique({ where: { user_id: actor.id }, select: { id: true } }))?.id ?? null : null;
+
+  let lastErr: unknown = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const admissionNumber = await nextAdmissionNumber(admissionDate);
+    try {
+      const row = await prisma.$transaction(async tx => {
+        const created = await tx.ipdAdmission.create({
+          data: {
+            admission_number: admissionNumber,
+            patient_id: patientId,
+            admission_date: admissionDate,
+            admission_type: "emergency",
+            referring_doctor_id: referringDoctorId,
+            bed,
+            room,
+            status: "admitted",
+            notes,
+            admitted_by_id: actor.id,
+            discharged_at: null,
+          },
+          include: includeFull,
+        });
+        await ensureVisitAccount(tx, { admissionId: created.id });
+        await cancelActiveAppointmentsForAdmittedPatient(tx, created.patient_id);
+        return created;
+      });
+      await notify(patientId, "system", `Emergency admission requested/created (${row.admission_number}).`, null, "IPD admission").catch(() => {});
+      const pName = [row.patient?.first_name, row.patient?.last_name].filter(Boolean).join(" ") || row.patient?.username || `Patient #${patientId}`;
+      const receptionUsers = await prisma.user.findMany({ where: { role: "reception" }, select: { id: true } });
+      await Promise.all(receptionUsers.map((u) => notify(u.id, "ipd", `Emergency admission: ${pName} (${row.admission_number}). Assign a doctor.`, row.id))).catch(() => {});
+      broadcastPlatformDataUpdated("ipd");
+      return row;
+    } catch (err: any) {
+      lastErr = err;
+      if (err?.code === "P2002" && attempt < 2) continue;
+      throw err;
+    }
+  }
+  throw lastErr ?? conflict("Could not create admission number. Please try again.");
+}
+
 export async function createAdmission(actor: AuthUser, body: any) {
   assertManager(actor);
   const patientId = Number(body?.patient_id ?? body?.patient);

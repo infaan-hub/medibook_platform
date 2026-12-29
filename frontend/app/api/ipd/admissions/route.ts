@@ -68,6 +68,10 @@ export const POST = handler(async ({ req, user }) => {
     return ok(await ipd.doctorRejectDischargeRequest(user, id, body?.note), "Discharge request rejected by doctor.");
   }
 
+  if (action === "request_admission") {
+    return created(await ipd.requestEmergencyAdmission(user, body), "Emergency admission requested.");
+  }
+
   if (!ipd.canManageIpd(user)) throw forbidden("Only reception, coordinators and administrators can manage IPD admissions.");
 
   if (action === "create" || action === "admit") {

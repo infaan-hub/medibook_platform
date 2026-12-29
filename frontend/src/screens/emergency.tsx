@@ -42,6 +42,7 @@ import {
 } from "../lib/location";
 import { nearestAreaName } from "../lib/zanzibar";
 import { useToast } from "../state/app-context";
+import { apiPost } from "../api/client";
 import { useRealtimeSync } from "../realtime/socket";
 import { formatDate as intlDate, formatDateTime as intlDateTime } from "../lib/intl";
 import {
@@ -753,6 +754,27 @@ export function DoctorEmergencyScreen() {
   const complete = (id: number) =>
     act(id, "done", undefined, t("emergency.completedToast"));
 
+  const requestAdmission = async (request: EmergencyAppointment) => {
+    if (!request.patient) {
+      notify("error", "Patient not found.");
+      return;
+    }
+    setActing(request.id);
+    try {
+      await apiPost("/ipd/admissions", {
+        action: "request_admission",
+        patient_id: request.patient,
+        admission_date: request.appointment_date,
+        notes: `Emergency admission requested from emergency #${request.id}.`,
+      });
+      notify("success", "Admission request sent to reception.");
+    } catch (reason) {
+      notify("error", message(reason));
+    } finally {
+      setActing(null);
+    }
+  };
+
   const reject = (id: number) => {
     const cancelReason = rejectReason.trim();
     return act(
@@ -899,6 +921,13 @@ export function DoctorEmergencyScreen() {
                           <Stethoscope size={14} /> {t("emergency.treatment")}
                         </Button>
                       </Link>
+                      <Button
+                        variant="secondary"
+                        loading={acting === request.id}
+                        onClick={() => void requestAdmission(request)}
+                      >
+                        <UserIcon size={14} /> Request admission
+                      </Button>
                       <Button
                         loading={acting === request.id}
                         onClick={() => complete(request.id)}
