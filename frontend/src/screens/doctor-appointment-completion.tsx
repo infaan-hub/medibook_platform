@@ -21,19 +21,31 @@ function patientName(s: any) {
   return [p.first_name, p.last_name].filter(Boolean).join(" ").trim() || p.username || p.email || "-";
 }
 
+function labelize(key: string) {
+  return key.replace(/_/g, " ").replace(/\b\w/g, (m) => m.toUpperCase());
+}
+
 function SummaryBlock({ title, rows }: { title: string; rows: any[] }) {
   if (!rows?.length) return null;
   return (
     <Card className="admin-table-card" style={{ marginBottom: 16 }}>
-      <div className="admin-card-heading"><div><h2>{title}</h2></div></div>
-      <div style={{ display: "grid", gap: 10 }}>
-        {rows.map((r: any, i: number) => (
-          <div key={r.id ?? i} style={{ padding: "10px 0", borderBottom: "1px solid #edf2f7" }}>
-            {Object.entries(r).map(([k, v]) => (v == null || v === "" ? null : (
-              <div key={k} style={{ marginBottom: 4 }}><span style={{ color: "#64748b", fontSize: 12, textTransform: "capitalize" }}>{k.replace(/_/g, " ")}: </span><span style={{ color: "#0f172a" }}>{String(v)}</span></div>
-            )))}
-          </div>
-        ))}
+      <div className="admin-card-heading"><div><h2>{title}</h2><p>{rows.length} item{rows.length === 1 ? "" : "s"}</p></div></div>
+      <div style={{ display: "grid", gap: 12 }}>
+        {rows.map((r: any, i: number) => {
+          const entries = Object.entries(r).filter(([, v]) => v != null && String(v).trim() !== "" && String(v).trim() !== "-");
+          return (
+            <div key={r.id ?? i} style={{ padding: "16px", border: "1px solid #e6edf5", borderRadius: 14, background: "#fbfdff" }}>
+              <div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
+                {entries.map(([k, v]) => (
+                  <div key={k} style={{ minWidth: 0 }}>
+                    <div style={{ color: "#64748b", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 4 }}>{labelize(k)}</div>
+                    <div style={{ color: "#0f172a", fontSize: 14, lineHeight: 1.6, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{String(v)}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </div>
     </Card>
   );
