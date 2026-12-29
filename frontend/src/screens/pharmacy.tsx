@@ -100,10 +100,10 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
           const maxTop = Math.max(1, ...topDispensed.map(x=>x.qty));
           const statusBars = [
             { label: "Active medicines", value: Number(dash?.medicines ?? 0), color: "#0f766e" },
-            { label: "Low stock items", value: Number(dash?.low_stock ?? 0), color: "#d97706" },
+            { label: "Low stock items", value: Number(dash?.low_stock ?? 0), color: "#b45309" },
             { label: "Expired batches", value: Number(dash?.expired_batches ?? 0), color: "#dc2626" },
-            { label: "Expiring soon", value: Number(dash?.expiring_soon ?? 0), color: "#f97316" },
-            { label: "Pending bills", value: Number(dash?.pending_bills ?? 0), color: "#7c3aed" },
+            { label: "Expiring soon", value: Number(dash?.expiring_soon ?? 0), color: "#ea580c" },
+            { label: "Pending bills", value: Number(dash?.pending_bills ?? 0), color: "#6d28d9" },
           ];
           const maxStatus = Math.max(1, ...statusBars.map(x=>x.value));
           const donut = [
@@ -111,175 +111,65 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
             { label: "IPD today", value: ipdToday, color: "#2563eb" },
           ];
           const donutTotal = donut.reduce((a,b)=>a+b.value,0);
-          const r=62,circ=2*Math.PI*r; let off=0;
+          const r=58,circ=2*Math.PI*r; let off=0;
           const alertsCount = low.length + (expiry.expired||[]).length + (expiry.expiring_soon||[]).length;
-          const kpis = [
-            { label: "Active medicines", value: String(dash?.medicines ?? 0), detail: "Available in catalogue", tone: "#0f766e", bg: "#ecfdf5", icon: <Pill size={18} /> },
-            { label: "Low stock", value: String(dash?.low_stock ?? 0), detail: "Need reorder attention", tone: "#b45309", bg: "#fffbeb", icon: <AlertTriangle size={18} /> },
-            { label: "Expired batches", value: String(dash?.expired_batches ?? 0), detail: "Remove from use", tone: "#dc2626", bg: "#fef2f2", icon: <CalendarClock size={18} /> },
-            { label: "Dispenses today", value: String(dash?.dispenses_today ?? 0), detail: `OPD ${opdToday} · IPD ${ipdToday}`, tone: "#1d4ed8", bg: "#eff6ff", icon: <PackageCheck size={18} /> },
-            { label: "Outstanding", value: money(outstanding), detail: "Unpaid balance", tone: "#7c3aed", bg: "#f5f3ff", icon: <Wallet size={18} /> },
-            { label: "Collected", value: money(paid), detail: "Paid bills total", tone: "#166534", bg: "#f0fdf4", icon: <ReceiptText size={18} /> },
-          ];
-          return <div style={{ display: "grid", gap: 18 }}>
-            <div style={{ background: "linear-gradient(135deg, #0f766e 0%, #134e4a 45%, #1e3a5f 100%)", borderRadius: 24, padding: "28px 28px 24px", color: "#fff", boxShadow: "0 18px 40px rgba(15,118,110,0.18)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 16, alignItems: "flex-start", flexWrap: "wrap" }}>
-                <div>
-                  <p style={{ margin: 0, fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", color: "rgba(255,255,255,0.72)", fontWeight: 700 }}>Pharmacy workspace</p>
-                  <h1 style={{ margin: "8px 0 6px", fontSize: 32, lineHeight: 1.1, fontWeight: 800, color: "#fff" }}>Pharmacy overview</h1>
-                  <p style={{ margin: 0, color: "rgba(255,255,255,0.82)", maxWidth: 620, fontSize: 14, lineHeight: 1.6 }}>Track stock health, dispensing activity, billing, and alerts in one place.</p>
-                </div>
-                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                  <Link to="/pharmacy/dispensing" style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "#fff", color: "#0f766e", padding: "11px 16px", borderRadius: 12, fontWeight: 700, textDecoration: "none", fontSize: 14 }}>Dispense <ArrowRight size={15} /></Link>
-                  <Link to="/pharmacy/inventory" style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "rgba(255,255,255,0.12)", color: "#fff", padding: "11px 16px", borderRadius: 12, fontWeight: 700, textDecoration: "none", fontSize: 14, border: "1px solid rgba(255,255,255,0.22)" }}>Inventory</Link>
-                </div>
+          return <div className="pharm-dash">
+            <style>{`.pharm-dash{display:grid;gap:16px}.pharm-dash__hero{background:#fff;border:1px solid #e5e7eb;border-radius:20px;padding:24px;box-shadow:0 1px 2px rgba(15,23,42,.04)}.pharm-dash__hero-top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}.pharm-dash__eyebrow{margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#0f766e;font-weight:800}.pharm-dash__title{margin:8px 0 6px;font-size:30px;line-height:1.15;font-weight:800;color:#0f172a}.pharm-dash__sub{margin:0;color:#64748b;max-width:640px;font-size:14px;line-height:1.6}.pharm-dash__actions{display:flex;gap:10px;flex-wrap:wrap}.pharm-dash__action{display:inline-flex;align-items:center;gap:8px;padding:11px 16px;border-radius:12px;font-weight:700;text-decoration:none;font-size:14px;border:1px solid transparent}.pharm-dash__action--primary{background:#0f766e;color:#fff}.pharm-dash__action--secondary{background:#fff;color:#0f172a;border-color:#dbe3ea}.pharm-dash__stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}.pharm-dash__stat{background:#f8fafc;border:1px solid #e7edf2;border-radius:16px;padding:14px 16px;min-width:0}.pharm-dash__stat-label{font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:.04em;font-weight:700}.pharm-dash__stat-value{margin-top:8px;font-size:24px;font-weight:800;color:#0f172a;line-height:1.15;word-break:break-word}.pharm-dash__stat-sub{margin-top:6px;font-size:12px;color:#64748b;line-height:1.45}.pharm-dash__kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}.pharm-dash__kpi{background:#fff;border:1px solid #e5e7eb;border-radius:18px;padding:16px;box-shadow:0 1px 2px rgba(15,23,42,.04);min-width:0}.pharm-dash__kpi-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.pharm-dash__kpi-icon{width:38px;height:38px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}.pharm-dash__kpi-tag{font-size:11px;font-weight:700;padding:4px 8px;border-radius:999px;white-space:nowrap}.pharm-dash__kpi-value{margin-top:14px;font-size:28px;font-weight:800;color:#0f172a;line-height:1.1;word-break:break-word}.pharm-dash__kpi-label{margin-top:6px;font-size:13px;font-weight:700;color:#334155}.pharm-dash__kpi-detail{margin-top:4px;font-size:12px;color:#64748b;line-height:1.45}.pharm-dash__grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px}.pharm-dash__grid--equal{grid-template-columns:repeat(2,minmax(0,1fr))}.pharm-dash__panel{border-radius:20px;border:1px solid #e5e7eb;box-shadow:0 1px 2px rgba(15,23,42,.04);min-width:0}.pharm-dash__panel-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:16px;flex-wrap:wrap}.pharm-dash__panel-title{margin:0;font-size:20px;color:#0f172a;line-height:1.25}.pharm-dash__panel-sub{margin:6px 0 0;color:#64748b;font-size:14px;line-height:1.55}.pharm-dash__badge{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;text-align:right}.pharm-dash__mini-stats{margin-top:18px;padding-top:16px;border-top:1px solid #e2e8f0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.pharm-dash__mini-stat{background:#f8fafc;border-radius:14px;padding:14px;min-width:0}.pharm-dash__mix{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.pharm-dash__donut{position:relative;width:160px;height:160px;margin:0 auto;flex:0 0 auto}.pharm-dash__legend{flex:1;min-width:180px;display:grid;gap:10px}.pharm-dash__legend-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #e2e8f0}.pharm-dash__money{background:#f8fafc;border-radius:14px;padding:14px;display:grid;gap:10px}.pharm-dash__money-row{display:flex;justify-content:space-between;gap:10px;font-size:13px}.pharm-dash__alert{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;border:1px solid #e5e7eb;background:#fff}.pharm-dash__alert-main{display:flex;gap:12px;align-items:flex-start;min-width:0}.pharm-dash__alert-title{font-weight:700;color:#0f172a;font-size:14px;word-break:break-word}.pharm-dash__alert-meta{font-size:12px;color:#64748b;margin-top:3px;line-height:1.45}.pharm-dash__pill{font-size:11px;font-weight:800;padding:5px 8px;border-radius:999px;white-space:nowrap;flex:0 0 auto}.pharm-dash__table td,.pharm-dash__table th{vertical-align:top}@media (max-width:1100px){.pharm-dash__kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.pharm-dash__grid,.pharm-dash__grid--equal{grid-template-columns:1fr}}@media (max-width:720px){.pharm-dash__hero{padding:18px}.pharm-dash__title{font-size:26px}.pharm-dash__stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pharm-dash__kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pharm-dash__mini-stats{grid-template-columns:1fr}.pharm-dash__actions{width:100%}.pharm-dash__action{flex:1;justify-content:center}.pharm-dash__badge{text-align:left}}@media (max-width:480px){.pharm-dash__stats{grid-template-columns:1fr}.pharm-dash__kpis{grid-template-columns:1fr}.pharm-dash__kpi-value{font-size:24px}.pharm-dash__stat-value{font-size:22px}.pharm-dash__alert{flex-direction:column}.pharm-dash__panel-title{font-size:18px}}`}</style>
+            <div className="pharm-dash__hero">
+              <div className="pharm-dash__hero-top">
+                <div><p className="pharm-dash__eyebrow">Pharmacy workspace</p><h1 className="pharm-dash__title">Pharmacy overview</h1><p className="pharm-dash__sub">Track stock health, dispensing, billing, and items that need attention.</p></div>
+                <div className="pharm-dash__actions"><Link to="/pharmacy/dispensing" className="pharm-dash__action pharm-dash__action--primary">Dispense <ArrowRight size={15} /></Link><Link to="/pharmacy/inventory" className="pharm-dash__action pharm-dash__action--secondary">Inventory</Link></div>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, marginTop: 22 }}>
+              <div className="pharm-dash__stats">
                 {[
-                  { label: "Today's dispenses", value: String(dash?.dispenses_today ?? 0), sub: `OPD ${opdToday} / IPD ${ipdToday}` },
+                  { label: "Today's dispenses", value: String(dash?.dispenses_today ?? 0), sub: "OPD " + opdToday + " / IPD " + ipdToday },
                   { label: "Revenue today", value: money(dash?.revenue_today ?? 0), sub: "Collected today" },
                   { label: "Pending bills", value: String(dash?.pending_bills ?? 0), sub: "Need payment follow-up" },
                   { label: "Alerts", value: String(alertsCount), sub: "Stock + expiry attention" },
-                ].map((s) => (
-                  <div key={s.label} style={{ background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: 16, padding: "14px 16px", backdropFilter: "blur(4px)" }}>
-                    <div style={{ fontSize: 12, color: "rgba(255,255,255,0.72)", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 700 }}>{s.label}</div>
-                    <div style={{ marginTop: 8, fontSize: 26, fontWeight: 800, color: "#fff", lineHeight: 1.1 }}>{s.value}</div>
-                    <div style={{ marginTop: 6, fontSize: 12, color: "rgba(255,255,255,0.72)" }}>{s.sub}</div>
-                  </div>
-                ))}
+                ].map((x) => (<div key={x.label} className="pharm-dash__stat"><div className="pharm-dash__stat-label">{x.label}</div><div className="pharm-dash__stat-value">{x.value}</div><div className="pharm-dash__stat-sub">{x.sub}</div></div>))}
               </div>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 14 }}>
-              {kpis.map((m:any)=>(
-                <div key={m.label} style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 18, padding: "18px 16px", boxShadow: "0 4px 14px rgba(15,23,42,0.04)" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "flex-start" }}>
-                    <span style={{ width: 38, height: 38, borderRadius: 12, background: m.bg, color: m.tone, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{m.icon}</span>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: m.tone, background: m.bg, padding: "4px 8px", borderRadius: 999 }}>{m.label === "Outstanding" || m.label === "Collected" ? "Finance" : "Stock"}</span>
-                  </div>
-                  <div style={{ marginTop: 16, fontSize: 28, fontWeight: 800, color: "#0f172a", lineHeight: 1.1, wordBreak: "break-word" }}>{m.value}</div>
-                  <div style={{ marginTop: 6, fontSize: 13, fontWeight: 700, color: "#334155" }}>{m.label}</div>
-                  <div style={{ marginTop: 4, fontSize: 12, color: "#64748b", lineHeight: 1.45 }}>{m.detail}</div>
-                </div>
-              ))}
+            <div className="pharm-dash__kpis">
+              {[
+                { label: "Active medicines", value: String(dash?.medicines ?? 0), detail: "In catalogue", tone: "#0f766e", bg: "#f0fdfa", icon: <Pill size={18} /> },
+                { label: "Low stock", value: String(dash?.low_stock ?? 0), detail: "Need reorder", tone: "#b45309", bg: "#fffbeb", icon: <AlertTriangle size={18} /> },
+                { label: "Expired batches", value: String(dash?.expired_batches ?? 0), detail: "Remove from use", tone: "#dc2626", bg: "#fef2f2", icon: <CalendarClock size={18} /> },
+                { label: "Dispenses today", value: String(dash?.dispenses_today ?? 0), detail: "OPD " + opdToday + " · IPD " + ipdToday, tone: "#1d4ed8", bg: "#eff6ff", icon: <PackageCheck size={18} /> },
+                { label: "Outstanding", value: money(outstanding), detail: "Unpaid balance", tone: "#7c3aed", bg: "#f5f3ff", icon: <Wallet size={18} /> },
+                { label: "Collected", value: money(paid), detail: "Paid bills total", tone: "#166534", bg: "#f0fdf4", icon: <ReceiptText size={18} /> },
+              ].map((m:any)=>(<div key={m.label} className="pharm-dash__kpi"><div className="pharm-dash__kpi-top"><span className="pharm-dash__kpi-icon" style={{ background: m.bg, color: m.tone }}>{m.icon}</span><span className="pharm-dash__kpi-tag" style={{ color: m.tone, background: m.bg }}>{m.label === "Outstanding" || m.label === "Collected" ? "Finance" : "Stock"}</span></div><div className="pharm-dash__kpi-value">{m.value}</div><div className="pharm-dash__kpi-label">{m.label}</div><div className="pharm-dash__kpi-detail">{m.detail}</div></div>))}
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 18 }}>
-              <Card className="admin-chart-card" style={{ borderRadius: 20, border: "1px solid #e5e7eb", boxShadow: "0 6px 18px rgba(15,23,42,0.04)" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start", marginBottom: 18 }}>
-                  <div><p className="admin-eyebrow" style={{ marginBottom: 6 }}>Operations</p><h2 style={{ margin: 0, fontSize: 22, color: "#0f172a" }}>Stock & workflow health</h2><p style={{ margin: "6px 0 0", color: "#64748b", fontSize: 14 }}>What needs attention right now.</p></div>
-                  <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "10px 12px", textAlign: "right" }}><div style={{ fontSize: 11, color: "#64748b", textTransform: "uppercase", fontWeight: 700 }}>Total records</div><div style={{ fontSize: 20, fontWeight: 800, color: "#0f172a" }}>{dispenses.length}</div></div>
-                </div>
-                <div style={{ display: "grid", gap: 14 }}>
-                  {statusBars.map((row) => (
-                    <div key={row.label}>
-                      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginBottom: 7, fontSize: 13 }}>
-                        <span style={{ color: "#334155", fontWeight: 600 }}>{row.label}</span>
-                        <strong style={{ color: "#0f172a" }}>{row.value}</strong>
-                      </div>
-                      <div style={{ height: 12, background: "#edf2f7", borderRadius: 999, overflow: "hidden" }}>
-                        <div style={{ width: `${(row.value/maxStatus)*100}%`, minWidth: row.value>0?10:0, height: "100%", background: `linear-gradient(90deg, ${row.color}, ${row.color}cc)`, borderRadius: 999 }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div style={{ marginTop: 20, paddingTop: 16, borderTop: "1px solid #e2e8f0", display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 12 }}>
-                  {[{label:"Expiring soon",value:String(dash?.expiring_soon ?? 0),sub:"Next 30 days"},{label:"Revenue today",value:money(dash?.revenue_today ?? 0),sub:"Collected today"},{label:"Pending bills",value:String(dash?.pending_bills ?? 0),sub:"Awaiting payment"}].map((x) => (
-                    <div key={x.label} style={{ background: "#f8fafc", borderRadius: 14, padding: "14px 14px" }}>
-                      <div style={{ fontSize: 12, color: "#64748b", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em" }}>{x.label}</div>
-                      <div style={{ marginTop: 8, fontSize: 22, fontWeight: 800, color: "#0f172a" }}>{x.value}</div>
-                      <div style={{ marginTop: 4, fontSize: 12, color: "#64748b" }}>{x.sub}</div>
-                    </div>
-                  ))}
-                </div>
+            <div className="pharm-dash__grid">
+              <Card className="admin-chart-card pharm-dash__panel">
+                <div className="pharm-dash__panel-head"><div><p className="admin-eyebrow" style={{ marginBottom: 6 }}>Operations</p><h2 className="pharm-dash__panel-title">Stock and workflow</h2><p className="pharm-dash__panel-sub">What needs attention right now.</p></div><div className="pharm-dash__badge"><div style={{ fontSize: 11, color: "#64748b", textTransform: "uppercase", fontWeight: 700 }}>Total records</div><div style={{ fontSize: 20, fontWeight: 800, color: "#0f172a" }}>{dispenses.length}</div></div></div>
+                <div style={{ display: "grid", gap: 14 }}>{statusBars.map((row) => (<div key={row.label}><div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginBottom: 7, fontSize: 13 }}><span style={{ color: "#334155", fontWeight: 600 }}>{row.label}</span><strong style={{ color: "#0f172a" }}>{row.value}</strong></div><div style={{ height: 10, background: "#edf2f7", borderRadius: 999, overflow: "hidden" }}><div style={{ width: ((row.value/maxStatus)*100) + "%", minWidth: row.value>0?10:0, height: "100%", background: row.color, borderRadius: 999 }} /></div></div>))}</div>
+                <div className="pharm-dash__mini-stats">{[{label:"Expiring soon",value:String(dash?.expiring_soon ?? 0),sub:"Next 30 days"},{label:"Revenue today",value:money(dash?.revenue_today ?? 0),sub:"Collected today"},{label:"Pending bills",value:String(dash?.pending_bills ?? 0),sub:"Awaiting payment"}].map((x) => (<div key={x.label} className="pharm-dash__mini-stat"><div style={{ fontSize: 12, color: "#64748b", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em" }}>{x.label}</div><div style={{ marginTop: 8, fontSize: 22, fontWeight: 800, color: "#0f172a", wordBreak: "break-word" }}>{x.value}</div><div style={{ marginTop: 4, fontSize: 12, color: "#64748b" }}>{x.sub}</div></div>))}</div>
               </Card>
-
-              <Card className="admin-chart-card" style={{ borderRadius: 20, border: "1px solid #e5e7eb", boxShadow: "0 6px 18px rgba(15,23,42,0.04)" }}>
-                <div style={{ marginBottom: 18 }}><p className="admin-eyebrow" style={{ marginBottom: 6 }}>Today's activity</p><h2 style={{ margin: 0, fontSize: 22, color: "#0f172a" }}>Dispensing mix</h2><p style={{ margin: "6px 0 0", color: "#64748b", fontSize: 14 }}>OPD vs IPD dispensing today.</p></div>
-                <div style={{ display: "flex", gap: 18, alignItems: "center", flexWrap: "wrap" }}>
-                  <div style={{ position: "relative", width: 170, height: 170, margin: "0 auto" }}>
-                    <svg viewBox="0 0 160 160" style={{ width: 170, height: 170, transform: "rotate(-90deg)" }}>
-                      <circle cx="80" cy="80" r={r} fill="none" stroke="#e5e7eb" strokeWidth="18" />
-                      {(donutTotal>0 ? donut : [{label:"No dispenses",value:1,color:"#cbd5e1"}]).map((p) => {
-                        const len = (p.value/Math.max(1,donutTotal||1))*circ;
-                        const seg = <circle key={p.label} cx="80" cy="80" r={r} fill="none" stroke={p.color} strokeWidth="18" strokeDasharray={`${len} ${circ-len}`} strokeDashoffset={-off} strokeLinecap={donutTotal>0?"butt":"round"} />;
-                        off += len; return seg;
-                      })}
-                    </svg>
-                    <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column" }}>
-                      <div style={{ fontSize: 30, fontWeight: 800, color: "#0f172a", lineHeight: 1 }}>{donutTotal}</div>
-                      <div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>today</div>
-                    </div>
-                  </div>
-                  <div style={{ flex: 1, minWidth: 180, display: "grid", gap: 12 }}>
-                    {donut.map(p => (
-                      <div key={p.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 0", borderBottom: "1px solid #e2e8f0" }}>
-                        <span style={{ display: "flex", alignItems: "center", gap: 10, color: "#334155", fontWeight: 600 }}><span style={{ width: 10, height: 10, borderRadius: 999, background: p.color }} />{p.label}</span>
-                        <strong style={{ color: "#0f172a", fontSize: 16 }}>{p.value}</strong>
-                      </div>
-                    ))}
-                    <div style={{ background: "#f8fafc", borderRadius: 14, padding: 14, display: "grid", gap: 10 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}><span style={{ color: "#64748b", fontSize: 13 }}>Outstanding balance</span><strong style={{ color: "#0f172a" }}>{money(outstanding)}</strong></div>
-                      <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}><span style={{ color: "#64748b", fontSize: 13 }}>Collected total</span><strong style={{ color: "#166534" }}>{money(paid)}</strong></div>
-                    </div>
-                  </div>
+              <Card className="admin-chart-card pharm-dash__panel">
+                <div className="pharm-dash__panel-head"><div><p className="admin-eyebrow" style={{ marginBottom: 6 }}>Today's activity</p><h2 className="pharm-dash__panel-title">Dispensing mix</h2><p className="pharm-dash__panel-sub">OPD vs IPD dispensing today.</p></div></div>
+                <div className="pharm-dash__mix">
+                  <div className="pharm-dash__donut"><svg viewBox="0 0 160 160" style={{ width: 160, height: 160, transform: "rotate(-90deg)" }}><circle cx="80" cy="80" r={r} fill="none" stroke="#e5e7eb" strokeWidth="16" />{(donutTotal>0 ? donut : [{label:"No dispenses",value:1,color:"#cbd5e1"}]).map((p) => { const len = (p.value/Math.max(1,donutTotal||1))*circ; const seg = <circle key={p.label} cx="80" cy="80" r={r} fill="none" stroke={p.color} strokeWidth="16" strokeDasharray={len + " " + (circ-len)} strokeDashoffset={-off} />; off += len; return seg; })}</svg><div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column" }}><div style={{ fontSize: 28, fontWeight: 800, color: "#0f172a", lineHeight: 1 }}>{donutTotal}</div><div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>today</div></div></div>
+                  <div className="pharm-dash__legend">{donut.map(p => (<div key={p.label} className="pharm-dash__legend-row"><span style={{ display: "flex", alignItems: "center", gap: 10, color: "#334155", fontWeight: 600 }}><span style={{ width: 10, height: 10, borderRadius: 999, background: p.color }} />{p.label}</span><strong style={{ color: "#0f172a", fontSize: 16 }}>{p.value}</strong></div>))}<div className="pharm-dash__money"><div className="pharm-dash__money-row"><span style={{ color: "#64748b" }}>Outstanding balance</span><strong style={{ color: "#0f172a" }}>{money(outstanding)}</strong></div><div className="pharm-dash__money-row"><span style={{ color: "#64748b" }}>Collected total</span><strong style={{ color: "#166534" }}>{money(paid)}</strong></div></div></div>
                 </div>
               </Card>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 18 }}>
-              <Card className="admin-table-card" style={{ borderRadius: 20, border: "1px solid #e5e7eb", boxShadow: "0 6px 18px rgba(15,23,42,0.04)" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start", marginBottom: 16 }}>
-                  <div><p className="admin-eyebrow" style={{ marginBottom: 6 }}>Performance</p><h2 style={{ margin: 0, fontSize: 22, color: "#0f172a" }}>Top dispensed medicines</h2><p style={{ margin: "6px 0 0", color: "#64748b", fontSize: 14 }}>Most used medicines by quantity.</p></div>
-                  <span style={{ background: "#ecfdf5", color: "#0f766e", padding: "8px 10px", borderRadius: 10, fontSize: 12, fontWeight: 700 }}><TrendingUp size={14} style={{ verticalAlign: "-2px" }} /> Usage</span>
-                </div>
-                {topDispensed.length === 0 ? <EmptyState title="No dispensing data" description="Dispensed medicines will appear here." /> : (
-                  <div style={{ display: "grid", gap: 14 }}>
-                    {topDispensed.map((row, idx) => (
-                      <div key={row.name} style={{ display: "grid", gridTemplateColumns: "28px minmax(0,1fr) auto", gap: 12, alignItems: "center" }}>
-                        <span style={{ width: 28, height: 28, borderRadius: 8, background: idx===0?"#0f766e":"#f1f5f9", color: idx===0?"#fff":"#475569", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800 }}>{idx+1}</span>
-                        <div>
-                          <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginBottom: 6, fontSize: 13 }}>
-                            <span style={{ color: "#0f172a", fontWeight: 600 }}>{row.name}</span><span style={{ color: "#64748b" }}>{row.qty} units</span>
-                          </div>
-                          <div style={{ height: 10, background: "#edf2f7", borderRadius: 999, overflow: "hidden" }}>
-                            <div style={{ width: `${(row.qty/maxTop)*100}%`, height: "100%", background: idx===0?"linear-gradient(90deg,#0f766e,#14b8a6)":"linear-gradient(90deg,#60a5fa,#2563eb)", borderRadius: 999 }} />
-                          </div>
-                        </div>
-                        <strong style={{ color: "#0f172a" }}>{row.qty}</strong>
-                      </div>
-                    ))}
-                  </div>
-                )}
+            <div className="pharm-dash__grid pharm-dash__grid--equal">
+              <Card className="admin-table-card pharm-dash__panel">
+                <div className="pharm-dash__panel-head"><div><p className="admin-eyebrow" style={{ marginBottom: 6 }}>Performance</p><h2 className="pharm-dash__panel-title">Top dispensed medicines</h2><p className="pharm-dash__panel-sub">Most used medicines by quantity.</p></div><span style={{ background: "#f0fdfa", color: "#0f766e", padding: "8px 10px", borderRadius: 10, fontSize: 12, fontWeight: 700 }}><TrendingUp size={14} style={{ verticalAlign: "-2px" }} /> Usage</span></div>
+                {topDispensed.length === 0 ? <EmptyState title="No dispensing data" description="Dispensed medicines will appear here." /> : (<div style={{ display: "grid", gap: 14 }}>{topDispensed.map((row, idx) => (<div key={row.name} style={{ display: "grid", gridTemplateColumns: "28px minmax(0,1fr) auto", gap: 12, alignItems: "center" }}><span style={{ width: 28, height: 28, borderRadius: 8, background: idx===0?"#0f766e":"#f1f5f9", color: idx===0?"#fff":"#475569", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800 }}>{idx+1}</span><div style={{ minWidth: 0 }}><div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginBottom: 6, fontSize: 13 }}><span style={{ color: "#0f172a", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.name}</span><span style={{ color: "#64748b", whiteSpace: "nowrap" }}>{row.qty} units</span></div><div style={{ height: 10, background: "#edf2f7", borderRadius: 999, overflow: "hidden" }}><div style={{ width: ((row.qty/maxTop)*100) + "%", height: "100%", background: idx===0?"#0f766e":"#60a5fa", borderRadius: 999 }} /></div></div><strong style={{ color: "#0f172a" }}>{row.qty}</strong></div>))}</div>)}
               </Card>
-
-              <Card className="admin-table-card" style={{ borderRadius: 20, border: "1px solid #e5e7eb", boxShadow: "0 6px 18px rgba(15,23,42,0.04)" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start", marginBottom: 16 }}>
-                  <div><p className="admin-eyebrow" style={{ marginBottom: 6 }}>Attention needed</p><h2 style={{ margin: 0, fontSize: 22, color: "#0f172a" }}>Stock & expiry alerts</h2><p style={{ margin: "6px 0 0", color: "#64748b", fontSize: 14 }}>Items that need action.</p></div>
-                  <span style={{ background: alertsCount>0?"#fff7ed":"#ecfdf5", color: alertsCount>0?"#c2410c":"#166534", padding: "8px 10px", borderRadius: 10, fontSize: 12, fontWeight: 700 }}>{alertsCount} alerts</span>
-                </div>
-                {low.length === 0 && (expiry.expired||[]).length === 0 && (expiry.expiring_soon||[]).length === 0 ? (
-                  <EmptyState title="No alerts" description="Stock and expiry are in good shape." />
-                ) : (
-                  <div style={{ display: "grid", gap: 10 }}>
-                    {low.map((m:any)=>(<div key={"low-"+m.id} style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", padding: "12px 14px", border: "1px solid #fee2e2", background: "#fffaf9", borderRadius: 14 }}><div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}><span style={{ color: "#dc2626", marginTop: 2 }}><Boxes size={16} /></span><div><div style={{ fontWeight: 700, color: "#0f172a", fontSize: 14 }}>{m.name}</div><div style={{ fontSize: 12, color: "#64748b", marginTop: 3 }}>{m.stock} in stock · reorder at {m.reorder_level}</div></div></div><span style={{ fontSize: 11, fontWeight: 800, color: "#b91c1c", background: "#fee2e2", padding: "5px 8px", borderRadius: 999, whiteSpace: "nowrap" }}>Low stock</span></div>))}
-                    {(expiry.expired||[]).slice(0,4).map((b:any)=>(<div key={"exp-"+b.id} style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", padding: "12px 14px", border: "1px solid #fecaca", background: "#fef2f2", borderRadius: 14 }}><div><div style={{ fontWeight: 700, color: "#0f172a", fontSize: 14 }}>{b.medicine?.name}</div><div style={{ fontSize: 12, color: "#64748b", marginTop: 3 }}>Batch {b.batch_number} · expired {d(b.expiry_date)}</div></div><span style={{ fontSize: 11, fontWeight: 800, color: "#991b1b", background: "#fee2e2", padding: "5px 8px", borderRadius: 999, whiteSpace: "nowrap" }}>Expired</span></div>))}
-                    {(expiry.expiring_soon||[]).slice(0,4).map((b:any)=>(<div key={"soon-"+b.id} style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", padding: "12px 14px", border: "1px solid #fed7aa", background: "#fff7ed", borderRadius: 14 }}><div><div style={{ fontWeight: 700, color: "#0f172a", fontSize: 14 }}>{b.medicine?.name}</div><div style={{ fontSize: 12, color: "#64748b", marginTop: 3 }}>Batch {b.batch_number} · expires {d(b.expiry_date)}</div></div><span style={{ fontSize: 11, fontWeight: 800, color: "#c2410c", background: "#ffedd5", padding: "5px 8px", borderRadius: 999, whiteSpace: "nowrap" }}>Expiring soon</span></div>))}
-                  </div>
-                )}
+              <Card className="admin-table-card pharm-dash__panel">
+                <div className="pharm-dash__panel-head"><div><p className="admin-eyebrow" style={{ marginBottom: 6 }}>Attention needed</p><h2 className="pharm-dash__panel-title">Stock and expiry alerts</h2><p className="pharm-dash__panel-sub">Items that need action.</p></div><span style={{ background: alertsCount>0?"#fff7ed":"#ecfdf5", color: alertsCount>0?"#c2410c":"#166534", padding: "8px 10px", borderRadius: 10, fontSize: 12, fontWeight: 700 }}>{alertsCount} alerts</span></div>
+                {low.length === 0 && (expiry.expired||[]).length === 0 && (expiry.expiring_soon||[]).length === 0 ? (<EmptyState title="No alerts" description="Stock and expiry are in good shape." />) : (<div style={{ display: "grid", gap: 10 }}>{low.map((m:any)=>(<div key={"low-"+m.id} className="pharm-dash__alert" style={{ borderColor: "#fee2e2", background: "#fffaf9" }}><div className="pharm-dash__alert-main"><span style={{ color: "#dc2626", marginTop: 2 }}><Boxes size={16} /></span><div style={{ minWidth: 0 }}><div className="pharm-dash__alert-title">{m.name}</div><div className="pharm-dash__alert-meta">{m.stock} in stock · reorder at {m.reorder_level}</div></div></div><span className="pharm-dash__pill" style={{ color: "#b91c1c", background: "#fee2e2" }}>Low stock</span></div>))}{(expiry.expired||[]).slice(0,4).map((b:any)=>(<div key={"exp-"+b.id} className="pharm-dash__alert" style={{ borderColor: "#fecaca", background: "#fef2f2" }}><div className="pharm-dash__alert-main"><div style={{ minWidth: 0 }}><div className="pharm-dash__alert-title">{b.medicine?.name}</div><div className="pharm-dash__alert-meta">Batch {b.batch_number} · expired {d(b.expiry_date)}</div></div></div><span className="pharm-dash__pill" style={{ color: "#991b1b", background: "#fee2e2" }}>Expired</span></div>))}{(expiry.expiring_soon||[]).slice(0,4).map((b:any)=>(<div key={"soon-"+b.id} className="pharm-dash__alert" style={{ borderColor: "#fed7aa", background: "#fff7ed" }}><div className="pharm-dash__alert-main"><div style={{ minWidth: 0 }}><div className="pharm-dash__alert-title">{b.medicine?.name}</div><div className="pharm-dash__alert-meta">Batch {b.batch_number} · expires {d(b.expiry_date)}</div></div></div><span className="pharm-dash__pill" style={{ color: "#c2410c", background: "#ffedd5" }}>Expiring soon</span></div>))}</div>)}
               </Card>
             </div>
 
-            <Card className="admin-table-card" style={{ borderRadius: 20, border: "1px solid #e5e7eb", boxShadow: "0 6px 18px rgba(15,23,42,0.04)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start", marginBottom: 16, flexWrap: "wrap" }}>
-                <div><p className="admin-eyebrow" style={{ marginBottom: 6 }}>Recent activity</p><h2 style={{ margin: 0, fontSize: 22, color: "#0f172a" }}>Latest dispensing transactions</h2><p style={{ margin: "6px 0 0", color: "#64748b", fontSize: 14 }}>Most recent OPD and IPD dispenses.</p></div>
-                <Link to="/pharmacy/dispensing" style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "#0f766e", fontWeight: 700, textDecoration: "none", fontSize: 14 }}>Open dispensing <ArrowRight size={15} /></Link>
-              </div>
-              {dispenses.length === 0 ? <EmptyState title="No dispenses yet" description="Dispensing activity will appear here." /> : (
-                <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Time</th><th>Type</th><th>Patient</th><th>Items</th><th>Amount</th><th>Status</th></tr></thead><tbody>
-                  {dispenses.slice(0,8).map((x:any)=>{ const name = x.patient ? ((x.patient.first_name||"")+" "+(x.patient.last_name||"")).trim() || x.patient.username : ("Patient #"+(x.patient_id||"-")); return <tr key={x.id}><td style={{ whiteSpace: "nowrap" }}>{dt(x.dispensed_at)}</td><td><span className={"admin-status-pill "+(x.type==="IPD"?"is-pending":"is-confirmed")}>{x.type}</span></td><td style={{ fontWeight: 600, color: "#0f172a" }}>{name}</td><td style={{ color: "#475569" }}>{(x.items||[]).map((it:any)=>(it.medicine?.name||"Medicine")+" x"+it.quantity).join(", ") || "-"}</td><td style={{ fontWeight: 700, color: "#0f172a" }}>{money(x.bill?.total_amount ?? (x.items||[]).reduce((a:number,it:any)=>a+Number(it.total_price||0),0))}</td><td><span style={{ fontSize: 12, fontWeight: 700, color: (x.bill?.status||x.status)==="paid"?"#166534":"#92400e", background: (x.bill?.status||x.status)==="paid"?"#dcfce7":"#fef3c7", padding: "5px 10px", borderRadius: 999 }}>{x.bill?.status || x.status || "-"}</span></td></tr>; })}
-                </tbody></table></div>
-              )}
+            <Card className="admin-table-card pharm-dash__panel">
+              <div className="pharm-dash__panel-head"><div><p className="admin-eyebrow" style={{ marginBottom: 6 }}>Recent activity</p><h2 className="pharm-dash__panel-title">Latest dispensing transactions</h2><p className="pharm-dash__panel-sub">Most recent OPD and IPD dispenses.</p></div><Link to="/pharmacy/dispensing" style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "#0f766e", fontWeight: 700, textDecoration: "none", fontSize: 14 }}>Open dispensing <ArrowRight size={15} /></Link></div>
+              {dispenses.length === 0 ? <EmptyState title="No dispenses yet" description="Dispensing activity will appear here." /> : (<div className="admin-table-wrap"><table className="admin-table pharm-dash__table"><thead><tr><th>Time</th><th>Type</th><th>Patient</th><th>Items</th><th>Amount</th><th>Status</th></tr></thead><tbody>{dispenses.slice(0,8).map((x:any)=>{ const name = x.patient ? ((x.patient.first_name||"")+" "+(x.patient.last_name||"")).trim() || x.patient.username : ("Patient #"+(x.patient_id||"-")); return <tr key={x.id}><td style={{ whiteSpace: "nowrap" }}>{dt(x.dispensed_at)}</td><td><span className={"admin-status-pill "+(x.type==="IPD"?"is-pending":"is-confirmed")}>{x.type}</span></td><td style={{ fontWeight: 600, color: "#0f172a" }}>{name}</td><td style={{ color: "#475569", minWidth: 180 }}>{(x.items||[]).map((it:any)=>(it.medicine?.name||"Medicine")+" x"+it.quantity).join(", ") || "-"}</td><td style={{ fontWeight: 700, color: "#0f172a", whiteSpace: "nowrap" }}>{money(x.bill?.total_amount ?? (x.items||[]).reduce((a:number,it:any)=>a+Number(it.total_price||0),0))}</td><td><span style={{ fontSize: 12, fontWeight: 700, color: (x.bill?.status||x.status)==="paid"?"#166534":"#92400e", background: (x.bill?.status||x.status)==="paid"?"#dcfce7":"#fef3c7", padding: "5px 10px", borderRadius: 999, whiteSpace: "nowrap" }}>{x.bill?.status || x.status || "-"}</span></td></tr>; })}</tbody></table></div>)}
             </Card>
           </div>;
         })()}
