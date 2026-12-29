@@ -531,6 +531,7 @@ function LabOrdersCard({
   form,
   saving,
   onToggleForm,
+  onToggleVitals,
   onField,
   onSave,
   onCancel,
@@ -548,6 +549,7 @@ function LabOrdersCard({
   form: LabForm;
   saving: boolean;
   onToggleForm: () => void;
+  onToggleVitals: () => void;
   onField: (key: keyof LabForm, value: string) => void;
   onSave: () => void;
   onCancel: () => void;
@@ -580,7 +582,7 @@ function LabOrdersCard({
             <Button variant="secondary" onClick={onToggleForm}>
               <FlaskConical size={14} /> Order a test
             </Button>
-            <Button variant="secondary" onClick={() => { onField("test_name", "__ALL_VITALS_PANEL__"); onToggleForm(); }}>
+            <Button variant="secondary" onClick={onToggleVitals}>
               <Activity size={14} /> Order vitals
             </Button>
           </div>
@@ -2195,6 +2197,10 @@ export function DoctorMedicalTreatmentScreen({ mode = "page", ipdAdmissionId, ip
             saving={labSaving}
             onToggleForm={() => {
               setLabForm({ ...EMPTY_LAB, result_due_date: todayISO() });
+              setShowLabForm(true);
+            }}
+            onToggleVitals={() => {
+              setLabForm({ ...EMPTY_LAB, result_due_date: todayISO(), test_name: "__ALL_VITALS_PANEL__" });
               setShowLabForm(true);
             }}
             onField={setLabField}
