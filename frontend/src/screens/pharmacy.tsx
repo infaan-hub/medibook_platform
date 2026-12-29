@@ -176,7 +176,7 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
       </>}
 
       {section === "catalogue" && <>
-        <Card className={`admin-table-card ${pathname.startsWith("/doctor/") ? "doctor-medicine-availability" : ""}`}><div className="admin-card-heading"><div><h2>Medicine catalogue</h2><p>All registered medicines.</p></div><div style={{display:"flex",gap:8,alignItems:"center"}}><input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search medicines..." style={{padding:"10px 12px",border:"1px solid #dbe3ef",borderRadius:10}} />{canManage && <Link className="admin-primary-button" to="/pharmacy/catalogue/new">Add medicine</Link>}</div></div>
+        <Card className={`admin-table-card ${pathname.startsWith("/doctor/") ? "doctor-medicine-availability" : ""}`}><div className="admin-card-heading"><div><h2>Medicine catalogue</h2><p>All registered medicines.</p></div><div style={{display:"flex",gap:8,alignItems:"center"}}><input value={q} onChange={(e)=>setQ(e.target.value)} placeholder="Search medicines..." style={{padding:"10px 12px",border:"1px solid #dbe3ef",borderRadius:10}} />{canManage && <Link className="admin-primary-button" to="/pharmacy/catalogue/new" style={{ color: "#fff" }}>Add medicine</Link>}</div></div>
           {filteredMedicines.length===0 ? <EmptyState title="No medicines" description="Add medicines to the catalogue." /> : <div className="admin-table-wrap">
             <table className="admin-table">
               <thead><tr><th>Name</th><th>Category</th><th>Strength/Form</th><th>Stock</th><th>Reorder</th><th>Price</th></tr></thead>
