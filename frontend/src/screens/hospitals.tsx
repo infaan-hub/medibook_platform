@@ -12,7 +12,7 @@ import i18n from "../i18n";
 import { getHospital, listHospitals } from "../api/specialties";
 import type { Hospital } from "../api/types";
 import { Button, Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
-import { Hospital as HospitalIcon, Phone, Search } from "lucide-react";
+import { ArrowLeft, Hospital as HospitalIcon, Phone, Search } from "lucide-react";
 
 export function HospitalListPage() {
   const { t } = useTranslation();
@@ -53,6 +53,7 @@ export function HospitalListPage() {
 
   return (
     <div className="page">
+      <div style={{ marginBottom: 8 }}><Link to="/" className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
       <h1 className="page__title">{t("hospitals.title")}</h1>
       <p className="page__subtitle">{t("hospitals.subtitle")}</p>
 

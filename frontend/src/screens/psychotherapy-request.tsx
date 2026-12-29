@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { apiPost } from "../api/client";
 import { Card, Button } from "../components/ui";
@@ -38,6 +39,7 @@ export function PsychotherapyRequestScreen() {
 
   return (
     <div className="page admin-form-page">
+      <div style={{ marginBottom: 8 }}><Link to="/psychotherapy" className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
       <div className="doctor-page-header">
         <div>
           <p className="doctor-eyebrow">{t("psychotherapy.service")}</p>

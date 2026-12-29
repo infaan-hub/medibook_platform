@@ -651,7 +651,7 @@ export function DoctorOnboardingScreen() {
       {activeIndex > 0 && (
         <button
           type="button"
-          className="onboarding__back"
+          className="treat-back-btn"
           onClick={() => openStep(activeIndex - 1)}
         >
           <ArrowLeft size={15} /> Back

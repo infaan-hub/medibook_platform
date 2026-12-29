@@ -1,4 +1,5 @@
 ﻿import { useCallback, useEffect, useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useToast } from "../state/app-context";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
@@ -73,7 +74,7 @@ export function LabOrderEquipScreen() {
           <p>{order ? `${order.test_name || "Lab order"} · ${order.patient_name || "Patient"}` : "Select equipment for this lab test."}</p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <Link className="treat-back-btn" to={`/lab/orders/${orderId}`}>Back to order</Link>
+          <Link className="treat-back-btn" to={`/lab/orders/${orderId}`}><ArrowLeft size={16} /> Back to order</Link>
         </div>
       </div>
 

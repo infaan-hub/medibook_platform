@@ -109,6 +109,7 @@ export function RchClinicListScreen({
   if (loading) {
     return (
       <div className="page admin-form-page">
+        <div style={{ marginBottom: 8 }}><Link to="/" className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
         <Skeleton lines={6} />
       </div>
     );

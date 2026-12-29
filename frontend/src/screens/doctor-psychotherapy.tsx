@@ -40,6 +40,9 @@ export function DoctorPsychotherapyScreen() {
           <h1>{t("psychotherapy.myCases")}</h1>
           <p>{t("psychotherapy.planDeliverFinalize")}</p>
         </div>
+        <div className="admin-header-actions">
+          <Link className="treat-back-btn" to="/doctor/dashboard"><ArrowLeft size={16} /> Back to dashboard</Link>
+        </div>
       </div>
       {items.length === 0 && <EmptyState title={t("psychotherapy.noAssignedCases")} description={t("psychotherapy.assignedAppear")} />}
       {items.map((r) => (

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import { TANZANIA_GENERICS } from "../data/tanzania-generics";
 import { useToast, useSession } from "../state/app-context";
@@ -165,7 +166,7 @@ export function MedicineNewScreen() {
           <h1>Add / update medicine</h1>
           <p>Register a medicine. Type-specific fields appear after the unit of measure is selected.</p>
         </div>
-        <Link className="treat-back-btn" to="/pharmacy/catalogue">Back to catalogue</Link>
+        <Link className="treat-back-btn" to="/pharmacy/catalogue"><ArrowLeft size={16} /> Back to catalogue</Link>
       </div>
       <form onSubmit={onSubmit}>
         <Card className="admin-chart-card">
@@ -345,7 +346,7 @@ export function MedicineDetailScreen() {
           <p>{[med.unit_of_measure || med.unit, med.strength, med.generic_name].filter(Boolean).join(" ") || "-"}</p>
         </div>
         <div style={{display:"flex",gap:8}}>
-          <Link className="treat-back-btn" to={base}>Back to catalogue</Link>
+          <Link className="treat-back-btn" to={base}><ArrowLeft size={16} /> Back to catalogue</Link>
           {canManage ? <button type="button" className="admin-outline-button" style={{borderColor:"#dc2626",color:"#dc2626"}} onClick={() => void onDelete()}>Delete</button> : null}
         </div>
       </div>
@@ -619,7 +620,7 @@ export function GenericPickerScreen() {
           <h1>Select generic (active ingredient)</h1>
           <p>Tanzania generic medicines reference list. Select one to return to the form.</p>
         </div>
-        <button type="button" className="treat-back-btn" onClick={() => navigate(returnTo)}>Back to form</button>
+        <button type="button" className="treat-back-btn" onClick={() => navigate(returnTo)}><ArrowLeft size={16} /> Back to form</button>
       </div>
       <Card className="admin-table-card">
         <div className="admin-card-heading">
@@ -677,7 +678,7 @@ export function MedicinePickerScreen() {
     <div className="admin-workspace">
       <div className="admin-page-header">
         <div><p className="admin-eyebrow">Prescription</p><h1>Select medicine</h1><p>Choose a medicine to return to the treatment form.</p></div>
-        <button type="button" className="treat-back-btn" onClick={() => navigate(returnTo)}>Back to form</button>
+        <button type="button" className="treat-back-btn" onClick={() => navigate(returnTo)}><ArrowLeft size={16} /> Back to form</button>
       </div>
       {error ? <ErrorState message={error} /> : null}
       <Card className="admin-table-card">

@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { ArrowLeft } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { apiGet, apiPost } from "../api/client";
 import { getCoordinatorDoctors } from "../api/coordinator";
@@ -70,6 +72,7 @@ export function CoordinatorPsychotherapyScreen() {
     <div className="page doctor-workspace">
       <div className="doctor-page-header">
         <div>
+          <div style={{ marginBottom: 8 }}><Link to="/coordinator/dashboard" className="treat-back-btn"><ArrowLeft size={16} /> Back to dashboard</Link></div>
           <p className="doctor-eyebrow">{t("coordinator.title")}</p>
           <h1>{t("coordinator.managePsychology")}</h1>
           <p>{t("coordinator.managePsychologyDesc")}</p>

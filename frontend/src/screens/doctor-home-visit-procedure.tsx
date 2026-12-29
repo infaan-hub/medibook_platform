@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { apiGet } from "../api/client";
 import { listEquipment } from "../api/equipment";
@@ -75,7 +76,7 @@ export function DoctorHomeVisitProcedureScreen() {
           <p>Select equipment used for this home-visit appointment. The procedure bill is connected to the visit bill summary.</p>
         </div>
         <div className="admin-header-actions">
-          <Link className="treat-back-btn" to="/doctor/home-visit">Back</Link>
+          <Link className="treat-back-btn" to="/doctor/home-visit"><ArrowLeft size={16} /> Back</Link>
         </div>
       </div>
 

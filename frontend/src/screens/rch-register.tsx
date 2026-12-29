@@ -372,6 +372,7 @@ export function RchRegisterScreen() {
 
   return (
     <div className="page admin-form-page">
+      <div style={{ marginBottom: 8 }}><Link to="/rch" className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
       <div className="doctor-page-header">
         <div>
           <p className="doctor-eyebrow">{t("rch.eyebrow")}</p>

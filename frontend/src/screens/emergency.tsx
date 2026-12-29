@@ -467,6 +467,7 @@ export function PatientEmergencyScreen() {
 
   return (
     <div className="page emergency-page">
+      <div style={{ marginBottom: 8 }}><Link to="/" className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
       <header className="emergency__hero">
         <span className="emergency__hero-icon" aria-hidden="true">
           <Siren size={26} />
@@ -815,6 +816,7 @@ export function DoctorEmergencyScreen() {
 
   return (
     <div className="page emergency-page">
+      <div style={{ marginBottom: 8 }}><Link to="/doctor/dashboard" className="treat-back-btn"><ArrowLeft size={16} /> Back to dashboard</Link></div>
       <header className="emergency__hero">
         <span className="emergency__hero-icon" aria-hidden="true">
           <Siren size={26} />

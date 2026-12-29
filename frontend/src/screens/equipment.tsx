@@ -224,7 +224,7 @@ export function EquipmentDetailScreen() {
       <div className="admin-page-header">
         <div style={{ minWidth: 0 }}><p className="admin-eyebrow">Medi-Equipment</p><h1 style={{ marginBottom: 8, wordBreak: "break-word" }}>{row.name}</h1><p>{row.description || "-"}</p></div>
         <div className="equip-actions">
-          <Link className="treat-back-btn" to={base}>Back to list</Link>
+          <Link className="treat-back-btn" to={base}><ArrowLeft size={16} /> Back to list</Link>
           {canManage ? <button type="button" className="admin-outline-button" style={{ borderColor: "#dc2626", color: "#dc2626" }} onClick={() => void onDelete()}>Delete</button> : null}
         </div>
       </div>

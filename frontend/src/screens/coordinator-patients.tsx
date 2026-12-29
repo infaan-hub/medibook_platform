@@ -687,7 +687,7 @@ function PatientHistoryView({
             icon={<UserRound size={28} />}
             title="Patient record unavailable"
             description="This patient record could not be loaded."
-            action={<Link to="/coordinator/patient" className="treat-back-btn">Back to patients</Link>}
+            action={<Link to="/coordinator/patient" className="treat-back-btn"><ArrowLeft size={16} /> Back to patients</Link>}
           />
         )
       ) : (

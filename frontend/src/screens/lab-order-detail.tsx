@@ -231,7 +231,7 @@ export function LabOrderDetailScreen() {
   if (loading) {
     return (
       <div className="admin-workspace">
-        <Link to={ordersPath} className="lab-back-link">
+        <Link to={ordersPath} className="treat-back-btn">
           <ArrowLeft size={16} /> Back to lab orders
         </Link>
         <Skeleton lines={8} />

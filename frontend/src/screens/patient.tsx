@@ -26,8 +26,7 @@ import { captureFix, LocationError } from "../lib/location";
 import { Button, Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
 import { LocationLine } from "../components/Location";
 import { useToast } from "../state/app-context";
-import {
-  User,
+import { ArrowLeft, User,
   Droplet,
   MapPin,
   AlertTriangle,
@@ -50,8 +49,7 @@ import {
   // This lucide-react build ships no `Report` glyph, so the "Report" action uses
   // FileChartColumn - the document-with-chart icon - instead of an undefined one.
   FileChartColumn,
-  Eye,
-} from "lucide-react";
+  Eye, } from "lucide-react";
 
 const RECORD_TYPE_OPTIONS = [
   { value: "lab_report", label: "Lab report" },
@@ -515,7 +513,8 @@ export function SettingsScreen() {
   if (loadError) {
     return (
       <div className="page med-page">
-        <h1 className="page__title">Medical Details</h1>
+        <Link to="/" className="treat-back-btn"><ArrowLeft size={16} /> Back</Link>
+      <h1 className="page__title">Medical Details</h1>
         <ErrorState message={loadError} onRetry={load} />
       </div>
     );

@@ -201,7 +201,7 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
       </>}
 
       {section === "inventory-new" && <>
-        {canManage ? <Card className="admin-chart-card" style={{marginBottom:16}}><div className="admin-card-heading"><div><h2>Add / update batch</h2><p>Quantities, batches and locations.</p></div><Link className="treat-back-btn" to="/pharmacy/inventory">Back to inventory</Link></div>
+        {canManage ? <Card className="admin-chart-card" style={{marginBottom:16}}><div className="admin-card-heading"><div><h2>Add / update batch</h2><p>Quantities, batches and locations.</p></div><Link className="treat-back-btn" to="/pharmacy/inventory"><ArrowLeft size={16} /> Back to inventory</Link></div>
           <form onSubmit={onSaveBatch}><div className="admin-form-grid">
             <label className="admin-field"><span>Medicine</span><select value={batchForm.medicine_id} onChange={(e)=>setBatchForm({...batchForm,medicine_id:e.target.value})}><option value="">Select medicine...</option>{medicines.map((m:any)=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
             <TextField id="bn" label="Batch number" value={batchForm.batch_number} onChange={(e:any)=>setBatchForm({...batchForm,batch_number:e.target.value})} />
@@ -228,7 +228,7 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
         </tbody></table></div>}
       </Card>}
 
-      {section === "nurse-prescription-detail" && <Card className="admin-table-card"><div className="admin-card-heading"><div><h2>Prescription details</h2><p>Review and confirm to complete.</p></div><Link className="treat-back-btn" to="/nurse/prescriptions">Back</Link></div>
+      {section === "nurse-prescription-detail" && <Card className="admin-table-card"><div className="admin-card-heading"><div><h2>Prescription details</h2><p>Review and confirm to complete.</p></div><Link className="treat-back-btn" to="/nurse/prescriptions"><ArrowLeft size={16} /> Back</Link></div>
         {(() => { const pid = Number((window.location.pathname.match(/\/nurse\/prescriptions\/(\d+)/)||[])[1]); const p = prescriptions.find((x:any)=>Number(x.id)===pid); if(!p) return <EmptyState title="Prescription not found" description="This prescription is not available." />; const pending = (p.items||[]).filter((it:any)=>!(Math.max(0, Number(it.quantity||0)-Number(it.dispensed_qty||0))<=0 && Number(it.quantity||0)>0)); return (<div>
           <div style={{marginBottom:12}}><b>Patient:</b> {p.patient_name} &nbsp; <b>Doctor:</b> {p.doctor_name||"-"} &nbsp; <b>Date:</b> {dt(p.created_at)}</div>
           <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Medicine</th><th>Dosage</th><th>Usage</th><th>Qty</th><th>Mode</th><th>Status</th></tr></thead><tbody>{(p.items||[]).map((it:any)=>{ const remaining = Math.max(0, Number(it.quantity||0)-Number(it.dispensed_qty||0)); const done = remaining <= 0 && Number(it.quantity||0)>0; return <tr key={it.id}><td>{it.medicine?.name || it.medication || "Medicine"}</td><td>{it.dosage||"-"}</td><td>{it.usage || it.frequency || "-"}</td><td>{it.quantity ?? "-"}</td><td>{it.dosage_mode || "units"}</td><td>{done ? "Dispensed" : "Pending"}</td></tr>; })}</tbody></table></div>
@@ -300,7 +300,7 @@ export function PharmacyScreen({ section = "dashboard" }: { section?: string }) 
           <Card className="admin-table-card">
             <div className="admin-card-heading">
               <div><h2>{patientName}</h2><p>Prescription details for this patient.</p></div>
-              <Link className="treat-back-btn" to="/doctor/prescriptions">Back</Link>
+              <Link className="treat-back-btn" to="/doctor/prescriptions"><ArrowLeft size={16} /> Back</Link>
             </div>
             {items.length === 0 ? <EmptyState title="No prescriptions found" description="This patient has no prescriptions to show." /> : (
               <div className="doctor-prescription-detail__list" style={{display:"grid",gap:12}}>
@@ -464,7 +464,7 @@ export function PharmacyBillingDetailScreen() {
       <div className="admin-page-header">
         <div><p className="admin-eyebrow">Pharmacy Billing</p><h1>{Number(bill.id) > 0 ? ("Bill #"+bill.id+" - ") : ""}{patientName}</h1><p>Total bill for prescriptions/dispensed medicines and equipment used by this patient.</p></div>
         <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-          <Link className="treat-back-btn" to={backTo}>Back to billing</Link>
+          <Link className="treat-back-btn" to={backTo}><ArrowLeft size={16} /> Back to billing</Link>
         </div>
       </div>
       <div className="pharmacy-bill-stats">

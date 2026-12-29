@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Activity, ArrowUpRight, Baby, Brain, CheckCircle2, ChevronRight, CircleDollarSign, Clock3, FilePlus2, FileText, GraduationCap, House, Lock, MapPin, Plus, Search, ShieldCheck, Stethoscope, Trash2, UserPlus, Users, XCircle } from "lucide-react";
+import { ArrowLeft, Activity, ArrowUpRight, Baby, Brain, CheckCircle2, ChevronRight, CircleDollarSign, Clock3, FilePlus2, FileText, GraduationCap, House, Lock, MapPin, Plus, Search, ShieldCheck, Stethoscope, Trash2, UserPlus, Users, XCircle } from "lucide-react";
 import { approveDoctor, clearAuditEvents, createAdminDoctor, createAdminUser, deleteAdminDoctor, deleteAdminUser, getAdminDoctor, getAdminStats, listAdminUsers, listAuditEvents, unlockAdminUser, updateAdminDoctorFees, type AdminStats, type DoctorFeePayload } from "../api/admin";
 import { deleteAppointment, listAllAppointments } from "../api/appointments";
 import { apiGet } from "../api/client";
@@ -210,7 +210,7 @@ export function AdminDoctorDetailScreen() {
     <AdminHeader
       title={`Dr. ${doctor.first_name} ${doctor.last_name}`}
       description="Preview the full doctor profile and manage the service fees."
-      action={<div className="admin-header-actions"><Link to="/admin/doctors" className="treat-back-btn">Back to doctors</Link><button className="admin-primary-button" type="button" disabled={busy} onClick={() => void toggleStatus()}>{doctor.is_available ? "Suspend" : "Approve"}</button><button className="admin-outline-button admin-danger-button" type="button" disabled={busy} onClick={() => void removeDoctor()}><Trash2 size={15} /> Delete</button></div>}
+      action={<div className="admin-header-actions"><Link to="/admin/doctors" className="treat-back-btn"><ArrowLeft size={16} /> Back to doctors</Link><button className="admin-primary-button" type="button" disabled={busy} onClick={() => void toggleStatus()}>{doctor.is_available ? "Suspend" : "Approve"}</button><button className="admin-outline-button admin-danger-button" type="button" disabled={busy} onClick={() => void removeDoctor()}><Trash2 size={15} /> Delete</button></div>}
     />
     <div className="admin-doctor-detail">
       <Card className="admin-form-card">
@@ -278,7 +278,7 @@ export function AdminCreateUserScreen() {
   }
   const selected = ROLE_OPTIONS.find((r) => r.value === form.role);
   return <div className="admin-workspace admin-form-page">
-    <AdminHeader title="Add user" description="Create patient, doctor, coordinator, reception, nurse, or lab technician accounts." action={<Link to="/admin/users" className="treat-back-btn">Back to users</Link>} />
+    <AdminHeader title="Add user" description="Create patient, doctor, coordinator, reception, nurse, or lab technician accounts." action={<Link to="/admin/users" className="treat-back-btn"><ArrowLeft size={16} /> Back to users</Link>} />
     <Card className="admin-form-card"><form onSubmit={submit}>
       <div className="admin-form-grid">
         <TextField id="admin-first-name" label="First name" name="first_name" value={form.first_name} onChange={(e) => update("first_name", e.target.value)} required />
@@ -399,7 +399,7 @@ export function AdminAuditScreen() {
               <Trash2 size={14} />
               {clearing ? "Clearing..." : "Clear log"}
             </button>
-            <Link to="/admin" className="treat-back-btn">Back to overview</Link>
+            <Link to="/admin" className="treat-back-btn"><ArrowLeft size={16} /> Back to overview</Link>
           </div>
         }
       />
@@ -535,7 +535,7 @@ export function AdminAppointmentsScreen() {
       <AdminHeader
         title={isHomeVisitPage ? "Home Service" : "Appointments"}
         description={isHomeVisitPage ? "View and manage all Home Service visits." : "View and manage all platform appointments."}
-        action={<Link to="/admin" className="treat-back-btn">Back to overview</Link>}
+        action={<Link to="/admin" className="treat-back-btn"><ArrowLeft size={16} /> Back to overview</Link>}
       />
       <Card className="admin-table-card">
         <div className="admin-table-toolbar">

@@ -7,17 +7,16 @@
  * Zanzibar Ministry of Health RCH4 card.
  */
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import {
-  Baby,
+import { ArrowLeft, Baby,
   CalendarClock,
   CheckCircle2,
   ChevronRight,
   ClipboardCheck,
   Clock3,
   Download,
-  FileText,
-} from "lucide-react";
+  FileText, } from "lucide-react";
 import { apiGet } from "../api/client";
 import { downloadRchCard, viewRchCard } from "../api/reports";
 import { Button, Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
@@ -205,6 +204,7 @@ export function MchClinicScreen() {
   if (loading) {
     return (
       <div className="page">
+        <div style={{ marginBottom: 8 }}><Link to="/" className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
         <Skeleton lines={6} />
       </div>
     );

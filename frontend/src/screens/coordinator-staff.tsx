@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Search, UserPlus } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowLeft, Search, UserPlus } from "lucide-react";
 import { createCoordinatorStaff, getCoordinatorStaff, type CoordinatorStaff } from "../api/coordinator";
 import { Button, Card, EmptyState, ErrorState, Skeleton, TextField } from "../components/ui";
 import { useToast } from "../state/app-context";
@@ -56,6 +57,7 @@ export function CoordinatorStaffScreen() {
   const filtered = rows.filter((u) => `${u.first_name} ${u.last_name} ${u.email} ${u.username} ${u.role}`.toLowerCase().includes(query.toLowerCase()));
 
   return <div className="page coordinator-doctors">
+    <div style={{ marginBottom: 8 }}><Link to="/coordinator/dashboard" className="treat-back-btn"><ArrowLeft size={16} /> Back to dashboard</Link></div>
     <div className="page__header"><div><h1 className="page__title">Staff Management</h1><p className="page__subtitle">Create and manage Reception, Nurse, and Medical Laboratory Technician accounts.</p></div></div>
 
     <Card style={{ marginBottom: 16, padding: 16 }}>

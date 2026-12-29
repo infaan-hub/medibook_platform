@@ -461,7 +461,7 @@ export function ReceptionQueueDetailScreen() {
           <p>Patient queue information and receipt.</p>
         </div>
         <div className="admin-header-actions">
-          <Link className="treat-back-btn" to="/reception/queue">Back to queue</Link>
+          <Link className="treat-back-btn" to="/reception/queue"><ArrowLeft size={16} /> Back to queue</Link>
         </div>
       </div>
 

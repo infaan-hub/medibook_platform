@@ -12,7 +12,7 @@ import { getSpecialty, listSpecialties } from "../api/specialties";
 import type { Specialty } from "../api/types";
 import { Button, Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
 import { localizeSpecialty } from "../lib/specialty-translations";
-import { Stethoscope, Search } from "lucide-react";
+import { ArrowLeft, Stethoscope, Search } from "lucide-react";
 
 function formatSpecialties(
   specialties: Specialty[],
@@ -57,6 +57,7 @@ export function SpecialtyListPage() {
 
   return (
     <div className="page">
+      <div style={{ marginBottom: 8 }}><Link to="/" className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
       <h1 className="page__title">{t("specialties.title")}</h1>
       <p className="page__subtitle">{t("specialties.subtitle")}</p>
 

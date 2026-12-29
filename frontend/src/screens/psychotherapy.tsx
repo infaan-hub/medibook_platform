@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Brain, CalendarClock, CheckCircle2, CircleDollarSign, Clock3, Download, FileText, UserRound } from "lucide-react";
+import { ArrowLeft, Brain, CalendarClock, CheckCircle2, CircleDollarSign, Clock3, Download, FileText, UserRound } from "lucide-react";
 import { apiGet } from "../api/client";
 import { downloadPsychotherapyReport, viewPsychotherapyReport } from "../api/reports";
 import { Card, Button, EmptyState, ErrorState, Skeleton } from "../components/ui";
@@ -53,7 +53,7 @@ export function PsychotherapyScreen() {
     catch (e: any) { notify("error", e?.message || t("psychotherapy.failedToDownloadReport")); }
   }
 
-  if (loading) return <div className="page"><Skeleton lines={6} /></div>;
+  if (loading) return <div className="page"><div style={{ marginBottom: 8 }}><Link to="/" className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div><Skeleton lines={6} /></div>;
   if (error) return <div className="page"><ErrorState message={error} onRetry={() => void load()} /></div>;
 
   return (

@@ -3,16 +3,14 @@ import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
 import { Link } from "react-router-dom";
 import { formatDate as intlDate } from "../lib/intl";
-import {
-  ArrowRightLeft,
+import { ArrowLeft, ArrowRightLeft,
   CalendarDays,
   CheckCircle2,
   Clock3,
   Lock,
   Search,
   Stethoscope,
-  UserRound,
-} from "lucide-react";
+  UserRound, } from "lucide-react";
 import {
   getCoordinatorDoctors,
   isCoordinatorDoctorAvailableFor,
@@ -281,6 +279,7 @@ export function CoordinatorAppointments({
     <div className="page doctor-workspace">
       <div className="doctor-page-header">
         <div>
+          <div style={{ marginBottom: 8 }}><Link to="/coordinator/dashboard" className="treat-back-btn"><ArrowLeft size={16} /> Back to dashboard</Link></div>
           <p className="doctor-eyebrow">{t("coordinatorDashboard.coordinationCenter")}</p>
           <h1>{t("coordinatorAppointments.appointments")}</h1>
           <p>{t("coordinatorAppointments.appointmentsDesc")}</p>

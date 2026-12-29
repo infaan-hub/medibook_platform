@@ -3,7 +3,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
 import {
@@ -15,16 +15,14 @@ import type { Notification, NotificationType } from "../api/types";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
 import { useToast } from "../state/app-context";
 import { useRealtimeEvent, useRealtimeSync } from "../realtime/socket";
-import {
-  Bell,
+import { ArrowLeft, Bell,
   CalendarCheck,
   CheckCircle2,
   XCircle,
   ShieldX,
   Star,
   Info,
-  Trash2,
-} from "lucide-react";
+  Trash2, } from "lucide-react";
 
 function message(error: unknown): string {
   return error instanceof Error ? error.message : i18n.t("common.tryAgainError");
@@ -197,6 +195,7 @@ export function NotificationsScreen() {
 
   return (
     <div className="page">
+      <Link to="/" className="treat-back-btn"><ArrowLeft size={16} /> Back</Link>
       <h1 className="page__title">{t("notifications.title")}</h1>
 
       {/* Filter tabs */}

@@ -1,7 +1,8 @@
 import { useMemo } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
-import { AlertTriangle, CalendarDays, CheckCircle2, Clock3, Stethoscope } from "lucide-react";
+import { ArrowLeft, AlertTriangle, CalendarDays, CheckCircle2, Clock3, Stethoscope } from "lucide-react";
 import type { CoordinatorDoctor } from "../api/coordinator";
 import { Badge, Card, EmptyState, ErrorState, Skeleton, type BadgeStatus } from "../components/ui";
 import { DoctorImage } from "../components/DoctorImage";
@@ -205,6 +206,7 @@ export function CoordinatorDoctors({
     <div className="page doctor-workspace">
       <div className="doctor-page-header">
         <div>
+          <div style={{ marginBottom: 8 }}><Link to="/coordinator/dashboard" className="treat-back-btn"><ArrowLeft size={16} /> Back to dashboard</Link></div>
           <p className="doctor-eyebrow">{t("coordinatorDashboard.coordinationCenter")}</p>
           <h1>{t("coordinatorDoctors.doctorsAvailability")}</h1>
           <p>{t("coordinatorDoctors.doctorsAvailabilityDesc", { date: formatDate(date) })}</p>

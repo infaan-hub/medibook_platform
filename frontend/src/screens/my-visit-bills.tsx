@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { apiGet } from "../api/client";
 import { VisitReceipts, formatTsh } from "../components/VisitReceipts";
@@ -34,7 +35,7 @@ function MyVisitBillsContent({ id, receipts }: { id?: string; receipts: boolean 
           <h1>{data.kind} bill #{data.id}</h1>
           <p>{data.admission_id ? `Admission #${data.admission_id}` : `Appointment #${data.appointment_id}`}</p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to="/my/bills" className="treat-back-btn">Back to my bills</Link></div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to="/my/bills" className="treat-back-btn"><ArrowLeft size={16} /> Back to my bills</Link></div>
       </div>
 
       <div className="admin-dashboard-grid">

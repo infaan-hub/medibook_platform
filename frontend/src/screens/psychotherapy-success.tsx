@@ -1,12 +1,13 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Brain, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Brain, CheckCircle2 } from "lucide-react";
 import { Card, Button } from "../components/ui";
 
 export function PsychotherapySuccessScreen() {
   const { t } = useTranslation();
   return (
     <div className="page">
+      <div style={{ marginBottom: 8 }}><Link to="/psychotherapy" className="treat-back-btn"><ArrowLeft size={16} /> Back</Link></div>
       <Card className="card--fit">
         <div className="booking-success">
           <div className="booking-success__icon"><CheckCircle2 size={48} /></div>

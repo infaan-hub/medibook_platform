@@ -5,7 +5,7 @@
  */
 
 import { useCallback, useEffect, useState, useRef, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { changePassword, updateMe, uploadProfileImage, removeProfileImage } from "../api/auth";
 import { getPatientProfile, updatePatientProfile } from "../api/patients";
@@ -17,7 +17,7 @@ import { Button, Card, TextField } from "../components/ui";
 import { LocationLine } from "../components/Location";
 import { NotificationSettings } from "../components/NotificationSettings";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
-import { Crosshair } from "lucide-react";
+import { ArrowLeft, Crosshair } from "lucide-react";
 
 function fieldErrors(error: unknown): Record<string, string> {
   if (error instanceof ApiError) {
@@ -250,6 +250,7 @@ export function ProfileScreen() {
 
   return (
     <div className="page">
+      <Link to="/" className="treat-back-btn"><ArrowLeft size={16} /> Back</Link>
       <h1 className="page__title">{t("profile.title")}</h1>
       <p className="page__subtitle">{t("profile.subtitle")}</p>
 
