@@ -78,9 +78,9 @@ export function EquipmentListScreen() {
           .equip-page .equip-actions .admin-outline-button,.equip-page .equip-actions .admin-primary-button{width:100%}
           .equip-page .equip-table{width:100%;table-layout:fixed}
           .equip-page .equip-table th,.equip-page .equip-table td{padding:10px 6px;font-size:13px}
-          .equip-page .equip-table th:nth-child(1),.equip-page .equip-table td:nth-child(1){width:52%}
-          .equip-page .equip-table th:nth-child(2),.equip-page .equip-table td:nth-child(2){width:30%;white-space:nowrap}
-          .equip-page .equip-table th:nth-child(3),.equip-page .equip-table td:nth-child(3){width:18%;text-align:right;white-space:nowrap}
+          .equip-page .equip-table th:nth-child(1),.equip-page .equip-table td:nth-child(1){width:60%;padding-right:14px}
+          .equip-page .equip-table th:nth-child(2),.equip-page .equip-table td:nth-child(2){width:24%;white-space:nowrap;text-align:right;padding-right:4px}
+          .equip-page .equip-table th:nth-child(3),.equip-page .equip-table td:nth-child(3){width:16%;text-align:right;white-space:nowrap;padding-left:4px}
         }
       `}</style>
       <div className="admin-page-header">
@@ -126,8 +126,8 @@ export function EquipmentListScreen() {
                   <tbody>{items.map((r: any) => (
                     <tr key={r.id}>
                       <td style={{ fontWeight: 700 }}><Link to={"/pharmacy/equip/" + r.id} style={{ color: "#0f766e", fontWeight: 700, textDecoration: "none", display: "block", lineHeight: 1.35 }}>{r.name}</Link></td>
-                      <td style={{ whiteSpace: "nowrap" }}>{money(r.price)}</td>
-                      <td style={{ textAlign: "right" }}>{r.stock ?? 0}</td>
+                      <td style={{ whiteSpace: "nowrap", textAlign: "right", paddingRight: 4 }}>{money(r.price)}</td>
+                      <td style={{ textAlign: "right", paddingLeft: 4 }}>{r.stock ?? 0}</td>
                     </tr>
                   ))}</tbody>
                 </table></div>
