@@ -75,6 +75,9 @@ export function EquipmentListScreen() {
           .equip-page .admin-primary-button,.equip-page .admin-outline-button{width:100%;justify-content:center}
           .equip-page .equip-actions{width:100%}
           .equip-page .equip-actions .admin-outline-button,.equip-page .equip-actions .admin-primary-button{width:100%}
+          .equip-page .equip-table th,.equip-page .equip-table td{padding:10px 8px;font-size:13px}
+          .equip-page .equip-table th:nth-child(2),.equip-page .equip-table td:nth-child(2),
+          .equip-page .equip-table th:nth-child(4),.equip-page .equip-table td:nth-child(4){white-space:nowrap}
         }
       `}</style>
       <div className="admin-page-header">
@@ -116,13 +119,12 @@ export function EquipmentListScreen() {
             {groups.map(([group, items]) => (
               <div key={group}>
                 <h3 style={{ margin: "0 0 8px" }}>{group}</h3>
-                <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Name</th><th>Description</th><th>Unit</th><th>Price</th><th>Stock</th></tr></thead>
+                <div className="admin-table-wrap"><table className="admin-table equip-table"><thead><tr><th>Name</th><th>Unit</th><th>Price</th><th>Stock</th></tr></thead>
                   <tbody>{items.map((r: any) => (
                     <tr key={r.id}>
-                      <td><Link to={"/pharmacy/equip/" + r.id} style={{ color: "#0f766e", fontWeight: 700, textDecoration: "none" }}>{r.name}</Link></td>
-                      <td>{r.description || "-"}</td>
+                      <td style={{ fontWeight: 700 }}><Link to={"/pharmacy/equip/" + r.id} style={{ color: "#0f766e", fontWeight: 700, textDecoration: "none" }}>{r.name}</Link></td>
                       <td>{r.unit || "-"}</td>
-                      <td>{money(r.price)}</td>
+                      <td style={{ whiteSpace: "nowrap" }}>{money(r.price)}</td>
                       <td>{r.stock ?? 0}</td>
                     </tr>
                   ))}</tbody>
@@ -204,7 +206,9 @@ export function EquipmentDetailScreen() {
       <style>{`
         .equip-page .admin-page-header{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
         .equip-page .equip-actions{display:flex;gap:8px;flex-wrap:wrap}
-        .equip-page .equip-info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+        .equip-page .equip-info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+        .equip-page .admin-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+        .equip-page .admin-form-grid{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));}
         @media (max-width: 720px){
           .equip-page .admin-page-header h1{font-size:28px;line-height:1.2;word-break:break-word}
           .equip-page .equip-actions{width:100%}
