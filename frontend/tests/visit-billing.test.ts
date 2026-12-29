@@ -4,13 +4,16 @@ const db = vi.hoisted(() => ({
   $transaction: vi.fn(),
   $queryRaw: vi.fn(),
   visitAccount: { findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), update: vi.fn() },
+  visitCharge: { findMany: vi.fn(), findUnique: vi.fn() },
+  visitTariff: { findUnique: vi.fn() },
   labOrder: { findMany: vi.fn(), findFirst: vi.fn() },
   appointment: { findUnique: vi.fn() },
   prescription: { findMany: vi.fn() },
   user: { findMany: vi.fn() },
   visitPayment: { findUnique: vi.fn(), create: vi.fn() },
-  pharmacyBill: { findMany: vi.fn() }, visitCharge: { findMany: vi.fn() },
-  pharmacyDispense: { findMany: vi.fn() }, visitPaymentAllocation: { create: vi.fn() },
+  pharmacyBill: { findMany: vi.fn() },
+  pharmacyDispense: { findMany: vi.fn() },
+  visitPaymentAllocation: { create: vi.fn() },
   ipdAdmission: { findUnique: vi.fn() },
 }));
 vi.mock("@/lib/db", () => ({ prisma: db }));
@@ -25,6 +28,8 @@ beforeEach(() => {
   db.$transaction.mockImplementation(fn => fn(db));
   db.$queryRaw.mockResolvedValue([]);
   db.visitAccount.findUnique.mockResolvedValue(account);
+  db.visitCharge.findMany.mockResolvedValue([]);
+  db.visitTariff.findUnique.mockResolvedValue(null);
   db.labOrder.findMany.mockResolvedValue([]);
   db.pharmacyDispense.findMany.mockResolvedValue([]);
   db.ipdAdmission.findUnique.mockResolvedValue(null);
@@ -50,9 +55,9 @@ describe("visit bill transactions", () => {
   it.each(["OPD", "WALK_IN", "IPD"])("records charge allocations for %s", async kind => {
     db.visitAccount.findUnique.mockResolvedValue({ ...account, kind, admission_id: kind === "IPD" ? 3 : null });
     db.visitPayment.create.mockResolvedValue({ id: 7 });
-    await recordVisitPayment(cashier, 1, { amount: 3000, method: "cash", request_key: "payment-123" });
+    await recordVisitPayment(cashier, 1, { amount: 10000, method: "cash", request_key: "payment-123" });
     expect(db.visitPayment.create).toHaveBeenCalledWith({ data: expect.objectContaining({
-      allocations: { create: [{ charge_id: 1, amount: 3000, recorded_by: cashier.id }] },
+      allocations: { create: [{ charge_id: 1, amount: 10000, recorded_by: cashier.id, note: "Auto-allocated" }] },
     }) });
   });
   it("does not allocate more than a historical receipt contains", async () => {
@@ -63,17 +68,17 @@ describe("visit bill transactions", () => {
     expect(db.visitPaymentAllocation.create).not.toHaveBeenCalled();
   });
   it("rejects payment exceeding the visit balance", async () => {
-    await expect(recordVisitPayment(cashier, 1, { amount: 10001, method: "cash", request_key: "payment-123" })).rejects.toThrow(/exceeds/);
+    await expect(recordVisitPayment(cashier, 1, { amount: 10001, method: "cash", request_key: "payment-123" })).rejects.toThrow(/full outstanding balance/);
     expect(db.visitPayment.create).not.toHaveBeenCalled();
   });
   it("records a deposit against the selected visit", async () => {
-    db.visitPayment.create.mockResolvedValue({ id: 7, amount: 3000 });
-    await expect(recordVisitPayment(cashier, 1, { amount: 3000, method: "cash", request_key: "payment-123" })).resolves.toMatchObject({ id: 7 });
-    expect(db.visitPayment.create).toHaveBeenCalledWith({ data: expect.objectContaining({ account_id: 1, amount: 3000, received_by: 12 }) });
+    db.visitPayment.create.mockResolvedValue({ id: 7, amount: 10000 });
+    await expect(recordVisitPayment(cashier, 1, { amount: 10000, method: "cash", request_key: "payment-123" })).resolves.toMatchObject({ id: 7 });
+    expect(db.visitPayment.create).toHaveBeenCalledWith({ data: expect.objectContaining({ account_id: 1, amount: 10000, received_by: 12 }) });
   });
   it("reuses a matching payment reference", async () => {
-    db.visitPayment.findUnique.mockResolvedValue({ id: 7, account_id: 1, amount: 3000, method: "cash" });
-    await expect(recordVisitPayment(cashier, 1, { amount: 3000, method: "cash", request_key: "payment-123" })).resolves.toMatchObject({ id: 7 });
+    db.visitPayment.findUnique.mockResolvedValue({ id: 7, account_id: 1, amount: 10000, method: "cash" });
+    await expect(recordVisitPayment(cashier, 1, { amount: 10000, method: "cash", request_key: "payment-123" })).resolves.toMatchObject({ id: 7 });
     expect(db.visitPayment.create).not.toHaveBeenCalled();
   });
   it("blocks closing with an outstanding or unpriced charge", async () => {
@@ -82,9 +87,10 @@ describe("visit bill transactions", () => {
     await expect(closeVisitBill(cashier, 1)).rejects.toThrow(/Price/);
     expect(db.visitAccount.update).not.toHaveBeenCalled();
   });
-  it("requires reconciliation for imported visits", async () => {
+  it("allows payments on imported visits pending reconciliation", async () => {
     db.visitAccount.findUnique.mockResolvedValue({ ...account, review_required: true });
-    await expect(recordVisitPayment(cashier, 1, { amount: 1000, method: "cash", request_key: "payment-123" })).rejects.toThrow(/reconcile/);
+    db.visitPayment.create.mockResolvedValue({ id: 7, amount: 10000 });
+    await expect(recordVisitPayment(cashier, 1, { amount: 10000, method: "cash", request_key: "payment-123" })).resolves.toMatchObject({ id: 7 });
   });
 
   it("keeps the bill open while the visit has pending lab work", async () => {
@@ -149,6 +155,6 @@ describe("pharmacy charge payments", () => {
       { id: 1, category: "medicine", quantity: 1, unit_price: 5000 },
       { id: 2, category: "procedure", quantity: 1, unit_price: 3000 },
     ] });
-    await expect(recordVisitPayment(cashier, 1, { charge_id: 2, amount: 4000, method: "cash", request_key: "payment-123" })).rejects.toThrow(/selected charges' balance/);
+    await expect(recordVisitPayment(cashier, 1, { charge_id: 2, amount: 8000, method: "cash", request_key: "payment-123" })).rejects.toThrow(/fully allocated/);
   });
 });

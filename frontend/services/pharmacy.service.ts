@@ -378,27 +378,24 @@ export async function confirmPrescriptionItem(actor: AuthUser, body: any) {
   const unit = String((med as any).unit_of_measure || (med as any).unit || "").toLowerCase();
   const packagedTypes = ["each", "tablet", "capsule", "strip"];
   const isPackaged = packagedTypes.includes(unit);
-  // package => convert packages to base units (only for packaged types). units => base units directly.
+  // package => convert packages to base units (only for packaged types).
+  // A package-mode item whose medicine has no package size is treated as base units.
   let qtyUnits = requested;
-  if (mode === "package" && isPackaged) {
-    if (!med.package_size || med.package_size <= 0) throw badRequest("Package size is not set for " + med.name + ". Use units mode.");
+  if (mode === "package" && isPackaged && med.package_size && med.package_size > 0) {
     qtyUnits = requested * med.package_size;
-  } else {
-    // For non-packaged medicine types, always treat as units.
-    qtyUnits = requested;
   }
-  if ((med.quantity || 0) < qtyUnits) throw badRequest("Insufficient stock for " + med.name + ". Available: " + (med.quantity || 0) + " units.");
-  // decrement medicine stock and a matching batch (FEFO)
-  const batch = await prisma.pharmacyBatch.findFirst({ where: { medicine_id: medId, quantity: { gte: qtyUnits } }, orderBy: { expiry_date: "asc" } });
-  if (!batch) throw badRequest("No batch with enough stock for " + med.name + ".");
-  const nextUnits = Math.max(0, (med.quantity || 0) - qtyUnits);
-  const nextPackages = med.package_size && med.package_size > 0 ? Math.floor(nextUnits / med.package_size) : (med.total_packages ?? null);
-  const unitPrice = Math.max(0, n((med as any).selling_price));
-  const lineTotal = unitPrice * qtyUnits;
   const patientId = item.prescription?.patient_id ?? null;
   const result = await prisma.$transaction(async (tx) => {
     if (!patientId) throw badRequest("Prescription has no patient.");
     const context = await resolveVisitContext(tx, patientId, { appointmentId: item.prescription?.appointment_id ?? null, admissionId: Number(body?.admission_id) || null });
+    if ((med.quantity || 0) < qtyUnits) throw badRequest("Insufficient stock for " + med.name + ". Available: " + (med.quantity || 0) + " units.");
+    // decrement medicine stock and a matching batch (FEFO)
+    const batch = await tx.pharmacyBatch.findFirst({ where: { medicine_id: medId, quantity: { gte: qtyUnits } }, orderBy: { expiry_date: "asc" } });
+    if (!batch) throw badRequest("No batch with enough stock for " + med.name + ".");
+    const nextUnits = Math.max(0, (med.quantity || 0) - qtyUnits);
+    const nextPackages = med.package_size && med.package_size > 0 ? Math.floor(nextUnits / med.package_size) : (med.total_packages ?? null);
+    const unitPrice = Math.max(0, n((med as any).selling_price));
+    const lineTotal = unitPrice * qtyUnits;
     await tx.pharmacyBatch.update({ where: { id: batch.id }, data: { quantity: { decrement: qtyUnits } } });
     await tx.medicine.update({ where: { id: medId }, data: { quantity: { decrement: qtyUnits }, ...(nextPackages !== null ? { total_packages: nextPackages } : {}) } as any });
     await tx.stockMovement.create({ data: { medicine_id: medId, type: "OUT", quantity: qtyUnits, notes: "Prescription dispense (item #" + itemId + ", " + requested + " " + mode + ")" } as any });

@@ -223,10 +223,34 @@ export async function restoreLabCharge(tx: Tx, labId: number, label: string) {
   await tx.visitCharge.update({ where: { id: charge.id }, data: { label: cleaned, unit_price: price } });
 }
 
+/**
+ * Price existing pending lab charges once a matching `lab:<normalized>` tariff
+ * exists (for example after the admin creates the tariff). Safe to rerun.
+ */
+export async function syncPendingLabChargePrices(accountId?: number) {
+  const where: any = { unit_price: null, source_key: { startsWith: "lab_order:" } };
+  if (accountId) where.account_id = accountId;
+  const charges = await prisma.visitCharge.findMany({ where });
+  for (const charge of charges) {
+    const labId = Number(charge.source_key.split(":")[1]);
+    if (!Number.isSafeInteger(labId) || labId <= 0) continue;
+    const lab = await prisma.labOrder.findUnique({ where: { id: labId }, select: { test_name: true, status: true } });
+    if (!lab || lab.status === "cancelled") continue;
+    const code = labTariffCode(lab.test_name);
+    const tariff = await prisma.visitTariff.findUnique({ where: { code } });
+    if (!tariff || !tariff.active) continue;
+    // Never re-price a charge that already has a payment allocation.
+    const allocated = await prisma.visitPaymentAllocation.findFirst({ where: { charge_id: charge.id } });
+    if (allocated) continue;
+    await prisma.visitCharge.update({ where: { id: charge.id }, data: { unit_price: tariff.unit_price } });
+  }
+}
+
 export async function visitBillDetail(actor: AuthUser, id: number) {
   if (!billingRoles.includes(actor.role)) throw forbidden();
   await syncBedCharges(id);
   await syncConsultationCharge(id);
+  await syncPendingLabChargePrices(id);
   const account = await prisma.visitAccount.findUnique({ where: { id }, include: ledgerIncludes });
   if (!account) throw notFound("Visit bill not found.");
   const patient = await prisma.user.findUnique({ where: { id: account.patient_id }, select: { id: true, first_name: true, last_name: true, username: true, email: true, phone: true } });
@@ -371,6 +395,7 @@ export async function listReceptionPharmacyCharges(actor: AuthUser, category: st
 export async function myVisitBills(actor: AuthUser, id?: number) {
   if (actor.role !== "patient") throw forbidden();
   if (id) {
+    await syncPendingLabChargePrices(id);
     const account = await prisma.visitAccount.findFirst({ where: { id, patient_id: actor.id }, include: ledgerIncludes });
     if (!account) throw notFound("Visit bill not found.");
     await syncBedCharges(id);
@@ -534,6 +559,7 @@ export async function priceVisitCharge(actor: AuthUser, id: number, chargeId: nu
 export async function closeVisitBill(actor: AuthUser, id: number) {
   if (!cashierRoles.includes(actor.role)) throw forbidden();
   await syncBedCharges(id);
+  await syncPendingLabChargePrices(id);
   const snapshot = await prisma.visitAccount.findUnique({ where: { id }, include: ledgerIncludes });
   if (!snapshot) throw notFound("Visit bill not found.");
   await clinicalReconciliation(snapshot);
@@ -671,5 +697,8 @@ export async function upsertVisitTariff(actor: AuthUser, body: any) {
   const label = String(body?.label ?? "").trim().slice(0, 200);
   if (!/^[a-z0-9:_-]{1,80}$/.test(code) || !label) throw badRequest("Enter a tariff code and label.");
   const unit_price = money(body?.unit_price);
-  return prisma.visitTariff.upsert({ where: { code }, update: { label, unit_price, active: body?.active !== false }, create: { code, label, unit_price, active: body?.active !== false } });
+  const result = await prisma.visitTariff.upsert({ where: { code }, update: { label, unit_price, active: body?.active !== false }, create: { code, label, unit_price, active: body?.active !== false } });
+  // A new lab tariff also prices existing pending lab charges for that test.
+  await syncPendingLabChargePrices();
+  return result;
 }

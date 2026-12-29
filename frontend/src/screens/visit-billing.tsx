@@ -221,22 +221,29 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
         <div className="admin-card-heading"><div><h2>Bill summary</h2><p>Charges by category.</p></div></div>
         {(() => {
           const charges = Array.isArray(data.charges) ? data.charges : [];
-          const sum = (pred: (c: any) => boolean) => charges.filter(pred).reduce((n: number, c: any) => n + (c.total != null ? Number(c.total) : Number(c.quantity || 0) * Number(c.unit_price || 0)), 0);
           const isIpd = String(data.kind || "").toLowerCase() === "ipd" || String(data.kind || "").toLowerCase() === "admission" || !!data.admission_id;
-          const rows = [
-            { key: "medicine", label: "Total medical bill", amount: sum((c) => c.category === "medicine" || /medicine|drug/i.test(String(c.label || ""))) },
-            { key: "procedure", label: "Total medical procedure", amount: sum((c) => c.category === "procedure" || /procedure/i.test(String(c.label || ""))) },
-            { key: "consultation", label: "Total consultation fee", amount: sum((c) => c.category === "consultation" || /consult/i.test(String(c.label || ""))) },
-            { key: "home_service", label: "Home service fee", amount: sum((c) => c.category === "home_service" || /home service/i.test(String(c.label || ""))) },
-            { key: "rch", label: "RCH fee", amount: sum((c) => c.category === "rch" || /^rch/i.test(String(c.label || ""))) },
-            { key: "psychological", label: "Psychological fee", amount: sum((c) => c.category === "psychological" || /psycholog/i.test(String(c.label || ""))) },
-            { key: "physiotherapy", label: "Physiotherapy fee", amount: sum((c) => c.category === "physiotherapy" || /physiotherap/i.test(String(c.label || ""))) },
-            { key: "emergency", label: "Emergency fee", amount: sum((c) => c.category === "emergency" || /emergency/i.test(String(c.label || ""))) },
-            ...(isIpd ? [{ key: "bed", label: "Total bed/stay fee", amount: sum((c) => c.category === "bed" || c.category === "ipd_bed" || /bed/i.test(String(c.label || ""))) }] : []),
-            { key: "lab", label: "Tests fee", amount: sum((c) => c.category === "lab" || /test|lab/i.test(String(c.label || ""))) },
-            { key: "vital", label: "Vital fee", amount: sum((c) => c.category === "vital" || /vital/i.test(String(c.label || ""))) },
-            { key: "other", label: "Other charges", amount: sum((c) => c.category === "other") },
+          const rowDefs = [
+            { key: "medicine", label: "Total medical bill", pred: (c: any) => c.category === "medicine" || /medicine|drug/i.test(String(c.label || "")) },
+            { key: "procedure", label: "Total medical procedure", pred: (c: any) => c.category === "procedure" || /procedure/i.test(String(c.label || "")) },
+            { key: "consultation", label: "Total consultation fee", pred: (c: any) => c.category === "consultation" || /consult/i.test(String(c.label || "")) },
+            { key: "home_service", label: "Home service fee", pred: (c: any) => c.category === "home_service" || /home service/i.test(String(c.label || "")) },
+            { key: "rch", label: "RCH fee", pred: (c: any) => c.category === "rch" || /^rch/i.test(String(c.label || "")) },
+            { key: "psychological", label: "Psychological fee", pred: (c: any) => c.category === "psychological" || /psycholog/i.test(String(c.label || "")) },
+            { key: "physiotherapy", label: "Physiotherapy fee", pred: (c: any) => c.category === "physiotherapy" || /physiotherap/i.test(String(c.label || "")) },
+            { key: "emergency", label: "Emergency fee", pred: (c: any) => c.category === "emergency" || /emergency/i.test(String(c.label || "")) },
+            ...(isIpd ? [{ key: "bed", label: "Total bed/stay fee", pred: (c: any) => c.category === "bed" || c.category === "ipd_bed" || /bed/i.test(String(c.label || "")) }] : []),
+            { key: "lab", label: "Tests fee", pred: (c: any) => c.category === "lab" || /test|lab/i.test(String(c.label || "")) },
+            { key: "vital", label: "Vital fee", pred: (c: any) => c.category === "vital" || /vital/i.test(String(c.label || "")) },
+            { key: "other", label: "Other charges", pred: (c: any) => c.category === "other" },
           ];
+          const rows = rowDefs
+            .filter((r) => !isIpd || r.key !== "bed")
+            .map((r) => {
+              const matched = charges.filter(r.pred);
+              const unpriced = matched.filter((c: any) => c.unit_price == null).length;
+              const amount = matched.reduce((n: number, c: any) => n + (c.total != null ? Number(c.total) : 0), 0);
+              return { key: r.key, label: r.label, amount, unpriced };
+            });
           const paidInFull = Number(data.balance || 0) <= 0;
           return (
             <>
@@ -244,7 +251,7 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
                 {rows.map((r) => (
                   <div key={r.key} style={{ border: "1px solid #e5edf5", borderRadius: 10, padding: "10px 12px", background: "#fbfdff" }}>
                     <div className="ipd-info-item__label">{r.label}</div>
-                    <strong className="ipd-info-item__value">{tsh(r.amount)}</strong>
+                    <strong className="ipd-info-item__value">{r.unpriced > 0 ? `Pending (${r.unpriced} unpriced)` : tsh(r.amount)}</strong>
                   </div>
                 ))}
               </div>
@@ -253,6 +260,7 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
                 <div>
                   <div className="ipd-info-item__label">Total bill</div>
                   <div style={{ fontSize: 18, fontWeight: 700, color: "#0f172a" }}>{tsh(Number(data.total || 0))}</div>
+                  {data.pending > 0 && <div style={{ fontSize: 12, color: "#b45309" }}>Total excludes {data.pending} pending charge(s).</div>}
                   <div style={{ fontSize: 12, color: Number(data.balance || 0) > 0 ? "#b45309" : "#047857" }}>{Number(data.balance || 0) > 0 ? `Balance: ${tsh(Number(data.balance || 0))}` : "Paid in full"}</div>
                 </div>
                 <div>

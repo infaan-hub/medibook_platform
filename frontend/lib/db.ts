@@ -85,11 +85,14 @@ export const prisma = new Proxy(scoped as any, {
         const activeTransaction = transactionStorage.getStore();
         if (activeTransaction && typeof arg === "function") return arg(activeTransaction);
         const identity = identityStorage.getStore();
-        if (typeof arg !== "function" || !identity) return base.$transaction(arg, options);
+        // Interactive transactions run many queries on a remote database, so
+        // allow more than Prisma's 5s default unless the caller overrides.
+        const txOptions = { timeout: 30000, ...options };
+        if (typeof arg !== "function" || !identity) return base.$transaction(arg, txOptions);
         return base.$transaction(async (tx) => {
           await setTransactionIdentity(tx, identity);
           return transactionStorage.run(tx, () => arg(tx));
-        }, options);
+        }, txOptions);
       };
     }
     return Reflect.get(target, property, receiver);

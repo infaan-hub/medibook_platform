@@ -1,4 +1,4 @@
-# Visit billing
+﻿# Visit billing
 
 Open **Visit billing** from the staff sidebar or /billing/visits.
 
@@ -6,7 +6,7 @@ Open **Visit billing** from the staff sidebar or /billing/visits.
 
 1. An administrator configures tariffs in Visit billing. Use `consultation`, `bed_day` and `lab:<normalized_test_name>`. Lab names are lowercased and runs of non-alphanumeric characters become underscores. Prices are whole TSh.
 2. Reception checks in an accepted appointment from Visit billing. Walk-in assignment opens the same kind of visit account automatically. IPD admission opens a separate account for that admission.
-3. Consultation and lab orders create charges. Missing tariffs leave charges pending for reception to price. Dispenses and confirmed equipment procedures link their pharmacy bills to the encounter account. IPD bed charges accrue once per Tanzania calendar day when the account is opened, paid or closed.
+3. Consultation and lab orders create charges. Missing tariffs leave charges pending for reception to price. When a matching lab tariff is later created, pending lab charges for that test are repriced automatically. Dispenses and confirmed equipment procedures link their pharmacy bills to the encounter account. IPD bed charges accrue once per Tanzania calendar day when the account is opened, paid or closed.
 4. Reception or an administrator records deposits and payments on the visit account. Each payment has a printable receipt. The balance and payment percentage are calculated from the account's charges and payments.
 5. Complete the clinical appointment, then close its settled bill. For IPD, close the settled admission bill before discharge. Pharmacy bill statuses are synchronized at closure.
 

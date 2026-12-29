@@ -347,7 +347,7 @@ async function writePrescription(
     await tx.prescriptionItem.deleteMany({ where: { prescription_id: existingId } });
     await tx.prescription.update({
       where: { id: existingId },
-      data: { notes, items: { create: lines } },
+      data: { notes, appointment_id: treatment.appointment_id, treatment_id: treatment.id, items: { create: lines } },
     });
     return;
   }
