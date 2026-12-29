@@ -70,14 +70,17 @@ export function EquipmentListScreen() {
         .equip-page .equip-actions{display:flex;gap:8px;flex-wrap:wrap}
         @media (max-width: 720px){
           .equip-page .admin-page-header h1{font-size:28px;line-height:1.2}
+          .equip-page .admin-table-wrap{margin:0 -4px}
           .equip-page .equip-filters{width:100%}
           .equip-page .equip-filters input,.equip-page .equip-filters select{flex:1 1 160px;width:100%}
           .equip-page .admin-primary-button,.equip-page .admin-outline-button{width:100%;justify-content:center}
           .equip-page .equip-actions{width:100%}
           .equip-page .equip-actions .admin-outline-button,.equip-page .equip-actions .admin-primary-button{width:100%}
-          .equip-page .equip-table th,.equip-page .equip-table td{padding:10px 8px;font-size:13px}
-          .equip-page .equip-table th:nth-child(2),.equip-page .equip-table td:nth-child(2),
-          .equip-page .equip-table th:nth-child(4),.equip-page .equip-table td:nth-child(4){white-space:nowrap}
+          .equip-page .equip-table{width:100%;table-layout:fixed}
+          .equip-page .equip-table th,.equip-page .equip-table td{padding:10px 6px;font-size:13px}
+          .equip-page .equip-table th:nth-child(1),.equip-page .equip-table td:nth-child(1){width:52%}
+          .equip-page .equip-table th:nth-child(2),.equip-page .equip-table td:nth-child(2){width:30%;white-space:nowrap}
+          .equip-page .equip-table th:nth-child(3),.equip-page .equip-table td:nth-child(3){width:18%;text-align:right;white-space:nowrap}
         }
       `}</style>
       <div className="admin-page-header">
@@ -119,13 +122,12 @@ export function EquipmentListScreen() {
             {groups.map(([group, items]) => (
               <div key={group}>
                 <h3 style={{ margin: "0 0 8px" }}>{group}</h3>
-                <div className="admin-table-wrap"><table className="admin-table equip-table"><thead><tr><th>Name</th><th>Unit</th><th>Price</th><th>Stock</th></tr></thead>
+                <div className="admin-table-wrap"><table className="admin-table equip-table"><thead><tr><th>Name</th><th>Price</th><th>Stock</th></tr></thead>
                   <tbody>{items.map((r: any) => (
                     <tr key={r.id}>
-                      <td style={{ fontWeight: 700 }}><Link to={"/pharmacy/equip/" + r.id} style={{ color: "#0f766e", fontWeight: 700, textDecoration: "none" }}>{r.name}</Link></td>
-                      <td>{r.unit || "-"}</td>
+                      <td style={{ fontWeight: 700 }}><Link to={"/pharmacy/equip/" + r.id} style={{ color: "#0f766e", fontWeight: 700, textDecoration: "none", display: "block", lineHeight: 1.35 }}>{r.name}</Link></td>
                       <td style={{ whiteSpace: "nowrap" }}>{money(r.price)}</td>
-                      <td>{r.stock ?? 0}</td>
+                      <td style={{ textAlign: "right" }}>{r.stock ?? 0}</td>
                     </tr>
                   ))}</tbody>
                 </table></div>
