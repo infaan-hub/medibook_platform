@@ -3837,6 +3837,9 @@ a { color: var(--color-primary); }
 .treat-patient-av { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #ecfdf5, #d1fae5); color: #059669; }
 .treat-patient-hdr h3 { margin: 0; font-size: 16px; color: #0f172a; }
 .treat-patient-meta { font-size: 13px; color: #64748b; }
+.treat-patient-row { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid #eef2f7; }
+.treat-patient-row:last-child { border-bottom: none; }
+.treat-patient-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8; }
 .treat-patient-fields { display: flex; flex-direction: column; gap: 8px; }
 .treat-pf { font-size: 13px; color: #475569; display: flex; align-items: center; gap: 6px; }
 .treat-pf--warn { color: #d97706; background: #fffbeb; padding: 6px 10px; border-radius: 8px; }
