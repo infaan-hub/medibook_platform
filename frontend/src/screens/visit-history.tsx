@@ -76,11 +76,8 @@ function PatientInfo({ profile }: { profile: PatientProfile }) {
         <div className="treat-patient-av">
           <User size={22} />
         </div>
-        <div className="treat-patient-info">
-          <h3>{profile.first_name || profile.last_name ? `${profile.first_name} ${profile.last_name}`.trim() : profile.email}</h3>
-          <span className="treat-patient-meta">
-            {fmtGender(profile.gender)} {age !== null ? ` · ${age} ${t("visitHistory.years")}` : ""} {profile.blood_group ? ` · ${profile.blood_group}` : ""}
-          </span>
+        <div className="treat-patient-meta">
+          {fmtGender(profile.gender)} {age !== null ? ` · ${age} ${t("visitHistory.years")}` : ""} {profile.blood_group ? ` · ${profile.blood_group}` : ""}
         </div>
       </div>
       {profile.has_location && (
@@ -555,36 +552,11 @@ export default function VisitHistoryPage({ patientIdOverride }: { patientIdOverr
             <ArrowLeft size={16} /> {t("visitHistory.backToPatients")}
           </Link>
           <p className="doctor-eyebrow">{t("visitHistory.visitHistory")}</p>
-          <h1>{patient ? `${patient.first_name || ""} ${patient.last_name || ""}`.trim() || patient.email : `Patient #${patientId}`}</h1>
           <p>{t("visitHistory.completeTimeline")}</p>
         </div>
       </div>
 
       {patient && <PatientInfo profile={patient} />}
-
-      <h2 className="visit-section-title">{t("visitHistory.patientHistory")}</h2>
-      <div style={{ marginBottom: 12 }}>
-        <Button
-          variant="secondary"
-          loading={reportBusy}
-          onClick={async () => {
-            if (!patientId) return;
-            setReportBusy(true);
-            try {
-              const r = await viewDoctorReport(Number(patientId));
-              notify("success", t("visitHistory.reportOpened", { filename: r.filename }));
-            } catch (e) {
-              notify("error", msg(e));
-            } finally {
-              setReportBusy(false);
-            }
-          }}
-        >
-          {t("visitHistory.previewReport")}
-        </Button>
-      </div>
-
-      {patientId && <HealthRecordsSection patientId={Number(patientId)} visits={history} />}
 
       {history.length === 0 ? (
         <EmptyState
@@ -610,6 +582,30 @@ export default function VisitHistoryPage({ patientIdOverride }: { patientIdOverr
           ))}
         </div>
       )}
+
+      <h2 className="visit-section-title">{t("visitHistory.patientHistory")}</h2>
+      <div style={{ marginBottom: 12 }}>
+        <Button
+          variant="secondary"
+          loading={reportBusy}
+          onClick={async () => {
+            if (!patientId) return;
+            setReportBusy(true);
+            try {
+              const r = await viewDoctorReport(Number(patientId));
+              notify("success", t("visitHistory.reportOpened", { filename: r.filename }));
+            } catch (e) {
+              notify("error", msg(e));
+            } finally {
+              setReportBusy(false);
+            }
+          }}
+        >
+          {t("visitHistory.previewReport")}
+        </Button>
+      </div>
+
+      {patientId && <HealthRecordsSection patientId={Number(patientId)} visits={history} />}
     </div>
   );
 }
