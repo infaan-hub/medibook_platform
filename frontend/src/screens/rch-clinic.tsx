@@ -18,7 +18,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ChevronRight, Search, UserPlus } from "lucide-react";
-import { apiGet } from "../api/client";
+import { apiGet, http } from "../api/client";
 import { getCoordinatorDoctors } from "../api/coordinator";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
 import { useSession } from "../state/app-context";
@@ -595,6 +595,82 @@ export function RchClinicAncScreen({
           isInitial={visit.id === visits[0]?.id}
           onChanged={() => void load(true)}
         />
+      </Card>
+    </div>
+  );
+}
+
+/* ----------------------- clinic/:id/card (RCH4 card view) ------------------- */
+
+/** In-page RCH4 card viewer (PDF) for a clinic record. */
+export function RchClinicCardScreen({
+  basePath,
+  directRecord,
+}: {
+  basePath: string;
+  /** Link to `basePath/:id` instead of `basePath/clinic/:id`. */
+  directRecord?: boolean;
+}) {
+  const { t } = useTranslation();
+  const params = useParams();
+  const { user } = useSession();
+  const requestId = Number(params.id);
+  const [src, setSrc] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!Number.isInteger(requestId) || requestId <= 0) return;
+    let url = "";
+    void (async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const res = await http.get("/reports/rch/", { params: { id: requestId }, responseType: "blob" });
+        const blob = res.data instanceof Blob ? res.data : new Blob([res.data], { type: "application/pdf" });
+        url = URL.createObjectURL(blob);
+        setSrc(url);
+      } catch (e: any) {
+        setError(e?.message || t("rch.cardOpenError"));
+      } finally {
+        setLoading(false);
+      }
+    })();
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [requestId, t]);
+
+  if (user?.role === "patient") return <Navigate to="/mch-clinic" replace />;
+  if (!Number.isInteger(requestId) || requestId <= 0) return <Navigate to="/rch" replace />;
+
+  return (
+    <div className="page admin-form-page">
+      <div className="doctor-page-header">
+        <div>
+          <p className="doctor-eyebrow">{t("rch.eyebrow")}</p>
+          <h1>{t("rch.viewCard")}</h1>
+          <p>{t("rch.caseNumber", { id: requestId })}</p>
+        </div>
+        <div className="doctor-header-actions">
+          <Link to={recordBaseOf(basePath, requestId, directRecord)} className="doctor-outline-button">
+            <ArrowLeft size={16} /> {t("rch.backToRecord")}
+          </Link>
+        </div>
+      </div>
+
+      <Card className="admin-table-card">
+        {loading ? (
+          <Skeleton lines={6} />
+        ) : error ? (
+          <ErrorState message={error} />
+        ) : (
+          <iframe
+            title={t("rch.viewCard")}
+            src={src}
+            style={{ width: "100%", minHeight: "80vh", border: "1px solid #e5e7eb", borderRadius: 8, background: "#fff" }}
+          />
+        )}
       </Card>
     </div>
   );

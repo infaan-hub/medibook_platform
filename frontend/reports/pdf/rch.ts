@@ -116,80 +116,42 @@ function checkMark(d: ReportDoc, x: number, y: number, size: number): void {
 
 /* ------------------------------ official chrome --------------------------- */
 
-/**
- * Emblem placeholder: the official government emblem is never redrawn. A
- * clearly marked placeholder is printed until an authorised asset is used.
- */
-function drawEmblem(d: ReportDoc, x: number, y: number, size = 26): void {
-  box(d, x, y, size, size, { fill: WHITE, stroke: RULE, lineWidth: 0.5 });
-  text(d, x + 1.5, y + 5, "NEMBO YA SERIKALI", {
-    size: 3.9,
-    font: "semibold",
-    color: MUTED,
-    width: size - 3,
-    align: "center",
-    lineGap: 0.3,
-  });
-  text(d, x + 1.5, y + size - 5.5, "(PLACEHOLDER)", {
-    size: 3.4,
-    font: "regular",
-    color: MUTED,
-    width: size - 3,
-    align: "center",
-    lineBreak: false,
-  });
-}
-
 function drawOfficialHeader(d: ReportDoc, data: RchReportData): void {
   const clinic = data.card.a.clinicFacility || data.request.preferredClinic || "MCH Clinic";
   const anc = data.card.a.ancNumber || data.request.reference;
   const centered = (y: number, value: string, options: Parameters<typeof text>[4] = {}) =>
     text(d, LEFT, y, value, { width: WIDTH, align: "center", ...options });
 
-  drawEmblem(d, LEFT, 10, 30);
-
-  centered(4, "JAMHURI YA MUUNGANO WA TANZANIA", {
+  centered(8, "SERIKALI YA MAPINDUZI YA ZANZIBAR", {
     size: 6.4,
     font: "bold",
     color: INK,
     characterSpacing: 0.3,
   });
-  centered(11, "SERIKALI YA MAPINDUZI YA ZANZIBAR", {
-    size: 5,
-    font: "semibold",
-    color: MUTED,
-    characterSpacing: 0.2,
-  });
-  centered(17, "WIZARA YA AFYA NA USTAWI WA JAMII — ZANZIBAR", {
-    size: 5.8,
+  centered(17, "WIZARA YA AFYA ZANZIBAR", {
+    size: 6.4,
     font: "bold",
     color: INK,
     characterSpacing: 0.2,
   });
-  centered(26, "RCH 4", {
+  centered(28, "RCH 4", {
     size: 13,
     font: "bold",
     color: INK,
     characterSpacing: 0.6,
   });
-  centered(39, "KADI YA KLINIKI YA WAJA WAZITO", {
+  centered(42, "KADI YA KLINIKI YA WAJA WAZITO", {
     size: 9,
     font: "bold",
     color: INK,
     characterSpacing: 0.3,
   });
-  centered(48, "RCH 4 · ANTENATAL CARE RECORD · KADI YA UCHUNGU WA MIMBA", {
-    size: 5.2,
-    font: "semibold",
-    color: INK,
-    characterSpacing: 0.2,
-  });
-  centered(54.5, "Jaza au weka (✓) panapohusika.  ·  Toleo 2015  ·  KADI HAIUZWI", {
+  centered(52, "Jaza au weka (✓) panapohusika.  ·  Toleo 2015  ·  KADI HAIUZWI", {
     size: 4.6,
     font: "medium",
     color: MUTED,
   });
-  centered(60.5, `Kliniki / Clinic: ${clinic}  ·  ANC No: ${anc}`, {
+  centered(59, `Kliniki / Clinic: ${clinic}  ·  ANC No: ${anc}`, {
     size: 4.9,
     font: "medium",
     color: MUTED,
@@ -818,7 +780,7 @@ export async function renderRch4Card(data: RchReportData, generatedAt: Date = ne
     // Replace margins while stamping so header/footer text may sit inside the
     // reserved bands without PDFKit inserting a page.
     target.doc.page.margins = { top: 0, bottom: 0, left: original.left, right: original.right };
-    drawOfficialHeader(target, data);
+    if (pageIndex === 0) drawOfficialHeader(target, data);
     drawOfficialFooter(target, data, pageIndex, pageCount);
     target.doc.page.margins = original;
   });

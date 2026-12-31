@@ -2164,9 +2164,8 @@ describe("renderRch4Card - Zanzibar Ministry of Health RCH4 PDF", () => {
     expect(pages).toBe(3);
     expectPdfText(copy, [
       RCH4_CARD_TITLE,
-      "JAMHURI YA MUUNGANO WA TANZANIA",
       "SERIKALI YA MAPINDUZI YA ZANZIBAR",
-      "WIZARA YA AFYA NA USTAWI WA JAMII - ZANZIBAR",
+      "WIZARA YA AFYA ZANZIBAR",
       "Toleo 2015",
       "KADI HAIUZWI",
       "RCH 4",

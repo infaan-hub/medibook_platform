@@ -242,7 +242,7 @@ describe("RCH clinic request page", () => {
     // The old /rch/:id record workspace was removed with its Open record link.
     expect(screen.queryByRole("link", { name: /Open record/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Complete care/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /View RCH4 card/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /View RCH4 card/ })).toHaveAttribute("href", "/doctor/rch/clinic/4/card");
     expect(screen.getByRole("button", { name: /Download RCH4 card/ })).toBeInTheDocument();
   });
 

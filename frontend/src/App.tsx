@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MediBook root (PHASE 5 - React Authentication).
  * Providers -> routes. Guest-only screens render without the app shell;
  * every app screen sits behind RequireSession (+ RequireRole/RequirePatient
@@ -187,6 +187,7 @@ const RchClinicDetailScreen = lazyWithRetry(() => import("./screens/rch-clinic")
 const RchClinicRecordDetailsScreen = lazyWithRetry(() => import("./screens/rch-clinic").then((m) => ({ default: m.RchClinicRecordDetailsScreen })));
 const RchClinicSectionScreen = lazyWithRetry(() => import("./screens/rch-clinic").then((m) => ({ default: m.RchClinicSectionScreen })));
 const RchClinicAncScreen = lazyWithRetry(() => import("./screens/rch-clinic").then((m) => ({ default: m.RchClinicAncScreen })));
+const RchClinicCardScreen = lazyWithRetry(() => import("./screens/rch-clinic").then((m) => ({ default: m.RchClinicCardScreen })));
 const RchRegisterScreen = lazyWithRetry(() => import("./screens/rch-register").then((m) => ({ default: m.RchRegisterScreen })));
 const PhysiotherapyListScreen = lazyWithRetry(() => import("./screens/physiotherapy").then((m) => ({ default: m.PhysiotherapyListScreen })));
 const PhysiotherapyDetailScreen = lazyWithRetry(() => import("./screens/physiotherapy").then((m) => ({ default: m.PhysiotherapyDetailScreen })));
@@ -448,6 +449,7 @@ export default function App() {
 <Route path="/doctor/rch" element={<RequireRole role="doctor"><RchClinicListScreen basePath="/doctor/rch" /></RequireRole>} />
 <Route path="/doctor/rch/clinic/:id/mchdetail" element={<RequireRole role="doctor"><RchClinicRecordDetailsScreen basePath="/doctor/rch" /></RequireRole>} />
 <Route path="/doctor/rch/clinic/:id/anc/:visitId" element={<RequireRole role="doctor"><RchClinicAncScreen basePath="/doctor/rch" /></RequireRole>} />
+              <Route path="/doctor/rch/clinic/:id/card" element={<RequireRole role="doctor"><RchClinicCardScreen basePath="/doctor/rch" /></RequireRole>} />
 <Route path="/doctor/rch/clinic/:id/:section" element={<RequireRole role="doctor"><RchClinicSectionScreen basePath="/doctor/rch" /></RequireRole>} />
 <Route path="/doctor/rch/clinic/:id" element={<RequireRole role="doctor"><RchClinicDetailScreen basePath="/doctor/rch" /></RequireRole>} />
 <Route path="/doctor/physiotherapy" element={<RequireRole role="doctor"><PhysiotherapyListScreen basePath="/doctor/physiotherapy" /></RequireRole>} />
@@ -562,6 +564,7 @@ export default function App() {
 <Route path="/coordinator/rch" element={<RequireRole role="coordinator"><RchClinicListScreen basePath="/coordinator/rch" /></RequireRole>} />
 <Route path="/coordinator/rch/clinic/:id/mchdetail" element={<RequireRole role="coordinator"><RchClinicRecordDetailsScreen basePath="/coordinator/rch" /></RequireRole>} />
 <Route path="/coordinator/rch/clinic/:id/anc/:visitId" element={<RequireRole role="coordinator"><RchClinicAncScreen basePath="/coordinator/rch" /></RequireRole>} />
+              <Route path="/coordinator/rch/clinic/:id/card" element={<RequireRole role="coordinator"><RchClinicCardScreen basePath="/coordinator/rch" /></RequireRole>} />
 <Route path="/coordinator/rch/clinic/:id/:section" element={<RequireRole role="coordinator"><RchClinicSectionScreen basePath="/coordinator/rch" /></RequireRole>} />
 <Route path="/coordinator/rch/clinic/:id" element={<RequireRole role="coordinator"><RchClinicDetailScreen basePath="/coordinator/rch" /></RequireRole>} />
 <Route path="/coordinator/physiotherapy" element={<RequireRole role="coordinator"><PhysiotherapyListScreen basePath="/coordinator/physiotherapy" /></RequireRole>} />
@@ -624,6 +627,7 @@ export default function App() {
                 <Route path="/admin/psychotherapy" element={<RequireRole role="admin"><AdminPsychotherapyScreen /></RequireRole>} />
                 <Route path="/admin/rch/:id/mchdetail" element={<RequireRole role="admin"><RchClinicRecordDetailsScreen basePath="/admin/rch" directRecord /></RequireRole>} />
                 <Route path="/admin/rch/:id/anc/:visitId" element={<RequireRole role="admin"><RchClinicAncScreen basePath="/admin/rch" directRecord /></RequireRole>} />
+                <Route path="/admin/rch/:id/card" element={<RequireRole role="admin"><RchClinicCardScreen basePath="/admin/rch" directRecord /></RequireRole>} />
                 <Route path="/admin/rch/:id/:section" element={<RequireRole role="admin"><RchClinicSectionScreen basePath="/admin/rch" directRecord /></RequireRole>} />
                 <Route path="/admin/rch/:id" element={<RequireRole role="admin"><RchClinicDetailScreen basePath="/admin/rch" directRecord /></RequireRole>} />
                 <Route path="/admin/physiotherapy" element={<RequireRole role="admin"><PhysiotherapyListScreen basePath="/admin/physiotherapy" /></RequireRole>} />
