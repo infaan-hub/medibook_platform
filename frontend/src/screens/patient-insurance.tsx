@@ -84,8 +84,8 @@ export function PatientInsuranceScreen({ newForm = false }: { newForm?: boolean 
                 display: "inline-flex",
                 alignItems: "center",
                 gap: 6,
-                padding: "10px 12px",
-                borderRadius: 10,
+                padding: "8px 12px",
+                borderRadius: 8,
                 background: "#09A99E",
                 color: "#ffffff",
                 fontSize: 12,
@@ -97,7 +97,7 @@ export function PatientInsuranceScreen({ newForm = false }: { newForm?: boolean 
               aria-label="Add insurance"
               title="Add insurance"
             >
-              <Plus size={16} aria-hidden="true" />
+              <Plus size={14} aria-hidden="true" />
               <span>Add insurance</span>
             </Link>
           )}
