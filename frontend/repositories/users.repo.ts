@@ -134,18 +134,13 @@ export const getPatientProfile = (userId: number) =>
     include: { user: true },
   });
 
-export const getOrCreatePatient = async (userId: number) => {
-  const existing = await prisma.patient.findUnique({
+export const getOrCreatePatient = (userId: number) =>
+  prisma.patient.upsert({
     where: { user_id: userId },
+    update: {},
+    create: { user_id: userId, reminder_preferences: {} },
     include: { user: true },
   });
-  if (existing) return existing;
-  await prisma.patient.create({ data: { user_id: userId, reminder_preferences: {} } });
-  return prisma.patient.findUnique({
-    where: { user_id: userId },
-    include: { user: true },
-  });
-};
 
 export const updatePatient = (userId: number, data: Prisma.PatientUpdateInput) =>
   prisma.patient.update({

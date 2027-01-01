@@ -145,6 +145,7 @@ export async function socialLogin(
   // successful authentication starts the attempt budget over.
   user = await enforceLock(user);
   await users.resetFailedLogins(user.id);
+  if (user.role === "patient") await users.getOrCreatePatient(user.id);
 
   return { user, pair: await issuePair(user.id) };
 }

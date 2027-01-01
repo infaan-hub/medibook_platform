@@ -3,8 +3,7 @@
  * doctor-facing patient detail view (treatments.views.PatientDetailView,
  * which only exposes patients the doctor has appointments with).
  */
-import { getOrCreatePatient, getPatientProfile, updatePatient, findPatientsByUserIds } from "@/repositories/users.repo";
-import { hasAppointmentsWithPatient } from "@/repositories/appointments.repo";
+import { getOrCreatePatient, findUserById, updatePatient, findPatientsByUserIds } from "@/repositories/users.repo";
 import { patientProfileSchema } from "@/validators/doctor";
 import { parse } from "@/validators/base";
 import { patientDto } from "@/lib/serializers";
@@ -65,7 +64,12 @@ export async function getPatientDetail(user: AuthUser, targetUserId: number) {
   const doctor = await findDoctorByUserId(user.id);
   if (!doctor) return { data: null, message: "Doctor profile not found." };
 
-  const profile = await getPatientProfile(targetUserId);
+  const patient = await findUserById(targetUserId);
+  if (!patient || patient.role !== "patient") {
+    return { data: null, message: "Patient not found." };
+  }
+
+  const profile = await getOrCreatePatient(targetUserId);
   if (!profile) return { data: null, message: "Patient profile not found." };
   return { data: patientDto(profile) as unknown, message: "" };
 }
