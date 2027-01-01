@@ -94,6 +94,7 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/admin/reception", label: "Reception", icon: <ClipboardList size={20} /> },
       { to: "/admin/appointments", label: "Appointments", labelKey: "nav.appointments", icon: <Calendar size={20} /> },
       { to: "/admin/billing/visits", label: "Visit billing", icon: <ClipboardList size={20} /> },
+      { to: "/admin/insurance-bills", label: "Insurance claims", icon: <FileText size={20} /> },
       { to: "/admin/ipd/billing", label: "IPD Billing", icon: <BedDouble size={20} /> },
       { to: "/admin/charges", label: "Charges / Fees", icon: <BadgeDollarSign size={20} /> },
       { to: "/admin/home-visit", label: "Home Service", labelKey: "nav.homeService", icon: <House size={20} /> },
@@ -109,6 +110,7 @@ export function navItemsFor(user: User | null): NavItem[] {
     return [
       { to: "/work/visits", label: "Visit oversight", icon: <ClipboardList size={20} /> },
       { to: "/admin/billing/visits", label: "Billing and tariffs", icon: <FileText size={20} /> },
+      { to: "/admin/insurance-bills", label: "Insurance claims", icon: <FileText size={20} /> },
       { to: "/admin/ipd/billing", label: "IPD Billing", icon: <BedDouble size={20} /> },
       { to: "/admin/charges", label: "Charges / Fees", icon: <BadgeDollarSign size={20} /> },
       { to: "/admin/appointments", label: "Appointments", icon: <Calendar size={20} /> },
@@ -124,6 +126,7 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/coordinator/staff", label: "Staff", labelKey: "nav.staff", icon: <UsersIcon size={20} /> },
       { to: "/coordinator/appointment", label: "Appointments", labelKey: "nav.appointments", icon: <Calendar size={20} /> },
       { to: "/coordinator/billing/visits", label: "Visit billing", icon: <ClipboardList size={20} /> },
+      { to: "/coordinator/insurance-bills", label: "Insurance claims", icon: <FileText size={20} /> },
       { to: "/coordinator/ipd/billing", label: "IPD Billing", icon: <BedDouble size={20} /> },
       { to: "/coordinator/emergency", label: "Emergency", labelKey: "nav.emergency", icon: <Siren size={20} /> },
       { to: "/coordinator/patient", label: "Patients", labelKey: "nav.patients", icon: <UsersIcon size={20} /> },
@@ -144,6 +147,7 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/reception/pharmacy-billing/medicine", label: "Medicine bills", icon: <ClipboardList size={20} /> },
       { to: "/reception/pharmacy-billing/procedures", label: "Procedure bills", icon: <Activity size={20} /> },
       { to: "/reception/bill-history", label: "Patient bill history", icon: <ClipboardList size={20} /> },
+      { to: "/reception/insurance-bills", label: "Insurance bills / claims", icon: <FileText size={20} /> },
       { to: "/reception/ipd", label: "IPD", labelKey: "nav.receptionIpd", icon: <BedDouble size={20} /> },
       { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
     ];

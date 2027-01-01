@@ -25,6 +25,7 @@ import { downloadMediaFile, mediaDownloadName, openMediaFile } from "../lib/file
 import { captureFix, LocationError } from "../lib/location";
 import { Button, Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
 import { LocationLine } from "../components/Location";
+import { PatientInsuranceSettings } from "../components/PatientInsuranceSettings";
 import { useToast } from "../state/app-context";
 import { ArrowLeft, User,
   Droplet,
@@ -570,6 +571,9 @@ export function SettingsScreen() {
           <MedicalDetailCard profile={profile} />
         )}
       </Card>
+
+      {/* Insurance profiles (auto-filled into visits / bills) */}
+      <PatientInsuranceSettings />
 
       {/* Reminder Preferences */}
       <Card className="card--fit">

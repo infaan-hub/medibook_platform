@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { apiGet } from "../api/client";
+import { download } from "../api/reports";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
 import { useToast } from "../state/app-context";
 import { formatTsh } from "../components/VisitReceipts";
@@ -26,6 +27,7 @@ export function ReceptionDischargeSummaryScreen() {
   const [data, setData] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -56,6 +58,8 @@ export function ReceptionDischargeSummaryScreen() {
     const a = data.account || {};
     const appt = data.appointment;
     const adm = data.admission;
+    const ins = data.insurance || {};
+    const insurancePayer = ins.payer_type === "insurance" || ins.payer_type === "mixed";
     const lines: string[] = [];
     lines.push("MEDIBOOK DISCHARGE SUMMARY");
     lines.push(`Generated: ${fmtDateTime(data.generated_at)}`);
@@ -87,11 +91,38 @@ export function ReceptionDischargeSummaryScreen() {
     lines.push("");
     lines.push("BILLS");
     for (const c of (a.charges || [])) {
-      lines.push(`- ${c.label} [${c.category}] x${c.quantity} @ ${c.unit_price == null ? "Pending" : formatTsh(c.unit_price)} = ${c.total == null ? "Pending" : formatTsh(c.total)} (paid ${formatTsh(c.paid || 0)}, balance ${c.balance == null ? "Pending" : formatTsh(c.balance)})`);
+      const split = insurancePayer && c.total != null
+        ? `, covered ${formatTsh(Number(c.insurance_covered || 0))}, patient due ${formatTsh(Number(c.patient_due || 0))}, patient balance ${formatTsh(Number(c.patient_balance || 0))}`
+        : `, balance ${c.balance == null ? "Pending" : formatTsh(c.balance)}`;
+      lines.push(`- ${c.label} [${c.category}] x${c.quantity} @ ${c.unit_price == null ? "Pending" : formatTsh(c.unit_price)} = ${c.total == null ? "Pending" : formatTsh(c.total)} (paid ${formatTsh(c.paid || 0)}${split})`);
     }
     lines.push(`Total: ${formatTsh(Number(a.total || 0))}`);
+    if (insurancePayer) {
+      lines.push(`Covered by insurance: ${formatTsh(Number(ins.covered_amount || 0))}`);
+      lines.push(`Patient due (copay): ${formatTsh(Number(ins.patient_due_amount || 0))}`);
+    }
     lines.push(`Paid: ${formatTsh(Number(a.paid || 0))}`);
-    lines.push(`Balance: ${formatTsh(Number(a.balance || 0))}`);
+    lines.push(`${insurancePayer ? "Patient balance" : "Balance"}: ${formatTsh(Number(a.balance || 0))}`);
+    lines.push("");
+    lines.push("INSURANCE / PAYER");
+    lines.push(`Payer: ${insurancePayer ? (ins.payer_type === "mixed" ? "Mixed (Insurance + Cash)" : "Insurance") : "Cash"}`);
+    if (insurancePayer) {
+      lines.push(`Insurer: ${ins.provider || "-"}`);
+      lines.push(`Scheme / plan: ${ins.scheme || "-"}`);
+      lines.push(`Member / policy holder no.: ${ins.member_no || "-"}`);
+      lines.push(`Policy no.: ${ins.policy_no || "-"}`);
+      lines.push(`Relationship: ${ins.relationship || "-"}`);
+      lines.push(`Employer / sponsor: ${ins.employer || "-"}`);
+      lines.push(`Authorization / pre-approval no.: ${ins.auth_no || "-"}`);
+      lines.push(`Insurance status: ${ins.status || "-"}`);
+      lines.push(`Copay: ${Number(ins.copay_percent || 0)}%`);
+      lines.push(`Covered by insurance: ${formatTsh(Number(ins.covered_amount || 0))}`);
+      lines.push(`Patient due (copay): ${formatTsh(Number(ins.patient_due_amount || 0))}`);
+      lines.push(`Patient paid: ${formatTsh(Number(ins.paid || 0))}`);
+      lines.push(`Evidence: ${ins.evidence_reference || "No evidence attached"}`);
+      if (ins.notes) lines.push(`Coverage note: ${ins.notes}`);
+      if (ins.claim) lines.push(`Claim: ${ins.claim.claim_no || "-"} (${ins.claim.status || "-"})${ins.claim.reference ? ` ref ${ins.claim.reference}` : ""}`);
+    }
     lines.push("");
     lines.push("PAYMENTS");
     for (const pmt of (a.payments || [])) {
@@ -161,6 +192,18 @@ export function ReceptionDischargeSummaryScreen() {
     window.print();
   }
 
+  async function onDownloadPdf() {
+    if (pdfBusy) return;
+    setPdfBusy(true);
+    try {
+      await download("/visit-billing/discharge-summary/pdf", { id: Number(id) }, `Discharge-Summary-${id}.pdf`);
+    } catch (e: any) {
+      notify("error", e?.message || "Could not download the discharge summary PDF.");
+    } finally {
+      setPdfBusy(false);
+    }
+  }
+
   if (loading) return <div className="admin-workspace"><Skeleton lines={8} /></div>;
   if (error || !data) return <div className="admin-workspace"><ErrorState message={error || "Discharge summary not found."} onRetry={() => window.location.reload()} /></div>;
 
@@ -170,6 +213,9 @@ export function ReceptionDischargeSummaryScreen() {
   const adm = data.admission;
   const charges = Array.isArray(a.charges) ? a.charges : [];
   const payments = Array.isArray(a.payments) ? a.payments : [];
+  const ins = data.insurance || {};
+  const insurancePayer = ins.payer_type === "insurance" || ins.payer_type === "mixed";
+  const payerLabel = insurancePayer ? (ins.payer_type === "mixed" ? "Mixed (Insurance + Cash)" : "Insurance") : "Cash";
 
   return (
     <div className="admin-workspace">
@@ -182,7 +228,8 @@ export function ReceptionDischargeSummaryScreen() {
         <div className="admin-header-actions" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <Link className="treat-back-btn" to={`/billing/visits/${a.id}`}><ArrowLeft size={16} /> Back to bill</Link>
           <button className="admin-outline-button" type="button" onClick={onShare}>Share</button>
-          <button className="admin-outline-button" type="button" onClick={onDownload}>Download</button>
+          <button className="admin-outline-button" type="button" onClick={onDownload}>Download text</button>
+          <button className="admin-outline-button" type="button" disabled={pdfBusy} onClick={() => void onDownloadPdf()}>{pdfBusy ? "Preparing PDF..." : "Download PDF"}</button>
           <button className="admin-primary-button" type="button" onClick={onPrint}>Print / Save PDF</button>
         </div>
       </div>
@@ -235,16 +282,49 @@ export function ReceptionDischargeSummaryScreen() {
         </Card>
 
         <Card className="admin-chart-card" style={{ marginTop: 16 }}>
+          <div className="admin-card-heading"><div><h2>Insurance / payer</h2><p>Payer snapshot for this visit - later profile edits do not change this bill.</p></div></div>
+          <div className="medicine-detail-grid">
+            {([
+              ["Payer", payerLabel],
+              ...(insurancePayer ? [
+                ["Insurer / provider", ins.provider || "-"],
+                ["Scheme / plan", ins.scheme || "-"],
+                ["Member / policy holder no.", ins.member_no || "-"],
+                ["Policy no.", ins.policy_no || "-"],
+                ["Relationship", ins.relationship || "-"],
+                ["Employer / sponsor", ins.employer || "-"],
+                ["Authorization / pre-approval no.", ins.auth_no || "-"],
+                ["Insurance status", String(ins.status || "-").replace(/_/g, " ")],
+                ["Copay", `${Number(ins.copay_percent || 0)}%`],
+                ["Covered by insurance", formatTsh(Number(ins.covered_amount || 0))],
+                ["Patient due (copay)", formatTsh(Number(ins.patient_due_amount || 0))],
+                ["Patient paid", formatTsh(Number(ins.paid || 0))],
+                ["Evidence reference", ins.evidence_reference || "No evidence attached"],
+                ["Coverage note", ins.notes || "-"],
+                ["Claim", ins.claim ? `${ins.claim.claim_no || "-"} (${String(ins.claim.status || "-").replace(/_/g, " ")})${ins.claim.reference ? ` - ref ${ins.claim.reference}` : ""}` : "-"],
+              ] : [["Insurance", "Not required for this visit"]]),
+            ] as [string, string][]).map(([label, value]) => (
+              <div key={label} className="medicine-detail-grid__item">
+                <span className="medicine-detail-grid__label">{label}</span>
+                <strong className="medicine-detail-grid__value" style={{ textTransform: label === "Insurance status" ? "capitalize" : undefined }}>{value}</strong>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <Card className="admin-chart-card" style={{ marginTop: 16 }}>
           <div className="admin-card-heading"><div><h2>Bill summary</h2><p>All connected charges and payments.</p></div></div>
           <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginBottom: 12 }}>
             <div><div className="medicine-detail-grid__label">Total</div><strong>{formatTsh(Number(a.total || 0))}</strong></div>
+            {insurancePayer && <div><div className="medicine-detail-grid__label">Covered by insurance</div><strong>{formatTsh(Number(ins.covered_amount || 0))}</strong></div>}
+            {insurancePayer && <div><div className="medicine-detail-grid__label">Patient due (copay)</div><strong>{formatTsh(Number(ins.patient_due_amount || 0))}</strong></div>}
             <div><div className="medicine-detail-grid__label">Paid</div><strong>{formatTsh(Number(a.paid || 0))}</strong></div>
-            <div><div className="medicine-detail-grid__label">Balance</div><strong>{formatTsh(Number(a.balance || 0))}</strong></div>
+            <div><div className="medicine-detail-grid__label">{insurancePayer ? "Patient balance" : "Balance"}</div><strong>{formatTsh(Number(a.balance || 0))}</strong></div>
             <div><div className="medicine-detail-grid__label">Pending charges</div><strong>{Number(a.pending || 0)}</strong></div>
           </div>
           <div className="admin-table-wrap">
             <table className="admin-table">
-              <thead><tr><th>Charge</th><th>Category</th><th>Qty</th><th>Unit</th><th>Total</th><th>Paid</th><th>Balance</th></tr></thead>
+              <thead><tr><th>Charge</th><th>Category</th><th>Qty</th><th>Unit</th><th>Total</th>{insurancePayer && <><th>Covered</th><th>Patient due</th></>}<th>Paid</th><th>{insurancePayer ? "Patient balance" : "Balance"}</th></tr></thead>
               <tbody>
                 {charges.map((c: any) => (
                   <tr key={c.id}>
@@ -253,11 +333,15 @@ export function ReceptionDischargeSummaryScreen() {
                     <td>{c.quantity}</td>
                     <td>{c.unit_price == null ? "Pending" : formatTsh(c.unit_price)}</td>
                     <td>{c.total == null ? "Pending" : formatTsh(c.total)}</td>
+                    {insurancePayer && <td>{c.total == null ? "Pending" : formatTsh(Number(c.insurance_covered || 0))}</td>}
+                    {insurancePayer && <td>{c.total == null ? "Pending" : formatTsh(Number(c.patient_due ?? c.total ?? 0))}</td>}
                     <td>{formatTsh(Number(c.paid || 0))}</td>
-                    <td>{c.balance == null ? "Pending" : formatTsh(c.balance)}</td>
+                    <td>{insurancePayer
+                      ? (c.total == null ? "Pending" : formatTsh(Number(c.patient_balance || 0)))
+                      : (c.balance == null ? "Pending" : formatTsh(c.balance))}</td>
                   </tr>
                 ))}
-                {!charges.length && <tr><td colSpan={7}>No charges.</td></tr>}
+                {!charges.length && <tr><td colSpan={insurancePayer ? 9 : 7}>No charges.</td></tr>}
               </tbody>
             </table>
           </div>

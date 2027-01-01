@@ -271,11 +271,22 @@ export async function deleteMediaIfUnreferenced(
   if (!mediaId || !Number.isInteger(mediaId)) return;
   const db = tx ?? prisma;
   try {
-    const [users, records] = await Promise.all([
+    const [users, records, insuranceProfiles, visitSnapshots, claimEvidence] = await Promise.all([
       db.user.count({ where: { profile_image_id: mediaId } }),
       db.healthRecord.count({ where: { file_id: mediaId } }),
+      db.patientInsuranceProfile.count({
+        where: {
+          OR: [
+            { card_front_id: mediaId },
+            { card_back_id: mediaId },
+            { auth_letter_id: mediaId },
+          ],
+        },
+      }),
+      db.visitAccount.count({ where: { insurance_media_ids: { has: mediaId } } }),
+      db.insuranceClaim.count({ where: { evidence_ids: { has: mediaId } } }),
     ]);
-    if (users + records > 0) return;
+    if (users + records + insuranceProfiles + visitSnapshots + claimEvidence > 0) return;
     await db.mediaFile.delete({ where: { id: mediaId } });
   } catch {
     /* already gone - cleanup must never fail the surrounding request */

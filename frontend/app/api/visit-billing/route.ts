@@ -1,6 +1,7 @@
 import { handler, ok, badRequest, readJson } from "@/lib/route";
 import { unauthorized } from "@/lib/errors";
 import * as billing from "@/services/visit-billing.service";
+import { setVisitInsurance } from "@/services/insurance.service";
 import { prisma } from "@/lib/db";
 
 function idOf(value: unknown) {
@@ -28,6 +29,7 @@ export const POST = handler(async ({ req, user }) => {
   const body = await readJson(req) as any;
   if (body.action === "tariff") return ok(await billing.upsertVisitTariff(user, body));
   const id = idOf(body.id);
+  if (body.action === "insurance") return ok(await setVisitInsurance(user, id, body));
   if (body.action === "handoff") return ok(await billing.handoffVisitBillToReception(user, id));
   if (body.action === "payment") return ok(await billing.recordVisitPayment(user, id, body));
   if (body.action === "price") return ok(await billing.priceVisitCharge(user, id, idOf(body.charge_id), body.unit_price));

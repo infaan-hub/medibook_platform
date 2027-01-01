@@ -10,6 +10,7 @@ import { isSlotAvailable } from "@/services/schedule.service";
 import { notify, broadcastAppointmentEvent, broadcastPlatformDataUpdated } from "@/lib/notify";
 import type { AuthUser } from "@/lib/auth";
 import { openAppointmentBill } from "./visit-billing.service";
+import { configureVisitInsuranceTx } from "./insurance.service";
 import type { Prisma } from "@prisma/client";
 
 function todayUtc() {
@@ -127,6 +128,17 @@ export async function createWalkInAppointment(req: Request, actor: AuthUser, bod
     include: APPOINTMENT_INCLUDE,
   });
   await openAppointmentBill(tx, row.id);
+  // Optional payer / insurance snapshot captured during walk-in check-in.
+  // When the receptionist does not pick a payer, a default active insurance
+  // profile is auto-applied by ensureVisitAccount().
+  const insuranceKeys = [
+    "payer_type", "payerType", "insurance_profile_id", "insuranceProfileId", "profile_id",
+    "insurance_auth_no", "auth_no", "insurance_copay_percent", "copay_percent", "insurance_notes", "coverage_note",
+  ];
+  if (insuranceKeys.some((k) => Object.prototype.hasOwnProperty.call(body ?? {}, k) && (body as any)[k] !== undefined && (body as any)[k] !== "")) {
+    const account = await tx.visitAccount.findUnique({ where: { appointment_id: row.id } });
+    if (account) await configureVisitInsuranceTx(tx, actor, account.id, body ?? {});
+  }
   return row;
   });
 

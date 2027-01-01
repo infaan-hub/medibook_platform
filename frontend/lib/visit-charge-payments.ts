@@ -3,15 +3,27 @@ type Payment = { amount: number; request_key: string };
 
 export type Allocation = { payment_id: number; charge_id: number; amount: number };
 
-/** Plan a new payment against outstanding charges without changing prior allocations. */
-export function planAllocations(charges: Charge[], allocations: Allocation[], amount: number, targetId?: number | null) {
+/**
+ * Plan a new payment against outstanding charges without changing prior allocations.
+ * `capFor` optionally limits how much of each charge the patient can pay (the
+ * patient-due/copay share on insured visits); when omitted the full charge
+ * total is payable (cash behaviour).
+ */
+export function planAllocations(
+  charges: Charge[],
+  allocations: Allocation[],
+  amount: number,
+  targetId?: number | null,
+  capFor?: (charge: Charge) => number,
+) {
   const used = new Map<number, number>();
   for (const a of allocations) used.set(a.charge_id, (used.get(a.charge_id) || 0) + a.amount);
   let remaining = amount;
   const result: Array<{ charge_id: number; amount: number }> = [];
   for (const c of [...charges].sort((a, b) => a.id - b.id)) {
     if (remaining <= 0 || c.unit_price == null || (targetId != null && c.id !== targetId)) continue;
-    const applied = Math.min(remaining, Math.max(0, c.quantity * c.unit_price - (used.get(c.id) || 0)));
+    const cap = capFor ? capFor(c) : c.quantity * c.unit_price;
+    const applied = Math.min(remaining, Math.max(0, cap - (used.get(c.id) || 0)));
     if (applied > 0) { result.push({ charge_id: c.id, amount: applied }); remaining -= applied; }
   }
   return { allocations: result, remaining };

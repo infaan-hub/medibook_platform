@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNo
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Activity, ArrowLeft, CheckCircle2, ClipboardCheck, Clock3, Printer, Search, Stethoscope, UserPlus, Users } from "lucide-react";
 import { createWalkIn, getWalkInQueue, registerWalkInPatient, searchUnassignedWalkInPatients, type WalkInQueueItem } from "../api/reception";
+import { listInsuranceProfiles, PAYER_TYPE_OPTIONS, type PatientInsuranceProfile } from "../api/insurance";
 import { getAppointment, listAllAppointments } from "../api/appointments";
 import { listDoctors } from "../api/doctors";
 import { apiGet } from "../api/client";
@@ -49,6 +50,15 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
   const [saving, setSaving] = useState(false);
   const [regSaving, setRegSaving] = useState(false);
   const [receipt, setReceipt] = useState<WalkInQueueItem | null>(null);
+  const [insProfiles, setInsProfiles] = useState<PatientInsuranceProfile[]>([]);
+  const [payerTouched, setPayerTouched] = useState(false);
+  const [payer, setPayer] = useState({
+    payer_type: "cash",
+    insurance_profile_id: "",
+    insurance_auth_no: "",
+    insurance_copay_percent: "0",
+    insurance_notes: "",
+  });
 
   const [reg, setReg] = useState({ username: "", email: "", password: "Patient@123", first_name: "", last_name: "", phone: "", role: "patient" });
   const tzToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Dar_es_Salaam", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -74,6 +84,39 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+  // Auto-fill the selected patient's default insurance profile when checking in.
+  useEffect(() => {
+    const pid = Number(selectedPatient?.id || 0);
+    if (!pid) {
+      setInsProfiles([]);
+      setPayerTouched(false);
+      setPayer({ payer_type: "cash", insurance_profile_id: "", insurance_auth_no: "", insurance_copay_percent: "0", insurance_notes: "" });
+      return;
+    }
+    let active = true;
+    setPayerTouched(false);
+    listInsuranceProfiles(pid)
+      .then((res) => {
+        if (!active) return;
+        const list = Array.isArray(res.data) ? res.data : [];
+        setInsProfiles(list);
+        const def = list.find((p) => p.is_active !== false && p.is_default) || list.find((p) => p.is_active !== false);
+        setPayer({
+          payer_type: def ? "insurance" : "cash",
+          insurance_profile_id: def ? String(def.id) : "",
+          insurance_auth_no: def?.auth_no || "",
+          insurance_copay_percent: "0",
+          insurance_notes: "",
+        });
+      })
+      .catch(() => {
+        if (!active) return;
+        setInsProfiles([]);
+        setPayer({ payer_type: "cash", insurance_profile_id: "", insurance_auth_no: "", insurance_copay_percent: "0", insurance_notes: "" });
+      });
+    return () => { active = false; };
+  }, [selectedPatient?.id]);
+
   useEffect(() => {
     const pid = params.get("patient");
     let active = true;
@@ -157,7 +200,26 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
     setSaving(true);
     setSelectedDoctor(d);
     try {
-      const res = await createWalkIn({ patient: selectedPatient.id, doctor: d.id, date: visit.date, reason: visit.reason || "Walk-in visit" } as any);
+      const payload: any = {
+        patient: selectedPatient.id,
+        doctor: d.id,
+        date: visit.date,
+        reason: visit.reason || "Walk-in visit",
+        payment_status: visit.payment_status,
+      };
+      // Only send payer details when the receptionist touched the payer fields or
+      // a non-cash profile was auto-filled; otherwise the backend auto-applies
+      // the patient's default insurance profile on the new visit account.
+      if (payerTouched || payer.payer_type !== "cash") {
+        payload.payer_type = payer.payer_type;
+        if (payer.payer_type !== "cash") {
+          if (payer.insurance_profile_id) payload.insurance_profile_id = Number(payer.insurance_profile_id);
+          if (payer.insurance_auth_no.trim()) payload.insurance_auth_no = payer.insurance_auth_no.trim();
+          payload.insurance_copay_percent = Number(payer.insurance_copay_percent || 0);
+          if (payer.insurance_notes.trim()) payload.insurance_notes = payer.insurance_notes.trim();
+        }
+      }
+      const res = await createWalkIn(payload);
       setReceipt((res.data as any) ?? null);
       notify("success", "Walk-in assigned.");
       setSelectedPatient(null);
@@ -257,6 +319,94 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
         <Card className="admin-chart-card">
           <div className="admin-card-heading"><div><h2>Assign doctor</h2><p>Select a doctor and assign the checked-in patient as walk-in.</p></div><Stethoscope size={19} /></div>
           <p style={{ marginBottom: 10, fontSize: 13, opacity: .8 }}><b>Patient:</b> {selectedPatient ? `${selectedPatient.first_name || ""} ${selectedPatient.last_name || ""}`.trim() : "Not selected"}</p>
+          {selectedPatient && (
+            <div style={{ border: "1px solid #e5edf5", borderRadius: 10, padding: 12, marginBottom: 12, display: "grid", gap: 10, background: "#fbfdff" }}>
+              <strong style={{ fontSize: 13 }}>Payer &amp; insurance</strong>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
+                <label className="admin-field">
+                  <span>Payer type</span>
+                  <select
+                    value={payer.payer_type}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setPayerTouched(true);
+                      setPayer((f) => {
+                        const existing = insProfiles.find((p) => String(p.id) === f.insurance_profile_id);
+                        const fallback = existing || insProfiles.find((p) => p.is_active !== false && p.is_default) || insProfiles.find((p) => p.is_active !== false);
+                        return {
+                          ...f,
+                          payer_type: next,
+                          insurance_profile_id: next === "cash" ? f.insurance_profile_id : (f.insurance_profile_id || (fallback ? String(fallback.id) : "")),
+                          insurance_auth_no: next === "cash" ? f.insurance_auth_no : (f.insurance_auth_no || fallback?.auth_no || ""),
+                        };
+                      });
+                    }}
+                  >
+                    {PAYER_TYPE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
+                </label>
+                {payer.payer_type !== "cash" && (
+                  <>
+                    <label className="admin-field">
+                      <span>Insurance profile (auto-fill)</span>
+                      <select
+                        value={payer.insurance_profile_id}
+                        onChange={(e) => {
+                          const pid = e.target.value;
+                          const picked = insProfiles.find((p) => String(p.id) === pid);
+                          setPayerTouched(true);
+                          setPayer((f) => ({
+                            ...f,
+                            insurance_profile_id: pid,
+                            insurance_auth_no: picked?.auth_no && !f.insurance_auth_no ? picked.auth_no : f.insurance_auth_no,
+                          }));
+                        }}
+                      >
+                        <option value="">Use patient's default / existing snapshot</option>
+                        {insProfiles.map((p) => (
+                          <option key={p.id} value={String(p.id)}>
+                            {p.provider} · {p.member_no}{p.scheme ? ` · ${p.scheme}` : ""}{p.is_default ? " (default)" : ""}{p.is_active === false ? " (inactive)" : ""}
+                          </option>
+                        ))}
+                      </select>
+                      {insProfiles.length === 0 && (
+                        <span style={{ fontSize: 12, color: "#64748b" }}>No saved insurance profiles for this patient. The visit will open with insurance payer as selected; details can be completed in billing.</span>
+                      )}
+                    </label>
+                    <label className="admin-field">
+                      <span>Authorization / pre-approval no.</span>
+                      <input
+                        type="text"
+                        value={payer.insurance_auth_no}
+                        onChange={(e) => { setPayerTouched(true); setPayer((f) => ({ ...f, insurance_auth_no: e.target.value })); }}
+                        placeholder="Optional auth code"
+                      />
+                    </label>
+                    <label className="admin-field">
+                      <span>Copay % (patient share)</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        step={1}
+                        value={payer.insurance_copay_percent}
+                        onChange={(e) => { setPayerTouched(true); setPayer((f) => ({ ...f, insurance_copay_percent: e.target.value })); }}
+                      />
+                    </label>
+                    <label className="admin-field" style={{ gridColumn: "1 / -1" }}>
+                      <span>Coverage note</span>
+                      <input
+                        type="text"
+                        value={payer.insurance_notes}
+                        onChange={(e) => { setPayerTouched(true); setPayer((f) => ({ ...f, insurance_notes: e.target.value })); }}
+                        placeholder="Optional coverage note for this visit"
+                      />
+                    </label>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
           {!selectedPatient && <div style={{ display: "grid", gap: 8, marginBottom: 12 }}>
             <h3>Patients awaiting doctor assignment</h3>
             <form onSubmit={onSearch} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

@@ -159,6 +159,7 @@ model User {
   lab_orders             LabOrder[]
   audit_events           AuditEvent[]
   media_files            MediaFile[]
+  insurance_profiles     PatientInsuranceProfile[] @relation("PatientInsuranceProfiles")
 
   @@index([role])
   @@index([created_at])
@@ -854,9 +855,51 @@ model MediaFile {
 
   avatarUsers       User[]         @relation("UserAvatar")
   healthRecordFiles HealthRecord[] @relation("HealthRecordFile")
+  insuranceCardFronts PatientInsuranceProfile[] @relation("InsuranceCardFront")
+  insuranceCardBacks  PatientInsuranceProfile[] @relation("InsuranceCardBack")
+  insuranceAuthLetters PatientInsuranceProfile[] @relation("InsuranceAuthLetter")
 
   @@index([owner_id])
   @@map("media_file")
+}
+
+/// Patient-entered insurance profile (source of truth for visit insurance).
+/// A patient may have several profiles but only one active default; the visit
+/// snapshots the chosen profile's details so later edits never rewrite old bills.
+model PatientInsuranceProfile {
+  id             Int       @id @default(autoincrement())
+  patient_id     Int
+  patient        User      @relation("PatientInsuranceProfiles", fields: [patient_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  /// Payer / insurer name (e.g. NHIF, AAR, Jubilee, employer scheme).
+  provider       String    @db.VarChar(120)
+  /// Scheme / plan name.
+  scheme         String    @default("") @db.VarChar(120)
+  member_no      String    @db.VarChar(80)
+  policy_no      String    @default("") @db.VarChar(80)
+  /// self | dependent | other
+  relationship   String    @default("self") @db.VarChar(20)
+  /// Employer / sponsor (if any).
+  employer       String    @default("") @db.VarChar(150)
+  valid_from     DateTime? @db.Date
+  valid_to       DateTime? @db.Date
+  /// Authorization / pre-approval number (optional).
+  auth_no        String    @default("") @db.VarChar(80)
+  card_front_id  Int?
+  card_back_id   Int?
+  auth_letter_id Int?
+  card_front     MediaFile? @relation("InsuranceCardFront", fields: [card_front_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  card_back      MediaFile? @relation("InsuranceCardBack", fields: [card_back_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  auth_letter    MediaFile? @relation("InsuranceAuthLetter", fields: [auth_letter_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  is_default     Boolean   @default(false)
+  is_active      Boolean   @default(true)
+  notes          String    @default("") @db.VarChar(500)
+  created_at     DateTime  @default(now())
+  updated_at     DateTime  @updatedAt
+  visits         VisitAccount[]
+
+  @@index([patient_id, is_default])
+  @@index([patient_id, is_active])
+  @@map("patient_insurance_profile")
 }
 
 /// Psychotherapy service request submitted by a patient.
@@ -1669,12 +1712,92 @@ model VisitAccount {
   reconciled_by Int?
   created_at     DateTime @default(now())
   closed_at      DateTime?
+  /// Payer configuration (cash | insurance | mixed) and visit-level insurance snapshot.
+  payer_type                String    @default("cash") @db.VarChar(20)
+  insurance_profile_id      Int?
+  insurance_profile         PatientInsuranceProfile? @relation(fields: [insurance_profile_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  insurance_provider        String    @default("") @db.VarChar(120)
+  insurance_scheme          String    @default("") @db.VarChar(120)
+  insurance_member_no       String    @default("") @db.VarChar(80)
+  insurance_policy_no       String    @default("") @db.VarChar(80)
+  insurance_relationship    String    @default("self") @db.VarChar(20)
+  insurance_employer        String    @default("") @db.VarChar(150)
+  insurance_valid_from      DateTime? @db.Date
+  insurance_valid_to        DateTime? @db.Date
+  insurance_auth_no         String    @default("") @db.VarChar(80)
+  /// Snapshot of evidence media ids (card front/back, authorization letter).
+  insurance_media_ids       Int[]     @default([])
+  /// Structured evidence snapshot: [{ media_id, kind, filename, content_type }].
+  insurance_evidence        Json?
+  /// not_required | pending | approved | claimed | paid | rejected
+  insurance_status          String    @default("not_required") @db.VarChar(20)
+  /// Copay percentage (0-100) paid by the patient on top of insurance coverage.
+  insurance_copay_percent   Int       @default(0)
+  /// Cached amounts (recomputed when charges/copay change).
+  insurance_copay_amount    Int       @default(0)
+  insurance_covered_amount  Int       @default(0)
+  insurance_patient_due_amount Int   @default(0)
+  insurance_notes           String    @default("") @db.VarChar(500)
+  insurance_updated_by      Int?
+  insurance_updated_at      DateTime?
+  insurance_claim           InsuranceClaim?
   charges        VisitCharge[]
   payments       VisitPayment[]
   @@index([patient_id, created_at])
   @@index([status, created_at], map: "visit_account_status_created_idx")
   @@index([kind, status], map: "visit_account_kind_status_idx")
+  @@index([payer_type, insurance_status])
+  @@index([insurance_profile_id])
   @@map("visit_account")
+}
+
+/// Insurance claim / billing workflow attached 1:1 to an insured visit account.
+model InsuranceClaim {
+  id              Int      @id @default(autoincrement())
+  account_id      Int      @unique
+  account         VisitAccount @relation(fields: [account_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  claim_no        String   @default("") @db.VarChar(80)
+  /// pending | submitted | approved | paid | rejected
+  status          String   @default("pending") @db.VarChar(20)
+  amount_claimed  Int      @default(0)
+  amount_approved Int      @default(0)
+  reference       String   @default("") @db.VarChar(120)
+  notes           String   @default("") @db.VarChar(1000)
+  /// Extra claim evidence media ids (visit evidence is snapshotted on VisitAccount).
+  evidence_ids    Int[]    @default([])
+  /// Structured claim evidence snapshot: [{ media_id, kind, filename, content_type, label }].
+  evidence        Json?
+  submitted_at    DateTime?
+  submitted_by    Int?
+  approved_at     DateTime?
+  paid_at         DateTime?
+  rejected_at     DateTime?
+  updated_by      Int?
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+  events          InsuranceClaimEvent[]
+
+  @@index([status, created_at])
+  @@map("insurance_claim")
+}
+
+/// Audit trail for insurance claim workflow and print/download actions.
+model InsuranceClaimEvent {
+  id         Int      @id @default(autoincrement())
+  claim_id   Int?
+  claim      InsuranceClaim? @relation(fields: [claim_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  account_id Int
+  /// created | updated | claimed | approved | paid | rejected | printed | downloaded
+  action     String   @db.VarChar(40)
+  status     String   @default("") @db.VarChar(20)
+  note       String   @default("") @db.VarChar(500)
+  actor_id   Int?
+  actor_role String   @default("") @db.VarChar(30)
+  created_at DateTime @default(now())
+
+  @@index([claim_id, created_at])
+  @@index([account_id, created_at])
+  @@map("insurance_claim_event")
 }
 
 model VisitTariff {

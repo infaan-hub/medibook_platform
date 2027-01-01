@@ -146,6 +146,8 @@ const VisitBillingScreen = lazyWithRetry(() => import("./screens/visit-billing")
 const ReceptionPharmacyBillingScreen = lazyWithRetry(() => import("./screens/reception-pharmacy-billing").then((m) => ({ default: m.ReceptionPharmacyBillingScreen })));
 const ReceptionBillHistoryScreen = lazyWithRetry(() => import("./screens/reception-bill-history").then((m) => ({ default: m.ReceptionBillHistoryScreen })));
 const ReceptionDischargeSummaryScreen = lazyWithRetry(() => import("./screens/reception-discharge-summary").then((m) => ({ default: m.ReceptionDischargeSummaryScreen })));
+const ReceptionInsuranceBillsScreen = lazyWithRetry(() => import("./screens/reception-insurance-bills").then((m) => ({ default: m.ReceptionInsuranceBillsScreen })));
+const ReceptionInsuranceBillDetailScreen = lazyWithRetry(() => import("./screens/reception-insurance-bills").then((m) => ({ default: m.ReceptionInsuranceBillDetailScreen })));
 const MyVisitBillsScreen = lazyWithRetry(() => import("./screens/my-visit-bills").then(m => ({ default: m.MyVisitBillsScreen })));
 const VisitWorkspaceScreen = lazyWithRetry(() => import("./screens/visit-workspace").then(m => ({ default: m.VisitWorkspaceScreen })));
 const AppointmentCheckInScreen = lazyWithRetry(() => import("./screens/visit-workspace").then(m => ({ default: m.AppointmentCheckInScreen })));
@@ -479,6 +481,8 @@ export default function App() {
                 <Route path="/reception/queue" element={<RequireRole role="reception"><ReceptionDashboardScreen section="queue" /></RequireRole>} />
                 <Route path="/reception/queue/:id" element={<RequireRole role="reception"><ReceptionQueueDetailScreen /></RequireRole>} />
                 <Route path="/reception/bill-history" element={<RequireRole role="reception"><ReceptionBillHistoryScreen /></RequireRole>} />
+                <Route path="/reception/insurance-bills" element={<RequireRole role="reception"><ReceptionInsuranceBillsScreen /></RequireRole>} />
+                <Route path="/reception/insurance-bills/:id" element={<RequireRole role="reception"><ReceptionInsuranceBillDetailScreen /></RequireRole>} />
                 <Route path="/reception/discharge/:id" element={<RequireRole role="reception"><ReceptionDischargeSummaryScreen /></RequireRole>} />
             <Route path="/reception/ipd/billing" element={<RequireRole role="reception"><CoordinatorIpdbillingListScreen basePath="/reception/ipd/billing" eyebrow="Reception" visitBillingBase="/billing/visits" /></RequireRole>} />
             <Route path="/reception/ipd/billing/:id" element={<RequireRole role="reception"><CoordinatorIpdbillingDetailScreen basePath="/reception/ipd/billing" eyebrow="Reception" visitBillingBase="/billing/visits" /></RequireRole>} />
@@ -580,6 +584,8 @@ export default function App() {
             <Route path="/coordinator/pharmacy" element={<RequireRole role="coordinator"><CoordinatorPharmacyHomeScreen /></RequireRole>} />
             <Route path="/coordinator/billing/visits" element={<RequireRole role="coordinator"><VisitBillingScreen basePath="/coordinator/billing/visits" /></RequireRole>} />
             <Route path="/coordinator/billing/visits/:id" element={<RequireRole role="coordinator"><VisitBillingScreen basePath="/coordinator/billing/visits" /></RequireRole>} />
+            <Route path="/coordinator/insurance-bills" element={<RequireRole role="coordinator"><ReceptionInsuranceBillsScreen /></RequireRole>} />
+            <Route path="/coordinator/insurance-bills/:id" element={<RequireRole role="coordinator"><ReceptionInsuranceBillDetailScreen /></RequireRole>} />
             <Route path="/coordinator/ipd/billing" element={<RequireRole role="coordinator"><CoordinatorIpdbillingListScreen /></RequireRole>} />
             <Route path="/coordinator/ipd/billing/:id" element={<RequireRole role="coordinator"><CoordinatorIpdbillingDetailScreen /></RequireRole>} />
 <Route path="/admin" element={<RequireRole role="admin"><AdminDashboardScreen /></RequireRole>} />
@@ -622,6 +628,8 @@ export default function App() {
                 <Route path="/admin/charges/tests" element={<RequireRole role="admin"><AdminTestVitalChargesScreen /></RequireRole>} />
                 <Route path="/admin/billing/visits" element={<RequireRole role="admin"><VisitBillingScreen basePath="/admin/billing/visits" /></RequireRole>} />
                 <Route path="/admin/billing/visits/:id" element={<RequireRole role="admin"><VisitBillingScreen basePath="/admin/billing/visits" /></RequireRole>} />
+                <Route path="/admin/insurance-bills" element={<RequireRole role="admin"><ReceptionInsuranceBillsScreen /></RequireRole>} />
+                <Route path="/admin/insurance-bills/:id" element={<RequireRole role="admin"><ReceptionInsuranceBillDetailScreen /></RequireRole>} />
                 <Route path="/admin/ipd/billing" element={<RequireRole role="admin"><CoordinatorIpdbillingListScreen basePath="/admin/ipd/billing" eyebrow="Admin" visitBillingBase="/admin/billing/visits" /></RequireRole>} />
                 <Route path="/admin/ipd/billing/:id" element={<RequireRole role="admin"><CoordinatorIpdbillingDetailScreen basePath="/admin/ipd/billing" eyebrow="Admin" visitBillingBase="/admin/billing/visits" /></RequireRole>} />
                 <Route path="/admin/psychotherapy" element={<RequireRole role="admin"><AdminPsychotherapyScreen /></RequireRole>} />

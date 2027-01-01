@@ -158,3 +158,65 @@ describe("pharmacy charge payments", () => {
     await expect(recordVisitPayment(cashier, 1, { charge_id: 2, amount: 8000, method: "cash", request_key: "payment-123" })).rejects.toThrow(/fully allocated/);
   });
 });
+
+describe("insurance billing", () => {
+  const insuredAccount = {
+    ...account,
+    payer_type: "insurance",
+    insurance_copay_percent: 20,
+    insurance_status: "pending",
+    charges: [
+      { id: 1, source_key: "consultation:1", category: "consultation", quantity: 1, unit_price: 10000 },
+      { id: 2, source_key: "lab_order:2", category: "lab", quantity: 1, unit_price: 5000 },
+    ],
+    payments: [],
+  };
+
+  it("only collects the patient's copay share and caps allocations at patient-due amounts", async () => {
+    db.visitAccount.findUnique.mockResolvedValue(insuredAccount);
+    db.visitPayment.create.mockResolvedValue({ id: 21, amount: 3000 });
+    await expect(recordVisitPayment(cashier, 1, { amount: 3000, method: "cash", request_key: "payment-ins-1" }))
+      .resolves.toMatchObject({ id: 21 });
+    expect(db.visitPayment.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        account_id: 1,
+        amount: 3000,
+        allocations: {
+          create: [
+            { charge_id: 1, amount: 2000, recorded_by: cashier.id, note: "Auto-allocated" },
+            { charge_id: 2, amount: 1000, recorded_by: cashier.id, note: "Auto-allocated" },
+          ],
+        },
+      }),
+    });
+  });
+
+  it("rejects collecting the full charge total when only the copay is due", async () => {
+    db.visitAccount.findUnique.mockResolvedValue(insuredAccount);
+    await expect(recordVisitPayment(cashier, 1, { amount: 15000, method: "cash", request_key: "payment-ins-2" }))
+      .rejects.toThrow(/full outstanding balance/);
+    expect(db.visitPayment.create).not.toHaveBeenCalled();
+  });
+
+  it("blocks closing an insured bill while the patient copay is unpaid", async () => {
+    db.visitAccount.findUnique.mockResolvedValue(insuredAccount);
+    await expect(closeVisitBill(cashier, 1)).rejects.toThrow(/settle/);
+    expect(db.visitAccount.update).not.toHaveBeenCalled();
+  });
+
+  it("closes a fully insured bill without any cash payment", async () => {
+    db.visitAccount.findUnique.mockResolvedValue({
+      ...insuredAccount,
+      insurance_copay_percent: 0,
+      insurance_status: "approved",
+      charges: [{ id: 1, source_key: "consultation:1", category: "consultation", quantity: 1, unit_price: 10000 }],
+    });
+    db.visitAccount.update.mockResolvedValue({ id: 1, status: "closed" });
+    await expect(closeVisitBill(cashier, 1)).resolves.toMatchObject({ status: "closed" });
+    expect(db.visitPayment.create).not.toHaveBeenCalled();
+    expect(db.visitAccount.update).toHaveBeenCalledWith({
+      where: { id: 1 },
+      data: expect.objectContaining({ status: "closed" }),
+    });
+  });
+});

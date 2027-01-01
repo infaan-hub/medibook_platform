@@ -5,6 +5,7 @@ import { apiGet, apiPost } from "../api/client";
 import { useSession, useToast } from "../state/app-context";
 import { VisitReceipts } from "../components/VisitReceipts";
 import { billingDetail, billingList } from "../lib/visit-billing-view";
+import { listInsuranceProfiles, PAYER_TYPE_OPTIONS, type PatientInsuranceProfile } from "../api/insurance";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
 import { ArrowLeft, ClipboardList, CreditCard, Printer, Receipt, Search } from "lucide-react";
 
@@ -38,6 +39,14 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
   const [chargeAmount, setChargeAmount] = useState("");
   const [savingCharge, setSavingCharge] = useState(false);
   const [payMethod, setPayMethod] = useState("cash");
+  const [insProfiles, setInsProfiles] = useState<PatientInsuranceProfile[]>([]);
+  const [insForm, setInsForm] = useState({
+    payer_type: "cash",
+    insurance_profile_id: "",
+    insurance_auth_no: "",
+    insurance_copay_percent: "0",
+    insurance_notes: "",
+  });
 
   const load = useCallback(async () => {
     try {
@@ -55,6 +64,46 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
   }, [id, user?.role]);
 
   useEffect(() => { setData(null); void load(); }, [load]);
+
+  // Keep the payer/insurance editor in sync with the loaded bill.
+  useEffect(() => {
+    if (!id || !data || Array.isArray(data)) return;
+    setInsForm({
+      payer_type: String(data.payer_type || "cash"),
+      insurance_profile_id: data.insurance_profile_id ? String(data.insurance_profile_id) : "",
+      insurance_auth_no: data.insurance_auth_no || "",
+      insurance_copay_percent: String(data.insurance_copay_percent ?? data.copay_percent ?? 0),
+      insurance_notes: data.insurance_notes || "",
+    });
+  }, [id, data?.id, data?.insurance_updated_at]);
+
+  // Patient's insurance profiles for the auto-fill selector.
+  useEffect(() => {
+    const pid = data && !Array.isArray(data) ? Number(data.patient_id) : 0;
+    if (!pid) { setInsProfiles([]); return; }
+    let active = true;
+    listInsuranceProfiles(pid)
+      .then((res) => { if (active) setInsProfiles(Array.isArray(res.data) ? res.data : []); })
+      .catch(() => { if (active) setInsProfiles([]); });
+    return () => { active = false; };
+  }, [data && !Array.isArray(data) ? data.patient_id : null]);
+
+  async function savePayerInsurance() {
+    if (!data) return;
+    if (insForm.payer_type !== "cash" && !insForm.insurance_profile_id && !data.insurance_profile_id && !data.insurance_member_no) {
+      notify("error", "Select an insurance profile for this patient.");
+      return;
+    }
+    const ok = await submit({
+      action: "insurance",
+      payer_type: insForm.payer_type,
+      insurance_profile_id: insForm.insurance_profile_id ? Number(insForm.insurance_profile_id) : undefined,
+      insurance_auth_no: insForm.insurance_auth_no,
+      insurance_copay_percent: Number(insForm.insurance_copay_percent || 0),
+      insurance_notes: insForm.insurance_notes,
+    });
+    if (ok) notify("success", "Payer and insurance saved.");
+  }
 
   async function submit(body: any) {
     if (busy) return false;
@@ -183,6 +232,7 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
   }
 
   const open = data.status === "open";
+  const insured = data.payer_type === "insurance" || data.payer_type === "mixed";
   return (
     <div className="admin-workspace">
       <div className="admin-page-header">
@@ -202,6 +252,141 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
         <Card className="admin-metric"><span className="admin-metric__icon admin-metric__icon--amber"><ClipboardList size={19} /></span><span className="admin-metric__label">Balance</span><strong>{tsh(data.balance)}</strong></Card>
         <Card className="admin-metric"><span className="admin-metric__icon admin-metric__icon--violet"><Search size={19} /></span><span className="admin-metric__label">Status</span><strong style={{ fontSize: "1.1rem" }}>{data.payment_status} · {data.percent}%</strong></Card>
       </div>
+
+      {(() => {
+        const insured = data.payer_type === "insurance" || data.payer_type === "mixed";
+        const infoRows: Array<[string, string]> = [
+          ["Payer type", String(data.payer_type || "cash").charAt(0).toUpperCase() + String(data.payer_type || "cash").slice(1)],
+          ["Insurance status", String(data.insurance_status || "not_required").replace(/_/g, " ")],
+          ["Insurer / provider", data.insurance_provider || "-"],
+          ["Scheme / plan", data.insurance_scheme || "-"],
+          ["Member number", data.insurance_member_no || "-"],
+          ["Policy number", data.insurance_policy_no || "-"],
+          ["Relationship", data.insurance_relationship || "-"],
+          ["Employer / sponsor", data.insurance_employer || "-"],
+          ["Authorization / pre-approval", data.insurance_auth_no || "-"],
+          ["Valid period", data.insurance_valid_from || data.insurance_valid_to ? `${data.insurance_valid_from || "-"} to ${data.insurance_valid_to || "-"}` : "-"],
+          ["Copay", `${Number(data.copay_percent ?? data.insurance_copay_percent ?? 0)}%`],
+          ["Covered by insurance", tsh(Number(data.covered_amount || 0))],
+          ["Patient due (copay)", tsh(Number(data.patient_due_amount || 0))],
+          ["Patient paid", tsh(Number(data.paid || 0))],
+          ["Patient balance", tsh(Number(data.balance || 0))],
+        ];
+        const evidence = Array.isArray(data.insurance_evidence) ? data.insurance_evidence : [];
+        return (
+          <Card className="admin-chart-card" style={{ marginBottom: 16 }}>
+            <div className="admin-card-heading">
+              <div>
+                <h2>Payer &amp; insurance</h2>
+                <p>Cash, insurance or mixed. Insurance details are snapshotted on this bill so later profile edits never change old bills.</p>
+              </div>
+              <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                {["reception", "admin"].includes(String(user?.role || "")) && insured && (
+                  <Link className="admin-outline-button" to={`${user?.role === "admin" ? "/admin" : "/reception"}/insurance-bills/${data.id}`}>Insurance bill / claim</Link>
+                )}
+                {open && cashier && (
+                  <button className="admin-primary-button" type="button" disabled={busy} onClick={() => void savePayerInsurance()}>
+                    {busy ? "Saving..." : "Save payer & insurance"}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {open && cashier ? (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12, marginBottom: 14 }}>
+                <label className="admin-field">
+                  <span>Payer type</span>
+                  <select
+                    value={insForm.payer_type}
+                    onChange={(e) => setInsForm((f) => ({ ...f, payer_type: e.target.value }))}
+                  >
+                    {PAYER_TYPE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
+                </label>
+                {insForm.payer_type !== "cash" && (
+                  <>
+                    <label className="admin-field">
+                      <span>Insurance profile (auto-fill)</span>
+                      <select
+                        value={insForm.insurance_profile_id}
+                        onChange={(e) => {
+                          const pid = e.target.value;
+                          const picked = insProfiles.find((p) => String(p.id) === pid);
+                          setInsForm((f) => ({
+                            ...f,
+                            insurance_profile_id: pid,
+                            insurance_auth_no: picked?.auth_no && !f.insurance_auth_no ? picked.auth_no : f.insurance_auth_no,
+                          }));
+                        }}
+                      >
+                        <option value="">Use existing snapshot / default</option>
+                        {insProfiles.map((p) => (
+                          <option key={p.id} value={String(p.id)}>
+                            {p.provider} · {p.member_no}{p.scheme ? ` · ${p.scheme}` : ""}{p.is_default ? " (default)" : ""}{p.is_active === false ? " (inactive)" : ""}
+                          </option>
+                        ))}
+                      </select>
+                      {insProfiles.length === 0 && (
+                        <span style={{ fontSize: 12, color: "#64748b" }}>
+                          No insurance profiles saved for this patient yet. Ask the patient to add one under Settings → Insurance.
+                        </span>
+                      )}
+                    </label>
+                    <label className="admin-field">
+                      <span>Authorization code / reference</span>
+                      <input
+                        type="text"
+                        value={insForm.insurance_auth_no}
+                        onChange={(e) => setInsForm((f) => ({ ...f, insurance_auth_no: e.target.value }))}
+                        placeholder="Pre-approval / auth no."
+                      />
+                    </label>
+                    <label className="admin-field">
+                      <span>Copay % (patient share)</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        step={1}
+                        value={insForm.insurance_copay_percent}
+                        onChange={(e) => setInsForm((f) => ({ ...f, insurance_copay_percent: e.target.value }))}
+                      />
+                    </label>
+                    <label className="admin-field" style={{ gridColumn: "1 / -1" }}>
+                      <span>Coverage note</span>
+                      <textarea
+                        rows={2}
+                        value={insForm.insurance_notes}
+                        onChange={(e) => setInsForm((f) => ({ ...f, insurance_notes: e.target.value }))}
+                        placeholder="Optional coverage note for this visit"
+                      />
+                    </label>
+                  </>
+                )}
+              </div>
+            ) : null}
+
+            <div className="ipd-info-grid">
+              {infoRows.map(([label, value]) => (
+                <div key={label} className="ipd-info-item">
+                  <span className="ipd-info-item__label">{label}</span>
+                  <strong className="ipd-info-item__value" style={{ textTransform: label === "Insurance status" ? "capitalize" : undefined }}>{value}</strong>
+                </div>
+              ))}
+            </div>
+            {data.insurance_notes && (
+              <p style={{ fontSize: 13, marginTop: 10, marginBottom: 0 }}><strong>Coverage note:</strong> {data.insurance_notes}</p>
+            )}
+            {insured && (
+              <p style={{ fontSize: 12, marginTop: 8, marginBottom: 0, color: "#64748b" }}>
+                Evidence: {evidence.length > 0
+                  ? evidence.map((ev: any) => `${ev.label || ev.kind || "Evidence"}: ${ev.filename || `media #${ev.media_id}`}`).join(" · ")
+                  : "No evidence attached"}
+              </p>
+            )}
+          </Card>
+        );
+      })()}
 
       {open && cashier && data.appointment && String(data.appointment.status || "").toLowerCase() === "done" && !data.admission_id && (
         <Card style={{ borderLeft: "4px solid #2563eb", marginBottom: 16 }}>
@@ -265,8 +450,17 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
                 <div>
                   <div className="ipd-info-item__label">Total bill</div>
                   <div style={{ fontSize: 18, fontWeight: 700, color: "#0f172a" }}>{tsh(Number(data.total || 0))}</div>
+                  {insured && (
+                    <div style={{ fontSize: 12, color: "#334155" }}>
+                      Covered by insurance: <strong>{tsh(Number(data.covered_amount || 0))}</strong> · Patient due (copay): <strong>{tsh(Number(data.patient_due_amount || 0))}</strong>
+                    </div>
+                  )}
                   {data.pending > 0 && <div style={{ fontSize: 12, color: "#b45309" }}>Total excludes {data.pending} pending charge(s).</div>}
-                  <div style={{ fontSize: 12, color: Number(data.balance || 0) > 0 ? "#b45309" : "#047857" }}>{Number(data.balance || 0) > 0 ? `Balance: ${tsh(Number(data.balance || 0))}` : "Paid in full"}</div>
+                  <div style={{ fontSize: 12, color: Number(data.balance || 0) > 0 ? "#b45309" : "#047857" }}>
+                    {Number(data.balance || 0) > 0
+                      ? `${insured ? "Patient balance" : "Balance"}: ${tsh(Number(data.balance || 0))}`
+                      : insured ? "Patient share settled" : "Paid in full"}
+                  </div>
                 </div>
                 <div>
                   {open && cashier && Number(data.balance || 0) > 0 ? (
@@ -318,7 +512,7 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
         </div>
         <div className="admin-table-wrap">
           <table className="admin-table visit-bill-charges-table">
-            <thead><tr><th>Charge</th><th>Category</th><th>Qty</th><th>Unit price</th><th>Total</th><th>Paid</th><th>Balance</th><th>Delivery</th><th>Action</th></tr></thead>
+            <thead><tr><th>Charge</th><th>Category</th><th>Qty</th><th>Unit price</th><th>Total</th>{insured && <><th>Covered</th><th>Patient due</th></>}<th>Paid</th><th>Balance</th><th>Delivery</th><th>Action</th></tr></thead>
             <tbody>
               {(Array.isArray(data.charges) ? data.charges : []).map((c: any) => (
                 <tr key={c.id}>
@@ -327,8 +521,10 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
                   <td>{c.quantity}</td>
                   <td>{c.unit_price == null ? "Pending" : tsh(c.unit_price)}</td>
                   <td>{c.unit_price == null ? "Pending" : tsh(c.unit_price * c.quantity)}</td>
-                  <td>{tsh(c.paid)}</td>
-                  <td>{c.balance == null ? "Pending" : tsh(c.balance)}</td>
+                  {insured && <td>{c.total == null ? "Pending" : tsh(Number(c.insurance_covered || 0))}</td>}
+                  {insured && <td>{c.total == null ? "Pending" : tsh(Number(c.patient_due ?? c.total ?? 0))}</td>}
+                  <td>{tsh(insured ? Number(c.patient_paid || 0) : Number(c.paid || 0))}</td>
+                  <td>{insured ? (c.total == null ? "Pending" : tsh(Number(c.patient_balance || 0))) : (c.balance == null ? "Pending" : tsh(c.balance))}</td>
                   <td>{String(c.delivery_status || "recorded").replace(/_/g, " ")}
                     {(c.items || []).map((item: any, i: number) => <div key={i}>{item.name} × {item.quantity} · {tsh(item.total)}</div>)}
                   </td>

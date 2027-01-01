@@ -2,8 +2,9 @@ import { prisma } from "@/lib/db";
 import { badRequest, conflict, forbidden, notFound } from "@/lib/errors";
 import type { AuthUser } from "@/lib/auth";
 import { notify } from "@/lib/notify";
-import { summarizeBill } from "@/lib/visit-billing-math";
+import { summarizeBill, splitChargesInsurance } from "@/lib/visit-billing-math";
 import { allocatedByCharge, planAllocations, type Allocation } from "@/lib/visit-charge-payments";
+import { applyDefaultInsuranceToAccount, syncInsuranceAmountsTx } from "./insurance.service";
 
 type Tx = any;
 type Context = { appointmentId?: number | null; admissionId?: number | null };
@@ -27,12 +28,20 @@ function ledgerView(account: any) {
   const allocations: Allocation[] = account.payments.flatMap((p: any) => p.allocations || []);
   const paid = allocatedByCharge(allocations);
   const allocated = allocations.reduce((sum, a) => sum + a.amount, 0);
+  const summary = summarizeBill(account);
+  const splits = splitChargesInsurance(account.charges, summary.payer_type, summary.copay_percent);
   return {
-    ...account, ...summarizeBill(account), unallocated: account.payments.reduce((sum: number, p: any) => sum + p.amount, 0) - allocated,
-    charges: account.charges.map((c: any) => {
+    ...account, ...summary, unallocated: account.payments.reduce((sum: number, p: any) => sum + p.amount, 0) - allocated,
+    charges: account.charges.map((c: any, i: number) => {
       const total = c.unit_price == null ? null : c.quantity * c.unit_price;
       const amount = paid.get(c.id) || 0;
-      return { ...c, total, paid: amount, balance: total == null ? null : Math.max(0, total - amount),
+      const split = splits[i];
+      return { ...c, total, paid: amount, balance: total == null ? null : Math.max(0, c.quantity * c.unit_price - amount),
+        insurance_covered: split.covered,
+        patient_due: split.patient_due,
+        coverage: split.coverage,
+        patient_paid: Math.min(amount, split.patient_due),
+        patient_balance: Math.max(0, split.patient_due - Math.min(amount, split.patient_due)),
         delivery_status: c.unit_price == null ? "pricing_pending" : "recorded" };
     }),
   };
@@ -104,11 +113,15 @@ export async function ensureVisitAccount(tx: Tx, context: Context) {
   if (admissionId) {
     const admission = await tx.ipdAdmission.findUnique({ where: { id: admissionId } });
     if (!admission || admission.status !== "admitted") throw conflict("Admission is not active.");
-    return tx.visitAccount.upsert({ where: { admission_id: admissionId }, update: {}, create: { patient_id: admission.patient_id, kind: "IPD", admission_id: admissionId } });
+    const account = await tx.visitAccount.upsert({ where: { admission_id: admissionId }, update: {}, create: { patient_id: admission.patient_id, kind: "IPD", admission_id: admissionId } });
+    await applyDefaultInsuranceToAccount(tx, account.id);
+    return account;
   }
   const appointment = await tx.appointment.findUnique({ where: { id: appointmentId } });
   if (!appointment || appointment.deleted_at || ["cancelled", "rejected", "expired"].includes(appointment.status)) throw conflict("Appointment is unavailable.");
-  return tx.visitAccount.upsert({ where: { appointment_id: appointmentId }, update: {}, create: { patient_id: appointment.patient_id, kind: appointment.appointment_type === "WALK_IN" ? "WALK_IN" : "OPD", appointment_id: appointmentId } });
+  const account = await tx.visitAccount.upsert({ where: { appointment_id: appointmentId }, update: {}, create: { patient_id: appointment.patient_id, kind: appointment.appointment_type === "WALK_IN" ? "WALK_IN" : "OPD", appointment_id: appointmentId } });
+  await applyDefaultInsuranceToAccount(tx, account.id);
+  return account;
 }
 
 /** Null price means pricing is pending and prevents settlement. */
@@ -126,7 +139,11 @@ export async function addVisitCharge(tx: Tx, context: Context, input: {
   if (current?.status !== "open") throw conflict("This visit bill is closed.");
   const tariff = input.tariff ? await tx.visitTariff.findUnique({ where: { code: input.tariff } }) : null;
   const price = input.price ?? (tariff?.active ? tariff.unit_price : null);
-  return tx.visitCharge.create({ data: { account_id: account.id, source_key: input.source, category: input.category, label: input.label.slice(0, 200), quantity: input.quantity ?? 1, unit_price: price == null ? null : money(price) } });
+  const created = await tx.visitCharge.create({ data: { account_id: account.id, source_key: input.source, category: input.category, label: input.label.slice(0, 200), quantity: input.quantity ?? 1, unit_price: price == null ? null : money(price) } });
+  if (current?.payer_type && current.payer_type !== "cash") {
+    await syncInsuranceAmountsTx(tx, account.id);
+  }
+  return created;
 }
 
 export async function openAppointmentBill(tx: Tx, appointmentId: number) {
@@ -141,6 +158,7 @@ export async function openAppointmentBill(tx: Tx, appointmentId: number) {
       const alloc = (account?.payments || []).flatMap((p: any) => p.allocations || []).some((a: any) => a.charge_id === existing.id);
       if (account?.status === "open" && !alloc && existing.unit_price !== price) {
         await tx.visitCharge.update({ where: { id: existing.id }, data: { unit_price: price, label: doctorName } });
+        if (account.payer_type && account.payer_type !== "cash") await syncInsuranceAmountsTx(tx, account.id);
       }
     }
     return existing;
@@ -208,7 +226,9 @@ export async function cancelLabCharge(tx: Tx, labId: number) {
   const paid = (account.payments || []).reduce((n: number, p: any) => n + (p.allocations || []).reduce((a: number, x: any) => a + (x.charge_id === charge.id ? x.amount : 0), 0), 0);
   if (paid > 0) throw conflict("This lab charge already has payments. Resolve the payment before cancelling.");
   if (account.status === "closed") throw conflict("This visit bill is closed.");
-  await tx.visitCharge.update({ where: { id: charge.id }, data: { unit_price: 0, label: ("Cancelled: " + charge.label).slice(0, 200) } });
+  const updated = await tx.visitCharge.update({ where: { id: charge.id }, data: { unit_price: 0, label: ("Cancelled: " + charge.label).slice(0, 200) } });
+  if (account.payer_type && account.payer_type !== "cash") await syncInsuranceAmountsTx(tx, account.id);
+  return updated;
 }
 
 export async function restoreLabCharge(tx: Tx, labId: number, label: string) {
@@ -221,7 +241,9 @@ export async function restoreLabCharge(tx: Tx, labId: number, label: string) {
   const cleaned = String(charge.label || label).replace(/^Cancelled:\s*/i, "").slice(0, 200) || label.slice(0, 200);
   const tariff = await tx.visitTariff.findUnique({ where: { code: labTariffCode(label) } });
   const price = tariff?.active ? tariff.unit_price : null;
-  await tx.visitCharge.update({ where: { id: charge.id }, data: { label: cleaned, unit_price: price } });
+  const updated = await tx.visitCharge.update({ where: { id: charge.id }, data: { label: cleaned, unit_price: price } });
+  if (account.payer_type && account.payer_type !== "cash") await syncInsuranceAmountsTx(tx, account.id);
+  return updated;
 }
 
 /**
@@ -232,6 +254,7 @@ export async function syncPendingLabChargePrices(accountId?: number) {
   const where: any = { unit_price: null, source_key: { startsWith: "lab_order:" } };
   if (accountId) where.account_id = accountId;
   const charges = await prisma.visitCharge.findMany({ where });
+  const touchedAccounts = new Set<number>();
   for (const charge of charges) {
     const labId = Number(charge.source_key.split(":")[1]);
     if (!Number.isSafeInteger(labId) || labId <= 0) continue;
@@ -244,6 +267,15 @@ export async function syncPendingLabChargePrices(accountId?: number) {
     const allocated = await prisma.visitPaymentAllocation.findFirst({ where: { charge_id: charge.id } });
     if (allocated) continue;
     await prisma.visitCharge.update({ where: { id: charge.id }, data: { unit_price: tariff.unit_price } });
+    touchedAccounts.add(charge.account_id);
+  }
+  if (touchedAccounts.size && typeof (prisma as any).visitAccount?.findUnique === "function") {
+    for (const id of touchedAccounts) {
+      const acct = await (prisma as any).visitAccount.findUnique({ where: { id }, select: { payer_type: true } }).catch(() => null);
+      if (acct && acct.payer_type && acct.payer_type !== "cash") {
+        await syncInsuranceAmountsTx(prisma as any, id).catch(() => null);
+      }
+    }
   }
 }
 
@@ -277,6 +309,9 @@ export async function visitBillDetail(actor: AuthUser, id: number) {
   }
   let report: any;
   try { report = await clinicalReconciliation(account); } catch { report = { ...account, ...summarizeBill(account), charges: account.charges || [], payments: account.payments || [] }; }
+  if (account.payer_type && account.payer_type !== "cash") {
+    await syncInsuranceAmountsTx(prisma as any, id).catch(() => null);
+  }
   return { ...report, patient, appointment, admission, doctor_name };
 }
 
@@ -309,6 +344,7 @@ export async function listReceptionPharmacyCharges(actor: AuthUser, category: st
     select: {
       id: true, patient_id: true, kind: true, appointment_id: true, admission_id: true,
       status: true, review_required: true,
+      payer_type: true, insurance_copay_percent: true, insurance_status: true,
       charges: { orderBy: { id: "asc" }, select: { id: true, source_key: true, category: true, label: true, quantity: true, unit_price: true } },
       payments: { select: { amount: true, allocations: { select: { amount: true, charge_id: true } } } },
     },
@@ -333,9 +369,11 @@ export async function listReceptionPharmacyCharges(actor: AuthUser, category: st
   const billsById = new Map(pharmacyBills.map(b => [b.id, b]));
   const rows = accounts.flatMap(account => {
     const allocations = allocatedByCharge(account.payments.flatMap((p: any) => p.allocations || []));
-    return (account.charges || []).filter((c: any) => categories.includes(c.category)).map((c: any) => {
+    const splits = splitChargesInsurance(account.charges || [], (account as any).payer_type, (account as any).insurance_copay_percent);
+    return (account.charges || []).map((c: any, index: number) => ({ c, split: splits[index] })).filter(({ c }: any) => categories.includes(c.category)).map(({ c, split }: any) => {
       const total = c.unit_price === null || c.unit_price === undefined ? null : c.quantity * c.unit_price;
       const paid = allocations.get(c.id) || 0;
+      const patientBalance = total === null ? null : Math.max(0, split.patient_due - Math.min(paid, split.patient_due));
       const src = typeof c.source_key === "string" ? c.source_key : "";
       const bill = src.startsWith("pharmacy_bill:") ? billsById.get(Number(src.split(":")[1])) : null;
       return {
@@ -346,9 +384,12 @@ export async function listReceptionPharmacyCharges(actor: AuthUser, category: st
         items: bill ? (c.category === "procedure"
           ? (bill.equipment_usages || []).map((u: any) => ({ name: u?.equipment?.name || "Procedure", quantity: u?.quantity ?? 0, total: u?.total_price ?? 0 }))
           : ((bill.dispense?.items || []) as any[]).map((i: any) => ({ name: i?.medicine?.name || "Medicine", quantity: i?.quantity ?? 0, total: i?.total_price ?? 0 }))) : [],
-        balance: total === null ? null : Math.max(0, total - paid),
-        status: total === null ? "pricing_pending" : paid >= total ? "paid" : paid > 0 ? "partial" : "unpaid",
-        can_pay: account.status === "open",
+        balance: patientBalance,
+        covered_amount: split.covered,
+        patient_due_amount: split.patient_due,
+        coverage: split.coverage,
+        status: total === null ? "pricing_pending" : patientBalance !== null && patientBalance <= 0 ? "paid" : paid > 0 ? "partial" : "unpaid",
+        can_pay: account.status === "open" && (patientBalance === null || patientBalance > 0),
       };
     });
   });
@@ -482,10 +523,31 @@ async function lockAccount(tx: Tx, id: number, opts?: { allowClosed?: boolean })
   return account;
 }
 
+function patientDueCap(account: any): ((charge: any) => number) | undefined {
+  const summary = summarizeBill(account);
+  if (summary.payer_type === "cash") return undefined;
+  const charges: any[] = account.charges || [];
+  const splits = splitChargesInsurance(charges, summary.payer_type, summary.copay_percent);
+  const caps = new Map<any, number>();
+  charges.forEach((charge: any, i: number) => {
+    caps.set(charge.id, splits[i]?.patient_due ?? 0);
+    // planAllocations may receive object copies; key on a stable signature too.
+    caps.set(`${charge.id}:${charge.quantity}:${charge.unit_price}`, splits[i]?.patient_due ?? 0);
+  });
+  return (charge: any) => {
+    if (charge.unit_price == null) return 0;
+    if (caps.has(charge.id)) return caps.get(charge.id) as number;
+    const key = `${charge.id}:${charge.quantity}:${charge.unit_price}`;
+    if (caps.has(key)) return caps.get(key) as number;
+    return 0;
+  };
+}
+
 async function ensurePaymentAllocations(tx: Tx, account: any) {
   const charges = [...(account.charges || [])].sort((a: any, b: any) => a.id - b.id);
   const allocations: Allocation[] = (account.payments || []).flatMap((p: any) => p.allocations || []);
   const byCharge = allocatedByCharge(allocations);
+  const capFor = patientDueCap(account);
   let changed = false;
   for (const payment of (account.payments || [])) {
     const used = (payment.allocations || []).reduce((n: number, a: any) => n + Number(a.amount || 0), 0);
@@ -494,7 +556,7 @@ async function ensurePaymentAllocations(tx: Tx, account: any) {
     for (const charge of charges) {
       if (remaining <= 0) break;
       if (charge.unit_price == null) continue;
-      const chargeTotal = Number(charge.quantity || 0) * Number(charge.unit_price || 0);
+      const chargeTotal = capFor ? capFor(charge) : Number(charge.quantity || 0) * Number(charge.unit_price || 0);
       const already = byCharge.get(charge.id) || 0;
       const room = Math.max(0, chargeTotal - already);
       if (room <= 0) continue;
@@ -541,7 +603,7 @@ export async function recordVisitPayment(actor: AuthUser, id: number, body: any)
     if (totals.balance <= 0) throw badRequest("This bill has no outstanding balance.");
     if (amount !== totals.balance) throw badRequest("Confirm the full outstanding balance payment.");
     const existing: Allocation[] = (account.payments || []).flatMap((p: any) => p.allocations || []);
-    const plan = planAllocations(account.charges, existing, amount, chargeId);
+    const plan = planAllocations(account.charges, existing, amount, chargeId, patientDueCap(account));
     if (plan.remaining) throw badRequest("Payment could not be fully allocated to priced charges.");
     return tx.visitPayment.create({ data: { account_id: id, request_key: key, amount, method, received_by: actor.id,
       allocations: { create: plan.allocations.map(a => ({ ...a, recorded_by: actor.id, note: "Auto-allocated" })) } } });
@@ -552,11 +614,15 @@ export async function priceVisitCharge(actor: AuthUser, id: number, chargeId: nu
   if (!cashierRoles.includes(actor.role)) throw forbidden();
   const price = money(value);
   return prisma.$transaction(async tx => {
-    await lockAccount(tx, id);
+    const account = await lockAccount(tx, id);
     const charge = await tx.visitCharge.findFirst({ where: { id: chargeId, account_id: id } });
     if (!charge) throw notFound("Charge not found.");
     if (charge.unit_price !== null) throw conflict("A priced charge cannot be overwritten.");
-    return tx.visitCharge.update({ where: { id: chargeId }, data: { unit_price: price } });
+    const updated = await tx.visitCharge.update({ where: { id: chargeId }, data: { unit_price: price } });
+    if (account?.payer_type && account.payer_type !== "cash") {
+      await syncInsuranceAmountsTx(tx, id);
+    }
+    return updated;
   });
 }
 
@@ -621,9 +687,91 @@ export async function dischargeSummary(actor: AuthUser, id: number) {
   let report: any;
   try { report = await clinicalReconciliation(account); } catch { report = { ...account, ...summarizeBill(account), charges: account.charges || [], payments: account.payments || [] }; }
   const doctorName = appointment?.doctor?.user ? [appointment.doctor.user.first_name, appointment.doctor.user.last_name].filter(Boolean).join(" ") : null;
+  const summary = summarizeBill(account);
+  let insurance: any;
+  try {
+    const rawEvidence = Array.isArray((account as any).insurance_evidence)
+      ? ((account as any).insurance_evidence as any[])
+      : [];
+    const mediaIds = Array.isArray((account as any).insurance_media_ids)
+      ? ((account as any).insurance_media_ids as any[]).map(Number)
+      : [];
+    const evidence = rawEvidence.map((e: any) => ({
+      media_id: Number(e?.media_id ?? 0),
+      kind: String(e?.kind ?? "evidence"),
+      label: String(e?.label ?? "Insurance evidence"),
+      filename: String(e?.filename ?? "evidence"),
+      content_type: String(e?.content_type ?? "application/octet-stream"),
+    }));
+    const evidenceRef = evidence.length
+      ? evidence.map((e: any) => `${e.label}: ${e.filename} (media #${e.media_id})`).join("; ")
+      : mediaIds.length
+        ? mediaIds.map((id: number) => `media #${id}`).join(", ")
+        : "No evidence attached";
+    let claim: any = null;
+    if (typeof (prisma as any).insuranceClaim?.findUnique === "function") {
+      const row = await (prisma as any).insuranceClaim.findUnique({ where: { account_id: account.id } }).catch(() => null);
+      if (row) {
+        claim = {
+          id: row.id,
+          claim_no: row.claim_no || "",
+          status: row.status || "",
+          reference: row.reference || "",
+          amount_claimed: Number(row.amount_claimed || 0),
+          amount_approved: Number(row.amount_approved || 0),
+          submitted_at: row.submitted_at ?? null,
+          paid_at: row.paid_at ?? null,
+        };
+      }
+    }
+    insurance = {
+      payer_type: summary.payer_type,
+      status: summary.insurance_status,
+      provider: (account as any).insurance_provider || "",
+      scheme: (account as any).insurance_scheme || "",
+      member_no: (account as any).insurance_member_no || "",
+      policy_no: (account as any).insurance_policy_no || "",
+      relationship: (account as any).insurance_relationship || "self",
+      employer: (account as any).insurance_employer || "",
+      valid_from: (account as any).insurance_valid_from ?? null,
+      valid_to: (account as any).insurance_valid_to ?? null,
+      auth_no: (account as any).insurance_auth_no || "",
+      copay_percent: summary.copay_percent,
+      copay_amount: summary.copay_amount,
+      covered_amount: summary.covered_amount,
+      patient_due_amount: summary.patient_due_amount,
+      patient_balance: summary.balance,
+      paid: summary.paid,
+      total: summary.total,
+      notes: (account as any).insurance_notes || "",
+      media_ids: mediaIds,
+      evidence,
+      evidence_reference: evidenceRef,
+      claim,
+    };
+  } catch {
+    insurance = {
+      payer_type: summary.payer_type,
+      status: summary.insurance_status,
+      provider: (account as any).insurance_provider || "",
+      scheme: (account as any).insurance_scheme || "",
+      member_no: (account as any).insurance_member_no || "",
+      policy_no: (account as any).insurance_policy_no || "",
+      auth_no: (account as any).insurance_auth_no || "",
+      copay_percent: summary.copay_percent,
+      copay_amount: summary.copay_amount,
+      covered_amount: summary.covered_amount,
+      patient_due_amount: summary.patient_due_amount,
+      patient_balance: summary.balance,
+      evidence: [],
+      evidence_reference: "No evidence attached",
+      claim: null,
+    };
+  }
   return {
     generated_at: new Date().toISOString(),
     account: report,
+    insurance,
     patient,
     appointment: appointment ? {
       id: appointment.id,
@@ -747,7 +895,9 @@ export async function voidVisitCharge(actor: AuthUser, id: number, chargeId: num
     const charge = await tx.visitCharge.findFirst({ where: { id: chargeId, account_id: id } });
     if (!charge) throw notFound("Charge not found.");
     if (charge.source_key.startsWith("pharmacy_bill:")) throw conflict("Reverse the pharmacy dispense before adjusting this charge.");
-    return tx.visitCharge.update({ where: { id: chargeId }, data: { unit_price: 0, label: `Voided: ${note}`.slice(0, 200) } });
+    const updated = await tx.visitCharge.update({ where: { id: chargeId }, data: { unit_price: 0, label: `Voided: ${note}`.slice(0, 200) } });
+    if (account.payer_type && account.payer_type !== "cash") await syncInsuranceAmountsTx(tx, id);
+    return updated;
   });
 }
 

@@ -19,6 +19,16 @@ function fmtDate(v: any) {
 function fullName(p: any) {
   return [p?.first_name, p?.last_name].filter(Boolean).join(" ") || p?.username || "-";
 }
+function money(v: any): string {
+  const n = Number(v ?? 0);
+  if (!Number.isFinite(n)) return "-";
+  return `TSh ${Math.round(n).toLocaleString("en-US")}`;
+}
+function lossDate(v: any): string {
+  if (!v) return "-";
+  const d = new Date(String(v));
+  return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+}
 
 function addSection(doc: any, title: string) {
   doc.moveDown(0.6);
@@ -75,12 +85,50 @@ async function renderDischargePdf(data: any): Promise<Buffer> {
     ["Address", patient.patient?.address || patient.address],
   ]);
 
+  const ins = data.insurance || {};
+  const payerType = String(ins.payer_type || account.payer_type || "cash").toLowerCase();
+  const insured = payerType === "insurance" || payerType === "mixed";
+  const payerLabel = payerType === "mixed" ? "Mixed (Insurance + Cash)" : payerType === "insurance" ? "Insurance" : "Cash";
+  const covered = Number(ins.covered_amount ?? account.covered_amount ?? 0);
+  const patientDue = Number(ins.patient_due_amount ?? account.patient_due_amount ?? 0);
+  const patientPaid = Number(ins.paid ?? account.paid ?? 0);
+  const claim = ins.claim || null;
+
   addSection(doc, "Bill summary");
   addCard(doc, [
-    ["Total", account.total_amount],
-    ["Paid", account.total_paid],
-    ["Balance", account.balance],
+    ["Payer", payerLabel],
+    ["Total", money(account.total ?? account.total_amount)],
+    ["Covered by insurance", insured ? money(covered) : "-"],
+    ["Patient due (copay)", insured ? money(patientDue) : "-"],
+    ["Patient paid", money(patientPaid)],
+    ["Balance (patient due)", money(account.balance)],
+    ["Pending charges", account.pending ? String(account.pending) : "-"],
     ["Bill status", account.status],
+  ]);
+
+  addSection(doc, "Insurance / payer details");
+  addCard(doc, insured ? [
+    ["Payer", payerLabel],
+    ["Insurer / provider", ins.provider],
+    ["Scheme / plan", ins.scheme],
+    ["Member / policy holder no.", ins.member_no],
+    ["Policy no.", ins.policy_no || account.insurance_policy_no],
+    ["Relationship", ins.relationship],
+    ["Employer / sponsor", ins.employer],
+    ["Valid from", ins.valid_from ? lossDate(ins.valid_from) : "-"],
+    ["Valid to", ins.valid_to ? lossDate(ins.valid_to) : "-"],
+    ["Authorization / pre-approval no.", ins.auth_no],
+    ["Insurance status", String(ins.status || account.insurance_status || "-").replace(/_/g, " ")],
+    ["Copay", `${Number(ins.copay_percent ?? account.copay_percent ?? 0)}%`],
+    ["Covered by insurance", money(covered)],
+    ["Patient due (copay)", money(patientDue)],
+    ["Patient paid", money(patientPaid)],
+    ["Evidence reference", ins.evidence_reference || "No evidence attached"],
+    ["Coverage note", ins.notes],
+    ["Claim", claim ? `${claim.claim_no || "-"} (${String(claim.status || "-").replace(/_/g, " ")})${claim.reference ? ` - ref ${claim.reference}` : ""}${Number(claim.amount_approved || 0) > 0 ? ` - approved ${money(claim.amount_approved)}` : ""}` : "-"],
+  ] : [
+    ["Payer", "Cash"],
+    ["Insurance", "Not required for this visit"],
   ]);
 
   addSection(doc, "Diagnosis & treatments");
