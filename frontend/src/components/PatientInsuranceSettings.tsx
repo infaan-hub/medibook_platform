@@ -68,7 +68,7 @@ function fmtDate(v: string | null | undefined): string {
   return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleDateString();
 }
 
-export function PatientInsuranceSettings() {
+export function PatientInsuranceSettings({ autoAdd = false }: { autoAdd?: boolean }) {
   const { notify } = useToast();
   const [rows, setRows] = useState<PatientInsuranceProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -76,6 +76,7 @@ export function PatientInsuranceSettings() {
   const [form, setForm] = useState<FormState | null>(null);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [autoOpened, setAutoOpened] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -97,6 +98,13 @@ export function PatientInsuranceSettings() {
   function startAdd() {
     setForm({ ...EMPTY_FORM, is_default: rows.length === 0 });
   }
+
+  useEffect(() => {
+    if (autoAdd && !autoOpened && !loading) {
+      setAutoOpened(true);
+      setForm((current) => current ?? { ...EMPTY_FORM, is_default: rows.length === 0 });
+    }
+  }, [autoAdd, autoOpened, loading, rows.length]);
 
   function startEdit(p: PatientInsuranceProfile) {
     setForm({

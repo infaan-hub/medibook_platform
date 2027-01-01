@@ -149,6 +149,7 @@ const ReceptionDischargeSummaryScreen = lazyWithRetry(() => import("./screens/re
 const ReceptionInsuranceBillsScreen = lazyWithRetry(() => import("./screens/reception-insurance-bills").then((m) => ({ default: m.ReceptionInsuranceBillsScreen })));
 const ReceptionInsuranceBillDetailScreen = lazyWithRetry(() => import("./screens/reception-insurance-bills").then((m) => ({ default: m.ReceptionInsuranceBillDetailScreen })));
 const MyVisitBillsScreen = lazyWithRetry(() => import("./screens/my-visit-bills").then(m => ({ default: m.MyVisitBillsScreen })));
+const PatientInsuranceScreen = lazyWithRetry(() => import("./screens/patient-insurance").then(m => ({ default: m.PatientInsuranceScreen })));
 const VisitWorkspaceScreen = lazyWithRetry(() => import("./screens/visit-workspace").then(m => ({ default: m.VisitWorkspaceScreen })));
 const AppointmentCheckInScreen = lazyWithRetry(() => import("./screens/visit-workspace").then(m => ({ default: m.AppointmentCheckInScreen })));
 const PharmacyBillingDetailScreen = lazyWithRetry(() => import("./screens/pharmacy").then((m) => ({ default: m.PharmacyBillingDetailScreen })));
@@ -531,6 +532,8 @@ export default function App() {
             <Route path="/pharmacy/expiry" element={<RequireRole roles={["pharmacist"]}><PharmacyScreen section="expiry" /></RequireRole>} />
             <Route path="/pharmacy/billing" element={<RequireRole roles={["pharmacist","reception","admin"]}><ReceptionPharmacyBillingScreen /></RequireRole>} />
             <Route path="/billing/visits" element={<RequireRole roles={["pharmacist","reception","coordinator"]}><VisitBillingScreen /></RequireRole>} />
+            <Route path="/insurance" element={<RequireRole role="patient"><PatientInsuranceScreen /></RequireRole>} />
+            <Route path="/insurance/new" element={<RequireRole role="patient"><PatientInsuranceScreen newForm /></RequireRole>} />
             <Route path="/my/bills" element={<RequireRole role="patient"><MyVisitBillsScreen /></RequireRole>} />
             <Route path="/my/bills/:id" element={<RequireRole role="patient"><MyVisitBillsScreen /></RequireRole>} />
             <Route path="/my/receipts" element={<RequireRole role="patient"><MyVisitBillsScreen receipts /></RequireRole>} />

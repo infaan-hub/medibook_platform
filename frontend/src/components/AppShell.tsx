@@ -59,6 +59,7 @@ import {
   Folder,
   Pill,
   BadgeDollarSign,
+  Shield,
 } from "lucide-react";
 
 const DESKTOP_BP = 1200;
@@ -224,6 +225,7 @@ export function navItemsFor(user: User | null): NavItem[] {
     { to: "/home-visit/doctor", label: "Home Service", labelKey: "nav.homeService", icon: <House size={20} /> },
     { to: "/appointments", label: "Appointments", labelKey: "nav.appointments", icon: <Calendar size={20} /> },
     ...(user?.role === "patient" ? [
+      { to: "/insurance", label: "Insurance", icon: <Shield size={20} /> },
       { to: "/my/bills", label: "My bills", icon: <ClipboardList size={20} /> },
       { to: "/my/receipts", label: "My receipts", icon: <FileText size={20} /> },
     ] : []),
