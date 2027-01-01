@@ -1,6 +1,6 @@
 ﻿import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, FileText, Shield } from "lucide-react";
+import { ArrowLeft, FileText, Plus, Shield } from "lucide-react";
 import { apiGet } from "../api/client";
 import { PatientInsuranceSettings } from "../components/PatientInsuranceSettings";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
@@ -73,13 +73,32 @@ export function PatientInsuranceScreen({ newForm = false }: { newForm?: boolean 
               : "Manage your insurance details and see how your bills are covered."}
           </p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           <Link to={newForm ? "/insurance" : "/profile"} className="treat-back-btn">
             <ArrowLeft size={16} /> {newForm ? "Back to insurance" : "Back to profile"}
           </Link>
           {!newForm && (
-            <Link to="/insurance/new" className="admin-primary-button">
-              <Shield size={16} /> Add insurance
+            <Link
+              to="/insurance/new"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "10px 12px",
+                borderRadius: 10,
+                background: "#09A99E",
+                color: "#ffffff",
+                fontSize: 12,
+                fontWeight: 600,
+                lineHeight: 1,
+                whiteSpace: "nowrap",
+                textDecoration: "none",
+              }}
+              aria-label="Add insurance"
+              title="Add insurance"
+            >
+              <Plus size={16} aria-hidden="true" />
+              <span>Add insurance</span>
             </Link>
           )}
         </div>
