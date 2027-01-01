@@ -82,30 +82,12 @@ export function PatientInsuranceScreen({ newForm = false }: { newForm?: boolean 
               : "Manage your insurance details and see how your bills are covered."}
           </p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <div className="admin-header-actions">
           <Link to={newForm ? (returnTo || "/insurance") : "/profile"} className="treat-back-btn">
             <ArrowLeft size={16} /> {newForm ? (returnTo ? "Back to booking" : "Back to insurance") : "Back to profile"}
           </Link>
           {!newForm && (
-            <Link
-              to="/insurance/new"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "8px 12px",
-                borderRadius: 8,
-                background: "#09A99E",
-                color: "#ffffff",
-                fontSize: 12,
-                fontWeight: 600,
-                lineHeight: 1,
-                whiteSpace: "nowrap",
-                textDecoration: "none",
-              }}
-              aria-label="Add insurance"
-              title="Add insurance"
-            >
+            <Link to="/insurance/new" className="admin-primary-button">
               <Plus size={14} aria-hidden="true" />
               <span>Add insurance</span>
             </Link>

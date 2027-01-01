@@ -6,6 +6,7 @@ import {
   ReceptionInsuranceBillDetailScreen,
   ReceptionInsuranceBillsScreen,
 } from "../screens/reception-insurance-bills";
+import { PatientInsuranceScreen } from "../screens/patient-insurance";
 
 const api = vi.hoisted(() => ({
   listInsuranceProfiles: vi.fn(),
@@ -19,6 +20,7 @@ const api = vi.hoisted(() => ({
   uploadInsuranceClaimEvidence: vi.fn(),
   downloadInsuranceBillPdf: vi.fn(),
   downloadInsuranceBillCsv: vi.fn(),
+  apiGet: vi.fn(),
   INSURANCE_PROVIDERS: ["NHIF", "AAR", "Jubilee", "Other"],
   CLAIM_STATUS_OPTIONS: [
     { value: "pending", label: "Pending" },
@@ -30,6 +32,7 @@ const api = vi.hoisted(() => ({
 }));
 
 vi.mock("../api/insurance", () => api);
+vi.mock("../api/client", () => ({ apiGet: api.apiGet }));
 vi.mock("../lib/files", () => ({ downloadMediaFile: vi.fn(), openMediaFile: vi.fn() }));
 vi.mock("../state/app-context", () => ({
   useSession: () => ({
@@ -218,6 +221,7 @@ const detail = {
 beforeEach(() => {
   vi.clearAllMocks();
   api.listInsuranceProfiles.mockResolvedValue({ data: [profile] });
+  api.apiGet.mockResolvedValue({ data: [] });
   api.listInsuranceBills.mockResolvedValue({ data: [row] });
   api.getInsuranceBill.mockResolvedValue({ data: detail });
   api.logInsuranceClaimAction.mockResolvedValue({
@@ -237,6 +241,20 @@ beforeEach(() => {
 });
 
 describe("patient insurance settings", () => {
+  it("uses the standard responsive header actions with the primary action last", async () => {
+    const { container } = render(
+      <MemoryRouter>
+        <PatientInsuranceScreen />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole("heading", { name: "Insurance", level: 1 })).toBeTruthy();
+    const actions = container.querySelector(".admin-header-actions");
+    expect(Array.from(actions?.querySelectorAll("a") ?? []).map((link) => link.textContent?.trim()))
+      .toEqual(["Back to profile", "Add insurance"]);
+    expect(actions?.lastElementChild?.classList.contains("admin-primary-button")).toBe(true);
+  });
+
   it("lists saved profiles with evidence and opens the add form", async () => {
     render(<PatientInsuranceSettings />);
 
