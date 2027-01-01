@@ -68,7 +68,7 @@ function fmtDate(v: string | null | undefined): string {
   return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleDateString();
 }
 
-export function PatientInsuranceSettings({ autoAdd = false }: { autoAdd?: boolean }) {
+export function PatientInsuranceSettings({ autoAdd = false, onSaved }: { autoAdd?: boolean; onSaved?: () => void }) {
   const { notify } = useToast();
   const [rows, setRows] = useState<PatientInsuranceProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -163,6 +163,7 @@ export function PatientInsuranceSettings({ autoAdd = false }: { autoAdd?: boolea
       notify("success", form.id ? "Insurance profile updated." : "Insurance profile added.");
       setForm(null);
       await load();
+      onSaved?.();
     } catch (err: any) {
       notify("error", err?.message || "Could not save insurance profile.");
     } finally {

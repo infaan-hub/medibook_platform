@@ -691,7 +691,7 @@ export function BookingScreen() {
           </div>
           <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
             <Link
-              to="/insurance/new"
+              to={`/insurance/new?returnTo=${encodeURIComponent(route.pathname + route.search)}`}
               style={{
                 display: "inline-flex",
                 alignItems: "center",

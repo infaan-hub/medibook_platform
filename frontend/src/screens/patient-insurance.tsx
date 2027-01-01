@@ -1,5 +1,5 @@
 ﻿import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, FileText, Plus, Shield } from "lucide-react";
 import { apiGet } from "../api/client";
 import { PatientInsuranceSettings } from "../components/PatientInsuranceSettings";
@@ -36,7 +36,16 @@ function isInsured(value: unknown): boolean {
   return v === "insurance" || v === "mixed";
 }
 
+function safeReturnTo(value: string | null): string | null {
+  if (!value) return null;
+  if (!value.startsWith("/") || value.startsWith("//")) return null;
+  return value;
+}
+
 export function PatientInsuranceScreen({ newForm = false }: { newForm?: boolean }) {
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const returnTo = safeReturnTo(searchParams.get("returnTo"));
   const [bills, setBills] = useState<BillRow[]>([]);
   const [loadingBills, setLoadingBills] = useState(true);
   const [billsError, setBillsError] = useState("");
@@ -74,8 +83,8 @@ export function PatientInsuranceScreen({ newForm = false }: { newForm?: boolean 
           </p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-          <Link to={newForm ? "/insurance" : "/profile"} className="treat-back-btn">
-            <ArrowLeft size={16} /> {newForm ? "Back to insurance" : "Back to profile"}
+          <Link to={newForm ? (returnTo || "/insurance") : "/profile"} className="treat-back-btn">
+            <ArrowLeft size={16} /> {newForm ? (returnTo ? "Back to booking" : "Back to insurance") : "Back to profile"}
           </Link>
           {!newForm && (
             <Link
@@ -104,7 +113,7 @@ export function PatientInsuranceScreen({ newForm = false }: { newForm?: boolean 
         </div>
       </div>
 
-      <PatientInsuranceSettings autoAdd={newForm} />
+      <PatientInsuranceSettings autoAdd={newForm} onSaved={newForm && returnTo ? () => navigate(returnTo) : undefined} />
 
       {!newForm && (
         <Card className="admin-table-card" style={{ marginTop: 16 }}>
