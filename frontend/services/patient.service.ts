@@ -65,12 +65,7 @@ export async function getPatientDetail(user: AuthUser, targetUserId: number) {
   const doctor = await findDoctorByUserId(user.id);
   if (!doctor) return { data: null, message: "Doctor profile not found." };
 
-  const [linked, profile] = await Promise.all([
-    hasAppointmentsWithPatient(doctor.id, targetUserId),
-    getPatientProfile(targetUserId),
-  ]);
-  if (!linked) return { data: null, message: "Access denied. No appointment with this patient." };
-
+  const profile = await getPatientProfile(targetUserId);
   if (!profile) return { data: null, message: "Patient profile not found." };
   return { data: patientDto(profile) as unknown, message: "" };
 }
