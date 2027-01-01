@@ -913,7 +913,7 @@ body:not(:has(.shell__nav--bottom)) .prompt-stack {
    dismisses the barge for good, the sidebar button keeps working. */
 .install-barge {
   position: fixed;
-  right: var(--safe-right, 0px);
+  right: calc(var(--safe-right, 0px) + 12px);
   top: 50%;
   transform: translateY(-50%);
   z-index: 45;
@@ -922,7 +922,7 @@ body:not(:has(.shell__nav--bottom)) .prompt-stack {
   gap: 6px;
   padding: 10px 12px;
   border: 0;
-  border-radius: 10px 0 0 10px;
+  border-radius: 10px;
   background: #09A99E;
   color: #ffffff;
   font-family: inherit;
