@@ -153,7 +153,23 @@ export interface InsuranceBillDetail {
   generated_at: string;
 }
 
-export const INSURANCE_PROVIDERS = ["NHIF", "AAR", "Jubilee", "Britam", "Strategis", "Other"] as const;
+export const INSURANCE_PROVIDERS = [
+  "NHIF",
+  "NSSF",
+  "AAR Insurance",
+  "Jubilee Insurance",
+  "Britam",
+  "Strategis",
+  "GA Insurance",
+  "Sanlam",
+  "Alliance Insurance",
+  "Metropolitan",
+  "ICEA LION",
+  "UAP Old Mutual",
+  "MGen Tanzania",
+  "Maxinsure",
+  "Other",
+] as const;
 export const PAYER_TYPE_OPTIONS: Array<{ value: PayerType; label: string }> = [
   { value: "cash", label: "Cash" },
   { value: "insurance", label: "Insurance" },
