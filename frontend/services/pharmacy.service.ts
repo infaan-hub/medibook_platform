@@ -349,7 +349,7 @@ export async function confirmEquipmentRequest(actor: AuthUser, body: any) {
       const lineTotal = unitPrice * it.quantity;
       total += lineTotal;
       const updated = await tx.mediEquipment.update({ where: { id: it.equipment_id }, data: { stock: { decrement: it.quantity } } });
-      const usage = await tx.mediEquipmentUsage.create({ data: { equipment_id: it.equipment_id, quantity: it.quantity, unit_price: unitPrice, total_price: lineTotal, used_by: (actor as any).id ?? null, patient_id: patientId, context, notes } as any });
+      const usage = await tx.mediEquipmentUsage.create({ data: { equipment_id: it.equipment_id, quantity: it.quantity, unit_price: unitPrice, total_price: lineTotal, used_by: (actor as any).id ?? null, patient_id: patientId, context, notes, finalized_at: new Date(), finalized_by: (actor as any).id ?? null } as any });
       usages.push({ usage, equipment: updated });
     }
     const dispense = await tx.pharmacyDispense.create({ data: { type: visit.admissionId ? "IPD" : "OPD", status: "dispensed", patient_id: patientId, appointment_id: visit.appointmentId ?? null, admission_id: visit.admissionId ?? null, dispensed_by: (actor as any).id ?? 0, notes: notes || `Equipment request (${context})` } });

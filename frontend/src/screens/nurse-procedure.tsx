@@ -22,7 +22,15 @@ export function NurseProcedureScreen() {
   const load = useCallback(async () => {
     try {
       const res: any = await listEquipmentUsages();
-      setRows((res?.data ?? res ?? []) as any[]);
+      const items = ((res?.data ?? res ?? []) as any[]);
+      const pending = items.filter((r: any) => !r.finalized_at);
+      if (pending.length > 0) {
+        await Promise.allSettled(pending.map((r: any) => pharmacyAction({ action: "finalize_equipment_usage", id: r.id })));
+        const refreshed: any = await listEquipmentUsages();
+        setRows(((refreshed?.data ?? refreshed ?? []) as any[]));
+      } else {
+        setRows(items);
+      }
       setError("");
     } catch (e:any) { setError(e?.message || "Failed to load procedures."); }
   }, []);
