@@ -302,7 +302,19 @@ export function IpdNursePatientDetailScreen() {
 
       {!window.location.pathname.startsWith("/reception/ipd") && (<>
       <Card className="admin-chart-card">
-        <div className="admin-card-heading"><div><h2>Vital test</h2><p>Select tests, confirm, then fill and save handover to doctor.</p></div><HeartPulse size={19} /></div>
+        <div className="admin-card-heading">
+          <div><h2>Vital test</h2><p>Select tests, confirm, then fill and save handover to doctor.</p></div>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <Link
+              className="admin-outline-button"
+              to={`/nurse/procedure/${admission.patient_id}/request?admission=${admission.id}&next=${encodeURIComponent(`/nurse/ipd/${admission.id}`)}`}
+              style={{ padding: "6px 10px", fontSize: 12, fontWeight: 600, whiteSpace: "nowrap" }}
+            >
+              Request procedure / equipment
+            </Link>
+            <HeartPulse size={19} />
+          </div>
+        </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
           {[
             ["systolic_bp", "Systolic BP"],
