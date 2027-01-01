@@ -17,6 +17,7 @@ import * as doctors from "@/repositories/doctors.repo";
 import { getPatientProfile } from "@/repositories/users.repo";
 import type { AuthUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { addVisitCharge } from "@/services/visit-billing.service";
 
 /* ------------------------------- Pure helpers ------------------------------ */
 
@@ -211,6 +212,20 @@ export async function createVital(user: AuthUser, body: unknown) {
     spo2_percent: input.spo2_percent ?? null,
     notes: input.notes ?? "",
   });
+  if (appointmentId || ipdAdmissionId) {
+    try {
+      await prisma.$transaction(async (tx) => {
+        await addVisitCharge(tx, { appointmentId, admissionId: ipdAdmissionId }, {
+          source: `vital:${row.id}`,
+          category: "vital",
+          label: "Vital signs",
+          tariff: "vital",
+        });
+      });
+    } catch {
+      // Vital was saved; billing charge can be added manually if auto-billing fails.
+    }
+  }
   broadcastPlatformDataUpdated("patient-history");
   return { data: vitalDto(row), message: "Vitals recorded." };
 }
