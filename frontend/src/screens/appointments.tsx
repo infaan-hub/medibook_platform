@@ -689,6 +689,28 @@ export function BookingScreen() {
             <h2>Insurance</h2>
             <span className="booking-medical-card__shared">Optional</span>
           </div>
+          <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
+            <Link
+              to="/insurance/new"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "6px 10px",
+                borderRadius: 8,
+                background: "#09A99E",
+                color: "#ffffff",
+                fontSize: 12,
+                fontWeight: 600,
+                lineHeight: 1,
+                whiteSpace: "nowrap",
+                textDecoration: "none",
+              }}
+            >
+              <Shield size={14} aria-hidden="true" />
+              <span>Add insurance</span>
+            </Link>
+          </div>
           <div className="field">
             <label className="field__label">Payer type</label>
             <select
@@ -756,23 +778,27 @@ export function BookingScreen() {
               )}
             </div>
           )}
-          <div className="field">
-            <label className="field__label">Authorization / pre-approval no.</label>
-            <input
-              className="field__input"
-              value={insuranceAuthNo}
-              onChange={(event) => setInsuranceAuthNo(event.target.value)}
-            />
-          </div>
-          <div className="field">
-            <label className="field__label">Coverage note</label>
-            <textarea
-              className="field__input"
-              rows={2}
-              value={insuranceNotes}
-              onChange={(event) => setInsuranceNotes(event.target.value)}
-            />
-          </div>
+          {payerType !== "cash" && (
+            <>
+              <div className="field">
+                <label className="field__label">Authorization / pre-approval no.</label>
+                <input
+                  className="field__input"
+                  value={insuranceAuthNo}
+                  onChange={(event) => setInsuranceAuthNo(event.target.value)}
+                />
+              </div>
+              <div className="field">
+                <label className="field__label">Coverage note</label>
+                <textarea
+                  className="field__input"
+                  rows={2}
+                  value={insuranceNotes}
+                  onChange={(event) => setInsuranceNotes(event.target.value)}
+                />
+              </div>
+            </>
+          )}
         </Card>
       )}
 
