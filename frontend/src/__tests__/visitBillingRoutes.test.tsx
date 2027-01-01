@@ -12,10 +12,15 @@ vi.mock("../state/app-context", () => ({
 vi.mock("../api/queue", () => ({ checkIn: vi.fn() }));
 
 describe("visit billing navigation", () => {
-  it("opens a bill and returns to the list without rendering detail as a list", async () => {
-    const summary = { id: 3, patient_id: 1, kind: "OPD", status: "open", total: 100, paid: 0, balance: 100, percent: 0, pending: 0, payment_status: "unpaid" };
+  it("loads both encounter kinds and opens an individual bill from the patient summary", async () => {
+    const bills = [
+      { id: 3, patient_id: 1, patient_name: "Patient #1", kind: "OPD", status: "open", gross_total: 100, total: 100, adjustments: 0, paid: 0, patient_paid: 0, insurer_paid: 0, insurer_receivable: 0, balance: 100, percent: 0, pending: 0, payment_status: "unpaid" },
+      { id: 4, patient_id: 1, patient_name: "Patient #1", kind: "IPD", admission_id: 7, status: "closed", gross_total: 200, total: 200, adjustments: 0, paid: 50, patient_paid: 50, insurer_paid: 0, insurer_receivable: 150, balance: 0, percent: 25, pending: 0, payment_status: "insurance_receivable" },
+    ];
     api.get.mockImplementation(async (url: string) => ({
-      data: url.includes("?id=") ? { ...summary, charges: [], payments: [] } : [summary],
+      data: url.includes("?id=")
+        ? { ...bills.find((bill) => url.includes(`id=${bill.id}`)), patient: {}, charges: [], payments: [] }
+        : bills,
     }));
     render(<MemoryRouter initialEntries={["/billing/visits"]}>
       <Routes>
@@ -23,9 +28,12 @@ describe("visit billing navigation", () => {
         <Route path="/billing/visits/:id" element={<VisitBillingScreen />} />
       </Routes>
     </MemoryRouter>);
-    fireEvent.click(await screen.findByRole("link", { name: /Patient #1/ }));
-    expect(await screen.findByText("OPD bill #3")).toBeTruthy();
+    expect(await screen.findByText("TSh 300")).toBeTruthy();
+    expect(api.get).toHaveBeenCalledWith("/visit-billing/?scope=all");
+    fireEvent.click(await screen.findByRole("button", { name: "View bills" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Bill #4" }));
+    expect(await screen.findByText("IPD bill #4")).toBeTruthy();
     fireEvent.click(screen.getByRole("link", { name: /back to visit billing/i }));
-    expect(await screen.findByRole("link", { name: /Patient #1/ })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "View bills" })).toBeTruthy();
   });
 });

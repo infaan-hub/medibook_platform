@@ -27,6 +27,7 @@ const money = (value: unknown) => {
 const ledgerIncludes = {
   charges: { orderBy: { id: "asc" as const } },
   payments: { orderBy: { id: "asc" as const }, include: { allocations: true } },
+  insurance_claim: true,
 };
 
 function ledgerView(account: any) {
@@ -36,12 +37,16 @@ function ledgerView(account: any) {
   const summary = summarizeBill(account);
   const splits = splitChargesInsurance(account.charges, summary.payer_type, summary.copay_percent);
   return {
-    ...account, ...summary, unallocated: account.payments.reduce((sum: number, p: any) => sum + p.amount, 0) - allocated,
+    ...account, ...summary,
+    unallocated: account.payments.reduce((sum: number, p: any) => sum + p.amount, 0) - allocated,
     charges: account.charges.map((c: any, i: number) => {
-      const total = c.unit_price == null ? null : c.quantity * c.unit_price;
+      const gross = c.unit_price == null ? null : c.quantity * c.unit_price;
+      const adjustment = gross == null ? 0 : Math.min(gross, Math.max(0, Number(c.adjustment_amount || 0)));
+      const total = gross == null ? null : Math.max(0, gross - adjustment);
       const amount = paid.get(c.id) || 0;
       const split = splits[i];
-      return { ...c, total, paid: amount, balance: total == null ? null : Math.max(0, c.quantity * c.unit_price - amount),
+      return { ...c, total: gross, net_total: total, paid: amount, balance: total == null ? null : Math.max(0, total - amount),
+        adjustment_amount: adjustment,
         insurance_covered: split.covered,
         patient_due: split.patient_due,
         coverage: split.coverage,
@@ -326,17 +331,30 @@ export async function listVisitBills(actor: AuthUser, opts?: { includeIpd?: bool
     : opts?.admissionId ? { admission_id: opts.admissionId }
     : opts?.includeIpd ? {}
     : { kind: { not: "IPD" as const }, admission_id: null };
-  let rows = await prisma.visitAccount.findMany({ where, include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });
+  let rows = await prisma.visitAccount.findMany({ where, include: { charges: true, payments: true, insurance_claim: true }, orderBy: { id: "desc" }, take: 200 });
   // Only refresh bed charges for IPD-inclusive views; OPD list doesn't need IPD bed sync.
   if (opts?.includeIpd && await refreshOpenBedAccounts(rows)) {
-    rows = await prisma.visitAccount.findMany({ where, include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });
+    rows = await prisma.visitAccount.findMany({ where, include: { charges: true, payments: true, insurance_claim: true }, orderBy: { id: "desc" }, take: 200 });
   }
   const patients = await prisma.user.findMany({
     where: { id: { in: [...new Set(rows.map(r => r.patient_id))] } },
     select: { id: true, first_name: true, last_name: true, username: true },
   });
   const names = new Map(patients.map(p => [p.id, [p.first_name, p.last_name].filter(Boolean).join(" ") || p.username || "Patient"]));
-  return rows.map(row => ({ id: row.id, patient_id: row.patient_id, patient_name: names.get(row.patient_id) || "Patient", kind: row.kind, appointment_id: row.appointment_id, admission_id: row.admission_id, status: row.status, review_required: row.review_required, ...summarizeBill(row) }));
+  return rows.map(row => {
+    const totals = summarizeBill(row);
+    return {
+      id: row.id,
+      patient_id: row.patient_id,
+      patient_name: names.get(row.patient_id) || "Patient",
+      kind: row.kind,
+      appointment_id: row.appointment_id,
+      admission_id: row.admission_id,
+      status: row.status,
+      review_required: row.review_required,
+      ...totals,
+    };
+  });
 }
 
 /** Pharmacy and procedure charges grouped by their actual visit. */
@@ -627,7 +645,8 @@ async function ensurePaymentAllocations(tx: Tx, account: any) {
     for (const charge of charges) {
       if (remaining <= 0) break;
       if (charge.unit_price == null) continue;
-      const chargeTotal = capFor ? capFor(charge) : Number(charge.quantity || 0) * Number(charge.unit_price || 0);
+      const gross = Number(charge.quantity || 0) * Number(charge.unit_price || 0);
+      const chargeTotal = capFor ? capFor(charge) : Math.max(0, gross - Math.min(gross, Number(charge.adjustment_amount || 0)));
       const already = byCharge.get(charge.id) || 0;
       const room = Math.max(0, chargeTotal - already);
       if (room <= 0) continue;
@@ -966,7 +985,19 @@ export async function voidVisitCharge(actor: AuthUser, id: number, chargeId: num
     const charge = await tx.visitCharge.findFirst({ where: { id: chargeId, account_id: id } });
     if (!charge) throw notFound("Charge not found.");
     if (charge.source_key.startsWith("pharmacy_bill:")) throw conflict("Reverse the pharmacy dispense before adjusting this charge.");
-    const updated = await tx.visitCharge.update({ where: { id: chargeId }, data: { unit_price: 0, label: `Voided: ${note}`.slice(0, 200) } });
+    if (charge.adjustment_amount > 0 || charge.label.startsWith("Voided:")) throw conflict("This charge has already been adjusted.");
+    const adjustmentAmount = charge.unit_price == null ? 0 : charge.quantity * charge.unit_price;
+    const updated = await tx.visitCharge.update({
+      where: { id: chargeId },
+      data: {
+        ...(charge.unit_price == null ? { unit_price: 0 } : {}),
+        adjustment_amount: adjustmentAmount,
+        adjustment_reason: note,
+        adjusted_by: actor.id,
+        adjusted_at: new Date(),
+        label: `Voided: ${note}`.slice(0, 200),
+      },
+    });
     if (account.payer_type && account.payer_type !== "cash") await syncInsuranceAmountsTx(tx, id);
     return updated;
   });

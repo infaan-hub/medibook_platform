@@ -1,16 +1,16 @@
-﻿import { useCallback, useEffect, useRef, useState } from "react";
+﻿import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useDebouncedValue } from "../lib/use-debounced-value";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { apiGet, apiPost } from "../api/client";
 import { useSession, useToast } from "../state/app-context";
 import { VisitReceipts } from "../components/VisitReceipts";
 import { billingDetail, billingList } from "../lib/visit-billing-view";
 import { listInsuranceProfiles, PAYER_TYPE_OPTIONS, type PatientInsuranceProfile } from "../api/insurance";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
-import { ArrowLeft, ClipboardList, CreditCard, Printer, Receipt, Search } from "lucide-react";
+import { ArrowLeft, ClipboardList, CreditCard, Printer, Receipt } from "lucide-react";
 
 const tsh = (v: number) => "TSh " + Number(v || 0).toLocaleString();
-const fetchBill = (id?: string) => apiGet<any>("/visit-billing/" + (id ? "?id=" + encodeURIComponent(id) : ""));
+const fetchBill = (id?: string) => apiGet<any>("/visit-billing/" + (id ? "?id=" + encodeURIComponent(id) : "?scope=all"));
 const action = (body: any) => apiPost<any>("/visit-billing/", body);
 const newKey = () => crypto.randomUUID();
 
@@ -20,7 +20,6 @@ export function VisitBillingScreen({ basePath }: { basePath?: string }) {
 }
 
 function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string }) {
-  const navigate = useNavigate();
   const location = useLocation();
   const { user } = useSession();
   const { notify } = useToast();
@@ -32,6 +31,7 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState("");
+  const [expandedPatientKey, setExpandedPatientKey] = useState<string | null>(null);
   const dq = useDebouncedValue(q, 250);
   const paymentKey = useRef("");
   const [chargeCategory, setChargeCategory] = useState<string | null>(null);
@@ -127,46 +127,56 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
       const hay = `${b.patient_name || ""} ${b.kind} ${b.patient_id} ${b.admission_id ?? ""} ${b.appointment_id ?? ""} ${b.payment_status} ${b.id}`.toLowerCase();
       return hay.includes(term);
     });
-    const grouped = Array.from(sourceRows.reduce((map: Map<string, any>, b: any) => {
-      const key = String(b.patient_id ?? b.id);
-      const existing = map.get(key);
-      const total = Number(b.total || 0);
-      const balance = Number(b.balance || 0);
-      const paid = Math.max(0, total - balance);
-      if (!existing) {
-        map.set(key, {
+    const grouped = Array.from(sourceRows.reduce((map: Map<string, any>, bill: any) => {
+      const key = String(bill.patient_id ?? bill.id);
+      let patient = map.get(key);
+      if (!patient) {
+        patient = {
           key,
-          patient_id: b.patient_id,
-          patient_name: b.patient_name || `Patient #${b.patient_id ?? "-"}`,
-          bills: [b],
-          total,
-          balance,
-          paid,
-          percent: total > 0 ? Math.round((paid / total) * 100) : 0,
-          to: base + "/" + b.id,
-          status: b.payment_status || "unpaid",
-        });
-      } else {
-        existing.bills.push(b);
-        existing.total += total;
-        existing.balance += balance;
-        existing.paid += paid;
-        existing.percent = existing.total > 0 ? Math.round((existing.paid / existing.total) * 100) : 0;
-        const current = existing.bills.find((x: any) => x.id === Number(String(existing.to).split("/").pop()));
-        const currentOpen = current && (current.status === "open" || Number(current.balance || 0) > 0);
-        const thisOpen = b.status === "open" || Number(b.balance || 0) > 0;
-        if (!currentOpen && thisOpen) existing.to = base + "/" + b.id;
-        existing.status = existing.balance <= 0 ? "paid" : existing.paid > 0 ? "partial" : "unpaid";
+          patient_id: bill.patient_id,
+          patient_name: bill.patient_name || `Patient #${bill.patient_id ?? "-"}`,
+          bills: [],
+          gross_total: 0,
+          total: 0,
+          adjustments: 0,
+          patient_paid: 0,
+          insurer_paid: 0,
+          insurer_receivable: 0,
+          balance: 0,
+          pending: 0,
+        };
+        map.set(key, patient);
       }
+      patient.bills.push(bill);
+      patient.gross_total += Number(bill.gross_total ?? bill.total ?? 0);
+      patient.total += Number(bill.total || 0);
+      patient.adjustments += Number(bill.adjustments || 0);
+      patient.patient_paid += Number(bill.patient_paid || 0);
+      patient.insurer_paid += Number(bill.insurer_paid || 0);
+      patient.insurer_receivable += Number(bill.insurer_receivable || 0);
+      patient.balance += Number(bill.balance || 0);
+      patient.pending += Number(bill.pending || 0);
       return map;
-    }, new Map<string, any>()).values()).sort((a: any, b: any) => String(a.patient_name).localeCompare(String(b.patient_name)));
+    }, new Map<string, any>()).values())
+      .map((patient: any) => ({
+        ...patient,
+        percent: patient.total > 0
+          ? Math.min(100, Math.round(((patient.patient_paid + patient.insurer_paid) / patient.total) * 100))
+          : 0,
+        status: patient.pending > 0
+          ? "pricing pending"
+          : patient.balance > 0
+            ? patient.patient_paid > 0 ? "partial" : "unpaid"
+            : patient.insurer_receivable > 0 ? "insurer receivable" : "settled",
+      }))
+      .sort((a: any, b: any) => String(a.patient_name).localeCompare(String(b.patient_name)));
     return (
       <div className="admin-workspace">
         <div className="admin-page-header">
           <div>
             <p className="admin-eyebrow">Billing</p>
             <h1>Visit billing</h1>
-            <p>Walk-in, OPD and appointment bills grouped by patient.</p>
+            <p>OPD, walk-in and IPD bills grouped by patient, with each encounter shown separately.</p>
           </div>
         </div>
 
@@ -174,7 +184,7 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
           <div className="admin-card-heading">
             <div>
               <h2>Patients</h2>
-              <p>Open a patient to review walk-in, OPD and appointment bills, charges, payments and receipts.</p>
+              <p>Expand a patient to open a specific encounter bill. Patient payments stay attached to that bill.</p>
             </div>
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search patient..." style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10, width: "min(220px,100%)" }} />
@@ -183,18 +193,54 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
           {grouped.length === 0 ? <EmptyState icon={<Receipt size={28} />} title="No patients found" description={q ? "Try a different search." : "Visit bills will appear here."} /> : (
             <div className="admin-table-wrap">
               <table className="admin-table doctor-prescription-list__table">
-                <thead><tr><th>Patient</th><th>Visits</th><th>Total</th><th>Balance</th><th>Status</th></tr></thead>
+                <thead><tr><th>Patient</th><th>Bills</th><th>Gross charges</th><th>Adjustments / write-offs</th><th>Patient payments</th><th>Insurer paid</th><th>Insurer receivable</th><th>Patient balance</th><th>Status</th></tr></thead>
                 <tbody>
                   {grouped.map((b: any) => {
-                    const to = b.to;
+                    const expanded = expandedPatientKey === b.key;
                     return (
-                      <tr key={b.key} className="doctor-prescription-list__row" role="link" tabIndex={0} onClick={() => navigate(to)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate(to); } }}>
-                        <td>{b.patient_name} <span style={{ color: "#64748b" }}>#{b.patient_id}</span></td>
-                        <td>{b.bills.length}</td>
-                        <td>{tsh(b.total)}</td>
-                        <td>{tsh(b.balance)}</td>
-                        <td style={{ textTransform: "capitalize" }}>{String(b.status).replace(/_/g, " ")} - {b.percent}%</td>
-                      </tr>
+                      <Fragment key={b.key}>
+                        <tr className="doctor-prescription-list__row">
+                          <td>
+                            <button className="admin-outline-button" type="button" aria-expanded={expanded}
+                              onClick={() => setExpandedPatientKey(expanded ? null : b.key)}>
+                              {expanded ? "Hide bills" : "View bills"}
+                            </button>{" "}
+                            {b.patient_name} <span style={{ color: "#64748b" }}>#{b.patient_id}</span>
+                          </td>
+                          <td>{b.bills.length}</td>
+                          <td>{tsh(b.gross_total)}</td>
+                          <td>{tsh(b.adjustments)}</td>
+                          <td>{tsh(b.patient_paid)}</td>
+                          <td>{tsh(b.insurer_paid)}</td>
+                          <td>{tsh(b.insurer_receivable)}</td>
+                          <td>{tsh(b.balance)}</td>
+                          <td style={{ textTransform: "capitalize" }}>{b.status} · {b.percent}% collected</td>
+                        </tr>
+                        {expanded && (
+                          <tr key={`${b.key}-bills`}>
+                            <td colSpan={9} style={{ padding: 0 }}>
+                              <div className="admin-table-wrap">
+                                <table className="admin-table">
+                                  <thead><tr><th>Bill</th><th>Encounter</th><th>Gross</th><th>Adjustment</th><th>Patient paid</th><th>Insurer paid</th><th>Insurer receivable</th><th>Patient balance</th><th>Status</th></tr></thead>
+                                  <tbody>{b.bills.map((bill: any) => (
+                                    <tr key={bill.id}>
+                                      <td><Link to={`${base}/${bill.id}`}>Bill #{bill.id}</Link></td>
+                                      <td>{bill.kind}{bill.admission_id ? ` · Admission #${bill.admission_id}` : bill.appointment_id ? ` · Appointment #${bill.appointment_id}` : ""}</td>
+                                      <td>{tsh(Number(bill.gross_total ?? bill.total ?? 0))}</td>
+                                      <td>{tsh(Number(bill.adjustments || 0))}</td>
+                                      <td>{tsh(Number(bill.patient_paid || 0))}</td>
+                                      <td>{tsh(Number(bill.insurer_paid || 0))}</td>
+                                      <td>{tsh(Number(bill.insurer_receivable || 0))}</td>
+                                      <td>{tsh(Number(bill.balance || 0))}</td>
+                                      <td style={{ textTransform: "capitalize" }}>{String(bill.payment_status || bill.status || "-").replace(/_/g, " ")}</td>
+                                    </tr>
+                                  ))}</tbody>
+                                </table>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
                     );
                   })}
                 </tbody>
@@ -247,10 +293,13 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
       </div>
 
       <div className="admin-metrics">
-        <Card className="admin-metric"><span className="admin-metric__icon admin-metric__icon--teal"><Receipt size={19} /></span><span className="admin-metric__label">Total</span><strong>{tsh(data.total)}</strong></Card>
-        <Card className="admin-metric"><span className="admin-metric__icon admin-metric__icon--blue"><CreditCard size={19} /></span><span className="admin-metric__label">Paid</span><strong>{tsh(data.paid)}</strong></Card>
-        <Card className="admin-metric"><span className="admin-metric__icon admin-metric__icon--amber"><ClipboardList size={19} /></span><span className="admin-metric__label">Balance</span><strong>{tsh(data.balance)}</strong></Card>
-        <Card className="admin-metric"><span className="admin-metric__icon admin-metric__icon--violet"><Search size={19} /></span><span className="admin-metric__label">Status</span><strong style={{ fontSize: "1.1rem" }}>{data.payment_status} · {data.percent}%</strong></Card>
+        <Card className="admin-metric"><span className="admin-metric__icon admin-metric__icon--teal"><Receipt size={19} /></span><span className="admin-metric__label">Gross charges</span><strong>{tsh(Number(data.gross_total ?? data.total))}</strong></Card>
+        <Card className="admin-metric"><span className="admin-metric__icon admin-metric__icon--amber"><ClipboardList size={19} /></span><span className="admin-metric__label">Adjustments / write-offs</span><strong>{tsh(Number(data.adjustments || 0))}</strong></Card>
+        <Card className="admin-metric"><span className="admin-metric__icon admin-metric__icon--teal"><Receipt size={19} /></span><span className="admin-metric__label">Net charges</span><strong>{tsh(data.total)}</strong></Card>
+        <Card className="admin-metric"><span className="admin-metric__icon admin-metric__icon--blue"><CreditCard size={19} /></span><span className="admin-metric__label">Patient payments</span><strong>{tsh(Number(data.patient_paid ?? data.paid))}</strong></Card>
+        <Card className="admin-metric"><span className="admin-metric__icon admin-metric__icon--blue"><CreditCard size={19} /></span><span className="admin-metric__label">Insurer payments</span><strong>{tsh(Number(data.insurer_paid || 0))}</strong></Card>
+        <Card className="admin-metric"><span className="admin-metric__icon admin-metric__icon--amber"><ClipboardList size={19} /></span><span className="admin-metric__label">Insurer receivable</span><strong>{tsh(Number(data.insurer_receivable || 0))}</strong></Card>
+        <Card className="admin-metric"><span className="admin-metric__icon admin-metric__icon--amber"><ClipboardList size={19} /></span><span className="admin-metric__label">Patient balance</span><strong>{tsh(data.balance)}</strong></Card>
       </div>
 
       {(() => {
@@ -269,7 +318,10 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
           ["Copay", `${Number(data.copay_percent ?? data.insurance_copay_percent ?? 0)}%`],
           ["Covered by insurance", tsh(Number(data.covered_amount || 0))],
           ["Patient due (copay)", tsh(Number(data.patient_due_amount || 0))],
-          ["Patient paid", tsh(Number(data.paid || 0))],
+          ["Adjustments / write-offs", tsh(Number(data.adjustments || 0))],
+          ["Patient paid", tsh(Number(data.patient_paid ?? data.paid ?? 0))],
+          ["Insurer paid", tsh(Number(data.insurer_paid || 0))],
+          ["Insurer receivable", tsh(Number(data.insurer_receivable || 0))],
           ["Patient balance", tsh(Number(data.balance || 0))],
         ];
         const evidence = Array.isArray(data.insurance_evidence) ? data.insurance_evidence : [];
@@ -390,7 +442,7 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
 
       {open && cashier && data.appointment && String(data.appointment.status || "").toLowerCase() === "done" && !data.admission_id && (
         <Card style={{ borderLeft: "4px solid #2563eb", marginBottom: 16 }}>
-          <p style={{ margin: 0 }}><strong>Appointment completed.</strong> Review the connected bill summary below, confirm full payment for all bills, then open the discharge summary.</p>
+          <p style={{ margin: 0 }}><strong>Appointment completed.</strong> Review this encounter bill, confirm its outstanding patient payment, then open the discharge summary.</p>
         </Card>
       )}
       <Card className="admin-chart-card">
@@ -448,7 +500,7 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
 
               <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid #e5edf5", display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
                 <div>
-                  <div className="ipd-info-item__label">Total bill</div>
+                  <div className="ipd-info-item__label">Net bill after adjustments</div>
                   <div style={{ fontSize: 18, fontWeight: 700, color: "#0f172a" }}>{tsh(Number(data.total || 0))}</div>
                   {insured && (
                     <div style={{ fontSize: 12, color: "#334155" }}>
@@ -469,10 +521,10 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
                         {["cash", "mobile_money", "card", "bank"].map((m) => <option key={m} value={m}>{m.replace("_", " ")}</option>)}
                       </select>
                       <button className="admin-primary-button" type="button" disabled={busy} onClick={async () => {
-                        if (!window.confirm(`Confirm receiving ${tsh(Number(data.balance || 0))} full payment (${payMethod.replace("_", " ")})?`)) return;
+                        if (!window.confirm(`Confirm receiving ${tsh(Number(data.balance || 0))} for bill #${data.id} (${data.kind}) by ${payMethod.replace("_", " ")}?`)) return;
                         const ok = await submit({ action: "payment", amount: Number(data.balance || 0), method: payMethod, request_key: newKey() });
-                        if (ok) notify("success", "Payment confirmed. Patient has no bill.");
-                      }}>{busy ? "Saving..." : "Confirm payment (all bills)"}</button>
+                        if (ok) notify("success", `Payment recorded for bill #${data.id}.`);
+                      }}>{busy ? "Saving..." : `Confirm payment for bill #${data.id}`}</button>
                     </div>
                   ) : open && cashier && paidInFull ? (
                     <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
@@ -484,7 +536,8 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
                     </div>
                   ) : !open ? (
                     <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                      <span className="admin-status-pill is-confirmed">Paid</span>
+                      <span className="admin-status-pill is-confirmed">Bill closed</span>
+                      {Number(data.insurer_receivable || 0) > 0 && <span>Insurer receivable: {tsh(Number(data.insurer_receivable))}</span>}
                       {user?.role === "reception" && <Link className="admin-outline-button" to={`/reception/discharge/${data.id}`}>Discharge summary</Link>}
                     </div>
                   ) : (
@@ -512,7 +565,7 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
         </div>
         <div className="admin-table-wrap">
           <table className="admin-table visit-bill-charges-table">
-            <thead><tr><th>Charge</th><th>Category</th><th>Qty</th><th>Unit price</th><th>Total</th>{insured && <><th>Covered</th><th>Patient due</th></>}<th>Paid</th><th>Balance</th><th>Delivery</th><th>Action</th></tr></thead>
+            <thead><tr><th>Charge</th><th>Category</th><th>Qty</th><th>Unit price</th><th>Gross</th><th>Adjustment</th>{insured && <><th>Covered</th><th>Patient due</th></>}<th>Paid</th><th>Balance</th><th>Delivery</th><th>Action</th></tr></thead>
             <tbody>
               {(Array.isArray(data.charges) ? data.charges : []).map((c: any) => (
                 <tr key={c.id}>
@@ -521,6 +574,7 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
                   <td>{c.quantity}</td>
                   <td>{c.unit_price == null ? "Pending" : tsh(c.unit_price)}</td>
                   <td>{c.unit_price == null ? "Pending" : tsh(c.unit_price * c.quantity)}</td>
+                  <td>{tsh(Number(c.adjustment_amount || 0))}{c.adjustment_reason && <div style={{ fontSize: 12 }}>{c.adjustment_reason}</div>}</td>
                   {insured && <td>{c.total == null ? "Pending" : tsh(Number(c.insurance_covered || 0))}</td>}
                   {insured && <td>{c.total == null ? "Pending" : tsh(Number(c.patient_due ?? c.total ?? 0))}</td>}
                   <td>{tsh(insured ? Number(c.patient_paid || 0) : Number(c.paid || 0))}</td>
@@ -535,7 +589,7 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
                         <button className="admin-primary-button visit-bill-price-form__btn" disabled={busy}>Set price</button>
                       </form>
                     )}
-                    {open && user?.role === "admin" && !data.payments.length && typeof c.source_key === "string" && !c.source_key.startsWith("pharmacy_bill:") && (
+                    {open && user?.role === "admin" && !data.payments.length && Number(c.adjustment_amount || 0) === 0 && !String(c.label || "").startsWith("Voided:") && typeof c.source_key === "string" && !c.source_key.startsWith("pharmacy_bill:") && (
                       <button className="admin-outline-button" disabled={busy} onClick={() => { const reason = window.prompt("Reason for voiding charge"); if (reason) void submit({ action: "void", charge_id: c.id, reason }); }}>Void</button>
                     )}
                   </td>

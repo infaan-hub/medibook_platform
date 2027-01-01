@@ -15,12 +15,14 @@ export function ReceptionBillHistoryScreen() {
 
   const load = useCallback(async () => {
     try {
-      const res = await apiGet<any>("/visit-billing/");
+      const res = await apiGet<any>("/visit-billing/?scope=all");
       const list = billingList(res.data);
       setRows(list.filter((b: any) => {
         const pct = Number(b.percent ?? 0);
         const status = String(b.payment_status || "").toLowerCase();
-        return status === "paid" || status === "partial" || pct > 0 || Number(b.paid || 0) > 0 || Number(b.balance || 0) > 0;
+        return status === "paid" || status === "partial" || status === "insurance_receivable" || pct > 0 ||
+          Number(b.patient_paid || 0) > 0 || Number(b.insurer_paid || 0) > 0 ||
+          Number(b.balance || 0) > 0 || Number(b.insurer_receivable || 0) > 0;
       }));
       setError("");
     } catch (e: any) {
@@ -36,8 +38,8 @@ export function ReceptionBillHistoryScreen() {
     const key = String(b.patient_id ?? b.id);
     const existing = map.get(key);
     const total = Number(b.total || 0);
-    const paidAmt = Number(b.paid || 0);
-    const balance = Number(b.balance || 0);
+    const paidAmt = Number(b.patient_paid || 0) + Number(b.insurer_paid || 0);
+    const balance = Number(b.balance || 0) + Number(b.insurer_receivable || 0);
     if (!existing) {
       map.set(key, {
         key,
@@ -47,7 +49,10 @@ export function ReceptionBillHistoryScreen() {
         total,
         paid: paidAmt,
         balance,
-        percent: Math.max(0, Math.min(100, Number(b.percent || 0))),
+        percent: total > 0 ? Math.max(0, Math.min(100, Math.round((paidAmt / total) * 100))) : 0,
+        patient_balance: Number(b.balance || 0),
+        insurer_receivable: Number(b.insurer_receivable || 0),
+        pending: Number(b.pending || 0),
         to: "/billing/visits/" + b.id,
         status: b.payment_status || "unpaid",
       });
@@ -56,12 +61,19 @@ export function ReceptionBillHistoryScreen() {
       existing.total += total;
       existing.paid += paidAmt;
       existing.balance += balance;
-      existing.percent = existing.total > 0 ? Math.round((existing.paid / existing.total) * 100) : 0;
+      existing.patient_balance += Number(b.balance || 0);
+      existing.insurer_receivable += Number(b.insurer_receivable || 0);
+      existing.pending += Number(b.pending || 0);
+      existing.percent = existing.total > 0 ? Math.min(100, Math.round((existing.paid / existing.total) * 100)) : 0;
       const current = existing.bills.find((x: any) => x.id === Number(String(existing.to).split("/").pop()));
       const currentOpen = current && (current.status === "open" || Number(current.balance || 0) > 0);
       const thisOpen = b.status === "open" || Number(b.balance || 0) > 0;
       if (!currentOpen && thisOpen) existing.to = "/billing/visits/" + b.id;
-      existing.status = existing.balance <= 0 ? "paid" : existing.paid > 0 ? "partial" : "unpaid";
+      existing.status = existing.pending > 0
+        ? "pricing_pending"
+        : existing.patient_balance > 0
+          ? existing.paid > 0 ? "partial" : "unpaid"
+          : existing.insurer_receivable > 0 ? "insurance_receivable" : "paid";
     }
     return map;
   }, new Map<string, any>()).values()).sort((a: any, b: any) => String(a.patient_name).localeCompare(String(b.patient_name)));

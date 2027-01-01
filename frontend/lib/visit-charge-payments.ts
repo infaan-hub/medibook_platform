@@ -1,7 +1,12 @@
-type Charge = { id: number; quantity: number; unit_price: number | null };
+type Charge = { id: number; quantity: number; unit_price: number | null; adjustment_amount?: number | null };
 type Payment = { amount: number; request_key: string };
 
 export type Allocation = { payment_id: number; charge_id: number; amount: number };
+
+function payableAmount(charge: Charge): number {
+  const gross = charge.quantity * (charge.unit_price ?? 0);
+  return Math.max(0, gross - Math.min(gross, Math.max(0, Number(charge.adjustment_amount || 0))));
+}
 
 /**
  * Plan a new payment against outstanding charges without changing prior allocations.
@@ -22,7 +27,7 @@ export function planAllocations(
   const result: Array<{ charge_id: number; amount: number }> = [];
   for (const c of [...charges].sort((a, b) => a.id - b.id)) {
     if (remaining <= 0 || c.unit_price == null || (targetId != null && c.id !== targetId)) continue;
-    const cap = capFor ? capFor(c) : c.quantity * c.unit_price;
+    const cap = capFor ? capFor(c) : payableAmount(c);
     const applied = Math.min(remaining, Math.max(0, cap - (used.get(c.id) || 0)));
     if (applied > 0) { result.push({ charge_id: c.id, amount: applied }); remaining -= applied; }
   }
@@ -45,14 +50,14 @@ export function chargePayments(charges: Charge[], payments: Payment[]) {
     const charge = target && ordered.find(c => c.id === Number(target[1]));
     if (charge && charge.unit_price !== null) {
       const current = paid.get(charge.id) || 0;
-      const applied = Math.min(payment.amount, Math.max(0, charge.quantity * charge.unit_price - current));
+      const applied = Math.min(payment.amount, Math.max(0, payableAmount(charge) - current));
       paid.set(charge.id, current + applied);
       general += payment.amount - applied;
     } else general += payment.amount;
   }
   for (const charge of ordered) {
     const current = paid.get(charge.id) || 0;
-    const applied = Math.min(general, Math.max(0, charge.quantity * (charge.unit_price ?? 0) - current));
+    const applied = Math.min(general, Math.max(0, payableAmount(charge) - current));
     paid.set(charge.id, current + applied);
     general -= applied;
   }

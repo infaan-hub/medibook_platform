@@ -32,21 +32,27 @@ function clampPercent(value: unknown): number {
 /**
  * Insurance-aware bill summary.
  *
- * - `cash` keeps the existing behaviour exactly: balance = total - cash paid.
+ * - `cash` balance is the net bill total less patient payments.
  * - `insurance` / `mixed`: a share of every priced charge is covered by the
  *   payer (`100 - copay%`) and the remaining copay is the patient's due.
- *   `balance` is what the patient still owes; `covered_amount` is the insurer
- *   receivable; `paid` stays the cash actually received/allocated.
+ *   `balance` is what the patient still owes; insurer payments are only counted
+ *   after a claim is marked paid.
  */
 export function summarizeBill(account: {
-  charges: Array<{ quantity: number; unit_price: number | null }>;
+  charges: Array<{ quantity: number; unit_price: number | null; adjustment_amount?: number | null }>;
   payments: Array<{ amount: number; allocations?: Array<{ amount: number }> }>;
   payer_type?: string | null;
   insurance_copay_percent?: number | null;
   insurance_status?: string | null;
+  insurance_claim?: { status?: string | null; amount_approved?: number | null } | null;
 }) {
   const pending = account.charges.filter((c) => c.unit_price === null).length;
-  const total = account.charges.reduce((sum, c) => sum + c.quantity * (c.unit_price ?? 0), 0);
+  const gross_total = account.charges.reduce((sum, c) => sum + c.quantity * (c.unit_price ?? 0), 0);
+  const adjustments = account.charges.reduce(
+    (sum, c) => sum + Math.min(c.quantity * (c.unit_price ?? 0), Math.max(0, Number(c.adjustment_amount || 0))),
+    0,
+  );
+  const total = Math.max(0, gross_total - adjustments);
   const hasAllocations = account.payments.some((p: any) => Array.isArray(p.allocations));
   const allocated = hasAllocations
     ? account.payments.reduce(
@@ -56,6 +62,7 @@ export function summarizeBill(account: {
       )
     : account.payments.reduce((sum, p) => sum + p.amount, 0);
   const paid = Math.min(total, allocated);
+  const patient_paid = account.payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
 
   const payer_type = normalizePayerType(account.payer_type);
   const copay_percent = payer_type === "cash" ? 0 : clampPercent(account.insurance_copay_percent);
@@ -65,13 +72,25 @@ export function summarizeBill(account: {
   const patient_balance = Math.max(0, patient_due_amount - Math.min(paid, patient_due_amount));
   // `balance` stays the amount the patient must still settle.
   const balance = patient_balance;
-  const settled = Math.min(total, covered_amount + Math.min(paid, patient_due_amount));
-  const percent = total ? Math.min(100, Math.floor((settled / total) * 100)) : 0;
   const insurance_status = normalizeInsuranceStatus(account.insurance_status, payer_type);
+  const claimStatus = String(account.insurance_claim?.status || insurance_status).toLowerCase();
+  const insurer_paid = payer_type === "cash" || claimStatus !== "paid"
+    ? 0
+    : Math.min(covered_amount, Math.max(0, Number(account.insurance_claim?.amount_approved || covered_amount)));
+  const insurer_receivable = Math.max(0, covered_amount - insurer_paid);
+  const collected = Math.min(total, Math.min(patient_paid, patient_due_amount) + insurer_paid);
+  const percent = total
+    ? Math.min(100, Math.floor((collected / total) * 100))
+    : gross_total > 0 ? 100 : 0;
 
   return {
+    gross_total,
+    adjustments,
     total,
     paid,
+    patient_paid,
+    insurer_paid,
+    insurer_receivable,
     balance,
     pending,
     percent,
@@ -79,9 +98,11 @@ export function summarizeBill(account: {
       ? "pricing_pending"
       : !account.charges.length
         ? "no_charges"
-        : balance <= 0
+        : balance <= 0 && insurer_receivable <= 0
           ? "paid"
-          : paid > 0
+          : balance <= 0
+            ? "insurance_receivable"
+            : patient_paid > 0
             ? "partial"
             : "unpaid",
     payer_type,
@@ -109,7 +130,7 @@ export type ChargeInsuranceSplit = {
  * per-charge `patient_due` equals the account patient-due amount (and the
  * patient-due payment caps always add up to the payable balance).
  */
-export function splitChargesInsurance<T extends { quantity: number; unit_price: number | null }>(
+export function splitChargesInsurance<T extends { quantity: number; unit_price: number | null; adjustment_amount?: number | null }>(
   charges: T[],
   payerType: unknown,
   copayPercent: unknown,
@@ -117,14 +138,16 @@ export function splitChargesInsurance<T extends { quantity: number; unit_price: 
   const payer = normalizePayerType(payerType);
   if (payer === "cash") {
     return charges.map((c) => {
-      const total = c.unit_price == null ? 0 : Number(c.quantity || 0) * Number(c.unit_price || 0);
+      const gross = c.unit_price == null ? 0 : Number(c.quantity || 0) * Number(c.unit_price || 0);
+      const total = Math.max(0, gross - Math.min(gross, Math.max(0, Number(c.adjustment_amount || 0))));
       return { covered: 0, patient_due: total, coverage: "cash" as const };
     });
   }
   const copay = clampPercent(copayPercent);
   const ratios = charges.map((c) => {
     if (c.unit_price == null) return 0;
-    return Number(c.quantity || 0) * Number(c.unit_price || 0);
+    const gross = Number(c.quantity || 0) * Number(c.unit_price || 0);
+    return Math.max(0, gross - Math.min(gross, Math.max(0, Number(c.adjustment_amount || 0))));
   });
   const total = ratios.reduce((sum, n) => sum + n, 0);
   const coveredTotal = Math.min(total, Math.round((total * (100 - copay)) / 100));

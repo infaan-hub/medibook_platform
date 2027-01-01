@@ -4,7 +4,7 @@ const db = vi.hoisted(() => ({
   $transaction: vi.fn(),
   $queryRaw: vi.fn(),
   visitAccount: { findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), update: vi.fn() },
-  visitCharge: { findMany: vi.fn(), findUnique: vi.fn() },
+  visitCharge: { findMany: vi.fn(), findUnique: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
   visitTariff: { findUnique: vi.fn() },
   labOrder: { findMany: vi.fn(), findFirst: vi.fn() },
   appointment: { findUnique: vi.fn() },
@@ -17,7 +17,7 @@ const db = vi.hoisted(() => ({
   ipdAdmission: { findUnique: vi.fn() },
 }));
 vi.mock("@/lib/db", () => ({ prisma: db }));
-import { closeVisitBill, recordVisitPayment, myVisitBills, staffVisitWorklist, listReceptionPharmacyCharges, allocateHistoricalPayment } from "@/services/visit-billing.service";
+import { closeVisitBill, recordVisitPayment, myVisitBills, staffVisitWorklist, listReceptionPharmacyCharges, listVisitBills, allocateHistoricalPayment, voidVisitCharge } from "@/services/visit-billing.service";
 import { chargePayments, planAllocations, allocatedByCharge } from "@/lib/visit-charge-payments";
 
 const cashier = { id: 12, role: "reception" } as any;
@@ -87,6 +87,31 @@ describe("visit bill transactions", () => {
     await expect(closeVisitBill(cashier, 1)).rejects.toThrow(/Price/);
     expect(db.visitAccount.update).not.toHaveBeenCalled();
   });
+
+  it("records charge write-offs with the amount, reason, actor, and timestamp", async () => {
+    db.visitCharge.findFirst.mockResolvedValue({
+      id: 5,
+      source_key: "consultation:1",
+      label: "Consultation",
+      quantity: 1,
+      unit_price: 5000,
+      adjustment_amount: 0,
+    });
+    db.visitCharge.update.mockResolvedValue({ id: 5 });
+
+    await voidVisitCharge({ id: 99, role: "admin" } as any, 1, 5, "Courtesy write-off");
+
+    expect(db.visitCharge.update).toHaveBeenCalledWith({
+      where: { id: 5 },
+      data: expect.objectContaining({
+        adjustment_amount: 5000,
+        adjustment_reason: "Courtesy write-off",
+        adjusted_by: 99,
+        adjusted_at: expect.any(Date),
+        label: "Voided: Courtesy write-off",
+      }),
+    });
+  });
   it("allows payments on imported visits pending reconciliation", async () => {
     db.visitAccount.findUnique.mockResolvedValue({ ...account, review_required: true });
     db.visitPayment.create.mockResolvedValue({ id: 7, amount: 10000 });
@@ -103,6 +128,41 @@ describe("visit bill transactions", () => {
 });
 
 describe("visit pages", () => {
+  it("returns both encounter kinds with patient receipts and insurer receivables", async () => {
+    db.visitAccount.findMany.mockResolvedValue([{
+      ...account,
+      kind: "IPD",
+      status: "closed",
+      patient_id: 42,
+      admission_id: 8,
+      payer_type: "mixed",
+      insurance_copay_percent: 20,
+      insurance_status: "pending",
+      insurance_claim: { status: "pending", amount_approved: 0 },
+      charges: [{ id: 4, quantity: 1, unit_price: 10000, adjustment_amount: 1000 }],
+      payments: [{ amount: 1800, allocations: [{ amount: 1800 }] }],
+    }]);
+    db.user.findMany.mockResolvedValue([{ id: 42, first_name: "A", last_name: "Patient", username: "patient" }]);
+
+    const rows = await listVisitBills(cashier, { includeIpd: true });
+
+    expect(db.visitAccount.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: {},
+      include: expect.objectContaining({ insurance_claim: true }),
+    }));
+    expect(rows[0]).toMatchObject({
+      kind: "IPD",
+      gross_total: 10000,
+      adjustments: 1000,
+      total: 9000,
+      patient_paid: 1800,
+      insurer_paid: 0,
+      insurer_receivable: 7200,
+      balance: 0,
+      payment_status: "insurance_receivable",
+    });
+  });
+
   it("loads a patient's own bill by visit and patient ID", async () => {
     db.visitAccount.findFirst.mockResolvedValue({ ...account, payments: [] });
     await myVisitBills({ id: 42, role: "patient" } as any, 1);
