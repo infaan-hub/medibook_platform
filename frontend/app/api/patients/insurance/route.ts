@@ -41,11 +41,15 @@ export const GET = handler(async ({ req, user }) => {
   const actor = user;
   const qs = new URL(req.url).searchParams;
   const patientId = intParam(qs.get("patient_id") ?? qs.get("patient"));
+  const all = ["1", "true", "yes"].includes((qs.get("all") ?? qs.get("scope") ?? "").toLowerCase()) || qs.get("scope") === "all";
   if (qs.has("patient_id") || qs.has("patient")) {
     if (actor.role === "patient" && patientId !== actor.id) {
       return ok(await insurance.listPatientInsurance(actor, { patientId: actor.id }));
     }
     return ok(await insurance.listPatientInsurance(actor, { patientId }));
+  }
+  if (all) {
+    return ok(await insurance.listPatientInsurance(actor, { all: true }));
   }
   return ok(await insurance.listPatientInsurance(actor));
 });

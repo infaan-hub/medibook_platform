@@ -68,7 +68,15 @@ function fmtDate(v: string | null | undefined): string {
   return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleDateString();
 }
 
-export function PatientInsuranceSettings({ autoAdd = false, onSaved }: { autoAdd?: boolean; onSaved?: () => void }) {
+export function PatientInsuranceSettings({
+  autoAdd = false,
+  onSaved,
+  patientId,
+}: {
+  autoAdd?: boolean;
+  onSaved?: () => void;
+  patientId?: number;
+}) {
   const { notify } = useToast();
   const [rows, setRows] = useState<PatientInsuranceProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -81,7 +89,7 @@ export function PatientInsuranceSettings({ autoAdd = false, onSaved }: { autoAdd
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await listInsuranceProfiles();
+      const res = await listInsuranceProfiles(patientId);
       setRows(Array.isArray(res.data) ? res.data : []);
       setError(null);
     } catch (e: any) {
@@ -89,7 +97,7 @@ export function PatientInsuranceSettings({ autoAdd = false, onSaved }: { autoAdd
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [patientId]);
 
   useEffect(() => {
     void load();
@@ -141,6 +149,7 @@ export function PatientInsuranceSettings({ autoAdd = false, onSaved }: { autoAdd
     try {
       const fd = new FormData();
       if (form.id) fd.append("id", String(form.id));
+      if (patientId) fd.append("patient_id", String(patientId));
       fd.append("provider", form.provider.trim());
       fd.append("scheme", form.scheme.trim());
       fd.append("member_no", form.member_no.trim());

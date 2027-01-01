@@ -281,18 +281,48 @@ async function uploadEvidenceFile(file: File, ownerId: number): Promise<number> 
 
 /* ------------------------------ patient insurance profiles ------------------------------ */
 
+function serializeProfileWithPatient(profile: any) {
+  const base = serializeProfile(profile);
+  const p = profile?.patient;
+  const name = p ? [p.first_name, p.last_name].filter(Boolean).join(" ").trim() || p.username || `Patient #${profile.patient_id}` : null;
+  return {
+    ...base,
+    patient_name: name,
+    patient_username: p?.username ?? null,
+    patient_phone: p?.phone ?? null,
+    patient_email: p?.email ?? null,
+  };
+}
+
 export async function listPatientInsurance(
   actor: AuthUser,
-  opts?: { patientId?: number | null },
+  opts?: { patientId?: number | null; all?: boolean },
 ) {
-  let targetId: number | null = null;
   if (actor.role === "patient") {
-    targetId = actor.id;
-  } else {
-    if (!STAFF_VIEW_ROLES.includes(actor.role)) throw forbidden("You do not have permission to view insurance profiles.");
-    targetId = parsePositiveId(opts?.patientId);
-    if (!targetId) throw badRequest("Select a patient.");
+    const rows = await prisma.patientInsuranceProfile.findMany({
+      where: { patient_id: actor.id },
+      include: MEDIA_INCLUDE,
+      orderBy: [{ is_default: "desc" }, { is_active: "desc" }, { created_at: "desc" }],
+    });
+    return rows.map(serializeProfile);
   }
+
+  if (!STAFF_VIEW_ROLES.includes(actor.role)) throw forbidden("You do not have permission to view insurance profiles.");
+
+  if (opts?.all) {
+    const rows = await prisma.patientInsuranceProfile.findMany({
+      include: {
+        ...MEDIA_INCLUDE,
+        patient: { select: { id: true, first_name: true, last_name: true, username: true, phone: true, email: true } },
+      },
+      orderBy: [{ updated_at: "desc" }, { is_default: "desc" }, { id: "desc" }],
+      take: 500,
+    });
+    return rows.map(serializeProfileWithPatient);
+  }
+
+  const targetId = parsePositiveId(opts?.patientId);
+  if (!targetId) throw badRequest("Select a patient.");
   const rows = await prisma.patientInsuranceProfile.findMany({
     where: { patient_id: targetId },
     include: MEDIA_INCLUDE,

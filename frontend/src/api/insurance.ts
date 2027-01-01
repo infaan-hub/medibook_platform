@@ -48,6 +48,10 @@ export interface PatientInsuranceProfile {
   evidence: InsuranceEvidence[];
   created_at: string;
   updated_at: string;
+  patient_name?: string | null;
+  patient_username?: string | null;
+  patient_phone?: string | null;
+  patient_email?: string | null;
 }
 
 export interface InsuranceClaim {
@@ -190,6 +194,10 @@ export function listInsuranceProfiles(patientId?: number): Promise<Envelope<Pati
     "/patients/insurance/",
     patientId ? { patient_id: patientId } : undefined,
   );
+}
+
+export function listAllInsuranceProfiles(): Promise<Envelope<PatientInsuranceProfile[]>> {
+  return apiGet<PatientInsuranceProfile[]>("/patients/insurance/", { scope: "all" });
 }
 
 /** POST multipart (evidence files) or JSON to create/update an insurance profile. */

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Activity, ArrowLeft, CheckCircle2, ClipboardCheck, Clock3, Printer, Search, Stethoscope, UserPlus, Users } from "lucide-react";
+import { Activity, ArrowLeft, CheckCircle2, ClipboardCheck, Clock3, Printer, Search, Shield, Stethoscope, UserPlus, Users } from "lucide-react";
 import { createWalkIn, getWalkInQueue, registerWalkInPatient, searchUnassignedWalkInPatients, type WalkInQueueItem } from "../api/reception";
 import { listInsuranceProfiles, PAYER_TYPE_OPTIONS, type PatientInsuranceProfile } from "../api/insurance";
 import { getAppointment, listAllAppointments } from "../api/appointments";
@@ -321,7 +321,16 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
           <p style={{ marginBottom: 10, fontSize: 13, opacity: .8 }}><b>Patient:</b> {selectedPatient ? `${selectedPatient.first_name || ""} ${selectedPatient.last_name || ""}`.trim() : "Not selected"}</p>
           {selectedPatient && (
             <div style={{ border: "1px solid #e5edf5", borderRadius: 10, padding: 12, marginBottom: 12, display: "grid", gap: 10, background: "#fbfdff" }}>
-              <strong style={{ fontSize: 13 }}>Payer &amp; insurance</strong>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                <strong style={{ fontSize: 13 }}>Payer &amp; insurance</strong>
+                <Link
+                  to={`/reception/insurance/new?patient=${selectedPatient.id}&name=${encodeURIComponent(`${selectedPatient.first_name || ""} ${selectedPatient.last_name || ""}`.trim() || selectedPatient.username || `Patient #${selectedPatient.id}`)}&returnTo=${encodeURIComponent(`/reception/walk-in/doctor?patient=${selectedPatient.id}&name=${encodeURIComponent(`${selectedPatient.first_name || ""} ${selectedPatient.last_name || ""}`.trim() || selectedPatient.username || "")}`)}`}
+                  style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 10px", borderRadius: 8, background: "#09A99E", color: "#ffffff", fontSize: 12, fontWeight: 600, lineHeight: 1, whiteSpace: "nowrap", textDecoration: "none" }}
+                >
+                  <Shield size={14} aria-hidden="true" />
+                  <span>Add insurance</span>
+                </Link>
+              </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
                 <label className="admin-field">
                   <span>Payer type</span>

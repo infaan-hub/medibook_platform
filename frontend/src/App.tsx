@@ -148,6 +148,7 @@ const ReceptionBillHistoryScreen = lazyWithRetry(() => import("./screens/recepti
 const ReceptionDischargeSummaryScreen = lazyWithRetry(() => import("./screens/reception-discharge-summary").then((m) => ({ default: m.ReceptionDischargeSummaryScreen })));
 const ReceptionInsuranceBillsScreen = lazyWithRetry(() => import("./screens/reception-insurance-bills").then((m) => ({ default: m.ReceptionInsuranceBillsScreen })));
 const ReceptionInsuranceBillDetailScreen = lazyWithRetry(() => import("./screens/reception-insurance-bills").then((m) => ({ default: m.ReceptionInsuranceBillDetailScreen })));
+const ReceptionInsuranceScreen = lazyWithRetry(() => import("./screens/reception-insurance").then((m) => ({ default: m.ReceptionInsuranceScreen })));
 const MyVisitBillsScreen = lazyWithRetry(() => import("./screens/my-visit-bills").then(m => ({ default: m.MyVisitBillsScreen })));
 const PatientInsuranceScreen = lazyWithRetry(() => import("./screens/patient-insurance").then(m => ({ default: m.PatientInsuranceScreen })));
 const VisitWorkspaceScreen = lazyWithRetry(() => import("./screens/visit-workspace").then(m => ({ default: m.VisitWorkspaceScreen })));
@@ -482,6 +483,8 @@ export default function App() {
                 <Route path="/reception/queue" element={<RequireRole role="reception"><ReceptionDashboardScreen section="queue" /></RequireRole>} />
                 <Route path="/reception/queue/:id" element={<RequireRole role="reception"><ReceptionQueueDetailScreen /></RequireRole>} />
                 <Route path="/reception/bill-history" element={<RequireRole role="reception"><ReceptionBillHistoryScreen /></RequireRole>} />
+                <Route path="/reception/insurance" element={<RequireRole role="reception"><ReceptionInsuranceScreen /></RequireRole>} />
+                <Route path="/reception/insurance/new" element={<RequireRole role="reception"><ReceptionInsuranceScreen mode="new" /></RequireRole>} />
                 <Route path="/reception/insurance-bills" element={<RequireRole role="reception"><ReceptionInsuranceBillsScreen /></RequireRole>} />
                 <Route path="/reception/insurance-bills/:id" element={<RequireRole role="reception"><ReceptionInsuranceBillDetailScreen /></RequireRole>} />
                 <Route path="/reception/discharge/:id" element={<RequireRole role="reception"><ReceptionDischargeSummaryScreen /></RequireRole>} />
