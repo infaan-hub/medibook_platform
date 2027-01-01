@@ -45,9 +45,9 @@ export function IpdNursePatientDetailScreen() {
         adm?.patient_id ? listVitals(adm.patient_id, adm.id).catch(() => ({ data: [] as any[] })) : Promise.resolve({ data: [] as any[] }),
         listIpdAssessments(admissionId).catch(() => ({ data: [] as any[] })),
         (typeof window !== "undefined" && window.location.pathname.startsWith("/reception/ipd"))
-          ? apiGet<any>("/visit-billing/").then((r: any) => {
-              const rows = Array.isArray(r?.data) ? r.data : [];
-              const match = rows.find((x: any) => Number(x.admission_id) === Number(admissionId));
+          ? apiGet<any>(`/visit-billing/?admission_id=${admissionId}`).then((r: any) => {
+              const rows = Array.isArray(r?.data) ? r.data : (r?.data ? [r.data] : []);
+              const match = rows.find((x: any) => Number(x.admission_id) === Number(admissionId)) ?? rows[0] ?? null;
               return match ? apiGet<any>(`/visit-billing/?id=${match.id}`) : null;
             }).catch(() => null)
           : Promise.resolve(null),
