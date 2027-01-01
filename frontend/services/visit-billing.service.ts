@@ -293,6 +293,7 @@ export async function visitBillDetail(actor: AuthUser, id: number) {
   if (!billingRoles.includes(actor.role)) throw forbidden();
   await syncBedCharges(id);
   await syncVitalCharges(id);
+  await syncLabCharges(id);
   await syncConsultationCharge(id);
   await syncPendingLabChargePrices(id);
   const account = await prisma.visitAccount.findUnique({ where: { id }, include: ledgerIncludes });
@@ -507,6 +508,7 @@ export async function myVisitBills(actor: AuthUser, id?: number) {
     if (!account) throw notFound("Visit bill not found.");
     await syncBedCharges(id);
     await syncVitalCharges(id);
+    await syncLabCharges(id);
     const refreshed = await prisma.visitAccount.findFirst({ where: { id, patient_id: actor.id }, include });
     if (!refreshed) throw notFound("Visit bill not found.");
     const totals = summarizeBill(refreshed);
@@ -734,6 +736,7 @@ export async function dischargeSummary(actor: AuthUser, id: number) {
   if (!["admin", "reception", "doctor", "nurse", "lab_technician"].includes(actor.role)) throw forbidden();
   await syncBedCharges(id);
   await syncVitalCharges(id);
+  await syncLabCharges(id);
   await syncConsultationCharge(id);
   await syncPendingLabChargePrices(id);
   const account = await prisma.visitAccount.findUnique({ where: { id }, include: ledgerIncludes });
@@ -903,6 +906,7 @@ export async function closeVisitBill(actor: AuthUser, id: number) {
   if (!cashierRoles.includes(actor.role) && actor.role !== "coordinator") throw forbidden();
   await syncBedCharges(id);
   await syncVitalCharges(id);
+  await syncLabCharges(id);
   await syncPendingLabChargePrices(id);
   const snapshot = await prisma.visitAccount.findUnique({ where: { id }, include: ledgerIncludes });
   if (!snapshot) throw notFound("Visit bill not found.");
@@ -1052,6 +1056,29 @@ export async function syncVitalCharges(id: number) {
         category: "vital",
         label: "Vital signs",
         tariff: "vital",
+      });
+    }
+  });
+}
+
+export async function syncLabCharges(id: number) {
+  const account = await prisma.visitAccount.findUnique({ where: { id } });
+  if (!account || account.status !== "open") return;
+  if (!account.appointment_id && !account.admission_id) return;
+  const encounter = account.admission_id ? { ipd_admission_id: account.admission_id } : { appointment_id: account.appointment_id };
+  const labs = await prisma.labOrder.findMany({ where: { ...encounter, patient_id: account.patient_id, status: { not: "cancelled" } }, select: { id: true, test_name: true } }).catch(() => []);
+  if (!labs.length) return;
+  const existing = await prisma.visitCharge.findMany({ where: { account_id: id, source_key: { in: labs.map((l: any) => `lab_order:${l.id}`) } }, select: { source_key: true } });
+  const keys = new Set(existing.map((c: any) => c.source_key));
+  const missing = labs.filter((l: any) => !keys.has(`lab_order:${l.id}`));
+  if (!missing.length) return;
+  await prisma.$transaction(async (tx) => {
+    for (const l of missing) {
+      await addVisitCharge(tx, { appointmentId: account.appointment_id, admissionId: account.admission_id }, {
+        source: `lab_order:${l.id}`,
+        category: "lab",
+        label: l.test_name,
+        tariff: labTariffCode(l.test_name),
       });
     }
   });
