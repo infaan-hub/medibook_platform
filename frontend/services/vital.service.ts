@@ -213,18 +213,14 @@ export async function createVital(user: AuthUser, body: unknown) {
     notes: input.notes ?? "",
   });
   if (appointmentId || ipdAdmissionId) {
-    try {
-      await prisma.$transaction(async (tx) => {
-        await addVisitCharge(tx, { appointmentId, admissionId: ipdAdmissionId }, {
-          source: `vital:${row.id}`,
-          category: "vital",
-          label: "Vital signs",
-          tariff: "vital",
-        });
+    await prisma.$transaction(async (tx) => {
+      await addVisitCharge(tx, { appointmentId, admissionId: ipdAdmissionId }, {
+        source: `vital:${row.id}`,
+        category: "vital",
+        label: "Vital signs",
+        tariff: "vital",
       });
-    } catch {
-      // Vital was saved; billing charge can be added manually if auto-billing fails.
-    }
+    });
   }
   broadcastPlatformDataUpdated("patient-history");
   return { data: vitalDto(row), message: "Vitals recorded." };

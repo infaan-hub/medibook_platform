@@ -292,6 +292,7 @@ export async function syncPendingLabChargePrices(accountId?: number) {
 export async function visitBillDetail(actor: AuthUser, id: number) {
   if (!billingRoles.includes(actor.role)) throw forbidden();
   await syncBedCharges(id);
+  await syncVitalCharges(id);
   await syncConsultationCharge(id);
   await syncPendingLabChargePrices(id);
   const account = await prisma.visitAccount.findUnique({ where: { id }, include: ledgerIncludes });
@@ -505,6 +506,7 @@ export async function myVisitBills(actor: AuthUser, id?: number) {
     const account = await prisma.visitAccount.findFirst({ where: { id, patient_id: actor.id }, include });
     if (!account) throw notFound("Visit bill not found.");
     await syncBedCharges(id);
+    await syncVitalCharges(id);
     const refreshed = await prisma.visitAccount.findFirst({ where: { id, patient_id: actor.id }, include });
     if (!refreshed) throw notFound("Visit bill not found.");
     const totals = summarizeBill(refreshed);
@@ -731,6 +733,7 @@ export async function handoffVisitBillToReception(actor: AuthUser, id: number) {
 export async function dischargeSummary(actor: AuthUser, id: number) {
   if (!["admin", "reception", "doctor", "nurse", "lab_technician"].includes(actor.role)) throw forbidden();
   await syncBedCharges(id);
+  await syncVitalCharges(id);
   await syncConsultationCharge(id);
   await syncPendingLabChargePrices(id);
   const account = await prisma.visitAccount.findUnique({ where: { id }, include: ledgerIncludes });
@@ -899,6 +902,7 @@ export async function dischargeSummary(actor: AuthUser, id: number) {
 export async function closeVisitBill(actor: AuthUser, id: number) {
   if (!cashierRoles.includes(actor.role) && actor.role !== "coordinator") throw forbidden();
   await syncBedCharges(id);
+  await syncVitalCharges(id);
   await syncPendingLabChargePrices(id);
   const snapshot = await prisma.visitAccount.findUnique({ where: { id }, include: ledgerIncludes });
   if (!snapshot) throw notFound("Visit bill not found.");
@@ -1024,6 +1028,31 @@ export async function syncBedCharges(id: number) {
   await prisma.$transaction(async tx => {
     for (const date of missing) {
       await addVisitCharge(tx, { admissionId: account.admission_id }, { source: `bed:${account.admission_id}:${date}`, category: "bed", label: `Bed charge ${date}`, tariff: "bed_day" });
+    }
+  });
+}
+
+export async function syncVitalCharges(id: number) {
+  const account = await prisma.visitAccount.findUnique({ where: { id } });
+  if (!account || account.status !== "open") return;
+  if (!account.appointment_id && !account.admission_id) return;
+  const where: any = account.admission_id
+    ? { ipd_admission_id: account.admission_id, patient_id: account.patient_id }
+    : { appointment_id: account.appointment_id, patient_id: account.patient_id };
+  const vitals = await prisma.vital.findMany({ where, select: { id: true } }).catch(() => []);
+  if (!vitals.length) return;
+  const existing = await prisma.visitCharge.findMany({ where: { account_id: id, source_key: { in: vitals.map((v: any) => `vital:${v.id}`) } }, select: { source_key: true } });
+  const keys = new Set(existing.map((c: any) => c.source_key));
+  const missing = vitals.filter((v: any) => !keys.has(`vital:${v.id}`));
+  if (!missing.length) return;
+  await prisma.$transaction(async (tx) => {
+    for (const v of missing) {
+      await addVisitCharge(tx, { appointmentId: account.appointment_id, admissionId: account.admission_id }, {
+        source: `vital:${v.id}`,
+        category: "vital",
+        label: "Vital signs",
+        tariff: "vital",
+      });
     }
   });
 }
