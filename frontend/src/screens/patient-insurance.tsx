@@ -71,7 +71,7 @@ export function PatientInsuranceScreen({ newForm = false }: { newForm?: boolean 
   }, []);
 
   return (
-    <div className="admin-workspace">
+    <div className="admin-workspace patient-insurance-page">
       <div className="admin-page-header">
         <div>
           <p className="admin-eyebrow">Patient</p>
@@ -83,7 +83,7 @@ export function PatientInsuranceScreen({ newForm = false }: { newForm?: boolean 
           </p>
         </div>
         <div className="admin-header-actions">
-          <Link to={newForm ? (returnTo || "/insurance") : "/profile"} className="treat-back-btn">
+          <Link to={newForm ? (returnTo || "/insurance") : "/profile"} className="admin-outline-button patient-insurance-back">
             <ArrowLeft size={16} /> {newForm ? (returnTo ? "Back to booking" : "Back to insurance") : "Back to profile"}
           </Link>
           {!newForm && (

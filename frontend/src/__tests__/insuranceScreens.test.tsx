@@ -253,6 +253,8 @@ describe("patient insurance settings", () => {
     expect(Array.from(actions?.querySelectorAll("a") ?? []).map((link) => link.textContent?.trim()))
       .toEqual(["Back to profile", "Add insurance"]);
     expect(actions?.lastElementChild?.classList.contains("admin-primary-button")).toBe(true);
+    expect(actions?.firstElementChild?.classList.contains("admin-outline-button")).toBe(true);
+    expect(container.querySelector(".patient-insurance-page")).toBeTruthy();
   });
 
   it("lists saved profiles with evidence and opens the add form", async () => {

@@ -3659,6 +3659,14 @@ a { color: var(--color-primary); }
 @media (max-width: 560px) { .admin-workspace { gap: var(--space-3); }.admin-page-header h1 { font-size: 1.45rem; }.admin-header-actions { gap: var(--space-2); }.admin-primary-button, .admin-outline-button { min-height: 36px; padding: 0 10px; font-size: 12px; gap: 6px; }.admin-metrics { gap: var(--space-3); }.admin-metric { padding: 12px !important; column-gap: 10px; border-radius: 12px; }.admin-metric__icon { width: 34px; height: 34px; border-radius: 9px; }.admin-metric__icon svg { width: 16px; height: 16px; }.admin-metric__label { font-size: 11px; }.admin-metric strong { font-size: 1.25rem; }.admin-metric__detail { display: none; }.admin-chart-card, .admin-quick-card, .admin-activity-card, .admin-table-card, .admin-form-card { padding: 14px !important; border-radius: 12px; }.admin-card-heading { margin-bottom: 14px; gap: 8px; }.admin-card-heading h2 { font-size: var(--text-base); }.admin-action-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }.admin-action-grid a { padding: 10px; gap: 8px; }.admin-action-grid b { font-size: 12px; }.admin-action-grid small { font-size: 10px; }.admin-form-actions { flex-direction: column-reverse; align-items: stretch; }.admin-form-actions > * { width: 100%; } }
 @media (max-width: 420px) { .admin-workspace { gap: 10px; }.admin-page-header h1 { font-size: 1.3rem; }.admin-metrics { gap: 8px; }.admin-metric { padding: 10px !important; column-gap: 8px; border-radius: 10px; }.admin-metric__icon { width: 30px; height: 30px; border-radius: 8px; }.admin-metric__icon svg { width: 14px; height: 14px; }.admin-metric__label { font-size: 10px; line-height: 1.2; }.admin-metric strong { font-size: 1.1rem; }.admin-chart-card, .admin-quick-card, .admin-activity-card, .admin-table-card, .admin-form-card { padding: 12px !important; border-radius: 10px; }.admin-card-heading h2 { font-size: var(--text-sm); }.admin-card-heading p { font-size: 11px; }.admin-action-grid a { padding: 9px; }.admin-action-grid small { display: none; } }
 
+.patient-insurance-page .admin-page-header { align-items: center; gap: var(--space-6); }
+.patient-insurance-page .admin-header-actions { justify-content: flex-end; flex-wrap: wrap; }
+.patient-insurance-page .patient-insurance-back { margin: 0; white-space: nowrap; }
+@media (max-width: 800px) {
+  .patient-insurance-page .admin-page-header { align-items: flex-start; }
+  .patient-insurance-page .admin-header-actions { justify-content: flex-start; }
+}
+
 /* ---- Patient Appointments Card View ---- */
 .patient-appointments { max-width: 900px; margin: 0 auto; }
 .patient-appt-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4); }
