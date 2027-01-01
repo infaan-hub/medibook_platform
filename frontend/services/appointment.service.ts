@@ -26,6 +26,7 @@ import {
 import type { AuthUser } from "@/lib/auth";
 import type { Appointment, User } from "@prisma/client";
 import { patientSnapshotForAppointment } from "@/lib/appointment-history";
+import { buildBookingInsuranceIntent } from "./insurance.service";
 
 type AppointmentWithPatient = Appointment & { patient: User; doctor: { user: User } };
 
@@ -172,7 +173,11 @@ export async function bookAppointment(req: Request, user: AuthUser, body: unknow
     });
   }
 
-  const patientSnapshot = await patientSnapshotForAppointment(user.id, user);
+  const bookingInsurance = await buildBookingInsuranceIntent(user.id, input as Record<string, unknown>);
+  const baseSnapshot = await patientSnapshotForAppointment(user.id, user);
+  const patientSnapshot = bookingInsurance
+    ? ({ ...(baseSnapshot as Record<string, unknown>), insurance: bookingInsurance } as unknown as typeof baseSnapshot)
+    : baseSnapshot;
   const appointment = await createWithSlotGuard(doctor.id, date, start, end, undefined, (tx) =>
     appointments.createAppointment({
       patient_id: user.id,

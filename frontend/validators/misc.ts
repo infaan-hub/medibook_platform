@@ -20,6 +20,11 @@ export const appointmentCreateSchema = z
     end_time: drfTime(),
     reason: z.string().optional(),
     notes: z.string().optional(),
+    /** Optional payer / insurance selection captured on the appointment snapshot. */
+    payer_type: z.enum(["cash", "insurance", "mixed"]).optional(),
+    insurance_profile_id: drfInteger().nullable().optional(),
+    insurance_auth_no: z.string().max(80).optional(),
+    insurance_notes: z.string().max(500).optional(),
     /** Set by the patient's reschedule flow (cancel + rebook): the appointment
      *  being replaced, so the doctor's notification can say "rescheduled"
      *  instead of looking like a brand-new request. */

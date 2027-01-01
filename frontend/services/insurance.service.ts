@@ -217,7 +217,7 @@ function mapClaimStatusToAccount(status: string): InsuranceStatus {
   return "pending";
 }
 
-function claimStatusLabel(status: string | null | undefined): string {
+export function claimStatusLabel(status: string | null | undefined): string {
   switch (String(status ?? "").toLowerCase()) {
     case "submitted":
       return "Submitted";
@@ -564,10 +564,155 @@ async function logClaimEventTx(
   });
 }
 
+export interface BookingInsuranceIntent {
+  payer_type: PayerType;
+  profile_id: number | null;
+  provider: string;
+  scheme: string;
+  member_no: string;
+  policy_no: string;
+  relationship: string;
+  employer: string;
+  valid_from: string | null;
+  valid_to: string | null;
+  auth_no: string;
+  notes: string;
+  media_ids: number[];
+  evidence: InsuranceEvidenceItem[];
+}
+
+function emptyBookingIntent(payer: PayerType, authNo = "", notes = ""): BookingInsuranceIntent {
+  return {
+    payer_type: payer,
+    profile_id: null,
+    provider: "",
+    scheme: "",
+    member_no: "",
+    policy_no: "",
+    relationship: "self",
+    employer: "",
+    valid_from: null,
+    valid_to: null,
+    auth_no: authNo,
+    notes,
+    media_ids: [],
+    evidence: [],
+  };
+}
+
+/** Read the insurance selection captured on an appointment's patient snapshot. */
+export function parseBookingInsuranceIntent(value: unknown): BookingInsuranceIntent | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const raw = value as Record<string, unknown>;
+  const rawPayer = String(raw.payer_type ?? raw.payerType ?? "").trim().toLowerCase();
+  if (!["cash", "insurance", "mixed"].includes(rawPayer)) return null;
+  const payer = rawPayer as PayerType;
+  const authNo = text(raw.auth_no ?? raw.insurance_auth_no, 80);
+  const notes = text(raw.notes ?? raw.insurance_notes, 500);
+  if (payer === "cash") return emptyBookingIntent("cash", authNo, notes);
+  const evidence = normalizeEvidenceList(raw.evidence ?? raw.insurance_evidence ?? []);
+  const rawMediaIds = raw.media_ids ?? raw.insurance_media_ids;
+  const mediaIds = Array.isArray(rawMediaIds)
+    ? [...new Set(rawMediaIds.map(Number).filter((n) => Number.isSafeInteger(n) && n > 0))]
+    : [];
+  return {
+    payer_type: payer,
+    profile_id: parsePositiveId(raw.profile_id ?? raw.insurance_profile_id),
+    provider: text(raw.provider ?? raw.insurance_provider, 120),
+    scheme: text(raw.scheme ?? raw.insurance_scheme, 120),
+    member_no: text(raw.member_no ?? raw.insurance_member_no, 80),
+    policy_no: text(raw.policy_no ?? raw.insurance_policy_no, 80),
+    relationship: parseRelationship(raw.relationship ?? raw.insurance_relationship),
+    employer: text(raw.employer ?? raw.insurance_employer, 150),
+    valid_from: dateOnly(raw.valid_from ?? raw.insurance_valid_from),
+    valid_to: dateOnly(raw.valid_to ?? raw.insurance_valid_to),
+    auth_no: authNo,
+    notes,
+    media_ids: mediaIds.length ? mediaIds : evidence.map((item) => item.media_id),
+    evidence,
+  };
+}
+
 /**
- * Auto-fill a newly-created visit from the patient's active default insurance
- * profile. Only runs while the account has never been configured (payer cash,
- * no snapshot, never updated) so a deliberate cash payer choice is preserved.
+ * Build the insurance intent stored on the appointment snapshot when a patient
+ * books. Returns null when the caller did not send any payer/insurance fields so
+ * older booking clients keep the existing default-profile auto-fill.
+ */
+export async function buildBookingInsuranceIntent(
+  patientId: number,
+  input: Record<string, unknown>,
+): Promise<BookingInsuranceIntent | null> {
+  const hasPayer =
+    Object.prototype.hasOwnProperty.call(input, "payer_type") ||
+    Object.prototype.hasOwnProperty.call(input, "payerType");
+  const hasProfile =
+    Object.prototype.hasOwnProperty.call(input, "insurance_profile_id") ||
+    Object.prototype.hasOwnProperty.call(input, "insuranceProfileId");
+  if (!hasPayer && !hasProfile) return null;
+
+  const rawPayer = String(input.payer_type ?? input.payerType ?? "").trim().toLowerCase();
+  const payer = rawPayer ? parsePayerType(rawPayer) : hasProfile ? "insurance" : "cash";
+  const authInput = getField(input, ["insurance_auth_no", "auth_no", "authorization_no"]);
+  const notesInput = getField(input, ["insurance_notes", "coverage_note", "notes"]);
+  if (payer === "cash") {
+    return emptyBookingIntent(
+      "cash",
+      authInput.present ? text(authInput.value, 80) : "",
+      notesInput.present ? text(notesInput.value, 500) : "",
+    );
+  }
+
+  const profileId = parsePositiveId(input.insurance_profile_id ?? input.insuranceProfileId);
+  let profile: any = null;
+  if (profileId) {
+    profile = await prisma.patientInsuranceProfile.findUnique({
+      where: { id: profileId },
+      include: MEDIA_INCLUDE,
+    });
+    if (!profile || profile.patient_id !== patientId) {
+      throw new ValidationError({ insurance_profile_id: ["Select a valid insurance profile for this patient."] });
+    }
+    if (profile.is_active === false) {
+      throw new ValidationError({ insurance_profile_id: ["This insurance profile is inactive."] });
+    }
+  } else {
+    profile = await prisma.patientInsuranceProfile.findFirst({
+      where: { patient_id: patientId, is_active: true, is_default: true },
+      include: MEDIA_INCLUDE,
+      orderBy: [{ updated_at: "desc" }, { id: "desc" }],
+    });
+    if (!profile) {
+      throw new ValidationError({ insurance_profile_id: ["Select an insurance profile for this patient."] });
+    }
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  if (profile.valid_to && dateOnly(profile.valid_to)! < today) {
+    throw new ValidationError({ insurance_profile_id: ["This insurance profile has expired."] });
+  }
+  const evidence = evidenceFromProfile(profile);
+  return {
+    payer_type: payer,
+    profile_id: profile.id,
+    provider: text(profile.provider, 120),
+    scheme: text(profile.scheme, 120),
+    member_no: text(profile.member_no, 80),
+    policy_no: text(profile.policy_no, 80),
+    relationship: parseRelationship(profile.relationship),
+    employer: text(profile.employer, 150),
+    valid_from: dateOnly(profile.valid_from),
+    valid_to: dateOnly(profile.valid_to),
+    auth_no: authInput.present ? text(authInput.value, 80) : text(profile.auth_no, 80),
+    notes: notesInput.present ? text(notesInput.value, 500) : text(profile.notes, 500),
+    media_ids: evidence.map((item) => item.media_id),
+    evidence,
+  };
+}
+
+/**
+ * Auto-fill a newly-created visit from the patient's booking insurance
+ * selection, otherwise from their active default insurance profile. Only runs
+ * while the account has never been configured (payer cash, no snapshot, never
+ * updated) so a deliberate cash payer choice is preserved.
  */
 export async function applyDefaultInsuranceToAccount(tx: Tx, accountId: number): Promise<boolean> {
   if (
@@ -587,6 +732,70 @@ export async function applyDefaultInsuranceToAccount(tx: Tx, accountId: number):
   ) {
     return false;
   }
+
+  // A patient's booking-time selection takes precedence over the default
+  // profile. Explicit "Cash" on the booking form suppresses auto-fill.
+  let booking: BookingInsuranceIntent | null = null;
+  if (account.appointment_id && typeof tx?.appointment?.findUnique === "function") {
+    const appt = await tx.appointment.findUnique({
+      where: { id: account.appointment_id },
+      select: { patient_snapshot: true },
+    });
+    const snapshot = appt?.patient_snapshot;
+    if (snapshot && typeof snapshot === "object" && !Array.isArray(snapshot)) {
+      booking = parseBookingInsuranceIntent((snapshot as any).insurance);
+    }
+  }
+  if (booking?.payer_type === "cash") return false;
+  if (booking && (booking.provider || booking.member_no)) {
+    let profileId: number | null = null;
+    if (booking.profile_id && typeof tx?.patientInsuranceProfile?.findUnique === "function") {
+      const linked = await tx.patientInsuranceProfile.findUnique({
+        where: { id: booking.profile_id },
+        select: { id: true, patient_id: true },
+      });
+      if (linked && linked.patient_id === account.patient_id) profileId = linked.id;
+    }
+    await tx.visitAccount.update({
+      where: { id: accountId },
+      data: {
+        payer_type: booking.payer_type,
+        insurance_profile_id: profileId,
+        insurance_provider: booking.provider,
+        insurance_scheme: booking.scheme,
+        insurance_member_no: booking.member_no,
+        insurance_policy_no: booking.policy_no,
+        insurance_relationship: booking.relationship || "self",
+        insurance_employer: booking.employer,
+        insurance_valid_from: booking.valid_from ? new Date(`${booking.valid_from}T00:00:00.000Z`) : null,
+        insurance_valid_to: booking.valid_to ? new Date(`${booking.valid_to}T00:00:00.000Z`) : null,
+        insurance_auth_no: booking.auth_no,
+        insurance_media_ids: booking.media_ids,
+        insurance_evidence: booking.evidence as any,
+        insurance_status: "pending",
+        insurance_copay_percent: 0,
+        insurance_notes: booking.notes,
+        insurance_updated_by: null,
+        insurance_updated_at: new Date(),
+      },
+    });
+    const totals = await syncInsuranceAmountsTx(tx, accountId);
+    if (typeof tx?.insuranceClaim?.upsert === "function") {
+      const claim = await ensureClaimTx(tx, accountId, totals?.covered_amount ?? 0);
+      if (claim) {
+        await logClaimEventTx(tx, {
+          claimId: claim.id,
+          accountId,
+          action: "created",
+          status: claim.status,
+          note: `Auto-filled from booking insurance selection (${booking.provider}).`,
+          actor: { id: 0, role: "system" } as unknown as AuthUser,
+        });
+      }
+    }
+    return true;
+  }
+
   const profile = await tx.patientInsuranceProfile.findFirst({
     where: { patient_id: account.patient_id, is_active: true, is_default: true },
     include: MEDIA_INCLUDE,

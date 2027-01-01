@@ -47,6 +47,11 @@ export function createAppointment(
     end_time: string;
     reason?: string;
     hospital?: number;
+    /** Optional payer / insurance selection captured on the appointment snapshot. */
+    payer_type?: "cash" | "insurance" | "mixed";
+    insurance_profile_id?: number;
+    insurance_auth_no?: string;
+    insurance_notes?: string;
     /** Patient reschedule flow (cancel + rebook): the appointment being replaced. */
     rescheduled_from?: number;
   }

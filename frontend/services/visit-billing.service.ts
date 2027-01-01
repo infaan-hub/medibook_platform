@@ -2,9 +2,14 @@ import { prisma } from "@/lib/db";
 import { badRequest, conflict, forbidden, notFound } from "@/lib/errors";
 import type { AuthUser } from "@/lib/auth";
 import { notify } from "@/lib/notify";
-import { summarizeBill, splitChargesInsurance } from "@/lib/visit-billing-math";
+import {
+  normalizeInsuranceStatus,
+  normalizePayerType,
+  summarizeBill,
+  splitChargesInsurance,
+} from "@/lib/visit-billing-math";
 import { allocatedByCharge, planAllocations, type Allocation } from "@/lib/visit-charge-payments";
-import { applyDefaultInsuranceToAccount, syncInsuranceAmountsTx } from "./insurance.service";
+import { applyDefaultInsuranceToAccount, claimStatusLabel, syncInsuranceAmountsTx } from "./insurance.service";
 
 type Tx = any;
 type Context = { appointmentId?: number | null; admissionId?: number | null };
@@ -436,23 +441,89 @@ export async function listReceptionPharmacyCharges(actor: AuthUser, category: st
   return [...rows, ...oldRows];
 }
 
+function patientClaimView(claim: any, accountId: number) {
+  if (!claim) return null;
+  return {
+    claim_no: claim.claim_no || `IC-${String(accountId).padStart(6, "0")}`,
+    status: claim.status || "pending",
+    status_label: claimStatusLabel(claim.status),
+    reference: claim.reference || "",
+    amount_claimed: Number(claim.amount_claimed || 0),
+    amount_approved: Number(claim.amount_approved || 0),
+    submitted_at: claim.submitted_at ?? null,
+    paid_at: claim.paid_at ?? null,
+  };
+}
+
+function patientInsuranceView(account: any, totals: ReturnType<typeof summarizeBill>) {
+  const payer = normalizePayerType(account.payer_type);
+  return {
+    payer_type: payer,
+    status: normalizeInsuranceStatus(account.insurance_status, payer),
+    provider: account.insurance_provider || "",
+    scheme: account.insurance_scheme || "",
+    member_no: account.insurance_member_no || "",
+    policy_no: account.insurance_policy_no || "",
+    relationship: account.insurance_relationship || "self",
+    employer: account.insurance_employer || "",
+    valid_from: account.insurance_valid_from ?? null,
+    valid_to: account.insurance_valid_to ?? null,
+    auth_no: account.insurance_auth_no || "",
+    notes: account.insurance_notes || "",
+    copay_percent: totals.copay_percent,
+    copay_amount: totals.copay_amount,
+    covered_amount: totals.covered_amount,
+    patient_due_amount: totals.patient_due_amount,
+    patient_balance: totals.balance,
+  };
+}
+
 /** Patient-facing bill history, including receipts for the signed-in patient. */
 export async function myVisitBills(actor: AuthUser, id?: number) {
   if (actor.role !== "patient") throw forbidden();
   if (id) {
     await syncPendingLabChargePrices(id);
-    const account = await prisma.visitAccount.findFirst({ where: { id, patient_id: actor.id }, include: ledgerIncludes });
+    const include = { ...ledgerIncludes, insurance_claim: true };
+    const account = await prisma.visitAccount.findFirst({ where: { id, patient_id: actor.id }, include });
     if (!account) throw notFound("Visit bill not found.");
     await syncBedCharges(id);
-    const refreshed = await prisma.visitAccount.findFirst({ where: { id, patient_id: actor.id }, include: ledgerIncludes });
+    const refreshed = await prisma.visitAccount.findFirst({ where: { id, patient_id: actor.id }, include });
     if (!refreshed) throw notFound("Visit bill not found.");
-    return clinicalReconciliation(refreshed);
+    const totals = summarizeBill(refreshed);
+    const detail = await clinicalReconciliation(refreshed);
+    return {
+      ...detail,
+      insurance: patientInsuranceView(refreshed, totals),
+      claim: patientClaimView((refreshed as any).insurance_claim, refreshed.id),
+    };
   }
-  let rows = await prisma.visitAccount.findMany({ where: { patient_id: actor.id }, include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });
+  let rows = await prisma.visitAccount.findMany({
+    where: { patient_id: actor.id },
+    include: { charges: true, payments: true, insurance_claim: true },
+    orderBy: { id: "desc" },
+    take: 200,
+  });
   if (await refreshOpenBedAccounts(rows)) {
-    rows = await prisma.visitAccount.findMany({ where: { patient_id: actor.id }, include: { charges: true, payments: true }, orderBy: { id: "desc" }, take: 200 });
+    rows = await prisma.visitAccount.findMany({
+      where: { patient_id: actor.id },
+      include: { charges: true, payments: true, insurance_claim: true },
+      orderBy: { id: "desc" },
+      take: 200,
+    });
   }
-  return rows.map(a => ({ id: a.id, kind: a.kind, appointment_id: a.appointment_id, admission_id: a.admission_id, status: a.status, ...summarizeBill(a) }));
+  return rows.map((a: any) => {
+    const totals = summarizeBill(a);
+    return {
+      id: a.id,
+      kind: a.kind,
+      appointment_id: a.appointment_id,
+      admission_id: a.admission_id,
+      status: a.status,
+      ...totals,
+      insurance: patientInsuranceView(a, totals),
+      claim: patientClaimView(a.insurance_claim, a.id),
+    };
+  });
 }
 
 /** Encounter worklists for staff. Clinical views return workflow status only. */

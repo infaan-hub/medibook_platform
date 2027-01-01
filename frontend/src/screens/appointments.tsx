@@ -18,6 +18,7 @@ import {
 import { getDoctor, getDoctorAvailability, getDoctorAvailableDays } from "../api/doctors";
 import { getHospital } from "../api/specialties";
 import { getPatientProfile, getPatientProfileById, updatePatientProfile } from "../api/patients";
+import { listInsuranceProfiles, type PatientInsuranceProfile } from "../api/insurance";
 import { ApiError } from "../api/client";
 import { formatDate as formatIntlDate } from "../lib/intl";
 import { specialtyLabel } from "../lib/specialty-translations";
@@ -42,7 +43,7 @@ import { captureFix, type CapturedFix } from "../lib/location";
 import { nearestAreaName } from "../lib/zanzibar";
 import { useSession, useToast } from "../state/app-context";
 import { useRealtimeEvent, useRealtimeSync } from "../realtime/socket";
-import { ArrowLeft, CheckCircle2, Heart, Droplet, AlertTriangle, FileText, User, Clock3, XCircle, Calendar, Phone, MapPin, Users, UserCheck, Play, House, Building2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Heart, Droplet, AlertTriangle, FileText, User, Clock3, XCircle, Calendar, Phone, MapPin, Users, UserCheck, Play, House, Building2, Shield } from "lucide-react";
 
 /* ---------- helpers ---------- */
 
@@ -96,6 +97,10 @@ function formatDate(d: string): string {
 function localDayKey(date = new Date()): string {
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function insuranceProfileExpired(profile: PatientInsuranceProfile, today = localDayKey()): boolean {
+  return Boolean(profile.valid_to && String(profile.valid_to).slice(0, 10) < today);
 }
 
 const STATUS_KEYS: Record<AppointmentStatus, string> = {
@@ -228,6 +233,14 @@ export function BookingScreen() {
   const [savingLocation, setSavingLocation] = useState(false);
   /** This patient's oldest open booking (pending/accepted), if they hold one. */
   const [openAppointment, setOpenAppointment] = useState<Appointment | null>(null);
+  // Saved insurance profiles prefill the booking payer section. `insuranceReady`
+  // stays false if loading failed so we do not override default auto-fill.
+  const [insuranceProfiles, setInsuranceProfiles] = useState<PatientInsuranceProfile[]>([]);
+  const [insuranceReady, setInsuranceReady] = useState(false);
+  const [payerType, setPayerType] = useState<"cash" | "insurance" | "mixed">("cash");
+  const [insuranceProfileId, setInsuranceProfileId] = useState("");
+  const [insuranceAuthNo, setInsuranceAuthNo] = useState("");
+  const [insuranceNotes, setInsuranceNotes] = useState("");
 
   const loadDoctor = useCallback(() => {
     if (!id) return;
@@ -262,6 +275,62 @@ export function BookingScreen() {
       .then((r) => setPatientProfile(r.data))
       .catch(() => setPatientProfile(null));
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    listInsuranceProfiles()
+      .then((res) => {
+        if (!active) return;
+        const rows = Array.isArray(res.data) ? res.data : [];
+        setInsuranceProfiles(rows);
+        const today = localDayKey();
+        const usable = rows.filter(
+          (profile) => profile.is_active !== false && !insuranceProfileExpired(profile, today),
+        );
+        const preferred = usable.find((profile) => profile.is_default) ?? usable[0] ?? null;
+        if (preferred) {
+          setPayerType("insurance");
+          setInsuranceProfileId(String(preferred.id));
+          setInsuranceAuthNo(preferred.auth_no || "");
+          setInsuranceNotes(preferred.notes || "");
+        }
+        setInsuranceReady(true);
+      })
+      .catch(() => {
+        if (active) setInsuranceReady(false);
+      });
+    return () => { active = false; };
+  }, []);
+
+  function selectPayer(value: "cash" | "insurance" | "mixed") {
+    setPayerType(value);
+    if (value === "cash") return;
+    const today = localDayKey();
+    const current = insuranceProfiles.find((profile) => String(profile.id) === insuranceProfileId);
+    const currentUsable = current && current.is_active !== false && !insuranceProfileExpired(current, today);
+    if (!currentUsable) {
+      const usable = insuranceProfiles.filter(
+        (profile) => profile.is_active !== false && !insuranceProfileExpired(profile, today),
+      );
+      const preferred = usable.find((profile) => profile.is_default) ?? usable[0];
+      if (preferred) {
+        setInsuranceProfileId(String(preferred.id));
+        setInsuranceAuthNo(preferred.auth_no || "");
+        setInsuranceNotes(preferred.notes || "");
+      } else {
+        setInsuranceProfileId("");
+      }
+    }
+  }
+
+  function selectInsuranceProfile(profileId: string) {
+    setInsuranceProfileId(profileId);
+    const profile = insuranceProfiles.find((row) => String(row.id) === profileId);
+    if (profile) {
+      setInsuranceAuthNo(profile.auth_no || "");
+      setInsuranceNotes(profile.notes || "");
+    }
+  }
 
   // Resolve the doctor's centres once so a clinic booking can name the exact
   // place (and so the booking does not require the patient's GPS for it).
@@ -377,6 +446,10 @@ export function BookingScreen() {
         return;
       }
     }
+    if (payerType !== "cash" && !insuranceProfileId) {
+      setError("Select an insurance profile.");
+      return;
+    }
     setSubmitting(true);
     setError(null);
 
@@ -402,6 +475,10 @@ export function BookingScreen() {
         start_time: startTime,
         end_time: endTime,
         reason,
+        payer_type: payerType,
+        ...(payerType !== "cash" ? { insurance_profile_id: Number(insuranceProfileId) } : {}),
+        ...(payerType !== "cash" && insuranceAuthNo ? { insurance_auth_no: insuranceAuthNo } : {}),
+        ...(payerType !== "cash" && insuranceNotes ? { insurance_notes: insuranceNotes } : {}),
       });
       // apiPost throws on non-2xx, so reaching here means HTTP 2xx.
       // But the envelope might still carry success: false.
@@ -487,6 +564,7 @@ export function BookingScreen() {
   const locationGate = gateOverride ?? derivedGate;
   const selectedHospital =
     hospitals.find((hospital) => hospital.id === selectedHospitalId) ?? hospitals[0] ?? null;
+  const selectedProfile = insuranceProfiles.find((p) => String(p.id) === insuranceProfileId) ?? null;
 
   if (error && !doctor) return <div className="page"><ErrorState message={error} onRetry={loadDoctor} /></div>;
   if (!doctor) return <div className="page"><Skeleton lines={6} /></div>;
@@ -599,6 +677,101 @@ export function BookingScreen() {
                 </span>
               </div>
             )}
+          </div>
+        </Card>
+      )}
+
+      {/* Insurance / payer selection */}
+      {insuranceReady && (
+        <Card className="booking-insurance-card">
+          <div className="booking-medical-card__header">
+            <Shield size={16} />
+            <h2>Insurance</h2>
+            <span className="booking-medical-card__shared">Optional</span>
+          </div>
+          <div className="field">
+            <label className="field__label">Payer type</label>
+            <select
+              className="field__input"
+              value={payerType}
+              onChange={(event) => selectPayer(event.target.value as "cash" | "insurance" | "mixed")}
+            >
+              <option value="cash">Cash</option>
+              <option value="insurance">Insurance</option>
+              <option value="mixed">Mixed (insurance + cash)</option>
+            </select>
+          </div>
+          {payerType !== "cash" && (
+            <div className="field">
+              <label className="field__label">Insurance profile</label>
+              <select
+                className="field__input"
+                value={insuranceProfileId}
+                onChange={(event) => selectInsuranceProfile(event.target.value)}
+              >
+                <option value="">Select a profile</option>
+                {insuranceProfiles.map((profile) => (
+                  <option key={profile.id} value={String(profile.id)}>
+                    {profile.provider}{profile.scheme ? ` - ${profile.scheme}` : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          {payerType !== "cash" && selectedProfile && (
+            <div className="booking-medical-card__grid">
+              <div className="booking-medical-card__field">
+                <span className="booking-medical-card__label">Insurer</span>
+                <span className="booking-medical-card__value">{selectedProfile.provider}</span>
+              </div>
+              {selectedProfile.scheme && (
+                <div className="booking-medical-card__field">
+                  <span className="booking-medical-card__label">Scheme / plan</span>
+                  <span className="booking-medical-card__value">{selectedProfile.scheme}</span>
+                </div>
+              )}
+              {selectedProfile.member_no && (
+                <div className="booking-medical-card__field">
+                  <span className="booking-medical-card__label">Member no.</span>
+                  <span className="booking-medical-card__value">{selectedProfile.member_no}</span>
+                </div>
+              )}
+              {selectedProfile.policy_no && (
+                <div className="booking-medical-card__field">
+                  <span className="booking-medical-card__label">Policy no.</span>
+                  <span className="booking-medical-card__value">{selectedProfile.policy_no}</span>
+                </div>
+              )}
+              {selectedProfile.valid_from && (
+                <div className="booking-medical-card__field">
+                  <span className="booking-medical-card__label">Valid from</span>
+                  <span className="booking-medical-card__value">{String(selectedProfile.valid_from).slice(0, 10)}</span>
+                </div>
+              )}
+              {selectedProfile.valid_to && (
+                <div className="booking-medical-card__field">
+                  <span className="booking-medical-card__label">Valid to</span>
+                  <span className="booking-medical-card__value">{String(selectedProfile.valid_to).slice(0, 10)}</span>
+                </div>
+              )}
+            </div>
+          )}
+          <div className="field">
+            <label className="field__label">Authorization / pre-approval no.</label>
+            <input
+              className="field__input"
+              value={insuranceAuthNo}
+              onChange={(event) => setInsuranceAuthNo(event.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label className="field__label">Coverage note</label>
+            <textarea
+              className="field__input"
+              rows={2}
+              value={insuranceNotes}
+              onChange={(event) => setInsuranceNotes(event.target.value)}
+            />
           </div>
         </Card>
       )}

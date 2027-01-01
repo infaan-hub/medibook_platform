@@ -16,6 +16,7 @@ import { useSession, useToast } from "../state/app-context";
 import { Button, Card, TextField } from "../components/ui";
 import { LocationLine } from "../components/Location";
 import { NotificationSettings } from "../components/NotificationSettings";
+import { PatientInsuranceSettings } from "../components/PatientInsuranceSettings";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { ArrowLeft, Crosshair } from "lucide-react";
 
@@ -371,6 +372,8 @@ export function ProfileScreen() {
           </form>
         </Card>
       )}
+
+      {user.role === "patient" && <PatientInsuranceSettings />}
 
       <NotificationSettings userId={user.id} />
 
