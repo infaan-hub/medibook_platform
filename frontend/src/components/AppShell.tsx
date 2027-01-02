@@ -30,6 +30,7 @@ import {
   Home,
   Stethoscope,
   Calendar,
+  CalendarCheck,
   LayoutDashboard,
   HeartPulse,
   User as UserIcon,
@@ -139,13 +140,13 @@ export function navItemsFor(user: User | null): NavItem[] {
   }
   if ((user?.role as string) === "reception") {
     return [
-      { to: "/reception/dashboard", label: "Dashboard", labelKey: "nav.receptionDashboard", icon: <ClipboardList size={20} /> },
+      { to: "/reception/dashboard", label: "Dashboard", labelKey: "nav.receptionDashboard", icon: <LayoutDashboard size={20} /> },
       { to: "/reception/quick", label: "Quick Patient", labelKey: "nav.receptionQuick", icon: <UserPlus size={20} /> },
-      { to: "/reception/walk-in", label: "Walk-in", labelKey: "nav.receptionWalkIn", icon: <Stethoscope size={20} /> },
+      { to: "/reception/walk-in", label: "Walk-in", labelKey: "nav.receptionWalkIn", icon: <UserCircle size={20} /> },
       { to: "/reception/queue", label: "Queue", labelKey: "nav.receptionQueue", icon: <Clock size={20} /> },
-      { to: "/reception/check-in", label: "Appointment check-in", icon: <Calendar size={20} /> },
-      { to: "/reception/billing/visits", label: "Visit billing", icon: <ClipboardList size={20} /> },
-      { to: "/reception/pharmacy-billing/medicine", label: "Medicine bills", icon: <ClipboardList size={20} /> },
+      { to: "/reception/check-in", label: "Appointment check-in", icon: <CalendarCheck size={20} /> },
+      { to: "/reception/billing/visits", label: "Visit billing", icon: <BadgeDollarSign size={20} /> },
+      { to: "/reception/pharmacy-billing/medicine", label: "Medicine bills", icon: <Pill size={20} /> },
       { to: "/reception/pharmacy-billing/procedures", label: "Procedure bills", icon: <Activity size={20} /> },
       { to: "/reception/insurance-bills", label: "Insurance bills / claims", icon: <Shield size={20} /> },
       { to: "/reception/ipd", label: "IPD", labelKey: "nav.receptionIpd", icon: <BedDouble size={20} /> },
