@@ -172,6 +172,18 @@ export const INSURANCE_PROVIDERS = [
   "UAP Old Mutual",
   "MGen Tanzania",
   "Maxinsure",
+  "ZIC (Zanzibar Insurance Corporation)",
+  "ZHSF (Zanzibar Health Services Fund)",
+  "Allianz",
+  "AXA",
+  "Bupa",
+  "Cigna",
+  "Aetna",
+  "UnitedHealthcare",
+  "MetLife",
+  "Prudential",
+  "Now Health International",
+  "William Russell",
   "Other",
 ] as const;
 export const PAYER_TYPE_OPTIONS: Array<{ value: PayerType; label: string }> = [
