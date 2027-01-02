@@ -182,12 +182,15 @@ export const createAppointment = (
     start_time: string;
     end_time: string;
     reason?: string;
+    notes?: string;
     status?: "pending" | "accepted";
     appointment_type?: "NORMAL" | "EMERGENCY" | "HOME_SERVICE";
     home_service_latitude?: number | null;
     home_service_longitude?: number | null;
     home_service_location_accuracy?: number | null;
     patient_snapshot?: Prisma.InputJsonValue;
+    ipd_admission_id?: number | null;
+    checked_in_at?: Date | null;
   },
   db: AppointmentDb = prisma
 ) =>
@@ -200,7 +203,10 @@ export const createAppointment = (
       start_time: data.start_time,
       end_time: data.end_time,
       reason: data.reason ?? "",
+      notes: data.notes ?? "",
       ...(data.patient_snapshot ? { patient_snapshot: data.patient_snapshot } : {}),
+      ...(data.ipd_admission_id ? { ipd_admission_id: data.ipd_admission_id } : {}),
+      ...(data.checked_in_at ? { checked_in_at: data.checked_in_at } : {}),
       ...(data.status ? { status: data.status } : {}),
       ...(data.appointment_type ? { appointment_type: data.appointment_type } : {}),
       ...(data.appointment_type === "HOME_SERVICE" ? {
@@ -458,13 +464,14 @@ export const createEmergencyAppointment = (
     status?: AppointmentStatus;
     emergency_reason: string;
     emergency_description?: string;
-    emergency_latitude: number;
-    emergency_longitude: number;
+    emergency_latitude: number | null;
+    emergency_longitude: number | null;
     emergency_location_accuracy?: number | null;
     emergency_requested_at: Date;
     /** Stamped when the row starts life already `accepted` (auto-dispatch). */
     emergency_accepted_at?: Date | null;
     patient_snapshot?: Prisma.InputJsonValue;
+    ipd_admission_id?: number | null;
   },
   db: AppointmentDb = prisma
 ) =>
@@ -479,6 +486,7 @@ export const createEmergencyAppointment = (
       reason: data.reason ?? "",
       notes: data.notes ?? "",
       ...(data.patient_snapshot ? { patient_snapshot: data.patient_snapshot } : {}),
+      ...(data.ipd_admission_id ? { ipd_admission_id: data.ipd_admission_id } : {}),
       appointment_type: "EMERGENCY",
       status: data.status ?? "pending",
       emergency_reason: data.emergency_reason,

@@ -117,9 +117,22 @@ async function clinicalReconciliation(account: any) {
 
 /** Called inside the clinical write transaction. Unique references make retries safe. */
 export async function ensureVisitAccount(tx: Tx, context: Context) {
-  const appointmentId = validId(context.appointmentId);
-  const admissionId = validId(context.admissionId);
+  let appointmentId = validId(context.appointmentId);
+  let admissionId = validId(context.admissionId);
   if (!!appointmentId === !!admissionId) throw badRequest("Select one appointment or admission.");
+  // An appointment linked to an IPD admission bills to the admission's
+  // visit account (the IPD kind); the standalone appointment rules apply
+  // only to appointments without an admission link.
+  if (appointmentId) {
+    const linked = await tx.appointment.findUnique({
+      where: { id: appointmentId },
+      select: { ipd_admission_id: true },
+    });
+    if (linked?.ipd_admission_id) {
+      admissionId = linked.ipd_admission_id;
+      appointmentId = null;
+    }
+  }
   if (admissionId) {
     const admission = await tx.ipdAdmission.findUnique({ where: { id: admissionId } });
     if (!admission || admission.status !== "admitted") throw conflict("Admission is not active.");
@@ -176,6 +189,10 @@ export async function addVisitCharge(tx: Tx, context: Context, input: {
 
 export async function openAppointmentBill(tx: Tx, appointmentId: number) {
   const appt = await tx.appointment.findUnique({ where: { id: appointmentId }, include: { doctor: true } });
+  // An appointment linked to an IPD admission bills to the admission's
+  // visit account (IPD kind) - never to a second OPD/WALK_IN account.
+  const admissionId = (appt as any)?.ipd_admission_id ?? null;
+  const context: Context = admissionId ? { admissionId } : { appointmentId };
   const doctorFee = Number((appt as any)?.doctor?.appointment_fee ?? (appt as any)?.doctor?.consultation_fee ?? 0);
   const price = doctorFee > 0 ? Math.round(doctorFee) : undefined;
   const doctorName = (appt as any)?.doctor ? `Consultation` : "Consultation";
@@ -191,23 +208,34 @@ export async function openAppointmentBill(tx: Tx, appointmentId: number) {
     }
     return existing;
   }
-  return addVisitCharge(tx, { appointmentId }, { source: `consultation:${appointmentId}`, category: "consultation", label: doctorName, ...(price != null ? { price } : { tariff: "consultation" }) });
+  return addVisitCharge(tx, context, { source: `consultation:${appointmentId}`, category: "consultation", label: doctorName, ...(price != null ? { price } : { tariff: "consultation" }) });
 }
 
 export async function syncConsultationCharge(id: number) {
   const account = await prisma.visitAccount.findUnique({ where: { id } });
-  if (!account || account.status !== "open" || !account.appointment_id) return;
-  const appt = await prisma.appointment.findUnique({ where: { id: account.appointment_id }, include: { doctor: true } });
-  if (!appt) return;
-  const doctorFee = Number((appt as any)?.doctor?.appointment_fee ?? (appt as any)?.doctor?.consultation_fee ?? 0);
-  if (!(doctorFee > 0)) return;
-  const price = Math.round(doctorFee);
-  const charge = await prisma.visitCharge.findUnique({ where: { source_key: `consultation:${account.appointment_id}` } });
-  if (!charge || charge.account_id !== account.id) return;
-  const alloc = await prisma.visitPaymentAllocation.findFirst({ where: { charge_id: charge.id } });
-  if (alloc) return;
-  if (charge.unit_price === price) return;
-  await prisma.visitCharge.update({ where: { id: charge.id }, data: { unit_price: price } });
+  if (!account || account.status !== "open") return;
+  // Standalone accounts sync their own appointment; admission accounts
+  // carry the consultation charges of every appointment linked to the
+  // admission (inpatient appointments / emergencies).
+  let appointmentIds: number[] = [];
+  if (account.appointment_id) appointmentIds.push(account.appointment_id);
+  if (account.admission_id) {
+    const linked = await prisma.appointment.findMany({ where: { ipd_admission_id: account.admission_id }, select: { id: true } });
+    for (const row of linked) if (!appointmentIds.includes(row.id)) appointmentIds.push(row.id);
+  }
+  for (const apptId of appointmentIds) {
+    const appt = await prisma.appointment.findUnique({ where: { id: apptId }, include: { doctor: true } });
+    if (!appt) continue;
+    const doctorFee = Number((appt as any)?.doctor?.appointment_fee ?? (appt as any)?.doctor?.consultation_fee ?? 0);
+    if (!(doctorFee > 0)) continue;
+    const price = Math.round(doctorFee);
+    const charge = await prisma.visitCharge.findUnique({ where: { source_key: `consultation:${apptId}` } });
+    if (!charge || charge.account_id !== account.id) continue;
+    const alloc = await prisma.visitPaymentAllocation.findFirst({ where: { charge_id: charge.id } });
+    if (alloc) continue;
+    if (charge.unit_price === price) continue;
+    await prisma.visitCharge.update({ where: { id: charge.id }, data: { unit_price: price } });
+  }
 }
 
 /** Resolve only an unambiguous active encounter; never guess between visits. */
@@ -221,10 +249,20 @@ export async function resolveVisitContext(tx: Tx, patientId: number, context: Co
   if (context.appointmentId) {
     const appointment = await tx.appointment.findUnique({ where: { id: context.appointmentId } });
     if (!appointment || appointment.patient_id !== patientId || appointment.deleted_at || ["cancelled", "rejected", "expired"].includes(appointment.status)) throw badRequest("Select this patient's appointment.");
+    if (appointment.ipd_admission_id) {
+      // An appointment linked to an IPD admission bills to the admission's
+      // visit account; treat the admission as the encounter.
+      const admission = await tx.ipdAdmission.findUnique({ where: { id: appointment.ipd_admission_id } });
+      if (!admission || admission.patient_id !== patientId || admission.status !== "admitted") throw badRequest("Select this patient's active admission.");
+      return { admissionId: admission.id };
+    }
     return context;
   }
   const admissions = await tx.ipdAdmission.findMany({ where: { patient_id: patientId, status: "admitted" }, take: 2 });
-  const appointments = await tx.appointment.findMany({ where: { patient_id: patientId, checked_in_at: { not: null }, status: { in: ["accepted", "in_progress"] }, deleted_at: null }, take: 2 });
+  // Admission-linked appointments are part of the admission's visit and do
+  // not count as separate encounters (otherwise an admitted patient with an
+  // inpatient appointment would look ambiguous).
+  const appointments = await tx.appointment.findMany({ where: { patient_id: patientId, checked_in_at: { not: null }, status: { in: ["accepted", "in_progress"] }, deleted_at: null, ipd_admission_id: null }, take: 2 });
   if (admissions.length + appointments.length === 1) {
     return admissions.length ? { admissionId: admissions[0].id } : { appointmentId: appointments[0].id };
   }

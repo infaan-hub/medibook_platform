@@ -2,6 +2,7 @@
 import { unauthorized, forbidden } from "@/lib/errors";
 import type { AuthUser } from "@/lib/auth";
 import * as ipd from "@/services/ipd.service";
+import * as ipdAppointment from "@/services/ipd-appointment.service";
 
 export const maxDuration = 120;
 
@@ -104,6 +105,17 @@ export const POST = handler(async ({ req, user }) => {
     const id = parseId(body?.id ?? body?.admission_id);
     if (id === null) throw badRequest("Missing admission id.");
     return ok(await ipd.dischargeAdmission(user, id), "Patient discharged.");
+  }
+
+  if (action === "ipd_appointment") {
+    const id = parseId(body?.id ?? body?.admission_id);
+    if (id === null) throw badRequest("Missing admission id.");
+    return created(await ipdAppointment.createIpdAppointment(user, id, body), "IPD appointment created.");
+  }
+  if (action === "ipd_emergency") {
+    const id = parseId(body?.id ?? body?.admission_id);
+    if (id === null) throw badRequest("Missing admission id.");
+    return created(await ipdAppointment.createIpdEmergency(user, id, body), "IPD emergency created.");
   }
 
   throw badRequest("Unknown action.");

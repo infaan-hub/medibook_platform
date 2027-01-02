@@ -516,6 +516,8 @@ export function appointmentDto(
     consultation_started_at: iso(appointment.consultation_started_at),
     discharge_completed_at: iso((appointment as any).discharge_completed_at),
     appointment_type: appointment.appointment_type,
+    /** Set when the appointment belongs to an IPD admission (inpatient). */
+    ipd_admission_id: (appointment as any).ipd_admission_id ?? null,
     ...(appointment.appointment_type === "HOME_SERVICE" ? {
       home_service_latitude: appointment.home_service_latitude,
       home_service_longitude: appointment.home_service_longitude,

@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Activity, ArrowLeft, ClipboardList, HeartPulse } from "lucide-react";
 import { useToast } from "../state/app-context";
@@ -120,7 +120,10 @@ export function IpdNursePatientDetailScreen() {
           <h1>{admission.patient_name}</h1>
           <p>{admission.admission_number} ? {admission.patient_mrn}</p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link to={window.location.pathname.startsWith("/reception/ipd") ? "/reception/ipd" : "/nurse/ipd"} className="treat-back-btn"><ArrowLeft size={16} /> Back to IPD</Link></div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {isReceptionView && admission?.status === "admitted" ? <Link to={`/reception/ipd/${admission.id}/appointment/`} className="treat-back-btn">New IPD appointment</Link> : null}
+          <Link to={window.location.pathname.startsWith("/reception/ipd") ? "/reception/ipd" : "/nurse/ipd"} className="treat-back-btn"><ArrowLeft size={16} /> Back to IPD</Link>
+        </div>
       </div>
 
       <div className="admin-dashboard-grid">

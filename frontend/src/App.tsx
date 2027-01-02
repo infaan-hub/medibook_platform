@@ -132,6 +132,7 @@ const IpdPatientNewScreen = lazyWithRetry(() => import("./screens/ipd").then((m)
 const IpdDoctorPatientDetailScreen = lazyWithRetry(() => import("./screens/ipd-doctor").then((m) => ({ default: m.IpdDoctorPatientDetailScreen })));
 const IpdResultsScreen = lazyWithRetry(() => import("./screens/ipd-doctor").then((m) => ({ default: m.IpdResultsScreen })));
 const IpdNursePatientDetailScreen = lazyWithRetry(() => import("./screens/ipd-nurse").then((m) => ({ default: m.IpdNursePatientDetailScreen })));
+const IpdAdmissionActionScreen = lazyWithRetry(() => import("./screens/ipd-appointment").then((m) => ({ default: m.IpdAdmissionActionScreen })));
 const NurseTasksScreen = lazyWithRetry(() => import("./screens/nurse-worklist").then((m) => ({ default: m.NurseTasksScreen })));
 const NurseNotesScreen = lazyWithRetry(() => import("./screens/nurse-notes").then((m) => ({ default: m.NurseNotesScreen })));
 const NurseProcedureScreen = lazyWithRetry(() => import("./screens/nurse-procedure").then((m) => ({ default: m.NurseProcedureScreen })));
@@ -493,6 +494,7 @@ export default function App() {
             <Route path="/reception/ipd/billing" element={<RequireRole role="reception"><CoordinatorIpdbillingListScreen basePath="/reception/ipd/billing" eyebrow="Reception" visitBillingBase="/reception/billing/visits" /></RequireRole>} />
             <Route path="/reception/ipd/billing/:id" element={<RequireRole role="reception"><CoordinatorIpdbillingDetailScreen basePath="/reception/ipd/billing" eyebrow="Reception" visitBillingBase="/reception/billing/visits" /></RequireRole>} />
             <Route path="/reception/ipd/:id" element={<RequireRole role="reception"><IpdNursePatientDetailScreen /></RequireRole>} />
+            <Route path="/reception/ipd/:id/appointment" element={<RequireRole role="reception"><IpdAdmissionActionScreen /></RequireRole>} />
             <Route path="/reception/ipd" element={<RequireRole role="reception"><ReceptionIpdScreen /></RequireRole>} />
                 <Route path="/ipd/admission" element={<RequireRole role="reception"><IpdAdmissionListScreen /></RequireRole>} />
                 <Route path="/ipd/admission/new" element={<RequireRole role="reception"><IpdAdmitFormScreen /></RequireRole>} />

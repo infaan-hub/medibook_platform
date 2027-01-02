@@ -186,6 +186,8 @@ export interface Appointment {
   end_time: string;
   status: AppointmentStatus;
   appointment_type: AppointmentType;
+  /** Set when the appointment belongs to an IPD admission (inpatient). */
+  ipd_admission_id?: number | null;
   home_service_latitude?: number | null;
   home_service_longitude?: number | null;
   home_service_location_accuracy?: number | null;

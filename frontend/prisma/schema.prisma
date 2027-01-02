@@ -457,6 +457,10 @@ model Appointment {
   doctor_id                      Int               @map("doctor_id")
   hospital                       Hospital?         @relation(fields: [hospital_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
   hospital_id                    Int?              @map("hospital_id")
+  /// Link to the IPD admission this appointment belongs to (inpatient
+  /// appointment / emergency rows). Null for standalone appointments.
+  ipd_admission_id               Int?
+  ipd_admission                  IpdAdmission?    @relation("AppointmentIpdAdmissionLink", fields: [ipd_admission_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
 
   reminders      AppointmentReminder[]
   notifications  Notification[]
@@ -477,6 +481,7 @@ model Appointment {
   @@index([doctor_id])
   @@index([patient_id])
   @@index([hospital_id])
+  @@index([ipd_admission_id])
   @@index([created_at])
   @@index([appointment_type])
   @@index([deleted_at])
@@ -1389,6 +1394,7 @@ model IpdAdmission {
   updated_at          DateTime  @updatedAt
   vitals              Vital[]     @relation("IpdAdmissionVitals")
   lab_orders          LabOrder[]  @relation("IpdAdmissionLabOrders")
+  ipd_admission_appointments Appointment[] @relation("AppointmentIpdAdmissionLink")
 
   @@index([patient_id, status])
   @@index([status, created_at])
@@ -1817,10 +1823,6 @@ model VisitCharge {
   label       String @db.VarChar(200)
   quantity    Int @default(1)
   unit_price  Int? // null means the tariff still needs to be entered
-  adjustment_amount Int @default(0)
-  adjustment_reason String @default("") @db.VarChar(500)
-  adjusted_by Int?
-  adjusted_at DateTime?
   created_at  DateTime @default(now())
   allocations VisitPaymentAllocation[]
   @@index([account_id])

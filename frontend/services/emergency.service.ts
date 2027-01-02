@@ -82,7 +82,7 @@ export const EMERGENCY_TIMEOUT_MS = 30 * 60 * 1000;
  * but fixed constant; the partial unique index `uniq_active_patient_emergency`
  * remains the database-level backstop.
  */
-const EMERGENCY_CREATE_LOCK_NAMESPACE = 87213401;
+export const EMERGENCY_CREATE_LOCK_NAMESPACE = 87213401;
 
 /** How many nearby doctors we inspect before giving up on a date/slot. */
 const MAX_SLOT_CANDIDATES = 25;

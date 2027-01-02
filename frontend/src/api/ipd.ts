@@ -79,6 +79,16 @@ export function updateIpdAdmission(id: number, payload: any) {
   return apiPost<IpdAdmission>("/ipd/admissions/", { action: "update", id, ...payload });
 }
 
+/** Create an IPD appointment (immediate check-in) for an admitted patient's admission. */
+export function createIpdAppointment(admissionId: number, payload: any) {
+  return apiPost<any>("/ipd/admissions/", { action: "ipd_appointment", id: admissionId, ...payload });
+}
+
+/** Create an IPD emergency (assigned to a current/quick doctor) for an admitted patient's admission. */
+export function createIpdEmergency(admissionId: number, payload: any) {
+  return apiPost<any>("/ipd/admissions/", { action: "ipd_emergency", id: admissionId, ...payload });
+}
+
 export function dischargeIpdAdmission(id: number) {
   return apiPost<IpdAdmission>("/ipd/admissions/", { action: "discharge", id });
 }

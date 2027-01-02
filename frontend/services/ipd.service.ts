@@ -291,7 +291,7 @@ function parseAdmissionDate(value: unknown): Date {
 
 async function cancelActiveAppointmentsForAdmittedPatient(tx: any, patientId: number) {
   await tx.appointment.updateMany({
-    where: { patient_id: patientId, status: { in: ["pending", "accepted", "in_progress"] as any } },
+    where: { patient_id: patientId, status: { in: ["pending", "accepted", "in_progress"] as any }, ipd_admission_id: null },
     data: { status: "cancelled" as any },
   });
 }
