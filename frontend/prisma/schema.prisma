@@ -1823,6 +1823,10 @@ model VisitCharge {
   label       String @db.VarChar(200)
   quantity    Int @default(1)
   unit_price  Int? // null means the tariff still needs to be entered
+  adjustment_amount Int @default(0)
+  adjustment_reason String @default("") @db.VarChar(500)
+  adjusted_by Int?
+  adjusted_at DateTime?
   created_at  DateTime @default(now())
   allocations VisitPaymentAllocation[]
   @@index([account_id])
