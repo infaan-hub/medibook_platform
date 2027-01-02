@@ -155,12 +155,12 @@ export function navItemsFor(user: User | null): NavItem[] {
   }
   if ((user?.role as string) === "nurse") {
     return [
-      { to: "/nurse/dashboard", label: "Dashboard", labelKey: "nav.nurseDashboard", icon: <Stethoscope size={20} /> },
+      { to: "/nurse/dashboard", label: "Dashboard", labelKey: "nav.nurseDashboard", icon: <LayoutDashboard size={20} /> },
       { to: "/nurse/triage", label: "Triage Queue", labelKey: "nav.nurseTriage", icon: <Activity size={20} /> },
       { to: "/nurse/ipd", label: "IPD", labelKey: "nav.ipd", icon: <BedDouble size={20} /> },
       { to: "/nurse/tasks", label: "Tasks", labelKey: "nav.nurseTasks", icon: <ClipboardList size={20} /> },
-      { to: "/nurse/notes", label: "Nursing Notes", labelKey: "nav.nurseNotes", icon: <Stethoscope size={20} /> },
-      { to: "/nurse/procedure", label: "Medical Procedure", labelKey: "nav.nurseProcedure", icon: <Activity size={20} /> },
+      { to: "/nurse/notes", label: "Nursing Notes", labelKey: "nav.nurseNotes", icon: <FileText size={20} /> },
+      { to: "/nurse/procedure", label: "Medical Procedure", labelKey: "nav.nurseProcedure", icon: <Stethoscope size={20} /> },
 
       { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
     ];
