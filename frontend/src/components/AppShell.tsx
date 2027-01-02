@@ -31,6 +31,7 @@ import {
   Stethoscope,
   Calendar,
   CalendarCheck,
+  CreditCard,
   LayoutDashboard,
   HeartPulse,
   User as UserIcon,
@@ -39,6 +40,7 @@ import {
   Menu,
   ChevronRight,
   Activity,
+  ChartNoAxesColumnIncreasing,
   ClipboardList,
   Clock,
   BedDouble,
@@ -60,7 +62,10 @@ import {
   Folder,
   Pill,
   BadgeDollarSign,
+  Package,
   Shield,
+  ShieldCheck,
+  Wrench,
 } from "lucide-react";
 
 const DESKTOP_BP = 1200;
@@ -168,19 +173,19 @@ export function navItemsFor(user: User | null): NavItem[] {
   if ((user?.role as string) === "pharmacist") {
     return [
       { to: "/pharmacy/dashboard", label: "Dashboard", labelKey: "nav.pharmacyDashboard", icon: <LayoutDashboard size={20} /> },
-      { to: "/pharmacy/catalogue", label: "Medicine Catalogue", labelKey: "nav.pharmacyCatalogue", icon: <ClipboardList size={20} /> },
+      { to: "/pharmacy/catalogue", label: "Medicine Catalogue", labelKey: "nav.pharmacyCatalogue", icon: <Pill size={20} /> },
       { to: "/pharmacy/categories", label: "Categories", labelKey: "nav.pharmacyCategories", icon: <Folder size={20} /> },
-      { to: "/pharmacy/equip", label: "Medi-Equipment", labelKey: "nav.pharmacyEquip", icon: <Activity size={20} /> },
-      { to: "/pharmacy/inventory", label: "Inventory", labelKey: "nav.pharmacyInventory", icon: <FileText size={20} /> },
-      { to: "/pharmacy/prescriptions", label: "Prescriptions", labelKey: "nav.pharmacyPrescriptions", icon: <Stethoscope size={20} /> },
-      { to: "/pharmacy/billing/opd", label: "Outpatient Billing", labelKey: "nav.pharmacyOpd", icon: <UserCircle size={20} /> },
+      { to: "/pharmacy/equip", label: "Medi-Equipment", labelKey: "nav.pharmacyEquip", icon: <Wrench size={20} /> },
+      { to: "/pharmacy/inventory", label: "Inventory", labelKey: "nav.pharmacyInventory", icon: <Package size={20} /> },
+      { to: "/pharmacy/prescriptions", label: "Prescriptions", labelKey: "nav.pharmacyPrescriptions", icon: <FilePlus2 size={20} /> },
+      { to: "/pharmacy/billing/opd", label: "Outpatient Billing", labelKey: "nav.pharmacyOpd", icon: <BadgeDollarSign size={20} /> },
 
-      { to: "/pharmacy/expiry", label: "Expiry", labelKey: "nav.pharmacyExpiry", icon: <Activity size={20} /> },
-      { to: "/pharmacy/billing", label: "Billing", labelKey: "nav.pharmacyBilling", icon: <Calendar size={20} /> },
-      { to: "/billing/visits", label: "Visit billing", icon: <ClipboardList size={20} /> },
+      { to: "/pharmacy/expiry", label: "Expiry", labelKey: "nav.pharmacyExpiry", icon: <Clock size={20} /> },
+      { to: "/pharmacy/billing", label: "Billing", labelKey: "nav.pharmacyBilling", icon: <CreditCard size={20} /> },
+      { to: "/billing/visits", label: "Visit billing", icon: <FileText size={20} /> },
       { to: "/pharmacy/ipd/billing", label: "IPD Billing", icon: <BedDouble size={20} /> },
-      { to: "/pharmacy/reports", label: "Reports", labelKey: "nav.pharmacyReports", icon: <Activity size={20} /> },
-      { to: "/pharmacy/audit", label: "Audit", labelKey: "nav.pharmacyAudit", icon: <FileText size={20} /> },
+      { to: "/pharmacy/reports", label: "Reports", labelKey: "nav.pharmacyReports", icon: <ChartNoAxesColumnIncreasing size={20} /> },
+      { to: "/pharmacy/audit", label: "Audit", labelKey: "nav.pharmacyAudit", icon: <ShieldCheck size={20} /> },
       { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
     ];
   }
