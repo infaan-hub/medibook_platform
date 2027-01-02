@@ -143,6 +143,7 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/reception/queue", label: "Queue", labelKey: "nav.receptionQueue", icon: <Clock size={20} /> },
       { to: "/reception/billing/visits", label: "Visit billing", icon: <ClipboardList size={20} /> },
       { to: "/reception/ipd", label: "IPD", labelKey: "nav.receptionIpd", icon: <BedDouble size={20} /> },
+      { to: "/profile", label: "Profile", icon: <UserCircle size={20} /> },
     ];
   }
   if ((user?.role as string) === "nurse") {
