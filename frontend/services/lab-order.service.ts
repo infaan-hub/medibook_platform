@@ -204,7 +204,9 @@ export async function createLabOrder(user: AuthUser, body: unknown) {
   const created = await labs.createLabOrder({
     doctor_id: doctor.id,
     patient_id: target.patientId,
-    appointment_id: context.appointmentId ?? null,
+    // Keep the clinical appointment link (IPD appointments resolve billing
+    // to the admission, but the order still belongs to that appointment).
+    appointment_id: appointmentId ?? context.appointmentId ?? null,
     ipd_admission_id: context.admissionId ?? null,
     test_name: input.test_name,
     result_due_date: new Date(`${input.result_due_date}T00:00:00Z`),
@@ -226,7 +228,7 @@ export async function createLabOrder(user: AuthUser, body: unknown) {
  * result when the lab reports back.
  */
 export async function patchLabOrder(user: AuthUser, id: number, body: unknown) {
-  const isLabStaff = user.role === "lab_technician" || user.role === "admin" || user.role === "coordinator";
+  const isLabStaff = user.role === "lab_technician" || user.role === "admin" || user.role === "coordinator" || user.role === "nurse";
   const doctor = await ownDoctor(user);
   let row: any = null;
   if (isLabStaff) {
