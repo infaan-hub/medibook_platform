@@ -17,7 +17,7 @@ import * as doctors from "@/repositories/doctors.repo";
 import { getPatientProfile } from "@/repositories/users.repo";
 import type { AuthUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { addVisitCharge } from "@/services/visit-billing.service";
+import { addVisitCharge, resolveVitalChargePrice } from "@/services/visit-billing.service";
 
 /* ------------------------------- Pure helpers ------------------------------ */
 
@@ -213,14 +213,19 @@ export async function createVital(user: AuthUser, body: unknown) {
     notes: input.notes ?? "",
   });
   if (appointmentId || ipdAdmissionId) {
-    await prisma.$transaction(async (tx) => {
-      await addVisitCharge(tx, { appointmentId, admissionId: ipdAdmissionId }, {
-        source: `vital:${row.id}`,
-        category: "vital",
-        label: "Vital signs",
-        tariff: "vital",
+    try {
+      await prisma.$transaction(async (tx) => {
+        const price = await resolveVitalChargePrice(tx, row);
+        await addVisitCharge(tx, { appointmentId, admissionId: ipdAdmissionId }, {
+          source: `vital:${row.id}`,
+          category: "vital",
+          label: "Vital signs",
+          ...(price !== null ? { price } : { tariff: "vital" }),
+        });
       });
-    });
+    } catch {
+      // Vital was saved; the bill detail sync will backfill the charge if needed.
+    }
   }
   broadcastPlatformDataUpdated("patient-history");
   return { data: vitalDto(row), message: "Vitals recorded." };

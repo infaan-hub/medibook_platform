@@ -583,7 +583,7 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
                     {(c.items || []).map((item: any, i: number) => <div key={i}>{item.name} × {item.quantity} · {tsh(item.total)}</div>)}
                   </td>
                   <td>
-                    {open && cashier && c.unit_price == null && (
+                    {open && cashier && c.unit_price == null && !["vital", "lab"].includes(String(c.category || "")) && (
                       <form className="visit-bill-price-form" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); void submit({ action: "price", charge_id: c.id, unit_price: Number(f.get("price")) }); }}>
                         <input name="price" type="number" min="0" step="1" required placeholder="TSh" className="field__input visit-bill-price-form__input" />
                         <button className="admin-primary-button visit-bill-price-form__btn" disabled={busy}>Set price</button>

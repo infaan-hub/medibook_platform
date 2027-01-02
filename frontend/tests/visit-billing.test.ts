@@ -5,7 +5,8 @@ const db = vi.hoisted(() => ({
   $queryRaw: vi.fn(),
   visitAccount: { findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), update: vi.fn() },
   visitCharge: { findMany: vi.fn(), findUnique: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
-  visitTariff: { findUnique: vi.fn() },
+  visitTariff: { findUnique: vi.fn(), upsert: vi.fn() },
+  vital: { findUnique: vi.fn(), findMany: vi.fn() },
   labOrder: { findMany: vi.fn(), findFirst: vi.fn() },
   appointment: { findUnique: vi.fn() },
   prescription: { findMany: vi.fn() },
@@ -13,11 +14,11 @@ const db = vi.hoisted(() => ({
   visitPayment: { findUnique: vi.fn(), create: vi.fn() },
   pharmacyBill: { findMany: vi.fn() },
   pharmacyDispense: { findMany: vi.fn() },
-  visitPaymentAllocation: { create: vi.fn() },
+  visitPaymentAllocation: { create: vi.fn(), findFirst: vi.fn() },
   ipdAdmission: { findUnique: vi.fn() },
 }));
 vi.mock("@/lib/db", () => ({ prisma: db }));
-import { closeVisitBill, recordVisitPayment, myVisitBills, staffVisitWorklist, listReceptionPharmacyCharges, listVisitBills, allocateHistoricalPayment, voidVisitCharge } from "@/services/visit-billing.service";
+import { closeVisitBill, recordVisitPayment, myVisitBills, staffVisitWorklist, listReceptionPharmacyCharges, listVisitBills, allocateHistoricalPayment, voidVisitCharge, resolveVitalChargePrice, syncPendingTariffPrices, upsertVisitTariff } from "@/services/visit-billing.service";
 import { chargePayments, planAllocations, allocatedByCharge } from "@/lib/visit-charge-payments";
 
 const cashier = { id: 12, role: "reception" } as any;
@@ -30,6 +31,9 @@ beforeEach(() => {
   db.visitAccount.findUnique.mockResolvedValue(account);
   db.visitCharge.findMany.mockResolvedValue([]);
   db.visitTariff.findUnique.mockResolvedValue(null);
+  db.visitPaymentAllocation.findFirst.mockResolvedValue(null);
+  db.vital.findUnique.mockResolvedValue(null);
+  db.vital.findMany.mockResolvedValue([]);
   db.labOrder.findMany.mockResolvedValue([]);
   db.pharmacyDispense.findMany.mockResolvedValue([]);
   db.ipdAdmission.findUnique.mockResolvedValue(null);
@@ -216,6 +220,53 @@ describe("pharmacy charge payments", () => {
       { id: 2, category: "procedure", quantity: 1, unit_price: 3000 },
     ] });
     await expect(recordVisitPayment(cashier, 1, { charge_id: 2, amount: 8000, method: "cash", request_key: "payment-123" })).rejects.toThrow(/fully allocated/);
+  });
+});
+
+describe("vital charge pricing from admin fees", () => {
+  const vitalFields = {
+    systolic_bp: null, diastolic_bp: null, pulse_bpm: null, temperature_c: null,
+    spo2_percent: null, glucose_mg_dl: null, weight_kg: null, height_cm: null,
+  };
+  const tariffs: Record<string, { active: boolean; unit_price: number }> = {
+    "lab:systolic_mmhg_": { active: true, unit_price: 5000 },
+    "lab:temperature_c_": { active: true, unit_price: 3000 },
+  };
+
+  it("prices a single recorded measurement from the matching admin vital fee", async () => {
+    db.visitTariff.findUnique.mockImplementation(async ({ where }: any) => tariffs[where.code] ?? null);
+    await expect(resolveVitalChargePrice(db, { ...vitalFields, systolic_bp: 55 })).resolves.toBe(5000);
+  });
+
+  it("sums every recorded measurement's admin vital fee", async () => {
+    db.visitTariff.findUnique.mockImplementation(async ({ where }: any) => tariffs[where.code] ?? null);
+    await expect(resolveVitalChargePrice(db, { ...vitalFields, systolic_bp: 120, temperature_c: 37 })).resolves.toBe(8000);
+  });
+
+  it("leaves a charged measurement pending when its admin fee is missing", async () => {
+    db.visitTariff.findUnique.mockImplementation(async ({ where }: any) => tariffs[where.code] ?? null);
+    await expect(resolveVitalChargePrice(db, { ...vitalFields, pulse_bpm: 72 })).resolves.toBeNull();
+  });
+
+  it("reprices pending vital charges on the visit bill from admin fees", async () => {
+    db.visitCharge.findMany.mockResolvedValue([
+      { id: 57, account_id: 31, source_key: "vital:12", category: "vital", unit_price: null },
+    ]);
+    db.vital.findUnique.mockResolvedValue({ ...vitalFields, systolic_bp: 55 });
+    db.visitTariff.findUnique.mockImplementation(async ({ where }: any) => tariffs[where.code] ?? null);
+    await syncPendingTariffPrices(31);
+    expect(db.visitCharge.update).toHaveBeenCalledWith({ where: { id: 57 }, data: { unit_price: 5000 } });
+  });
+
+  it("updates pending vital charges immediately when admin saves a fee", async () => {
+    db.visitCharge.findMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: 57, account_id: 31, source_key: "vital:12", category: "vital", unit_price: null }]);
+    db.vital.findUnique.mockResolvedValue({ ...vitalFields, systolic_bp: 55 });
+    db.visitTariff.upsert.mockResolvedValue({ code: "lab:systolic_mmhg_", label: "Systolic (mmHg)", unit_price: 6000, active: true });
+    db.visitTariff.findUnique.mockResolvedValue({ active: true, unit_price: 6000 });
+    await upsertVisitTariff({ id: 9, role: "admin" } as any, { code: "lab:systolic_mmhg_", label: "Systolic (mmHg)", unit_price: 6000 });
+    expect(db.visitCharge.update).toHaveBeenCalledWith({ where: { id: 57 }, data: { unit_price: 6000 } });
   });
 });
 

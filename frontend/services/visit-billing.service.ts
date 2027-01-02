@@ -247,6 +247,55 @@ export async function linkPharmacyCharge(tx: Tx, patientId: number, context: Con
 
 export const labTariffCode = (name: string) => "lab:" + name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "_").slice(0, 76);
 
+const VITAL_TARIFF_TESTS: Array<[string, string]> = [
+  ["systolic_bp", "Systolic (mmHg)"],
+  ["diastolic_bp", "Diastolic (mmHg)"],
+  ["pulse_bpm", "Pulse (bpm)"],
+  ["temperature_c", "Temperature (°C)"],
+  ["spo2_percent", "SpO₂ (%)"],
+  ["glucose_mg_dl", "Glucose (mg/dL)"],
+  ["weight_kg", "Weight (kg)"],
+  ["height_cm", "Height (cm)"],
+];
+
+const VITAL_PRICE_FIELDS = [
+  "systolic_bp", "diastolic_bp", "pulse_bpm", "temperature_c",
+  "spo2_percent", "glucose_mg_dl", "weight_kg", "height_cm",
+] as const;
+
+const vitalPriceSelect = Object.fromEntries(VITAL_PRICE_FIELDS.map((field) => [field, true]));
+
+const activeVitalTariffPrice = async (client: Tx, code: string): Promise<number | null> => {
+  const tariff = await client.visitTariff.findUnique({ where: { code } });
+  if (!tariff?.active) return null;
+  return Math.max(0, Math.round(Number(tariff.unit_price || 0)));
+};
+
+/**
+ * Price a recorded vital reading from Admin -> Charges & Fees -> Test & vital
+ * fees (`lab:<normalized measurement>`). Every recorded measurement must have
+ * an active tariff; otherwise the charge stays pending for missing admin fees.
+ */
+export async function resolveVitalChargePrice(client: Tx, vital: Record<string, any> | null | undefined): Promise<number | null> {
+  if (!vital) return null;
+  const recorded = VITAL_TARIFF_TESTS.filter(([field]) =>
+    vital[field] !== null && vital[field] !== undefined && vital[field] !== ""
+  );
+  if (!recorded.length) return activeVitalTariffPrice(client, "vital");
+  let total = 0;
+  let matched = 0;
+  for (const [, testName] of recorded) {
+    const price = await activeVitalTariffPrice(client, labTariffCode(testName));
+    if (price !== null) {
+      total += price;
+      matched += 1;
+    }
+  }
+  if (matched === recorded.length) return total;
+  if (matched === 0) return activeVitalTariffPrice(client, "vital");
+  return null;
+}
+
 export async function cancelLabCharge(tx: Tx, labId: number) {
   const charge = await tx.visitCharge.findUnique({ where: { source_key: `lab_order:${labId}` } });
   if (!charge) return;
@@ -313,21 +362,29 @@ export async function syncPendingTariffPrices(accountId?: number) {
   const charges = await prisma.visitCharge.findMany({ where });
   const touchedAccounts = new Set<number>();
   for (const charge of charges) {
-    let code: string | null = null;
+    let price: number | null = null;
     const source = String(charge.source_key || "");
-    if (source.startsWith("vital:")) code = "vital";
-    else if (source.startsWith("consultation:")) code = "consultation";
-    else if (source.startsWith("bed:")) code = "bed_day";
-    else if (source.startsWith("lab_order:")) continue; // handled by syncPendingLabChargePrices
-    else if (charge.category === "vital") code = "vital";
-    else if (charge.category === "consultation") code = "consultation";
-    else if (charge.category === "bed") code = "bed_day";
-    if (!code) continue;
-    const tariff = await prisma.visitTariff.findUnique({ where: { code } });
-    if (!tariff || !tariff.active) continue;
+    if (source.startsWith("vital:")) {
+      const vitalId = Number(source.split(":")[1]);
+      if (!Number.isSafeInteger(vitalId) || vitalId <= 0) continue;
+      const vital = await prisma.vital.findUnique({ where: { id: vitalId }, select: vitalPriceSelect }).catch(() => null);
+      price = await resolveVitalChargePrice(prisma, vital);
+      if (price === null) continue;
+    } else {
+      let code: string | null = null;
+      if (source.startsWith("consultation:")) code = "consultation";
+      else if (source.startsWith("bed:")) code = "bed_day";
+      else if (source.startsWith("lab_order:")) continue; // handled by syncPendingLabChargePrices
+      else if (charge.category === "vital") code = "vital";
+      else if (charge.category === "consultation") code = "consultation";
+      else if (charge.category === "bed") code = "bed_day";
+      if (!code) continue;
+      price = await activeVitalTariffPrice(prisma, code);
+      if (price === null) continue;
+    }
     const allocated = await prisma.visitPaymentAllocation.findFirst({ where: { charge_id: charge.id } });
     if (allocated) continue;
-    await prisma.visitCharge.update({ where: { id: charge.id }, data: { unit_price: tariff.unit_price } });
+    await prisma.visitCharge.update({ where: { id: charge.id }, data: { unit_price: price } });
     touchedAccounts.add(charge.account_id);
   }
   if (touchedAccounts.size && typeof (prisma as any).visitAccount?.findUnique === "function") {
@@ -554,14 +611,14 @@ function patientInsuranceView(account: any, totals: ReturnType<typeof summarizeB
 export async function myVisitBills(actor: AuthUser, id?: number) {
   if (actor.role !== "patient") throw forbidden();
   if (id) {
-    await syncPendingLabChargePrices(id);
-    await syncPendingTariffPrices(id);
     const include = { ...ledgerIncludes, insurance_claim: true };
     const account = await prisma.visitAccount.findFirst({ where: { id, patient_id: actor.id }, include });
     if (!account) throw notFound("Visit bill not found.");
     await syncBedCharges(id);
     await syncVitalCharges(id);
     await syncLabCharges(id);
+    await syncPendingLabChargePrices(id);
+    await syncPendingTariffPrices(id);
     const refreshed = await prisma.visitAccount.findFirst({ where: { id, patient_id: actor.id }, include });
     if (!refreshed) throw notFound("Visit bill not found.");
     const totals = summarizeBill(refreshed);
@@ -1098,7 +1155,7 @@ export async function syncVitalCharges(id: number) {
   const where: any = account.admission_id
     ? { ipd_admission_id: account.admission_id, patient_id: account.patient_id }
     : { appointment_id: account.appointment_id, patient_id: account.patient_id };
-  const vitals = await prisma.vital.findMany({ where, select: { id: true } }).catch(() => []);
+  const vitals = await prisma.vital.findMany({ where, select: { id: true, ...vitalPriceSelect } }).catch(() => []);
   if (!vitals.length) return;
   const existing = await prisma.visitCharge.findMany({ where: { account_id: id, source_key: { in: vitals.map((v: any) => `vital:${v.id}`) } }, select: { source_key: true } });
   const keys = new Set(existing.map((c: any) => c.source_key));
@@ -1106,11 +1163,12 @@ export async function syncVitalCharges(id: number) {
   if (!missing.length) return;
   await prisma.$transaction(async (tx) => {
     for (const v of missing) {
+      const price = await resolveVitalChargePrice(tx, v);
       await addVisitCharge(tx, { appointmentId: account.appointment_id, admissionId: account.admission_id }, {
         source: `vital:${v.id}`,
         category: "vital",
         label: "Vital signs",
-        tariff: "vital",
+        ...(price !== null ? { price } : { tariff: "vital" }),
       });
     }
   });
@@ -1163,7 +1221,9 @@ export async function upsertVisitTariff(actor: AuthUser, body: any) {
   if (!/^[a-z0-9:_-]{1,80}$/.test(code) || !label) throw badRequest("Enter a tariff code and label.");
   const unit_price = money(body?.unit_price);
   const result = await prisma.visitTariff.upsert({ where: { code }, update: { label, unit_price, active: body?.active !== false }, create: { code, label, unit_price, active: body?.active !== false } });
-  // A new lab tariff also prices existing pending lab charges for that test.
+  // A new or updated admin fee immediately prices matching pending charges,
+  // including vitals priced from the per-measurement Test & vital fees.
   await syncPendingLabChargePrices();
+  await syncPendingTariffPrices();
   return result;
 }
