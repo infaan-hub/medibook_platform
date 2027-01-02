@@ -1014,6 +1014,7 @@ model RchRequest {
   accepted_at       DateTime?
   completed_at      DateTime?
   record            RchRecord?
+  maternity         RchMaternity?
   created_at        DateTime   @default(now())
   updated_at        DateTime   @updatedAt
 
@@ -1176,6 +1177,52 @@ model RchVisit {
   @@unique([record_id, visit_number])
   @@index([record_id])
   @@map("rch_visit")
+}
+
+/// Maternity service record (delivery + newborn + postnatal) linked one-to-one to an RCH request.
+model RchMaternity {
+  id                        Int        @id @default(autoincrement())
+  request_id                Int        @unique
+  request                   RchRequest @relation(fields: [request_id], references: [id], onDelete: Cascade)
+
+  status                    String     @default("admitted") // admitted | delivered | discharged | completed
+  admitted_at               DateTime?
+  delivery_date             DateTime?  @db.Date
+  delivery_time             String?    @db.VarChar(16)
+  delivery_place            String?
+  delivery_mode             String?
+  pregnancy_outcome         String?
+  complications             String?
+  blood_loss_ml             Int?
+  provider_name             String?
+  provider_role             String?
+  mother_condition          String?
+  discharge_date            DateTime?  @db.Date
+  discharge_time            String?    @db.VarChar(16)
+
+  newborn_sex               String?
+  birth_weight_kg           Float?
+  apgar_score_1min          Int?
+  apgar_score_5min          Int?
+  newborn_condition         String?
+  newborn_notes             String?
+
+  pnc_visit_date            DateTime?  @db.Date
+  pnc_mother_condition      String?
+  pnc_baby_condition        String?
+  family_planning_counseling String?
+  next_pnc_date             DateTime?  @db.Date
+  notes                     String?
+
+  completed_by_name         String?
+  completed_by_role         String?
+  completed_at              DateTime?
+  created_at                DateTime   @default(now())
+  updated_at                DateTime   @updatedAt
+
+  @@index([status])
+  @@index([delivery_date])
+  @@map("rch_maternity")
 }
 
 /* ---------------------------- Physiotherapy Clinic ------------------------ */

@@ -17,11 +17,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, ChevronRight, Search, UserPlus } from "lucide-react";
-import { apiGet, http } from "../api/client";
+import { ArrowLeft, ChevronRight, FileText, Search, UserPlus } from "lucide-react";
+import { apiGet, apiPost, http } from "../api/client";
 import { getCoordinatorDoctors } from "../api/coordinator";
-import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
-import { useSession } from "../state/app-context";
+import { Card, EmptyState, ErrorState, Skeleton, Button } from "../components/ui";
+import { useSession, useToast } from "../state/app-context";
 import { useRealtimeSync } from "../realtime/socket";
 import { RchRecordDetails, RchRequestCard, type StaffRole } from "./rch-staff";
 import {
@@ -672,6 +672,279 @@ export function RchClinicCardScreen({
           />
         )}
       </Card>
+    </div>
+  );
+}
+
+/* --------------------------- clinic/:id/maternity -------------------------- */
+
+type MaternityForm = {
+  status: string;
+  admitted_at: string;
+  delivery_date: string;
+  delivery_time: string;
+  delivery_place: string;
+  delivery_mode: string;
+  pregnancy_outcome: string;
+  complications: string;
+  blood_loss_ml: string;
+  provider_name: string;
+  provider_role: string;
+  mother_condition: string;
+  discharge_date: string;
+  discharge_time: string;
+  newborn_sex: string;
+  birth_weight_kg: string;
+  apgar_score_1min: string;
+  apgar_score_5min: string;
+  newborn_condition: string;
+  newborn_notes: string;
+  pnc_visit_date: string;
+  pnc_mother_condition: string;
+  pnc_baby_condition: string;
+  family_planning_counseling: string;
+  next_pnc_date: string;
+  notes: string;
+};
+
+function matDay(v: unknown): string {
+  if (!v) return "";
+  const s = String(v);
+  return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : "";
+}
+
+function maternityToForm(m: any): MaternityForm {
+  return {
+    status: m?.status || "admitted",
+    admitted_at: matDay(m?.admitted_at),
+    delivery_date: matDay(m?.delivery_date),
+    delivery_time: m?.delivery_time ?? "",
+    delivery_place: m?.delivery_place ?? "",
+    delivery_mode: m?.delivery_mode ?? "",
+    pregnancy_outcome: m?.pregnancy_outcome ?? "",
+    complications: m?.complications ?? "",
+    blood_loss_ml: m?.blood_loss_ml == null ? "" : String(m.blood_loss_ml),
+    provider_name: m?.provider_name ?? "",
+    provider_role: m?.provider_role ?? "",
+    mother_condition: m?.mother_condition ?? "",
+    discharge_date: matDay(m?.discharge_date),
+    discharge_time: m?.discharge_time ?? "",
+    newborn_sex: m?.newborn_sex ?? "",
+    birth_weight_kg: m?.birth_weight_kg == null ? "" : String(m.birth_weight_kg),
+    apgar_score_1min: m?.apgar_score_1min == null ? "" : String(m.apgar_score_1min),
+    apgar_score_5min: m?.apgar_score_5min == null ? "" : String(m.apgar_score_5min),
+    newborn_condition: m?.newborn_condition ?? "",
+    newborn_notes: m?.newborn_notes ?? "",
+    pnc_visit_date: matDay(m?.pnc_visit_date),
+    pnc_mother_condition: m?.pnc_mother_condition ?? "",
+    pnc_baby_condition: m?.pnc_baby_condition ?? "",
+    family_planning_counseling: m?.family_planning_counseling ?? "",
+    next_pnc_date: matDay(m?.next_pnc_date),
+    notes: m?.notes ?? "",
+  };
+}
+
+function MatField({ label, children }: { label: string; children: any }) {
+  return (
+    <label className="rch-field">
+      <span className="rch-field__label">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+export function RchClinicMaternityScreen({
+  basePath,
+  directRecord,
+}: {
+  basePath: string;
+  directRecord?: boolean;
+}) {
+  const { t } = useTranslation();
+  const params = useParams();
+  const navigate = useNavigate();
+  const { user } = useSession();
+  const { notify } = useToast();
+  const requestId = Number(params.id);
+
+  const [request, setRequest] = useState<any>(null);
+  const [form, setForm] = useState<MaternityForm>(maternityToForm(null));
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [completing, setCompleting] = useState(false);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
+    setError("");
+    try {
+      const res = await apiGet<any>("/rch/", { id: String(requestId) });
+      setRequest(res.data);
+      setForm(maternityToForm(res.data?.maternity));
+    } catch (e: any) {
+      if (e?.status === 404) navigate(basePath, { replace: true });
+      else setError(e?.message || t("rch.recordLoadError"));
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  }, [requestId, navigate, basePath, t]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  if (user?.role === "patient") return <Navigate to="/mch-clinic" replace />;
+  if (!Number.isInteger(requestId) || requestId <= 0) return <Navigate to="/rch" replace />;
+  if (loading) return <div className="page admin-form-page"><Skeleton lines={6} /></div>;
+  if (error || !request) return <div className="page admin-form-page"><ErrorState message={error || t("rch.recordLoadError")} onRetry={() => void load()} /></div>;
+
+  const maternity = request.maternity;
+  const locked = maternity?.status === "completed";
+  const canManage = request.status === "accepted" || request.status === "completed";
+
+  function set<K extends keyof MaternityForm>(key: K, value: string) {
+    setForm((c) => ({ ...c, [key]: value }));
+  }
+
+  async function save() {
+    setSaving(true);
+    try {
+      const payload: any = { id: requestId, ...form };
+      // normalize empty numeric fields
+      ["blood_loss_ml","apgar_score_1min","apgar_score_5min"].forEach((k) => { if (payload[k] === "") payload[k] = null; });
+      if (payload.birth_weight_kg === "") payload.birth_weight_kg = null;
+      const res = await apiPost<any>("/rch/?action=save_maternity", payload);
+      setRequest(res.data);
+      setForm(maternityToForm(res.data?.maternity));
+      notify("success", "Maternity service saved.");
+    } catch (e: any) {
+      notify("error", e?.message || "Unable to save maternity service.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function complete() {
+    if (!window.confirm("Mark this maternity service as completed?")) return;
+    setCompleting(true);
+    try {
+      const res = await apiPost<any>("/rch/?action=complete_maternity", { id: requestId });
+      setRequest(res.data);
+      setForm(maternityToForm(res.data?.maternity));
+      notify("success", "Maternity service completed.");
+    } catch (e: any) {
+      notify("error", e?.message || "Unable to complete maternity service.");
+    } finally {
+      setCompleting(false);
+    }
+  }
+
+  return (
+    <div className="page admin-form-page">
+      <div className="doctor-page-header">
+        <div>
+          <p className="doctor-eyebrow">{t("rch.caseNumber", { id: request.id })}</p>
+          <h1>Maternity service</h1>
+          <p>{rchPatientName(request)}</p>
+        </div>
+        <div className="doctor-header-actions">
+          <Link to={recordBaseOf(basePath, request.id, directRecord)} className="doctor-outline-button">
+            <ArrowLeft size={16} /> {t("rch.backToRecord")}
+          </Link>
+        </div>
+      </div>
+
+      {!canManage && (
+        <Card className="admin-table-card"><p>Accept the RCH record before starting maternity service.</p></Card>
+      )}
+
+      {canManage && (
+        <Card className="admin-table-card">
+          <div className="psych-section-heading">
+            <span><FileText size={18} /></span>
+            <div>
+              <h3>Delivery & maternity record</h3>
+              <p>Record admission, delivery, newborn and postnatal details for this mother.</p>
+            </div>
+            {maternity?.status && <span className={`psych-case-status psych-case-status--${maternity.status === 'completed' ? 'success' : 'info'}`}>{String(maternity.status).replace('_',' ')}</span>}
+          </div>
+
+          <div className="rch-form-grid" style={{ marginTop: 16 }}>
+            <MatField label="Status">
+              <select className="admin-form-input" value={form.status} disabled={locked} onChange={(e) => set("status", e.target.value)}>
+                <option value="admitted">Admitted</option>
+                <option value="delivered">Delivered</option>
+                <option value="discharged">Discharged</option>
+                <option value="completed">Completed</option>
+              </select>
+            </MatField>
+            <MatField label="Admission date"><input className="admin-form-input" type="date" value={form.admitted_at} disabled={locked} onChange={(e)=>set("admitted_at",e.target.value)} /></MatField>
+            <MatField label="Delivery date"><input className="admin-form-input" type="date" value={form.delivery_date} disabled={locked} onChange={(e)=>set("delivery_date",e.target.value)} /></MatField>
+            <MatField label="Delivery time"><input className="admin-form-input" type="time" value={form.delivery_time} disabled={locked} onChange={(e)=>set("delivery_time",e.target.value)} /></MatField>
+            <MatField label="Delivery place"><input className="admin-form-input" value={form.delivery_place} disabled={locked} onChange={(e)=>set("delivery_place",e.target.value)} /></MatField>
+            <MatField label="Delivery mode">
+              <select className="admin-form-input" value={form.delivery_mode} disabled={locked} onChange={(e)=>set("delivery_mode",e.target.value)}>
+                <option value="">Select</option>
+                <option value="svd">Spontaneous vaginal delivery (SVD)</option>
+                <option value="assisted">Assisted delivery</option>
+                <option value="cesarean">Cesarean section</option>
+                <option value="other">Other</option>
+              </select>
+            </MatField>
+            <MatField label="Pregnancy outcome">
+              <select className="admin-form-input" value={form.pregnancy_outcome} disabled={locked} onChange={(e)=>set("pregnancy_outcome",e.target.value)}>
+                <option value="">Select</option>
+                <option value="live_birth">Live birth</option>
+                <option value="stillbirth">Stillbirth</option>
+                <option value="miscarriage">Miscarriage</option>
+                <option value="other">Other</option>
+              </select>
+            </MatField>
+            <MatField label="Blood loss (ml)"><input className="admin-form-input" type="number" min="0" value={form.blood_loss_ml} disabled={locked} onChange={(e)=>set("blood_loss_ml",e.target.value)} /></MatField>
+            <MatField label="Provider name"><input className="admin-form-input" value={form.provider_name} disabled={locked} onChange={(e)=>set("provider_name",e.target.value)} /></MatField>
+            <MatField label="Provider role"><input className="admin-form-input" value={form.provider_role} disabled={locked} onChange={(e)=>set("provider_role",e.target.value)} /></MatField>
+            <MatField label="Mother condition"><input className="admin-form-input" value={form.mother_condition} disabled={locked} onChange={(e)=>set("mother_condition",e.target.value)} /></MatField>
+            <MatField label="Discharge date"><input className="admin-form-input" type="date" value={form.discharge_date} disabled={locked} onChange={(e)=>set("discharge_date",e.target.value)} /></MatField>
+          </div>
+
+          <h3 style={{ marginTop: 24, marginBottom: 8 }}>Newborn</h3>
+          <div className="rch-form-grid">
+            <MatField label="Newborn sex">
+              <select className="admin-form-input" value={form.newborn_sex} disabled={locked} onChange={(e)=>set("newborn_sex",e.target.value)}>
+                <option value="">Select</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Other</option>
+              </select>
+            </MatField>
+            <MatField label="Birth weight (kg)"><input className="admin-form-input" type="number" step="0.01" min="0" value={form.birth_weight_kg} disabled={locked} onChange={(e)=>set("birth_weight_kg",e.target.value)} /></MatField>
+            <MatField label="Apgar score (1 min)"><input className="admin-form-input" type="number" min="0" max="10" value={form.apgar_score_1min} disabled={locked} onChange={(e)=>set("apgar_score_1min",e.target.value)} /></MatField>
+            <MatField label="Apgar score (5 min)"><input className="admin-form-input" type="number" min="0" max="10" value={form.apgar_score_5min} disabled={locked} onChange={(e)=>set("apgar_score_5min",e.target.value)} /></MatField>
+            <MatField label="Newborn condition"><input className="admin-form-input" value={form.newborn_condition} disabled={locked} onChange={(e)=>set("newborn_condition",e.target.value)} /></MatField>
+            <MatField label="Newborn notes"><input className="admin-form-input" value={form.newborn_notes} disabled={locked} onChange={(e)=>set("newborn_notes",e.target.value)} /></MatField>
+          </div>
+
+          <h3 style={{ marginTop: 24, marginBottom: 8 }}>Postnatal (PNC)</h3>
+          <div className="rch-form-grid">
+            <MatField label="PNC visit date"><input className="admin-form-input" type="date" value={form.pnc_visit_date} disabled={locked} onChange={(e)=>set("pnc_visit_date",e.target.value)} /></MatField>
+            <MatField label="Mother condition (PNC)"><input className="admin-form-input" value={form.pnc_mother_condition} disabled={locked} onChange={(e)=>set("pnc_mother_condition",e.target.value)} /></MatField>
+            <MatField label="Baby condition (PNC)"><input className="admin-form-input" value={form.pnc_baby_condition} disabled={locked} onChange={(e)=>set("pnc_baby_condition",e.target.value)} /></MatField>
+            <MatField label="Family planning counseling"><input className="admin-form-input" value={form.family_planning_counseling} disabled={locked} onChange={(e)=>set("family_planning_counseling",e.target.value)} /></MatField>
+            <MatField label="Next PNC date"><input className="admin-form-input" type="date" value={form.next_pnc_date} disabled={locked} onChange={(e)=>set("next_pnc_date",e.target.value)} /></MatField>
+          </div>
+
+          <div className="rch-form-grid" style={{ marginTop: 16 }}>
+            <MatField label="Complications / notes"><textarea className="admin-form-input" rows={3} value={form.complications} disabled={locked} onChange={(e)=>set("complications",e.target.value)} /></MatField>
+            <MatField label="Additional notes"><textarea className="admin-form-input" rows={3} value={form.notes} disabled={locked} onChange={(e)=>set("notes",e.target.value)} /></MatField>
+          </div>
+
+          {!locked && (
+            <div className="rch-actions" style={{ marginTop: 20 }}>
+              <Button loading={saving} onClick={() => void save()}>Save maternity service</Button>
+              {maternity && <Button variant="secondary" loading={completing} onClick={() => void complete()}>Complete maternity service</Button>}
+            </div>
+          )}
+          {locked && <p style={{ marginTop: 16, color: '#607487' }}>This maternity service is completed.</p>}
+        </Card>
+      )}
     </div>
   );
 }

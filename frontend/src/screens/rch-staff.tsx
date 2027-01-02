@@ -609,6 +609,22 @@ export function RchRequestCard({
         </>
       )}
 
+      {(r.status === "accepted" || r.status === "completed") && sectionsBase && (
+        <Link to={`${sectionsBase}/maternity`} className="rch-clinic-row rch-details-link" style={{ marginTop: 12 }}>
+          <Baby size={18} />
+          <div className="rch-clinic-row__main">
+            <strong>Maternity service</strong>
+            <small>
+              {r.maternity
+                ? `Status: ${String(r.maternity.status || "admitted").replace("_", " ")}${r.maternity.delivery_date ? ` • Delivery: ${rchDay(r.maternity.delivery_date)}` : ""}`
+                : "Record delivery, newborn and postnatal care"}
+            </small>
+          </div>
+          <span className="rch-hint">{r.maternity ? "Open" : "Start"}</span>
+          <ChevronRight size={16} />
+        </Link>
+      )}
+
       <div className="rch-actions">
         {r.status === "accepted" && (
           <Button variant="secondary" loading={completing} onClick={() => void complete()}>

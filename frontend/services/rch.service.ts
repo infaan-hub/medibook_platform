@@ -61,6 +61,7 @@ function includeFull() {
     record: {
       include: { visits: { orderBy: { visit_number: "asc" as const } } },
     },
+    maternity: true,
   };
 }
 
@@ -95,6 +96,7 @@ function serializeRequest(req: any, actor: AuthUser) {
           visits: (req.record.visits ?? []).slice().sort((a: any, b: any) => a.visit_number - b.visit_number),
         }
       : null,
+    maternity: canSeeRecord ? (req.maternity ?? null) : null,
   };
 }
 
@@ -941,6 +943,154 @@ export async function deleteRchRequest(actor: AuthUser, id: number) {
   await prisma.rchRequest.delete({ where: { id } });
   broadcastPlatformDataUpdated("rch");
   return { id };
+}
+
+/* ------------------------------- maternity -------------------------------- */
+
+export const MATERNITY_STATUSES = ["admitted", "delivered", "discharged", "completed"] as const;
+const MATERNITY_DELIVERY_MODES = ["svd", "assisted", "cesarean", "other"] as const;
+const MATERNITY_OUTCOMES = ["live_birth", "stillbirth", "miscarriage", "other"] as const;
+
+function parseMaternityData(body: any, existing: any | null) {
+  const source = sourceOf(body, "maternity");
+  const data: Record<string, any> = {};
+
+  const status = optText(source, "status", 40);
+  if (status !== undefined) {
+    if (status === null || !MATERNITY_STATUSES.includes(status as any)) throw badRequest("Choose a valid maternity status.");
+    data.status = status;
+  }
+
+  const admittedAt = optDate(source, "admitted_at", "admission date");
+  if (admittedAt !== undefined) data.admitted_at = admittedAt;
+  const deliveryDate = optDate(source, "delivery_date", "delivery date");
+  if (deliveryDate !== undefined) data.delivery_date = deliveryDate;
+  const dischargeDate = optDate(source, "discharge_date", "discharge date");
+  if (dischargeDate !== undefined) data.discharge_date = dischargeDate;
+  const pncVisitDate = optDate(source, "pnc_visit_date", "PNC visit date");
+  if (pncVisitDate !== undefined) data.pnc_visit_date = pncVisitDate;
+  const nextPncDate = optDate(source, "next_pnc_date", "next PNC date");
+  if (nextPncDate !== undefined) data.next_pnc_date = nextPncDate;
+
+  const deliveryTime = optText(source, "delivery_time", 16);
+  if (deliveryTime !== undefined) data.delivery_time = deliveryTime;
+  const dischargeTime = optText(source, "discharge_time", 16);
+  if (dischargeTime !== undefined) data.discharge_time = dischargeTime;
+  const deliveryPlace = optText(source, "delivery_place", 200);
+  if (deliveryPlace !== undefined) data.delivery_place = deliveryPlace;
+  const deliveryMode = optText(source, "delivery_mode", 40);
+  if (deliveryMode !== undefined) {
+    if (deliveryMode !== null && !MATERNITY_DELIVERY_MODES.includes(deliveryMode as any)) throw badRequest("Choose a valid delivery mode.");
+    data.delivery_mode = deliveryMode;
+  }
+  const pregnancyOutcome = optText(source, "pregnancy_outcome", 40);
+  if (pregnancyOutcome !== undefined) {
+    if (pregnancyOutcome !== null && !MATERNITY_OUTCOMES.includes(pregnancyOutcome as any)) throw badRequest("Choose a valid pregnancy outcome.");
+    data.pregnancy_outcome = pregnancyOutcome;
+  }
+
+  const complications = optText(source, "complications", 2000);
+  if (complications !== undefined) data.complications = complications;
+  const bloodLoss = optInt(source, "blood_loss_ml", { min: 0, max: 10000, label: "blood loss (ml)" });
+  if (bloodLoss !== undefined) data.blood_loss_ml = bloodLoss;
+  const providerName = optText(source, "provider_name", 200);
+  if (providerName !== undefined) data.provider_name = providerName;
+  const providerRole = optText(source, "provider_role", 120);
+  if (providerRole !== undefined) data.provider_role = providerRole;
+  const motherCondition = optText(source, "mother_condition", 1000);
+  if (motherCondition !== undefined) data.mother_condition = motherCondition;
+
+  const newbornSex = optText(source, "newborn_sex", 20);
+  if (newbornSex !== undefined) {
+    if (newbornSex !== null && !["male", "female", "other"].includes(newbornSex)) throw badRequest("Choose a valid newborn sex.");
+    data.newborn_sex = newbornSex;
+  }
+  const birthWeight = optFloat(source, "birth_weight_kg", { min: 0, max: 10, label: "birth weight (kg)" });
+  if (birthWeight !== undefined) data.birth_weight_kg = birthWeight;
+  const apgar1 = optInt(source, "apgar_score_1min", { min: 0, max: 10, label: "Apgar score (1 min)" });
+  if (apgar1 !== undefined) data.apgar_score_1min = apgar1;
+  const apgar5 = optInt(source, "apgar_score_5min", { min: 0, max: 10, label: "Apgar score (5 min)" });
+  if (apgar5 !== undefined) data.apgar_score_5min = apgar5;
+  const newbornCondition = optText(source, "newborn_condition", 1000);
+  if (newbornCondition !== undefined) data.newborn_condition = newbornCondition;
+  const newbornNotes = optText(source, "newborn_notes", 2000);
+  if (newbornNotes !== undefined) data.newborn_notes = newbornNotes;
+
+  const pncMother = optText(source, "pnc_mother_condition", 1000);
+  if (pncMother !== undefined) data.pnc_mother_condition = pncMother;
+  const pncBaby = optText(source, "pnc_baby_condition", 1000);
+  if (pncBaby !== undefined) data.pnc_baby_condition = pncBaby;
+  const fp = optText(source, "family_planning_counseling", 1000);
+  if (fp !== undefined) data.family_planning_counseling = fp;
+  const notes = optText(source, "notes", 4000);
+  if (notes !== undefined) data.notes = notes;
+
+  // keep existing status if not provided
+  if (data.status === undefined && !existing) data.status = "admitted";
+  return data;
+}
+
+export async function saveRchMaternity(actor: AuthUser, id: number, body: any) {
+  assertStaff(actor);
+  const req = await findStaffRequest(actor, id);
+  if (req.status === "pending") throw conflict("Register/accept the RCH record before starting maternity service.");
+  const existing = (req as any).maternity ?? null;
+  if (existing?.status === "completed") throw conflict("This maternity service is completed and cannot be edited.");
+
+  const data = parseMaternityData(body, existing);
+  if (Object.keys(data).length === 0) throw badRequest("No maternity fields to save.");
+
+  const updated = await rchTransaction(async (tx: any) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`medibook:rch-request:${id}`}))`;
+    const current = await tx.rchRequest.findUnique({ where: { id }, include: { maternity: true } });
+    if (!current) throw notFound("RCH record not found.");
+    if (current.status === "pending") throw conflict("Register/accept the RCH record before starting maternity service.");
+    if (current.maternity?.status === "completed") throw conflict("This maternity service is completed and cannot be edited.");
+
+    if (current.maternity) {
+      await tx.rchMaternity.update({ where: { request_id: id }, data });
+    } else {
+      await tx.rchMaternity.create({ data: { request_id: id, ...data } });
+    }
+    return tx.rchRequest.findUniqueOrThrow({ where: { id }, include: includeFull() });
+  });
+
+  broadcastPlatformDataUpdated("rch");
+  return serializeRequest(updated, actor);
+}
+
+export async function completeRchMaternity(actor: AuthUser, id: number) {
+  assertStaff(actor);
+  const req = await findStaffRequest(actor, id);
+  if (req.status === "pending") throw conflict("Register/accept the RCH record before completing maternity service.");
+  const existing = (req as any).maternity;
+  if (!existing) throw conflict("Start the maternity service before completing it.");
+  if (existing.status === "completed") throw conflict("This maternity service is already completed.");
+
+  const completedByName = `${actor.first_name ?? ""} ${actor.last_name ?? ""}`.trim() || actor.username;
+  const updated = await rchTransaction(async (tx: any) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`medibook:rch-request:${id}`}))`;
+    const current = await tx.rchRequest.findUnique({ where: { id }, include: { maternity: true } });
+    if (!current) throw notFound("RCH record not found.");
+    if (current.status === "pending") throw conflict("Register/accept the RCH record before completing maternity service.");
+    if (!current.maternity) throw conflict("Start the maternity service before completing it.");
+    if (current.maternity.status === "completed") throw conflict("This maternity service is already completed.");
+    await tx.rchMaternity.update({
+      where: { request_id: id },
+      data: { status: "completed", completed_at: new Date(), completed_by_name: completedByName, completed_by_role: actor.role },
+    });
+    return tx.rchRequest.findUniqueOrThrow({ where: { id }, include: includeFull() });
+  });
+
+  broadcastPlatformDataUpdated("rch");
+  await notify(
+    req.patient_id,
+    "appointment_confirmed",
+    "Your maternity service record has been updated. You can view your maternity information in MCH Clinic.",
+    null,
+    "Maternity service completed"
+  ).catch((error) => console.error("[rch] maternity completion notification failed", error));
+  return serializeRequest(updated, actor);
 }
 
 export { dateText };

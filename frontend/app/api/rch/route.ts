@@ -73,6 +73,16 @@ export const POST = handler(async ({ req, user }) => {
     if (id === null) throw badRequest("Missing RCH request id.");
     return ok(await rch.deleteRchVisit(user, id, body));
   }
+  if (action === "save_maternity" || action === "update_maternity") {
+    const id = parseId(body?.id ?? body?.request_id);
+    if (id === null) throw badRequest("Missing RCH request id.");
+    return ok(await rch.saveRchMaternity(user, id, body));
+  }
+  if (action === "complete_maternity") {
+    const id = parseId(body?.id ?? body?.request_id);
+    if (id === null) throw badRequest("Missing RCH request id.");
+    return ok(await rch.completeRchMaternity(user, id));
+  }
   if (action === "complete") {
     const id = parseId(body?.id ?? body?.request_id);
     if (id === null) throw badRequest("Missing RCH request id.");

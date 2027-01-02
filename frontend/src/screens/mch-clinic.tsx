@@ -286,6 +286,32 @@ export function MchClinicScreen() {
                 </div>
 
                 {r.record && <MchAncRecords request={r} />}
+
+                {r.maternity && (
+                  <div className="rch-record-block" style={{ marginTop: 16 }}>
+                    <div className="psych-section-heading">
+                      <span><Baby size={18} /></span>
+                      <div>
+                        <h3>Maternity service</h3>
+                        <p>Delivery, newborn and postnatal information.</p>
+                      </div>
+                    </div>
+                    <div className="rch-detail-grid">
+                      <div className="rch-detail"><small>Status</small><strong>{String(r.maternity.status || "-").replace("_", " ")}</strong></div>
+                      <div className="rch-detail"><small>Delivery date</small><strong>{rchDay(r.maternity.delivery_date) || "-"}</strong></div>
+                      <div className="rch-detail"><small>Delivery place</small><strong>{r.maternity.delivery_place || "-"}</strong></div>
+                      <div className="rch-detail"><small>Delivery mode</small><strong>{r.maternity.delivery_mode ? String(r.maternity.delivery_mode).replace("_", " ") : "-"}</strong></div>
+                      <div className="rch-detail"><small>Outcome</small><strong>{r.maternity.pregnancy_outcome ? String(r.maternity.pregnancy_outcome).replace("_", " ") : "-"}</strong></div>
+                      <div className="rch-detail"><small>Mother condition</small><strong>{r.maternity.mother_condition || "-"}</strong></div>
+                      <div className="rch-detail"><small>Newborn sex</small><strong>{r.maternity.newborn_sex || "-"}</strong></div>
+                      <div className="rch-detail"><small>Birth weight (kg)</small><strong>{r.maternity.birth_weight_kg ?? "-"}</strong></div>
+                      <div className="rch-detail"><small>Newborn condition</small><strong>{r.maternity.newborn_condition || "-"}</strong></div>
+                      <div className="rch-detail"><small>PNC visit date</small><strong>{rchDay(r.maternity.pnc_visit_date) || "-"}</strong></div>
+                      <div className="rch-detail"><small>Next PNC date</small><strong>{rchDay(r.maternity.next_pnc_date) || "-"}</strong></div>
+                      <div className="rch-detail"><small>Provider</small><strong>{r.maternity.provider_name || "-"}</strong></div>
+                    </div>
+                  </div>
+                )}
               </>
             )}
           </Card>
