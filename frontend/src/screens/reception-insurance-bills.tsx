@@ -601,12 +601,12 @@ export function ReceptionInsuranceBillDetailScreen() {
           <p>{claim?.claim_no || `CLM-${account.id}`} · {fullName(patient)} · {ins.provider || t("receptionInsuranceBills.insurerNotSet")}</p>
         </div>
         <div className="admin-header-actions" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <Link className="treat-back-btn" to={base.prefix}><ArrowLeft size={16} /> {t("receptionInsuranceBills.backToClaims")}</Link>
           <Link className="admin-outline-button" to={base.visitBill(Number(account.id ?? accountId))}>{t("receptionInsuranceBills.openVisitBill")}</Link>
           {dischargePath && <Link className="admin-outline-button" to={dischargePath}>{t("receptionInsuranceBills.dischargeSummary")}</Link>}
           <button className="admin-outline-button" type="button" onClick={() => void onDownloadPdf()} disabled={pdfBusy}>{pdfBusy ? t("receptionInsuranceBills.preparing") : t("receptionInsuranceBills.downloadPdf")}</button>
           <button className="admin-outline-button" type="button" onClick={() => void onDownloadCsv()} disabled={csvBusy}>{csvBusy ? t("receptionInsuranceBills.preparing") : t("receptionInsuranceBills.downloadCsv")}</button>
           <button className="admin-primary-button" type="button" onClick={() => void onPrint()}><Printer size={14} /> {t("receptionInsuranceBills.printBill")}</button>
-          <Link className="treat-back-btn" to={base.prefix} style={{ border: "none", boxShadow: "none" }}><ArrowLeft size={16} /> {t("receptionInsuranceBills.backToClaims")}</Link>
         </div>
       </div>
 
