@@ -6,6 +6,7 @@
  * letter) upload as multipart to /api/patients/insurance.
  */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   deleteInsuranceProfile,
   INSURANCE_PROVIDERS,
@@ -78,6 +79,9 @@ export function PatientInsuranceSettings({
   patientId?: number;
 }) {
   const { notify } = useToast();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [rows, setRows] = useState<PatientInsuranceProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -113,6 +117,15 @@ export function PatientInsuranceSettings({
       setForm((current) => current ?? { ...EMPTY_FORM, is_default: rows.length === 0 });
     }
   }, [autoAdd, autoOpened, loading, rows.length]);
+
+  useEffect(() => {
+    const picked = searchParams.get("provider");
+    if (!picked) return;
+    setForm((prev) => ({ ...(prev ?? { ...EMPTY_FORM, is_default: rows.length === 0 }), provider: picked }));
+    const next = new URLSearchParams(searchParams);
+    next.delete("provider");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams, rows.length]);
 
   function startEdit(p: PatientInsuranceProfile) {
     setForm({
@@ -237,21 +250,46 @@ export function PatientInsuranceSettings({
           <div className="form__row">
             <div className="field">
               <label className="field__label" htmlFor="ins-provider">Insurer / provider *</label>
-              <input
-                id="ins-provider"
-                className="field__input"
-                type="text"
-                list="insurance-provider-options"
-                value={form.provider}
-                onChange={(e) => setForm({ ...form, provider: e.target.value })}
-                placeholder="e.g. NHIF, AAR, Jubilee"
-                required
-              />
-              <datalist id="insurance-provider-options">
-                {INSURANCE_PROVIDERS.map((provider) => (
-                  <option key={provider} value={provider} />
-                ))}
-              </datalist>
+              {location.pathname.startsWith("/insurance") ? (
+                <>
+                  <button
+                    id="ins-provider"
+                    type="button"
+                    className="field__input"
+                    style={{ textAlign: "left", cursor: "pointer", background: "#fff" }}
+                    onClick={() => {
+                      const returnTo = `${location.pathname}${location.search}`;
+                      const params = new URLSearchParams();
+                      params.set("returnTo", returnTo);
+                      if (form.provider) params.set("current", form.provider);
+                      navigate(`/provider/?${params.toString()}`);
+                    }}
+                  >
+                    <span style={{ color: form.provider ? "#0f172a" : "#64748b" }}>
+                      {form.provider || "Select insurer / provider"}
+                    </span>
+                  </button>
+                  <input type="hidden" value={form.provider} readOnly />
+                </>
+              ) : (
+                <>
+                  <input
+                    id="ins-provider"
+                    className="field__input"
+                    type="text"
+                    list="insurance-provider-options"
+                    value={form.provider}
+                    onChange={(e) => setForm({ ...form, provider: e.target.value })}
+                    placeholder="e.g. NHIF, AAR, Jubilee"
+                    required
+                  />
+                  <datalist id="insurance-provider-options">
+                    {INSURANCE_PROVIDERS.map((provider) => (
+                      <option key={provider} value={provider} />
+                    ))}
+                  </datalist>
+                </>
+              )}
             </div>
             <div className="field">
               <label className="field__label" htmlFor="ins-scheme">Scheme / plan</label>
