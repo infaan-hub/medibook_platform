@@ -269,17 +269,35 @@ export function bottomNavItemsFor(user: User | null): NavItem[] {
   if ((user?.role as string) === "nurse") {
     return [
       { to: "/nurse/dashboard", label: "Dashboard", labelKey: "nav.nurseDashboard", icon: <Stethoscope size={20} /> },
+      { to: "/nurse/tasks", label: "Tasks", labelKey: "nav.nurseTasks", icon: <ClipboardList size={20} /> },
       { to: "/nurse/triage", label: "Triage", labelKey: "nav.nurseTriage", icon: <Activity size={20} /> },
       { to: "/nurse/ipd", label: "IPD", labelKey: "nav.ipd", icon: <BedDouble size={20} /> },
-      { to: "/nurse/tasks", label: "Tasks", labelKey: "nav.nurseTasks", icon: <ClipboardList size={20} /> },
-      { to: "/nurse/procedure", label: "Procedure", labelKey: "nav.nurseProcedure", icon: <Activity size={20} /> },
+      { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserIcon size={20} /> },
+    ];
+  }
+  if (user?.role === "pharmacist") {
+    return [
+      { to: "/pharmacy/dashboard", label: "Dashboard", labelKey: "nav.pharmacyDashboard", icon: <LayoutDashboard size={20} /> },
+      { to: "/pharmacy/prescriptions", label: "Prescriptions", labelKey: "nav.pharmacyPrescriptions", icon: <Stethoscope size={20} /> },
+      { to: "/pharmacy/catalogue", label: "Medicine", icon: <Pill size={20} /> },
+      { to: "/pharmacy/billing", label: "Billing", labelKey: "nav.pharmacyBilling", icon: <Calendar size={20} /> },
+      { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserIcon size={20} /> },
+    ];
+  }
+  if (user?.role === "lab_technician") {
+    return [
+      { to: "/lab/dashboard", label: "Dashboard", labelKey: "nav.labDashboard", icon: <FileText size={20} /> },
+      { to: "/lab/orders", label: "Orders", labelKey: "nav.labOrders", icon: <ClipboardList size={20} /> },
+      { to: "/lab/results", label: "Results", labelKey: "nav.labResults", icon: <Activity size={20} /> },
+      { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
+      { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserIcon size={20} /> },
     ];
   }
   if (user?.role === "doctor") {
     return [
       { to: "/doctor/dashboard", label: "Dashboard", labelKey: "nav.dashboard", icon: <LayoutDashboard size={20} /> },
-      { to: "/doctor/personal", label: "My card", labelKey: "nav.myCard", icon: <UserIcon size={20} /> },
       { to: "/doctor/appointments", label: "Appointments", labelKey: "nav.appointments", icon: <Calendar size={20} /> },
+      { to: "/doctor/work/visits", label: "Clinical visits", icon: <ClipboardList size={20} /> },
       { to: "/doctor/emergency", label: "Emergency", labelKey: "nav.emergency", icon: <Siren size={20} /> },
       { to: "/doctor/profile", label: "Profile", labelKey: "nav.profile", icon: <UserIcon size={20} /> },
     ];

@@ -182,7 +182,13 @@ describe("Emergency navigation entries", () => {
 
   it("shows Emergency in the doctor sidebar and bottom bar", () => {
     expect(navItemsFor(user("doctor")).some((i) => i.to === "/doctor/emergency" && i.label === "Emergency")).toBe(true);
-    expect(bottomNavItemsFor(user("doctor")).some((i) => i.to === "/doctor/emergency")).toBe(true);
+    expect(bottomNavItemsFor(user("doctor")).map((item) => item.to)).toEqual([
+      "/doctor/dashboard",
+      "/doctor/appointments",
+      "/doctor/work/visits",
+      "/doctor/emergency",
+      "/doctor/profile",
+    ]);
   });
 
   it("shows reception-specific destinations in the bottom bar", () => {
@@ -191,6 +197,30 @@ describe("Emergency navigation entries", () => {
       "/reception/queue",
       "/reception/billing/visits",
       "/reception/ipd",
+      "/profile",
+    ]);
+  });
+
+  it("shows the requested destinations for nurse, pharmacist, and lab technician", () => {
+    expect(bottomNavItemsFor(user("nurse")).map((item) => item.to)).toEqual([
+      "/nurse/dashboard",
+      "/nurse/tasks",
+      "/nurse/triage",
+      "/nurse/ipd",
+      "/profile",
+    ]);
+    expect(bottomNavItemsFor(user("pharmacist")).map((item) => item.to)).toEqual([
+      "/pharmacy/dashboard",
+      "/pharmacy/prescriptions",
+      "/pharmacy/catalogue",
+      "/pharmacy/billing",
+      "/profile",
+    ]);
+    expect(bottomNavItemsFor(user("lab_technician")).map((item) => item.to)).toEqual([
+      "/lab/dashboard",
+      "/lab/orders",
+      "/lab/results",
+      "/notifications",
       "/profile",
     ]);
   });
