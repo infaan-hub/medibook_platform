@@ -66,8 +66,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border: 0;
   background: transparent;
   cursor: pointer;
@@ -171,8 +171,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -860,7 +860,7 @@ body:not(:has(.shell__nav--bottom)) .prompt-stack {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: 40px;
   padding: 0 12px;
   border: 0;
   border-radius: 999px;
@@ -1202,5 +1202,30 @@ body:not(:has(.shell__nav--bottom)) .prompt-stack {
   .shell__nav--side:not(.shell__nav--side--open) .language-menu__panel {
     left: calc(100% + 8px);
     bottom: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .shell__hamburger {
+    width: 44px;
+    height: 44px;
+  }
+
+  .shell__nav--side .sidebar__close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .shell__nav--side .sidebar__signout,
+  .shell__nav--side .sidebar__install,
+  .language-menu__trigger,
+  .language-menu__option,
+  .install-btn,
+  .install-barge {
+    min-height: 44px;
+  }
+
+  .install-btn--header {
+    min-width: 44px;
   }
 }

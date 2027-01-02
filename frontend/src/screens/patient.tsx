@@ -286,8 +286,8 @@ function MedicalEditForm({
           <textarea id="med-history" className="field__input" rows={4} placeholder="Conditions, surgeries, medication - anything a doctor should know." value={form.medical_history} onChange={(e) => update("medical_history", e.target.value)} />
         </div>
         <div className="med-edit-actions">
-          <Button onClick={onSave} loading={saving}><Save size={14} /> Save</Button>
           <Button variant="secondary" onClick={onCancel}><X size={14} /> Cancel</Button>
+          <Button onClick={onSave} loading={saving}><Save size={14} /> Save</Button>
         </div>
       </div>
     </div>

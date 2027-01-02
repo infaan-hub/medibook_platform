@@ -53,6 +53,7 @@ export class ErrorBoundary extends Component<Props, ErrorBoundaryState> {
             }}
             style={{
               marginTop: 16,
+              minHeight: 44,
               padding: "8px 16px",
               background: "#09A99E",
               color: "#fff",
