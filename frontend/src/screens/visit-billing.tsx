@@ -220,7 +220,7 @@ function VisitBillingContent({ id, basePath }: { id?: string; basePath?: string 
       <div className="admin-page-header">
         <div>
           <p className="admin-eyebrow">{t("visitBilling.eyebrowBilling")}</p>
-          <h1>{t("visitBilling.billHeading", { kind: data.kind, id: data.id })}</h1>
+          <h1>{data.kind} bill #{data.id}</h1>
           <p>{[data.patient?.first_name, data.patient?.last_name].filter(Boolean).join(" ") || data.patient?.username} · {data.admission_id ? t("visitBilling.admissionNo", { id: data.admission_id }) : t("visitBilling.appointmentNo", { id: data.appointment_id })} · {data.status}</p>
         </div>
         <div className="admin-header-actions">
