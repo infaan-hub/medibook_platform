@@ -20,6 +20,7 @@ import * as doctorsRepo from "@/repositories/doctors.repo";
 
 const ACTIVE_STATUSES = ["pending", "accepted"];
 const STAFF_ROLES = ["doctor", "coordinator", "admin"];
+const READ_ROLES = ["doctor", "coordinator", "admin", "reception"];
 
 /**
  * RCH transactions run several statements (advisory lock, reads, record and
@@ -40,6 +41,10 @@ export function isRchStaff(actor: AuthUser): boolean {
 
 function assertStaff(actor: AuthUser): void {
   if (!isRchStaff(actor)) throw forbidden("Only doctors, coordinators and administrators can manage RCH records.");
+}
+
+function assertRchRead(actor: AuthUser): void {
+  if (!READ_ROLES.includes(actor.role) && actor.role !== "patient") throw forbidden("You do not have access to RCH records.");
 }
 
 function includeFull() {
@@ -531,9 +536,12 @@ export async function listRchRequests(
 ) {
   const where: any = {};
   if (actor.role === "patient") where.patient_id = actor.id;
-  else assertStaff(actor);
+  else {
+    assertRchRead(actor);
+    if (!isRchStaff(actor) && actor.role !== "reception") throw forbidden();
+  }
   if (filters?.status) where.status = filters.status;
-  if (filters?.patient_id && (actor.role === "coordinator" || actor.role === "admin")) {
+  if (filters?.patient_id && (actor.role === "coordinator" || actor.role === "admin" || actor.role === "reception")) {
     where.patient_id = filters.patient_id;
   }
   const rows = await prisma.rchRequest.findMany({
@@ -550,7 +558,7 @@ export async function getRchRequest(actor: AuthUser, id: number) {
   const req = await prisma.rchRequest.findUnique({ where: { id }, include: includeFull() });
   if (!req) throw notFound("RCH record not found.");
   if (actor.role === "patient" && req.patient_id !== actor.id) throw forbidden();
-  if (actor.role !== "patient") assertStaff(actor);
+  if (actor.role !== "patient") assertRchRead(actor);
   return serializeRequest(req, actor);
 }
 

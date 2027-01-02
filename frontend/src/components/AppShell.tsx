@@ -155,6 +155,8 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/reception/pharmacy-billing/medicine", label: "Medicine bills", icon: <Pill size={20} /> },
       { to: "/reception/pharmacy-billing/procedures", label: "Procedure bills", icon: <Activity size={20} /> },
       { to: "/reception/insurance-bills", label: "Insurance bills / claims", icon: <Shield size={20} /> },
+      { to: "/reception/maternity", label: "Maternity", icon: <Baby size={20} /> },
+      { to: "/reception/maternity", label: "Maternity", icon: <Baby size={20} /> },
       { to: "/reception/ipd", label: "IPD", labelKey: "nav.receptionIpd", icon: <BedDouble size={20} /> },
       { to: "/notifications", label: "Notifications", labelKey: "nav.notifications", icon: <Bell size={20} /> },
     ];

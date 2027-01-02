@@ -106,6 +106,7 @@ export function RchClinicListScreen({
   });
 
   if (user?.role === "patient") return <Navigate to="/mch-clinic" replace />;
+  if (user?.role === "reception") { /* read-only view allowed */ }
   if (loading) {
     return (
       <div className="page admin-form-page">
@@ -377,8 +378,8 @@ export function RchClinicRecordDetailsScreen({
           <p>{rchPatientName(request)}</p>
         </div>
         <div className="doctor-header-actions">
-          <Link to={recordBaseOf(basePath, request.id, directRecord)} className="doctor-outline-button">
-            <ArrowLeft size={16} /> {t("rch.backToRecord")}
+          <Link to={user?.role === "reception" ? basePath : recordBaseOf(basePath, request.id, directRecord)} className="doctor-outline-button">
+            <ArrowLeft size={16} /> {user?.role === "reception" ? "Back to Maternity" : t("rch.backToRecord")}
           </Link>
         </div>
       </div>
@@ -810,7 +811,9 @@ export function RchClinicMaternityScreen({
 
   const maternity = request.maternity;
   const locked = maternity?.status === "completed";
-  const canManage = request.status === "accepted" || request.status === "completed";
+  const isStaff = ["doctor","coordinator","admin"].includes(user?.role || "");
+  const canManage = isStaff && (request.status === "accepted" || request.status === "completed");
+  const readOnly = !isStaff || locked;
 
   function set<K extends keyof MaternityForm>(key: K, value: string) {
     setForm((c) => ({ ...c, [key]: value }));
@@ -909,19 +912,19 @@ export function RchClinicMaternityScreen({
             <MatSection title="Admission & delivery" subtitle="Delivery details, provider, and mother's condition.">
               <div className="rch-form-grid">
                 <MatField label="Status">
-                  <select className="admin-form-input" value={form.status} disabled={locked} onChange={(e) => set("status", e.target.value)}>
+                  <select className="admin-form-input" value={form.status} disabled={readOnly} onChange={(e) => set("status", e.target.value)}>
                     <option value="admitted">Admitted</option>
                     <option value="delivered">Delivered</option>
                     <option value="discharged">Discharged</option>
                     <option value="completed">Completed</option>
                   </select>
                 </MatField>
-                <MatField label="Admission date"><input className="admin-form-input" type="date" value={form.admitted_at} disabled={locked} onChange={(e)=>set("admitted_at",e.target.value)} /></MatField>
-                <MatField label="Delivery date"><input className="admin-form-input" type="date" value={form.delivery_date} disabled={locked} onChange={(e)=>set("delivery_date",e.target.value)} /></MatField>
-                <MatField label="Delivery time"><input className="admin-form-input" type="time" value={form.delivery_time} disabled={locked} onChange={(e)=>set("delivery_time",e.target.value)} /></MatField>
-                <MatField label="Delivery place"><input className="admin-form-input" value={form.delivery_place} disabled={locked} onChange={(e)=>set("delivery_place",e.target.value)} placeholder="Facility / ward" /></MatField>
+                <MatField label="Admission date"><input className="admin-form-input" type="date" value={form.admitted_at} disabled={readOnly} onChange={(e)=>set("admitted_at",e.target.value)} /></MatField>
+                <MatField label="Delivery date"><input className="admin-form-input" type="date" value={form.delivery_date} disabled={readOnly} onChange={(e)=>set("delivery_date",e.target.value)} /></MatField>
+                <MatField label="Delivery time"><input className="admin-form-input" type="time" value={form.delivery_time} disabled={readOnly} onChange={(e)=>set("delivery_time",e.target.value)} /></MatField>
+                <MatField label="Delivery place"><input className="admin-form-input" value={form.delivery_place} disabled={readOnly} onChange={(e)=>set("delivery_place",e.target.value)} placeholder="Facility / ward" /></MatField>
                 <MatField label="Delivery mode">
-                  <select className="admin-form-input" value={form.delivery_mode} disabled={locked} onChange={(e)=>set("delivery_mode",e.target.value)}>
+                  <select className="admin-form-input" value={form.delivery_mode} disabled={readOnly} onChange={(e)=>set("delivery_mode",e.target.value)}>
                     <option value="">Select</option>
                     <option value="svd">Spontaneous vaginal delivery (SVD)</option>
                     <option value="assisted">Assisted delivery</option>
@@ -930,7 +933,7 @@ export function RchClinicMaternityScreen({
                   </select>
                 </MatField>
                 <MatField label="Pregnancy outcome">
-                  <select className="admin-form-input" value={form.pregnancy_outcome} disabled={locked} onChange={(e)=>set("pregnancy_outcome",e.target.value)}>
+                  <select className="admin-form-input" value={form.pregnancy_outcome} disabled={readOnly} onChange={(e)=>set("pregnancy_outcome",e.target.value)}>
                     <option value="">Select</option>
                     <option value="live_birth">Live birth</option>
                     <option value="stillbirth">Stillbirth</option>
@@ -938,42 +941,42 @@ export function RchClinicMaternityScreen({
                     <option value="other">Other</option>
                   </select>
                 </MatField>
-                <MatField label="Blood loss (ml)"><input className="admin-form-input" type="number" min="0" value={form.blood_loss_ml} disabled={locked} onChange={(e)=>set("blood_loss_ml",e.target.value)} placeholder="e.g. 300" /></MatField>
-                <MatField label="Provider name"><input className="admin-form-input" value={form.provider_name} disabled={locked} onChange={(e)=>set("provider_name",e.target.value)} placeholder="Doctor / midwife name" /></MatField>
-                <MatField label="Provider role"><input className="admin-form-input" value={form.provider_role} disabled={locked} onChange={(e)=>set("provider_role",e.target.value)} placeholder="e.g. Doctor, Midwife" /></MatField>
-                <MatField label="Mother condition"><input className="admin-form-input" value={form.mother_condition} disabled={locked} onChange={(e)=>set("mother_condition",e.target.value)} placeholder="Stable / needs follow-up" /></MatField>
-                <MatField label="Discharge date"><input className="admin-form-input" type="date" value={form.discharge_date} disabled={locked} onChange={(e)=>set("discharge_date",e.target.value)} /></MatField>
-                <MatField label="Discharge time"><input className="admin-form-input" type="time" value={form.discharge_time} disabled={locked} onChange={(e)=>set("discharge_time",e.target.value)} /></MatField>
-                <MatField label="Complications / notes" wide><textarea className="admin-form-input" rows={3} value={form.complications} disabled={locked} onChange={(e)=>set("complications",e.target.value)} placeholder="Complications, interventions, important notes" /></MatField>
+                <MatField label="Blood loss (ml)"><input className="admin-form-input" type="number" min="0" value={form.blood_loss_ml} disabled={readOnly} onChange={(e)=>set("blood_loss_ml",e.target.value)} placeholder="e.g. 300" /></MatField>
+                <MatField label="Provider name"><input className="admin-form-input" value={form.provider_name} disabled={readOnly} onChange={(e)=>set("provider_name",e.target.value)} placeholder="Doctor / midwife name" /></MatField>
+                <MatField label="Provider role"><input className="admin-form-input" value={form.provider_role} disabled={readOnly} onChange={(e)=>set("provider_role",e.target.value)} placeholder="e.g. Doctor, Midwife" /></MatField>
+                <MatField label="Mother condition"><input className="admin-form-input" value={form.mother_condition} disabled={readOnly} onChange={(e)=>set("mother_condition",e.target.value)} placeholder="Stable / needs follow-up" /></MatField>
+                <MatField label="Discharge date"><input className="admin-form-input" type="date" value={form.discharge_date} disabled={readOnly} onChange={(e)=>set("discharge_date",e.target.value)} /></MatField>
+                <MatField label="Discharge time"><input className="admin-form-input" type="time" value={form.discharge_time} disabled={readOnly} onChange={(e)=>set("discharge_time",e.target.value)} /></MatField>
+                <MatField label="Complications / notes" wide><textarea className="admin-form-input" rows={3} value={form.complications} disabled={readOnly} onChange={(e)=>set("complications",e.target.value)} placeholder="Complications, interventions, important notes" /></MatField>
               </div>
             </MatSection>
 
             <MatSection title="Newborn" subtitle="Baby details recorded at delivery.">
               <div className="rch-form-grid">
                 <MatField label="Newborn sex">
-                  <select className="admin-form-input" value={form.newborn_sex} disabled={locked} onChange={(e)=>set("newborn_sex",e.target.value)}>
+                  <select className="admin-form-input" value={form.newborn_sex} disabled={readOnly} onChange={(e)=>set("newborn_sex",e.target.value)}>
                     <option value="">Select</option>
                     <option value="male">Male</option>
                     <option value="female">Female</option>
                     <option value="other">Other</option>
                   </select>
                 </MatField>
-                <MatField label="Birth weight (kg)"><input className="admin-form-input" type="number" step="0.01" min="0" value={form.birth_weight_kg} disabled={locked} onChange={(e)=>set("birth_weight_kg",e.target.value)} placeholder="e.g. 3.2" /></MatField>
-                <MatField label="Apgar score (1 min)"><input className="admin-form-input" type="number" min="0" max="10" value={form.apgar_score_1min} disabled={locked} onChange={(e)=>set("apgar_score_1min",e.target.value)} /></MatField>
-                <MatField label="Apgar score (5 min)"><input className="admin-form-input" type="number" min="0" max="10" value={form.apgar_score_5min} disabled={locked} onChange={(e)=>set("apgar_score_5min",e.target.value)} /></MatField>
-                <MatField label="Newborn condition"><input className="admin-form-input" value={form.newborn_condition} disabled={locked} onChange={(e)=>set("newborn_condition",e.target.value)} placeholder="Stable / needs observation" /></MatField>
-                <MatField label="Newborn notes" wide><textarea className="admin-form-input" rows={2} value={form.newborn_notes} disabled={locked} onChange={(e)=>set("newborn_notes",e.target.value)} placeholder="Resuscitation, referral, special care notes" /></MatField>
+                <MatField label="Birth weight (kg)"><input className="admin-form-input" type="number" step="0.01" min="0" value={form.birth_weight_kg} disabled={readOnly} onChange={(e)=>set("birth_weight_kg",e.target.value)} placeholder="e.g. 3.2" /></MatField>
+                <MatField label="Apgar score (1 min)"><input className="admin-form-input" type="number" min="0" max="10" value={form.apgar_score_1min} disabled={readOnly} onChange={(e)=>set("apgar_score_1min",e.target.value)} /></MatField>
+                <MatField label="Apgar score (5 min)"><input className="admin-form-input" type="number" min="0" max="10" value={form.apgar_score_5min} disabled={readOnly} onChange={(e)=>set("apgar_score_5min",e.target.value)} /></MatField>
+                <MatField label="Newborn condition"><input className="admin-form-input" value={form.newborn_condition} disabled={readOnly} onChange={(e)=>set("newborn_condition",e.target.value)} placeholder="Stable / needs observation" /></MatField>
+                <MatField label="Newborn notes" wide><textarea className="admin-form-input" rows={2} value={form.newborn_notes} disabled={readOnly} onChange={(e)=>set("newborn_notes",e.target.value)} placeholder="Resuscitation, referral, special care notes" /></MatField>
               </div>
             </MatSection>
 
             <MatSection title="Postnatal (PNC)" subtitle="Postnatal follow-up for mother and baby.">
               <div className="rch-form-grid">
-                <MatField label="PNC visit date"><input className="admin-form-input" type="date" value={form.pnc_visit_date} disabled={locked} onChange={(e)=>set("pnc_visit_date",e.target.value)} /></MatField>
-                <MatField label="Next PNC date"><input className="admin-form-input" type="date" value={form.next_pnc_date} disabled={locked} onChange={(e)=>set("next_pnc_date",e.target.value)} /></MatField>
-                <MatField label="Mother condition (PNC)"><input className="admin-form-input" value={form.pnc_mother_condition} disabled={locked} onChange={(e)=>set("pnc_mother_condition",e.target.value)} /></MatField>
-                <MatField label="Baby condition (PNC)"><input className="admin-form-input" value={form.pnc_baby_condition} disabled={locked} onChange={(e)=>set("pnc_baby_condition",e.target.value)} /></MatField>
-                <MatField label="Family planning counseling" wide><input className="admin-form-input" value={form.family_planning_counseling} disabled={locked} onChange={(e)=>set("family_planning_counseling",e.target.value)} placeholder="Counseling given / method discussed" /></MatField>
-                <MatField label="Additional notes" wide><textarea className="admin-form-input" rows={3} value={form.notes} disabled={locked} onChange={(e)=>set("notes",e.target.value)} placeholder="General maternity notes" /></MatField>
+                <MatField label="PNC visit date"><input className="admin-form-input" type="date" value={form.pnc_visit_date} disabled={readOnly} onChange={(e)=>set("pnc_visit_date",e.target.value)} /></MatField>
+                <MatField label="Next PNC date"><input className="admin-form-input" type="date" value={form.next_pnc_date} disabled={readOnly} onChange={(e)=>set("next_pnc_date",e.target.value)} /></MatField>
+                <MatField label="Mother condition (PNC)"><input className="admin-form-input" value={form.pnc_mother_condition} disabled={readOnly} onChange={(e)=>set("pnc_mother_condition",e.target.value)} /></MatField>
+                <MatField label="Baby condition (PNC)"><input className="admin-form-input" value={form.pnc_baby_condition} disabled={readOnly} onChange={(e)=>set("pnc_baby_condition",e.target.value)} /></MatField>
+                <MatField label="Family planning counseling" wide><input className="admin-form-input" value={form.family_planning_counseling} disabled={readOnly} onChange={(e)=>set("family_planning_counseling",e.target.value)} placeholder="Counseling given / method discussed" /></MatField>
+                <MatField label="Additional notes" wide><textarea className="admin-form-input" rows={3} value={form.notes} disabled={readOnly} onChange={(e)=>set("notes",e.target.value)} placeholder="General maternity notes" /></MatField>
               </div>
             </MatSection>
 
@@ -986,6 +989,11 @@ export function RchClinicMaternityScreen({
             {locked && (
               <div style={{ marginTop: 20, padding: "14px 16px", borderRadius: 12, background: "#ecfdf5", color: "#166534", fontWeight: 600 }}>
                 This maternity service is completed and locked.
+              </div>
+            )}
+            {!locked && !isStaff && (
+              <div style={{ marginTop: 20, padding: "14px 16px", borderRadius: 12, background: "#f8fafc", color: "#475569", fontWeight: 600 }}>
+                Read-only view.
               </div>
             )}
           </Card>

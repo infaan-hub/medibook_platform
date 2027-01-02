@@ -194,6 +194,7 @@ const RchClinicSectionScreen = lazyWithRetry(() => import("./screens/rch-clinic"
 const RchClinicAncScreen = lazyWithRetry(() => import("./screens/rch-clinic").then((m) => ({ default: m.RchClinicAncScreen })));
 const RchClinicCardScreen = lazyWithRetry(() => import("./screens/rch-clinic").then((m) => ({ default: m.RchClinicCardScreen })));
 const RchClinicMaternityScreen = lazyWithRetry(() => import("./screens/rch-clinic").then((m) => ({ default: m.RchClinicMaternityScreen })));
+const ReceptionMaternityScreen = lazyWithRetry(() => import("./screens/reception-maternity").then((m) => ({ default: m.ReceptionMaternityScreen })));
 const RchRegisterScreen = lazyWithRetry(() => import("./screens/rch-register").then((m) => ({ default: m.RchRegisterScreen })));
 const PhysiotherapyListScreen = lazyWithRetry(() => import("./screens/physiotherapy").then((m) => ({ default: m.PhysiotherapyListScreen })));
 const PhysiotherapyDetailScreen = lazyWithRetry(() => import("./screens/physiotherapy").then((m) => ({ default: m.PhysiotherapyDetailScreen })));
@@ -491,6 +492,8 @@ export default function App() {
                 <Route path="/reception/insurance-bills/new" element={<RequireRole role="reception"><ReceptionInsuranceScreen mode="new" /></RequireRole>} />
                 <Route path="/reception/insurance-bills/patient/:patientId" element={<RequireRole role="reception"><ReceptionInsuranceScreen mode="patient" /></RequireRole>} />
                 <Route path="/reception/insurance-bills/:id" element={<RequireRole role="reception"><ReceptionInsuranceBillDetailScreen /></RequireRole>} />
+                <Route path="/reception/maternity" element={<RequireRole role="reception"><ReceptionMaternityScreen /></RequireRole>} />
+                <Route path="/reception/maternity/:id" element={<RequireRole role="reception"><RchClinicMaternityScreen basePath="/reception/maternity" directRecord /></RequireRole>} />
                 <Route path="/reception/discharge/:id" element={<RequireRole role="reception"><ReceptionDischargeSummaryScreen /></RequireRole>} />
             <Route path="/reception/ipd/billing" element={<RequireRole role="reception"><CoordinatorIpdbillingListScreen basePath="/reception/ipd/billing" eyebrow="Reception" visitBillingBase="/reception/billing/visits" /></RequireRole>} />
             <Route path="/reception/ipd/billing/:id" element={<RequireRole role="reception"><CoordinatorIpdbillingDetailScreen basePath="/reception/ipd/billing" eyebrow="Reception" visitBillingBase="/reception/billing/visits" /></RequireRole>} />
