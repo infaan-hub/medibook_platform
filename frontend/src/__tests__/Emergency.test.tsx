@@ -185,6 +185,16 @@ describe("Emergency navigation entries", () => {
     expect(bottomNavItemsFor(user("doctor")).some((i) => i.to === "/doctor/emergency")).toBe(true);
   });
 
+  it("shows reception-specific destinations in the bottom bar", () => {
+    expect(bottomNavItemsFor(user("reception")).map((item) => item.to)).toEqual([
+      "/reception/dashboard",
+      "/reception/queue",
+      "/reception/billing/visits",
+      "/reception/ipd",
+      "/profile",
+    ]);
+  });
+
   it("never shows Emergency to admins and keeps bottom navs at 5 items", () => {
     expect(navItemsFor(user("admin", true)).some((i) => i.label === "Emergency")).toBe(false);
     expect(bottomNavItemsFor(user("admin", true)).some((i) => i.label === "Emergency")).toBe(false);

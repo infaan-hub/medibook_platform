@@ -257,6 +257,15 @@ export function bottomNavItemsFor(user: User | null): NavItem[] {
       { to: "/coordinator/patient", label: "Patients", labelKey: "nav.patients", icon: <UsersIcon size={20} /> },
     ];
   }
+  if ((user?.role as string) === "reception") {
+    return [
+      { to: "/reception/dashboard", label: "Dashboard", labelKey: "nav.receptionDashboard", icon: <LayoutDashboard size={20} /> },
+      { to: "/reception/queue", label: "Queue", labelKey: "nav.receptionQueue", icon: <Clock size={20} /> },
+      { to: "/reception/billing/visits", label: "Visit billing", labelKey: "nav.visitBilling", icon: <ClipboardList size={20} /> },
+      { to: "/reception/ipd", label: "IPD", labelKey: "nav.receptionIpd", icon: <BedDouble size={20} /> },
+      { to: "/profile", label: "Profile", labelKey: "nav.profile", icon: <UserIcon size={20} /> },
+    ];
+  }
   if ((user?.role as string) === "nurse") {
     return [
       { to: "/nurse/dashboard", label: "Dashboard", labelKey: "nav.nurseDashboard", icon: <Stethoscope size={20} /> },
