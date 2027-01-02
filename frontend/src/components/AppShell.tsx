@@ -144,7 +144,7 @@ export function navItemsFor(user: User | null): NavItem[] {
       { to: "/reception/walk-in", label: "Walk-in", labelKey: "nav.receptionWalkIn", icon: <Stethoscope size={20} /> },
       { to: "/reception/queue", label: "Queue", labelKey: "nav.receptionQueue", icon: <Clock size={20} /> },
       { to: "/reception/check-in", label: "Appointment check-in", icon: <Calendar size={20} /> },
-      { to: "/billing/visits", label: "Visit billing", icon: <ClipboardList size={20} /> },
+      { to: "/reception/billing/visits", label: "Visit billing", icon: <ClipboardList size={20} /> },
       { to: "/reception/pharmacy-billing/medicine", label: "Medicine bills", icon: <ClipboardList size={20} /> },
       { to: "/reception/pharmacy-billing/procedures", label: "Procedure bills", icon: <Activity size={20} /> },
       { to: "/reception/bill-history", label: "Patient bill history", icon: <ClipboardList size={20} /> },

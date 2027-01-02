@@ -144,6 +144,24 @@ export async function addVisitCharge(tx: Tx, context: Context, input: {
   const existing = await tx.visitCharge.findUnique({ where: { source_key: input.source } });
   if (existing) {
     if (existing.account_id !== account.id) throw conflict("Charge belongs to another visit.");
+    // Source keys make charge writes idempotent. A retry may refresh its
+    // details while the charge is still unpaid; never rewrite a charge that
+    // already has a receipt allocation.
+    const allocated = await tx.visitPaymentAllocation.findFirst({ where: { charge_id: existing.id }, select: { payment_id: true } });
+    if (!allocated && current?.status === "open") {
+      const tariff = input.tariff ? await tx.visitTariff.findUnique({ where: { code: input.tariff } }) : null;
+      const price = input.price ?? (tariff?.active ? tariff.unit_price : existing.unit_price);
+      const nextPrice = price == null ? null : money(price);
+      const next = {
+        category: input.category,
+        label: input.label.slice(0, 200),
+        quantity: input.quantity ?? 1,
+        unit_price: nextPrice,
+      };
+      if (existing.category !== next.category || existing.label !== next.label || existing.quantity !== next.quantity || existing.unit_price !== next.unit_price) {
+        return tx.visitCharge.update({ where: { id: existing.id }, data: next });
+      }
+    }
     return existing;
   }
   if (current?.status !== "open") throw conflict("This visit bill is closed.");
