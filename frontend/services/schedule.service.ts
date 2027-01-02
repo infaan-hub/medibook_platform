@@ -13,11 +13,12 @@
  *   • times are compared as zero-padded strings (identical to HH:MM:SS order)
  */
 import { ValidationError, notFound } from "@/lib/errors";
-import { broadcastAvailabilityUpdated } from "@/lib/notify";
+import { broadcastAvailabilityUpdated, notify } from "@/lib/notify";
 import { secondsToTime, timeToSeconds, normalizeTime, isoWeekday, daysInMonth } from "@/lib/dates";
 import * as doctors from "@/repositories/doctors.repo";
 import { bookedSlotKeysForDate, bookedSlotKeysForMonth } from "@/repositories/appointments.repo";
 import type { AuthUser } from "@/lib/auth";
+import { prisma } from "@/lib/db";
 
 export interface Slot {
   start_time: string;
@@ -329,6 +330,18 @@ export async function listOwnExceptions(user: AuthUser) {
   return doctors.listExceptions(doctor.id);
 }
 
+async function notifyAffectedAppointments(doctorId: number, date: string, reason: string) {
+  try {
+    const dayStart = new Date(`${date}T00:00:00Z`);
+    const appts = await prisma.appointment.findMany({
+      where: { doctor_id: doctorId, appointment_date: dayStart, status: { in: ["pending", "accepted"] as any } },
+      select: { id: true, patient_id: true, start_time: true, end_time: true },
+    });
+    if (!appts.length) return;
+    await Promise.all(appts.map((a) => notify(a.patient_id, "system", `Doctor schedule changed on ${date}${reason ? ` (${reason})` : ""}. Your appointment (${String(a.start_time).slice(0, 5)}-${String(a.end_time).slice(0, 5)}) may be affected. Please check or reschedule if needed.`, a.id, "Schedule change").catch(() => undefined)));
+  } catch { /* notification failure must not block */ }
+}
+
 export async function createOwnException(user: AuthUser, body: unknown) {
   const { scheduleExceptionSchema } = await import("@/validators/doctor");
   const { parse } = await import("@/validators/base");
@@ -346,6 +359,7 @@ export async function createOwnException(user: AuthUser, body: unknown) {
     reason: input.reason ?? "",
   });
   broadcastAvailabilityUpdated(doctor.id, input.date);
+  await notifyAffectedAppointments(doctor.id, input.date, input.reason ?? "").catch(() => undefined);
   return exception;
 }
 
@@ -392,11 +406,15 @@ export async function updateOwnException(user: AuthUser, id: number, body: unkno
   const updatedDate = updated.date.toISOString().slice(0, 10);
   broadcastAvailabilityUpdated(item.doctor_id, previousDate);
   if (updatedDate !== previousDate) broadcastAvailabilityUpdated(item.doctor_id, updatedDate);
+  await notifyAffectedAppointments(item.doctor_id, previousDate, updated.reason ?? item.reason ?? "").catch(() => undefined);
+  if (updatedDate !== previousDate) await notifyAffectedAppointments(item.doctor_id, updatedDate, updated.reason ?? item.reason ?? "").catch(() => undefined);
   return updated;
 }
 
 export async function deleteOwnException(user: AuthUser, id: number): Promise<void> {
   const item = await ownedException(user, id);
   await doctors.deleteException(id);
-  broadcastAvailabilityUpdated(item.doctor_id, item.date.toISOString().slice(0, 10));
+  const date = item.date.toISOString().slice(0, 10);
+  broadcastAvailabilityUpdated(item.doctor_id, date);
+  await notifyAffectedAppointments(item.doctor_id, date, item.reason ?? "Availability reopened/changed").catch(() => undefined);
 }

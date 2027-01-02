@@ -8,7 +8,7 @@
  */
 import { forbidden, notFound, ValidationError } from "@/lib/errors";
 import { vitalDto } from "@/lib/serializers";
-import { broadcastPlatformDataUpdated } from "@/lib/notify";
+import { broadcastPlatformDataUpdated, notify } from "@/lib/notify";
 import { vitalsCreateSchema, vitalAppointmentPatchSchema } from "@/validators/clinical";
 import { parse } from "@/validators/base";
 import * as vitals from "@/repositories/vitals.repo";
@@ -228,6 +228,22 @@ export async function createVital(user: AuthUser, body: unknown) {
     }
   }
   broadcastPlatformDataUpdated("patient-history");
+  try {
+    const doctorUser = await prisma.doctor.findUnique({ where: { id: resolvedDoctorId }, select: { user_id: true } });
+    const doctorUserId = doctorUser?.user_id ?? null;
+    if (doctorUserId && doctorUserId !== user.id) {
+      const abnormal: string[] = [];
+      if (input.systolic_bp != null && (input.systolic_bp >= 180 || input.systolic_bp <= 90)) abnormal.push(`BP ${input.systolic_bp}/${input.diastolic_bp ?? "?"}`);
+      if (input.diastolic_bp != null && (input.diastolic_bp >= 120 || input.diastolic_bp <= 60) && !abnormal.includes(`BP ${input.systolic_bp ?? "?"}/${input.diastolic_bp}`)) abnormal.push(`BP ${input.systolic_bp ?? "?"}/${input.diastolic_bp}`);
+      if (input.pulse_bpm != null && (input.pulse_bpm >= 120 || input.pulse_bpm <= 50)) abnormal.push(`Pulse ${input.pulse_bpm}`);
+      if (input.temperature_c != null && (Number(input.temperature_c) >= 39 || Number(input.temperature_c) <= 35)) abnormal.push(`Temp ${input.temperature_c}C`);
+      if (input.spo2_percent != null && input.spo2_percent <= 92) abnormal.push(`SpO2 ${input.spo2_percent}%`);
+      if (input.glucose_mg_dl != null && (Number(input.glucose_mg_dl) >= 300 || Number(input.glucose_mg_dl) <= 60)) abnormal.push(`Glucose ${input.glucose_mg_dl}`);
+      const pName = [(patient as any).first_name, (patient as any).last_name].filter(Boolean).join(" ").trim() || `Patient #${target.patientId}`;
+      const prefix = abnormal.length ? `Critical/abnormal vitals recorded for ${pName}: ${abnormal.join(", ")}.` : `Vitals recorded for ${pName}.`;
+      await notify(doctorUserId, "system", prefix, appointmentId, abnormal.length ? "Abnormal vitals" : "Vitals recorded").catch(() => undefined);
+    }
+  } catch { /* notification failure must not block */ }
   return { data: vitalDto(row), message: "Vitals recorded." };
 }
 

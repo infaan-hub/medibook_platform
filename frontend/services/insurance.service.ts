@@ -9,6 +9,7 @@
 import { prisma } from "@/lib/db";
 import { badRequest, forbidden, notFound, ValidationError } from "@/lib/errors";
 import type { AuthUser } from "@/lib/auth";
+import { notify } from "@/lib/notify";
 import {
   INSURANCE_STATUSES,
   normalizeInsuranceStatus,
@@ -1395,7 +1396,21 @@ export async function updateInsuranceClaim(actor: AuthUser, accountId: number, b
     });
   });
 
-  return getInsuranceBill(actor, accountId);
+  const detail = await getInsuranceBill(actor, accountId);
+  try {
+    const patientId = Number((detail as any)?.account?.patient_id);
+    const status = String((detail as any)?.claim?.status ?? "pending").toLowerCase();
+    if (Number.isSafeInteger(patientId) && patientId > 0) {
+      const statusLabel = status.charAt(0).toUpperCase() + status.slice(1);
+      await notify(patientId, "system", `Your insurance claim (bill #${accountId}) status is now: ${statusLabel}.`, null, "Insurance claim update").catch(() => undefined);
+      if (["submitted", "rejected", "paid"].includes(status)) {
+        const staff = await prisma.user.findMany({ where: { role: { in: ["reception", "admin"] as any } }, select: { id: true } });
+        const msg = `Insurance claim #${accountId} is ${statusLabel}.`;
+        await Promise.all(staff.map((u) => notify(u.id, "system", msg, null, "Insurance claim update").catch(() => undefined)));
+      }
+    }
+  } catch { /* notification failure must not block */ }
+  return detail;
 }
 
 export async function logInsuranceClaimAction(

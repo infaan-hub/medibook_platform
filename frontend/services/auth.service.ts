@@ -29,6 +29,7 @@ import {
 } from "@/validators/auth";
 import { parse } from "@/validators/base";
 import { normalizeLanguage } from "@/lib/languages";
+import { notify } from "@/lib/notify";
 
 const PHONE_PATTERN = /^\+?[0-9]{7,15}$/;
 const refreshLifetimeMs = () => Number(process.env.JWT_REFRESH_DAYS ?? 7) * 86_400_000;
@@ -164,6 +165,7 @@ export async function passwordChange(user: AuthUser, body: unknown): Promise<voi
   });
   if (errors.length > 0) throw new ValidationError({ new_password: errors });
   await users.updateUser(user.id, { password: hashPassword(input.new_password) });
+  await notify(user.id, "system", "Your password was changed successfully.", null, "Security update").catch(() => undefined);
 }
 
 /**
@@ -262,6 +264,7 @@ export async function passwordResetConfirm(body: unknown): Promise<void> {
     await users.markResetTokenUsed(row.id, tx);
     await users.resetFailedLogins(user.id, tx);
   });
+  await notify(user.id, "system", "Your password was reset successfully. If this was not you, contact support immediately.", null, "Security update").catch(() => undefined);
 }
 
 /** PATCH /api/auth/me/ - profile fields + optional avatar upload/removal. */

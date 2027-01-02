@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { badRequest, forbidden, notFound } from "@/lib/errors";
 import type { AuthUser } from "@/lib/auth";
 import { linkPharmacyCharge, resolveVisitContext } from "./visit-billing.service";
+import { notify } from "@/lib/notify";
 
 const PHARM_ROLES = ["pharmacist", "admin"]; // pharmacist and admin can manage pharmacy stock/prices/billing actions
 const VIEW_ROLES = ["pharmacist","admin","coordinator","doctor","nurse","reception"]; // lab tech not part of pharmacy medicine workflow
@@ -142,6 +143,18 @@ export async function createDispense(actor: AuthUser, body: any) {
     return { dispense, bill };
   });
   await audit(actor, "dispense.created", "dispense", created.dispense.id, { type, total: created.bill.total_amount });
+  try {
+    if (patientId) {
+      const p = await prisma.user.findUnique({ where: { id: patientId as number }, select: { first_name: true, last_name: true } });
+      const pName = [p?.first_name, p?.last_name].filter(Boolean).join(" ").trim() || `Patient #${patientId}`;
+      await notify(patientId as number, "system", `Your medicine has been dispensed. Bill #${created.bill.id} (TSh ${Number(created.bill.total_amount || 0).toLocaleString()}) was created.`, null, "Medicine dispensed").catch(() => undefined);
+      if (created.dispense.prescription_id) {
+        const presc = await prisma.prescription.findUnique({ where: { id: Number(created.dispense.prescription_id) }, select: { doctor: { select: { user_id: true } } } });
+        const docUserId = (presc as any)?.doctor?.user_id;
+        if (docUserId) await notify(Number(docUserId), "system", `Prescription dispensed for ${pName} (bill #${created.bill.id}).`, null, "Prescription dispensed").catch(() => undefined);
+      }
+    }
+  } catch { /* notification failure must not block */ }
   return created;
 }
 
@@ -236,6 +249,17 @@ export async function payBill(actor: AuthUser, body: any) {
   return tx.pharmacyBill.update({ where: { id }, data: { paid_amount: paid, status, payment_method: s(body?.payment_method,40), paid_at: status === "paid" ? new Date() : null } });
   });
   await audit(actor, "bill.payment", "bill", id, { paid_amount: row.paid_amount, status: row.status });
+  try {
+    if (row?.patient_id) {
+      const status = String(row.status || "");
+      const msg = status === "paid"
+        ? `Your pharmacy bill #${row.id} has been fully paid (TSh ${Number(row.paid_amount || 0).toLocaleString()}).`
+        : status === "partial"
+        ? `Payment received for pharmacy bill #${row.id}. Paid: TSh ${Number(row.paid_amount || 0).toLocaleString()}, balance remaining.`
+        : `Pharmacy bill #${row.id} payment status updated: ${status}.`;
+      await notify(Number(row.patient_id), "system", msg, null, "Pharmacy bill update").catch(() => undefined);
+    }
+  } catch { /* notification failure must not block */ }
   return row;
 }
 
@@ -297,6 +321,17 @@ export async function approveBillLine(actor: AuthUser, body: any) {
     return tx.pharmacyBill.update({ where: { id: billId }, data: { paid_amount: paid, status, paid_at: status === "paid" ? new Date() : null } });
   });
   await audit(actor, "bill.line_paid", "bill", result.id, { kind, line_id: lineId, status: result.status });
+  try {
+    if ((result as any)?.patient_id) {
+      const status = String((result as any).status || "");
+      const msg = status === "paid"
+        ? `Your pharmacy bill #${result.id} is fully paid.`
+        : status === "partial"
+        ? `A payment was recorded for pharmacy bill #${result.id}. Balance remains.`
+        : `Pharmacy bill #${result.id} was updated.`;
+      await notify(Number((result as any).patient_id), "system", msg, null, "Pharmacy bill update").catch(() => undefined);
+    }
+  } catch { /* notification failure must not block */ }
   return result;
 }
 

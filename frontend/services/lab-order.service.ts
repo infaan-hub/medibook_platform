@@ -8,7 +8,7 @@
 import { conflict, forbidden, notFound, ValidationError } from "@/lib/errors";
 import { labOrderDto } from "@/lib/serializers";
 import { labCalendarDay, isLabResultEditable } from "@/lib/lab-result-window";
-import { broadcastPlatformDataUpdated } from "@/lib/notify";
+import { broadcastPlatformDataUpdated, notify } from "@/lib/notify";
 import { labOrderCreateSchema, labOrderPatchSchema } from "@/validators/clinical";
 import { parse } from "@/validators/base";
 import * as labs from "@/repositories/lab-orders.repo";
@@ -219,6 +219,21 @@ export async function createLabOrder(user: AuthUser, body: unknown) {
   return created;
   });
   broadcastPlatformDataUpdated("patient-history");
+  try {
+    const [patientUser, labTechs, nurses] = await Promise.all([
+      prisma.user.findUnique({ where: { id: target.patientId }, select: { first_name: true, last_name: true } }),
+      prisma.user.findMany({ where: { role: "lab_technician" }, select: { id: true } }),
+      row.ipd_admission_id ? prisma.user.findMany({ where: { role: "nurse" }, select: { id: true } }) : Promise.resolve([] as { id: number }[]),
+    ]);
+    const pName = [patientUser?.first_name, patientUser?.last_name].filter(Boolean).join(" ").trim() || `Patient #${target.patientId}`;
+    const msg = `Lab order placed for ${pName}: ${input.test_name}.`;
+    const tasks: Promise<unknown>[] = [
+      notify(target.patientId, "system", `A lab test was ordered for you: ${input.test_name}.`, row.appointment_id, "Lab order"),
+    ];
+    for (const lt of labTechs) tasks.push(notify(lt.id, "system", msg, row.appointment_id, "Lab order"));
+    for (const n of nurses) tasks.push(notify(n.id, "system", msg, row.appointment_id, "Lab order"));
+    await Promise.all(tasks.map((p) => Promise.resolve(p).catch(() => undefined)));
+  } catch { /* notification failure must not block order creation */ }
   return { data: labOrderDto(row), message: "Lab order placed." };
 }
 
@@ -273,6 +288,33 @@ export async function patchLabOrder(user: AuthUser, id: number, body: unknown) {
   });
   });
   broadcastPlatformDataUpdated("patient-history");
+  try {
+    const newStatus = String((updated as any).status ?? status);
+    const oldStatus = String(row.status || "");
+    const statusChanged = oldStatus !== newStatus;
+    const resultChanged = patchTouchesLabResult(input);
+    if (statusChanged || resultChanged) {
+      const ordDoctor = await prisma.doctor.findUnique({ where: { id: row.doctor_id }, select: { user_id: true } });
+      const doctorUserId = ordDoctor?.user_id ?? null;
+      const patientId = row.patient_id as number;
+      const testName = row.test_name || "Lab test";
+      const actorIsOrderingDoctor = doctorUserId != null && user.id === doctorUserId;
+      const tasks: Promise<unknown>[] = [];
+      if (newStatus === "resulted") {
+        tasks.push(notify(patientId, "system", `Your lab result is ready: ${testName}.`, row.appointment_id ?? null, "Lab result ready"));
+        if (doctorUserId && !actorIsOrderingDoctor) tasks.push(notify(doctorUserId, "system", `Lab result recorded for ${testName} (patient #${patientId}).`, row.appointment_id ?? null, "Lab result ready"));
+      } else if (newStatus === "cancelled") {
+        tasks.push(notify(patientId, "system", `Your lab order was cancelled: ${testName}.`, row.appointment_id ?? null, "Lab order cancelled"));
+        if (doctorUserId && !actorIsOrderingDoctor) tasks.push(notify(doctorUserId, "system", `Lab order cancelled: ${testName} (patient #${patientId}).`, row.appointment_id ?? null, "Lab order cancelled"));
+      } else if (newStatus === "in_progress") {
+        tasks.push(notify(patientId, "system", `Your lab test is in progress: ${testName}.`, row.appointment_id ?? null, "Lab order update"));
+        if (doctorUserId && !actorIsOrderingDoctor) tasks.push(notify(doctorUserId, "system", `Lab order in progress: ${testName} (patient #${patientId}).`, row.appointment_id ?? null, "Lab order update"));
+      } else if (resultChanged) {
+        tasks.push(notify(patientId, "system", `Your lab order was updated: ${testName}.`, row.appointment_id ?? null, "Lab order update"));
+      }
+      await Promise.all(tasks.map((p) => Promise.resolve(p).catch(() => undefined)));
+    }
+  } catch { /* notification failure must not block */ }
   return { data: labOrderDto(updated), message: "Lab order updated." };
 }
 
@@ -291,6 +333,18 @@ export async function destroyLabOrder(user: AuthUser, id: number) {
     await tx.labOrder.delete({ where: { id } });
   });
   broadcastPlatformDataUpdated("patient-history");
+  try {
+    const ordDoctor = await prisma.doctor.findUnique({ where: { id: row.doctor_id }, select: { user_id: true } });
+    const doctorUserId = ordDoctor?.user_id ?? null;
+    const testName = row.test_name || "Lab test";
+    const tasks: Promise<unknown>[] = [
+      notify(row.patient_id as number, "system", `Your lab order was removed: ${testName}.`, row.appointment_id ?? null, "Lab order removed"),
+    ];
+    if (doctorUserId && doctorUserId !== user.id) {
+      tasks.push(notify(doctorUserId, "system", `Lab order removed: ${testName} (patient #${row.patient_id}).`, row.appointment_id ?? null, "Lab order removed"));
+    }
+    await Promise.all(tasks.map((p) => Promise.resolve(p).catch(() => undefined)));
+  } catch { /* notification failure must not block */ }
   return { data: null as null, message: "Lab order deleted." };
 }
 

@@ -18,6 +18,8 @@ import * as clinical from "@/repositories/clinical.repo";
 import * as appointments from "@/repositories/appointments.repo";
 import * as doctors from "@/repositories/doctors.repo";
 import { getPatientProfile } from "@/repositories/users.repo";
+import { prisma } from "@/lib/db";
+import { notify } from "@/lib/notify";
 import type { AuthUser } from "@/lib/auth";
 
 export interface PrescriptionItemInput {
@@ -214,6 +216,24 @@ export async function createPrescription(user: AuthUser, body: unknown) {
     notes: input.notes ?? "",
     items,
   });
+  try {
+    const [patientUser, pharmacists, doctorUser] = await Promise.all([
+      prisma.user.findUnique({ where: { id: target.patientId }, select: { first_name: true, last_name: true } }),
+      prisma.user.findMany({ where: { role: "pharmacist" }, select: { id: true } }),
+      prisma.user.findUnique({ where: { id: user.id }, select: { first_name: true, last_name: true } }),
+    ]);
+    const pName = [patientUser?.first_name, patientUser?.last_name].filter(Boolean).join(" ").trim() || `Patient #${target.patientId}`;
+    const dName = [doctorUser?.first_name, doctorUser?.last_name].filter(Boolean).join(" ").trim();
+    const docLabel = dName ? `Dr. ${dName}` : "Your doctor";
+    const medSummary = items.map((i) => i.medication).filter(Boolean).slice(0, 3).join(", ") || "medication";
+    const tasks: Promise<unknown>[] = [
+      notify(target.patientId, "system", `${docLabel} issued a prescription for you: ${medSummary}.`, appointmentId, "Prescription issued"),
+    ];
+    for (const ph of pharmacists) {
+      tasks.push(notify(ph.id, "system", `New prescription for ${pName}: ${medSummary}. Ready to dispense.`, appointmentId, "Prescription ready"));
+    }
+    await Promise.all(tasks.map((p) => Promise.resolve(p).catch(() => undefined)));
+  } catch { /* notification failure must not block */ }
   return { data: prescriptionDto(row), message: "Prescription issued." };
 }
 
@@ -227,6 +247,20 @@ export async function patchPrescription(user: AuthUser, id: number, body: unknow
     ...(input.notes !== undefined ? { notes: input.notes } : {}),
     ...(input.items !== undefined ? { items: normalizePrescriptionItems(input.items) } : {}),
   });
+  try {
+    const [patientUser, pharmacists] = await Promise.all([
+      prisma.user.findUnique({ where: { id: row.patient_id }, select: { first_name: true, last_name: true } }),
+      prisma.user.findMany({ where: { role: "pharmacist" }, select: { id: true } }),
+    ]);
+    const pName = [patientUser?.first_name, patientUser?.last_name].filter(Boolean).join(" ").trim() || `Patient #${row.patient_id}`;
+    const tasks: Promise<unknown>[] = [
+      notify(row.patient_id as number, "system", "Your prescription was updated. Please review the latest instructions.", (row as any).appointment_id ?? null, "Prescription updated"),
+    ];
+    for (const ph of pharmacists) {
+      tasks.push(notify(ph.id, "system", `Prescription updated for ${pName}.`, (row as any).appointment_id ?? null, "Prescription updated"));
+    }
+    await Promise.all(tasks.map((p) => Promise.resolve(p).catch(() => undefined)));
+  } catch { /* notification failure must not block */ }
   return { data: prescriptionDto(updated), message: "Prescription updated." };
 }
 
