@@ -9,7 +9,8 @@
  * Admin and coordinator routes reuse the same screens through `roleBase()`.
  */
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   ArrowLeft,
   Download,
@@ -17,8 +18,10 @@ import {
   FileSpreadsheet,
   FileText,
   Paperclip,
+  Plus,
   Printer,
   Search,
+  Shield,
   ShieldCheck,
   Upload,
 } from "lucide-react";
@@ -27,6 +30,7 @@ import {
   downloadInsuranceBillCsv,
   downloadInsuranceBillPdf,
   getInsuranceBill,
+  listAllInsuranceProfiles,
   listInsuranceBills,
   logInsuranceClaimAction,
   updateInsuranceClaim,
@@ -35,6 +39,7 @@ import {
   type InsuranceBillDetail,
   type InsuranceBillListItem,
   type InsuranceEvidence,
+  type PatientInsuranceProfile,
 } from "../api/insurance";
 import { Card, EmptyState, ErrorState, Skeleton } from "../components/ui";
 import { useSession, useToast } from "../state/app-context";
@@ -61,14 +66,27 @@ function fullName(p: any): string {
   return [p?.first_name, p?.last_name].filter(Boolean).join(" ") || p?.username || p?.name || "-";
 }
 
-function payerLabel(v: unknown): string {
+type Tr = (key: string) => string;
+
+function payerLabel(v: unknown, t: Tr): string {
   const p = String(v || "cash").toLowerCase();
-  return p === "insurance" ? "Insurance" : p === "mixed" ? "Mixed (Insurance + Cash)" : "Cash";
+  return p === "insurance"
+    ? t("receptionInsuranceBills.payerInsurance")
+    : p === "mixed"
+      ? t("receptionInsuranceBills.payerMixed")
+      : t("receptionInsuranceBills.payerCash");
 }
 
-function claimStatusLabel(v: unknown): string {
+function claimStatusKey(v: unknown): string {
   const s = String(v || "pending").toLowerCase();
-  return CLAIM_STATUS_OPTIONS.find((o) => o.value === s)?.label || s.charAt(0).toUpperCase() + s.slice(1);
+  return CLAIM_STATUS_OPTIONS.some((o) => o.value === s) ? s : "";
+}
+
+function claimStatusLabel(v: unknown, t: Tr): string {
+  const s = claimStatusKey(v);
+  if (s) return t(`receptionInsuranceBills.status_${s}`);
+  const raw = String(v || "pending").toLowerCase();
+  return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
 
 function statusTone(status: unknown): string {
@@ -99,7 +117,7 @@ function roleBase(role: string | undefined): { prefix: string; dashboard: string
   return {
     prefix: "/reception/insurance-bills",
     dashboard: "/reception/dashboard",
-    visitBill: (id) => `/billing/visits/${id}`,
+    visitBill: (id) => `/reception/billing/visits/${id}`,
     discharge: (id) => `/reception/discharge/${id}`,
   };
 }
@@ -107,17 +125,21 @@ function roleBase(role: string | undefined): { prefix: string; dashboard: string
 /* ------------------------------ list ------------------------------ */
 
 export function ReceptionInsuranceBillsScreen() {
+  const { t } = useTranslation();
   const { user } = useSession();
+  const navigate = useNavigate();
   const base = roleBase(String(user?.role || "reception"));
   const [rows, setRows] = useState<InsuranceBillListItem[] | null>(null);
   const [status, setStatus] = useState("");
   const [q, setQ] = useState("");
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
+  const [profiles, setProfiles] = useState<PatientInsuranceProfile[] | null>(null);
+  const [profilesError, setProfilesError] = useState("");
 
   useEffect(() => {
-    const t = window.setTimeout(() => setSearch(q.trim()), 250);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setSearch(q.trim()), 250);
+    return () => window.clearTimeout(timer);
   }, [q]);
 
   const load = useCallback(async () => {
@@ -126,13 +148,27 @@ export function ReceptionInsuranceBillsScreen() {
       setRows(Array.isArray(res.data) ? res.data : []);
       setError("");
     } catch (e: any) {
-      setError(e?.message || "Could not load insurance bills.");
+      setError(e?.message || t("receptionInsuranceBills.failedLoadList"));
     }
   }, [status, search]);
+
+  const loadProfiles = useCallback(async () => {
+    try {
+      const res = await listAllInsuranceProfiles();
+      setProfiles(Array.isArray(res.data) ? res.data : []);
+      setProfilesError("");
+    } catch (e: any) {
+      setProfilesError(e?.message || "Could not load patient insurance profiles.");
+    }
+  }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    void loadProfiles();
+  }, [loadProfiles]);
 
   const totals = (rows || []).reduce(
     (acc, r) => {
@@ -151,33 +187,53 @@ export function ReceptionInsuranceBillsScreen() {
       <div className="admin-page-header">
         <div>
           <p className="admin-eyebrow">{String(user?.role || "reception").charAt(0).toUpperCase() + String(user?.role || "reception").slice(1)}</p>
-          <h1>Insurance bills / claims</h1>
-          <p>Insurance and mixed-payer visits. Review the autofilled claim form, attach evidence, print or download it, and track claim status.</p>
+          <h1>{t("receptionInsuranceBills.titleList")}</h1>
+          <p>{t("receptionInsuranceBills.subtitleList")}</p>
         </div>
-        <div className="admin-header-actions">
-          <Link className="treat-back-btn" to={base.dashboard}><ArrowLeft size={16} /> Back to dashboard</Link>
+        <div className="admin-header-actions" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <Link
+            to={`${base.prefix}/new`}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              padding: "8px 12px",
+              borderRadius: 8,
+              background: "#09A99E",
+              color: "#ffffff",
+              fontSize: 12,
+              fontWeight: 600,
+              lineHeight: 1,
+              whiteSpace: "nowrap",
+              textDecoration: "none",
+            }}
+          >
+            <Plus size={14} aria-hidden="true" />
+            <span>Add insurance</span>
+          </Link>
+          <Link className="treat-back-btn" to={base.dashboard}><ArrowLeft size={16} /> {t("receptionInsuranceBills.backToDashboard")}</Link>
         </div>
       </div>
 
       <div className="admin-metrics">
         <Card className="admin-metric">
           <span className="admin-metric__icon admin-metric__icon--blue"><FileText size={19} /></span>
-          <span className="admin-metric__label">Insurance bills</span>
+          <span className="admin-metric__label">{t("receptionInsuranceBills.metricBills")}</span>
           <strong>{totals.count}</strong>
         </Card>
         <Card className="admin-metric">
           <span className="admin-metric__icon admin-metric__icon--teal"><ShieldCheck size={19} /></span>
-          <span className="admin-metric__label">Covered by insurers</span>
+          <span className="admin-metric__label">{t("receptionInsuranceBills.metricCoveredByInsurers")}</span>
           <strong>{tsh(totals.covered)}</strong>
         </Card>
         <Card className="admin-metric">
           <span className="admin-metric__icon admin-metric__icon--amber"><Paperclip size={19} /></span>
-          <span className="admin-metric__label">Patient due (copay)</span>
+          <span className="admin-metric__label">{t("receptionInsuranceBills.patientDueCopay")}</span>
           <strong>{tsh(totals.patientDue)}</strong>
         </Card>
         <Card className="admin-metric">
           <span className="admin-metric__icon admin-metric__icon--violet"><FileSpreadsheet size={19} /></span>
-          <span className="admin-metric__label">Open claims</span>
+          <span className="admin-metric__label">{t("receptionInsuranceBills.metricOpenClaims")}</span>
           <strong>{totals.openClaims}</strong>
         </Card>
       </div>
@@ -185,8 +241,8 @@ export function ReceptionInsuranceBillsScreen() {
       <Card className="admin-table-card">
         <div className="admin-card-heading">
           <div>
-            <h2>Claims queue</h2>
-            <p>Filter by claim status or search patient, insurer, member/policy or claim number.</p>
+            <h2>{t("receptionInsuranceBills.queueTitle")}</h2>
+            <p>{t("receptionInsuranceBills.queueSub")}</p>
           </div>
         </div>
 
@@ -196,23 +252,23 @@ export function ReceptionInsuranceBillsScreen() {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search patient, insurer, member no, claim no..."
-              aria-label="Search insurance bills"
+              placeholder={t("receptionInsuranceBills.searchPh")}
+              aria-label={t("receptionInsuranceBills.searchAria")}
               style={{ padding: "10px 12px 10px 32px", border: "1px solid #dbe3ef", borderRadius: 10, width: "100%" }}
             />
           </div>
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            aria-label="Filter by claim status"
+            aria-label={t("receptionInsuranceBills.filterStatusAria")}
             style={{ padding: "10px 12px", border: "1px solid #dbe3ef", borderRadius: 10 }}
           >
-            <option value="">All statuses</option>
+            <option value="">{t("receptionInsuranceBills.allStatuses")}</option>
             {CLAIM_STATUS_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>{o.label}</option>
+              <option key={o.value} value={o.value}>{t(`receptionInsuranceBills.status_${o.value}`)}</option>
             ))}
           </select>
-          <button type="button" className="admin-outline-button" onClick={() => void load()}>Refresh</button>
+          <button type="button" className="admin-outline-button" onClick={() => void load()}>{t("receptionInsuranceBills.refresh")}</button>
         </div>
 
         {error ? (
@@ -222,24 +278,24 @@ export function ReceptionInsuranceBillsScreen() {
         ) : rows.length === 0 ? (
           <EmptyState
             icon={<ShieldCheck size={28} />}
-            title="No insurance bills found"
-            description={q || status ? "Try a different search or claim status." : "Visits set to Insurance or Mixed payer will appear here."}
+            title={t("receptionInsuranceBills.noBills")}
+            description={q || status ? t("receptionInsuranceBills.noBillsFiltered") : t("receptionInsuranceBills.noBillsDesc")}
           />
         ) : (
           <div className="admin-table-wrap">
             <table className="admin-table">
               <thead>
                 <tr>
-                  <th>Claim / bill</th>
-                  <th>Patient</th>
-                  <th>Insurer / member</th>
-                  <th>Visit</th>
-                  <th>Total</th>
-                  <th>Insurer covered</th>
-                  <th>Patient due</th>
-                  <th>Claim status</th>
-                  <th>Evidence</th>
-                  <th>Updated</th>
+                  <th>{t("receptionInsuranceBills.claimCol")}</th>
+                  <th>{t("receptionInsuranceBills.patient")}</th>
+                  <th>{t("receptionInsuranceBills.insurerMember")}</th>
+                  <th>{t("receptionInsuranceBills.visit")}</th>
+                  <th>{t("receptionInsuranceBills.total")}</th>
+                  <th>{t("receptionInsuranceBills.insurerCovered")}</th>
+                  <th>{t("receptionInsuranceBills.patientDue")}</th>
+                  <th>{t("receptionInsuranceBills.claimStatus")}</th>
+                  <th>{t("receptionInsuranceBills.evidence")}</th>
+                  <th>{t("receptionInsuranceBills.updated")}</th>
                   <th></th>
                 </tr>
               </thead>
@@ -248,7 +304,7 @@ export function ReceptionInsuranceBillsScreen() {
                   <tr key={r.id}>
                     <td>
                       <strong>{r.claim_no || `CLM-${r.id}`}</strong>
-                      <div style={{ fontSize: 12, color: "#64748b" }}>Bill #{r.id}</div>
+                      <div style={{ fontSize: 12, color: "#64748b" }}>{t("receptionInsuranceBills.billNo", { id: r.id })}</div>
                     </td>
                     <td>
                       {r.patient_name}
@@ -257,25 +313,82 @@ export function ReceptionInsuranceBillsScreen() {
                     <td>
                       {r.provider || "-"}
                       <div style={{ fontSize: 12, color: "#64748b" }}>
-                        {[r.scheme, r.member_no ? `Member ${r.member_no}` : "", r.auth_no ? `Auth ${r.auth_no}` : ""].filter(Boolean).join(" · ") || "-"}
+                        {[r.scheme, r.member_no ? t("receptionInsuranceBills.memberNo", { no: r.member_no }) : "", r.auth_no ? t("receptionInsuranceBills.authNo", { no: r.auth_no }) : ""].filter(Boolean).join(" · ") || "-"}
                       </div>
                     </td>
                     <td style={{ textTransform: "capitalize" }}>
                       {String(r.kind || "-").replace(/_/g, " ")}
-                      <div style={{ fontSize: 12, color: "#64748b" }}>{r.payer_type === "mixed" ? "Mixed" : "Insurance"} · {r.status}</div>
+                      <div style={{ fontSize: 12, color: "#64748b" }}>{r.payer_type === "mixed" ? t("receptionInsuranceBills.shortMixed") : t("receptionInsuranceBills.payerInsurance")} · {r.status}</div>
                     </td>
                     <td>{tsh(r.total)}</td>
                     <td>{tsh(r.covered_amount)}</td>
                     <td>{tsh(r.patient_due_amount)}</td>
                     <td>
-                      <span className={`admin-status-pill ${statusTone(r.claim_status)}`}>{r.claim_status_label || claimStatusLabel(r.claim_status)}</span>
-                      {r.claim_reference && <div style={{ fontSize: 12, color: "#64748b" }}>Ref: {r.claim_reference}</div>}
+                      <span className={`admin-status-pill ${statusTone(r.claim_status)}`}>{r.claim_status_label || claimStatusLabel(r.claim_status, t)}</span>
+                      {r.claim_reference && <div style={{ fontSize: 12, color: "#64748b" }}>{t("receptionInsuranceBills.claimRef", { ref: r.claim_reference })}</div>}
                     </td>
                     <td>{Number(r.evidence_count || 0)}</td>
                     <td>{fmtDate(r.updated_at)}</td>
                     <td>
-                      <Link className="admin-outline-button" to={`${base.prefix}/${r.id}`}>Open claim</Link>
+                      <Link className="admin-outline-button" to={`${base.prefix}/${r.id}`}>{t("receptionInsuranceBills.openClaim")}</Link>
                     </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <Card className="admin-table-card" style={{ marginTop: 16 }}>
+        <div className="admin-card-heading">
+          <div>
+            <h2 style={{ display: "flex", alignItems: "center", gap: 8 }}><Shield size={18} /> Patient insurance</h2>
+            <p>Patients with insurance. Tap a patient to view, edit or add insurance.</p>
+          </div>
+        </div>
+
+        {profilesError ? (
+          <ErrorState message={profilesError} onRetry={() => void loadProfiles()} />
+        ) : profiles === null ? (
+          <Skeleton lines={4} />
+        ) : profiles.length === 0 ? (
+          <EmptyState icon={<Shield size={28} />} title="No insured patients" description="No patient insurance profiles have been added yet." />
+        ) : (
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Patient</th>
+                  <th>Insurer</th>
+                  <th>Member no.</th>
+                  <th>Scheme</th>
+                  <th>Valid to</th>
+                  <th>Default</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {profiles.map((p) => (
+                  <tr
+                    key={p.id}
+                    onClick={() => navigate(`${base.prefix}/patient/${p.patient_id}`)}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate(`${base.prefix}/patient/${p.patient_id}`); } }}
+                    tabIndex={0}
+                    role="button"
+                    style={{ cursor: "pointer" }}
+                    title="Open patient insurance"
+                  >
+                    <td>
+                      <div style={{ fontWeight: 600 }}>{p.patient_name || `Patient #${p.patient_id}`}</div>
+                      <div style={{ fontSize: 12, color: "#64748b" }}>{p.patient_phone || p.patient_username || ""}</div>
+                    </td>
+                    <td>{p.provider || "-"}</td>
+                    <td>{p.member_no || "-"}</td>
+                    <td>{p.scheme || "-"}</td>
+                    <td>{fmtDate(p.valid_to)}</td>
+                    <td>{p.is_default ? "Yes" : "No"}</td>
+                    <td>{p.is_active === false ? "Inactive" : "Active"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -290,6 +403,7 @@ export function ReceptionInsuranceBillsScreen() {
 /* ------------------------------ detail ------------------------------ */
 
 export function ReceptionInsuranceBillDetailScreen() {
+  const { t } = useTranslation();
   const { id } = useParams();
   const accountId = Number(id);
   const { user } = useSession();
@@ -326,7 +440,7 @@ export function ReceptionInsuranceBillDetailScreen() {
 
   const refresh = useCallback(async (syncForm = true) => {
     if (!Number.isSafeInteger(accountId) || accountId <= 0) {
-      setError("Invalid insurance bill ID.");
+      setError(t("receptionInsuranceBills.invalidId"));
       setLoading(false);
       return;
     }
@@ -336,7 +450,7 @@ export function ReceptionInsuranceBillDetailScreen() {
       if (syncForm) applyForm(res.data);
       setError("");
     } catch (e: any) {
-      if (syncForm) setError(e?.message || "Could not load the insurance bill.");
+      if (syncForm) setError(e?.message || t("receptionInsuranceBills.failedLoadDetail"));
     } finally {
       if (syncForm) setLoading(false);
     }
@@ -353,7 +467,7 @@ export function ReceptionInsuranceBillDetailScreen() {
   useEffect(() => {
     if (!loadedAccountId || viewedRef.current === loadedAccountId) return;
     viewedRef.current = loadedAccountId;
-    logInsuranceClaimAction(loadedAccountId, "viewed", "Opened insurance bill / claim form.")
+    logInsuranceClaimAction(loadedAccountId, "viewed", t("receptionInsuranceBills.auditViewed"))
       .then((res) => {
         const ev = res?.data;
         if (ev) setData((prev) => (prev ? { ...prev, events: [...(prev.events || []), ev] } : prev));
@@ -382,9 +496,9 @@ export function ReceptionInsuranceBillDetailScreen() {
       const res = await updateInsuranceClaim(accountId, payload);
       setData(res.data);
       applyForm(res.data);
-      notify("success", "Insurance claim updated.");
+      notify("success", t("receptionInsuranceBills.claimUpdated"));
     } catch (err: any) {
-      notify("error", err?.message || "Could not update the insurance claim.");
+      notify("error", err?.message || t("receptionInsuranceBills.couldNotUpdate"));
     } finally {
       setSaving(false);
     }
@@ -395,17 +509,17 @@ export function ReceptionInsuranceBillDetailScreen() {
     if (uploading) return;
     const file = fileRef.current?.files?.[0] || null;
     if (!file) {
-      notify("error", "Choose a file to attach.");
+      notify("error", t("receptionInsuranceBills.chooseFile"));
       return;
     }
     setUploading(true);
     try {
       await uploadInsuranceClaimEvidence(accountId, file);
       if (fileRef.current) fileRef.current.value = "";
-      notify("success", "Claim evidence attached.");
+      notify("success", t("receptionInsuranceBills.evidenceAttached"));
       await refresh(false);
     } catch (err: any) {
-      notify("error", err?.message || "Could not attach claim evidence.");
+      notify("error", err?.message || t("receptionInsuranceBills.couldNotAttach"));
     } finally {
       setUploading(false);
     }
@@ -413,7 +527,7 @@ export function ReceptionInsuranceBillDetailScreen() {
 
   async function onPrint() {
     try {
-      const res = await logInsuranceClaimAction(accountId, "printed", "Printed insurance bill / claim form.");
+      const res = await logInsuranceClaimAction(accountId, "printed", t("receptionInsuranceBills.auditPrinted"));
       appendEvent(res?.data);
     } catch {
       // Printing should still work even if the audit event fails.
@@ -426,10 +540,10 @@ export function ReceptionInsuranceBillDetailScreen() {
     setPdfBusy(true);
     try {
       const r = await downloadInsuranceBillPdf(accountId);
-      notify("success", `Downloaded ${r.filename}.`);
+      notify("success", t("receptionInsuranceBills.downloaded", { filename: r.filename }));
       await refresh(false);
     } catch (err: any) {
-      notify("error", err?.message || "Could not download the insurance bill PDF.");
+      notify("error", err?.message || t("receptionInsuranceBills.failedPdf"));
     } finally {
       setPdfBusy(false);
     }
@@ -440,10 +554,10 @@ export function ReceptionInsuranceBillDetailScreen() {
     setCsvBusy(true);
     try {
       const r = await downloadInsuranceBillCsv(accountId);
-      notify("success", `Downloaded ${r.filename}.`);
+      notify("success", t("receptionInsuranceBills.downloaded", { filename: r.filename }));
       await refresh(false);
     } catch (err: any) {
-      notify("error", err?.message || "Could not download the insurance bill CSV.");
+      notify("error", err?.message || t("receptionInsuranceBills.failedCsv"));
     } finally {
       setCsvBusy(false);
     }
@@ -453,7 +567,7 @@ export function ReceptionInsuranceBillDetailScreen() {
   if (error || !data) {
     return (
       <div className="admin-workspace">
-        <ErrorState message={error || "Insurance bill not found."} onRetry={() => void refresh(true)} />
+        <ErrorState message={error || t("receptionInsuranceBills.notFound")} onRetry={() => void refresh(true)} />
       </div>
     );
   }
@@ -478,17 +592,17 @@ export function ReceptionInsuranceBillDetailScreen() {
     <div className="admin-workspace">
       <div className="admin-page-header no-print">
         <div>
-          <p className="admin-eyebrow">{String(user?.role || "reception").charAt(0).toUpperCase() + String(user?.role || "reception").slice(1)} · Insurance claims desk</p>
-          <h1>Insurance bill / claim</h1>
-          <p>{claim?.claim_no || `CLM-${account.id}`} · {fullName(patient)} · {ins.provider || "Insurer not set"}</p>
+          <p className="admin-eyebrow">{String(user?.role || "reception").charAt(0).toUpperCase() + String(user?.role || "reception").slice(1)} · {t("receptionInsuranceBills.eyebrowDesk")}</p>
+          <h1>{t("receptionInsuranceBills.titleDetail")}</h1>
+          <p>{claim?.claim_no || `CLM-${account.id}`} · {fullName(patient)} · {ins.provider || t("receptionInsuranceBills.insurerNotSet")}</p>
         </div>
         <div className="admin-header-actions" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <Link className="treat-back-btn" to={base.prefix}><ArrowLeft size={16} /> Back to claims</Link>
-          <Link className="admin-outline-button" to={base.visitBill(Number(account.id ?? accountId))}>Open visit bill</Link>
-          {dischargePath && <Link className="admin-outline-button" to={dischargePath}>Discharge summary</Link>}
-          <button className="admin-outline-button" type="button" onClick={() => void onDownloadPdf()} disabled={pdfBusy}>{pdfBusy ? "Preparing..." : "Download PDF"}</button>
-          <button className="admin-outline-button" type="button" onClick={() => void onDownloadCsv()} disabled={csvBusy}>{csvBusy ? "Preparing..." : "Download CSV"}</button>
-          <button className="admin-primary-button" type="button" onClick={() => void onPrint()}><Printer size={14} /> Print bill / claim</button>
+          <Link className="treat-back-btn" to={base.prefix}><ArrowLeft size={16} /> {t("receptionInsuranceBills.backToClaims")}</Link>
+          <Link className="admin-outline-button" to={base.visitBill(Number(account.id ?? accountId))}>{t("receptionInsuranceBills.openVisitBill")}</Link>
+          {dischargePath && <Link className="admin-outline-button" to={dischargePath}>{t("receptionInsuranceBills.dischargeSummary")}</Link>}
+          <button className="admin-outline-button" type="button" onClick={() => void onDownloadPdf()} disabled={pdfBusy}>{pdfBusy ? t("receptionInsuranceBills.preparing") : t("receptionInsuranceBills.downloadPdf")}</button>
+          <button className="admin-outline-button" type="button" onClick={() => void onDownloadCsv()} disabled={csvBusy}>{csvBusy ? t("receptionInsuranceBills.preparing") : t("receptionInsuranceBills.downloadCsv")}</button>
+          <button className="admin-primary-button" type="button" onClick={() => void onPrint()}><Printer size={14} /> {t("receptionInsuranceBills.printBill")}</button>
         </div>
       </div>
 
@@ -496,34 +610,34 @@ export function ReceptionInsuranceBillDetailScreen() {
         <Card className="admin-chart-card">
           <div className="admin-card-heading">
             <div>
-              <h2>MediBook Zanzibar - Insurance Bill / Claim Form</h2>
+              <h2>{t("receptionInsuranceBills.formTitle")}</h2>
               <p>
-                Claim <strong>{claim?.claim_no || `CLM-${account.id}`}</strong> · Visit bill <strong>#{account.id}</strong> ({String(account.kind || "-").replace(/_/g, " ")})
-                {" · "}Status <strong>{claim?.status_label || claimStatusLabel(claim?.status)}</strong>
-                {claim?.reference ? <> · Reference <strong>{claim.reference}</strong></> : null}
+                {t("receptionInsuranceBills.labelClaim")} <strong>{claim?.claim_no || `CLM-${account.id}`}</strong> · {t("receptionInsuranceBills.labelVisitBill")} <strong>#{account.id}</strong> ({String(account.kind || "-").replace(/_/g, " ")})
+                {" · "}{t("receptionInsuranceBills.labelStatus")} <strong>{claim?.status_label || claimStatusLabel(claim?.status, t)}</strong>
+                {claim?.reference ? <> · {t("receptionInsuranceBills.labelReference")} <strong>{claim.reference}</strong></> : null}
               </p>
-              <p style={{ marginTop: 4 }}>Generated {fmtDateTime(data.generated_at)}</p>
+              <p style={{ marginTop: 4 }}>{t("receptionInsuranceBills.generatedOn", { dt: fmtDateTime(data.generated_at) })}</p>
             </div>
             <ShieldCheck size={22} />
           </div>
           <div className="ipd-info-grid">
             {([
-              ["Payer type", payerLabel(ins.payer_type || account.payer_type)],
-              ["Insurance status", String(ins.status || account.insurance_status || "-").replace(/_/g, " ")],
-              ["Claim status", claim?.status_label || claimStatusLabel(claim?.status)],
-              ["Claim number", claim?.claim_no || `CLM-${account.id}`],
-              ["Claim reference", claim?.reference || "-"],
-              ["Amount claimed", tsh(claim?.amount_claimed ?? covered)],
-              ["Amount approved", tsh(claim?.amount_approved ?? 0)],
-              ["Claim submitted", fmtDateTime(claim?.submitted_at)],
-              ["Claim approved", fmtDateTime(claim?.approved_at)],
-              ["Claim paid", fmtDateTime(claim?.paid_at)],
-              ["Claim rejected", fmtDateTime(claim?.rejected_at)],
-              ["Claim notes", claim?.notes || "-"],
+              [t("receptionInsuranceBills.payerType"), payerLabel(ins.payer_type || account.payer_type, t)],
+              [t("receptionInsuranceBills.insuranceStatus"), String(ins.status || account.insurance_status || "-").replace(/_/g, " ")],
+              [t("receptionInsuranceBills.claimStatus"), claim?.status_label || claimStatusLabel(claim?.status, t)],
+              [t("receptionInsuranceBills.claimNumber"), claim?.claim_no || `CLM-${account.id}`],
+              [t("receptionInsuranceBills.claimReference"), claim?.reference || "-"],
+              [t("receptionInsuranceBills.amountClaimed"), tsh(claim?.amount_claimed ?? covered)],
+              [t("receptionInsuranceBills.amountApproved"), tsh(claim?.amount_approved ?? 0)],
+              [t("receptionInsuranceBills.claimSubmitted"), fmtDateTime(claim?.submitted_at)],
+              [t("receptionInsuranceBills.claimApproved"), fmtDateTime(claim?.approved_at)],
+              [t("receptionInsuranceBills.claimPaid"), fmtDateTime(claim?.paid_at)],
+              [t("receptionInsuranceBills.claimRejected"), fmtDateTime(claim?.rejected_at)],
+              [t("receptionInsuranceBills.claimNotes"), claim?.notes || "-"],
             ] as [string, string][]).map(([label, value]) => (
               <div key={label} className="ipd-info-item">
                 <span className="ipd-info-item__label">{label}</span>
-                <strong className="ipd-info-item__value" style={{ textTransform: label === "Insurance status" ? "capitalize" : undefined }}>{value}</strong>
+                <strong className="ipd-info-item__value" style={{ textTransform: label === t("receptionInsuranceBills.insuranceStatus") ? "capitalize" : undefined }}>{value}</strong>
               </div>
             ))}
           </div>
@@ -531,16 +645,16 @@ export function ReceptionInsuranceBillDetailScreen() {
 
         <div className="admin-dashboard-grid" style={{ marginTop: 16 }}>
           <Card className="admin-chart-card">
-            <div className="admin-card-heading"><div><h2>Patient details</h2><p>Identity and contact.</p></div></div>
+            <div className="admin-card-heading"><div><h2>{t("receptionInsuranceBills.patientDetails")}</h2><p>{t("receptionInsuranceBills.patientDetailsSub")}</p></div></div>
             <div className="medicine-detail-grid">
               {([
-                ["Patient", fullName(patient)],
-                ["Patient ID", String(patient.id ?? account.patient_id ?? "-")],
-                ["Phone", patient.phone || "-"],
-                ["Email", patient.email || "-"],
-                ["Gender", patient.patient?.gender || "-"],
-                ["Date of birth", fmtDate(patient.patient?.date_of_birth)],
-                ["Blood group", patient.patient?.blood_group || "-"],
+                [t("receptionInsuranceBills.patient"), fullName(patient)],
+                [t("receptionInsuranceBills.patientId"), String(patient.id ?? account.patient_id ?? "-")],
+                [t("receptionInsuranceBills.phone"), patient.phone || "-"],
+                [t("receptionInsuranceBills.email"), patient.email || "-"],
+                [t("receptionInsuranceBills.gender"), patient.patient?.gender || "-"],
+                [t("receptionInsuranceBills.dob"), fmtDate(patient.patient?.date_of_birth)],
+                [t("receptionInsuranceBills.bloodGroup"), patient.patient?.blood_group || "-"],
               ] as [string, string][]).map(([label, value]) => (
                 <div key={label} className="medicine-detail-grid__item">
                   <span className="medicine-detail-grid__label">{label}</span>
@@ -551,21 +665,21 @@ export function ReceptionInsuranceBillDetailScreen() {
           </Card>
 
           <Card className="admin-chart-card">
-            <div className="admin-card-heading"><div><h2>Insurance details</h2><p>Snapshot stored on this visit.</p></div></div>
+            <div className="admin-card-heading"><div><h2>{t("receptionInsuranceBills.insuranceDetails")}</h2><p>{t("receptionInsuranceBills.insuranceDetailsSub")}</p></div></div>
             <div className="medicine-detail-grid">
               {([
-                ["Payer", payerLabel(ins.payer_type || account.payer_type)],
-                ["Insurer / provider", ins.provider || "-"],
-                ["Scheme / plan", ins.scheme || "-"],
-                ["Member / policy holder no.", ins.member_no || "-"],
-                ["Policy no.", ins.policy_no || "-"],
-                ["Relationship", ins.relationship || "-"],
-                ["Employer / sponsor", ins.employer || "-"],
-                ["Valid from", fmtDate(ins.valid_from)],
-                ["Valid to", fmtDate(ins.valid_to)],
-                ["Authorization / pre-approval no.", ins.auth_no || "-"],
-                ["Copay", `${Number(ins.copay_percent ?? 0)}%`],
-                ["Coverage notes", ins.notes || "-"],
+                [t("receptionInsuranceBills.payer"), payerLabel(ins.payer_type || account.payer_type, t)],
+                [t("receptionInsuranceBills.insurerProvider"), ins.provider || "-"],
+                [t("receptionInsuranceBills.schemePlan"), ins.scheme || "-"],
+                [t("receptionInsuranceBills.memberPolicyNo"), ins.member_no || "-"],
+                [t("receptionInsuranceBills.policyNo"), ins.policy_no || "-"],
+                [t("receptionInsuranceBills.relationship"), ins.relationship || "-"],
+                [t("receptionInsuranceBills.employerSponsor"), ins.employer || "-"],
+                [t("receptionInsuranceBills.validFrom"), fmtDate(ins.valid_from)],
+                [t("receptionInsuranceBills.validTo"), fmtDate(ins.valid_to)],
+                [t("receptionInsuranceBills.authNoLabel"), ins.auth_no || "-"],
+                [t("receptionInsuranceBills.copay"), `${Number(ins.copay_percent ?? 0)}%`],
+                [t("receptionInsuranceBills.coverageNotes"), ins.notes || "-"],
               ] as [string, string][]).map(([label, value]) => (
                 <div key={label} className="medicine-detail-grid__item">
                   <span className="medicine-detail-grid__label">{label}</span>
@@ -577,22 +691,22 @@ export function ReceptionInsuranceBillDetailScreen() {
         </div>
 
         <Card className="admin-chart-card" style={{ marginTop: 16 }}>
-          <div className="admin-card-heading"><div><h2>Visit / admission details</h2><p>Encounter linked to this bill.</p></div></div>
+          <div className="admin-card-heading"><div><h2>{t("receptionInsuranceBills.visitAdmissionDetails")}</h2><p>{t("receptionInsuranceBills.visitAdmissionSub")}</p></div></div>
           <div className="medicine-detail-grid">
             {([
-              ["Visit bill", `#${account.id} (${account.kind || "-"})`],
-              ["Visit status", account.status || "-"],
-              ["Payment status", account.payment_status || "-"],
-              ["Appointment", appointment ? `#${appointment.id} · ${appointment.appointment_type || ""} · ${fmtDate(appointment.appointment_date)} ${appointment.start_time || ""}` : "-"],
-              ["Appointment status", appointment?.status || "-"],
-              ["Doctor", appointment?.doctor?.user ? `Dr. ${fullName(appointment.doctor.user)}` : "-"],
-              ["Reason", appointment?.reason || "-"],
-              ["Admission", admission ? `#${admission.id} ${admission.admission_number || ""}` : "-"],
-              ["Admission status", admission?.status || "-"],
-              ["Ward / room / bed", admission ? [admission.room, admission.bed].filter(Boolean).join(" / ") || "-" : "-"],
-              ["Admitted", fmtDateTime(admission?.admission_date)],
-              ["Discharged", fmtDateTime(admission?.discharged_at)],
-              ["Admission notes", admission?.notes || "-"],
+              [t("receptionInsuranceBills.visitBill"), `#${account.id} (${account.kind || "-"})`],
+              [t("receptionInsuranceBills.visitStatus"), account.status || "-"],
+              [t("receptionInsuranceBills.paymentStatus"), account.payment_status || "-"],
+              [t("receptionInsuranceBills.appointment"), appointment ? `#${appointment.id} · ${appointment.appointment_type || ""} · ${fmtDate(appointment.appointment_date)} ${appointment.start_time || ""}` : "-"],
+              [t("receptionInsuranceBills.appointmentStatus"), appointment?.status || "-"],
+              [t("receptionInsuranceBills.doctor"), appointment?.doctor?.user ? `Dr. ${fullName(appointment.doctor.user)}` : "-"],
+              [t("receptionInsuranceBills.reason"), appointment?.reason || "-"],
+              [t("receptionInsuranceBills.admission"), admission ? `#${admission.id} ${admission.admission_number || ""}` : "-"],
+              [t("receptionInsuranceBills.admissionStatus"), admission?.status || "-"],
+              [t("receptionInsuranceBills.wardRoomBed"), admission ? [admission.room, admission.bed].filter(Boolean).join(" / ") || "-" : "-"],
+              [t("receptionInsuranceBills.admitted"), fmtDateTime(admission?.admission_date)],
+              [t("receptionInsuranceBills.discharged"), fmtDateTime(admission?.discharged_at)],
+              [t("receptionInsuranceBills.admissionNotes"), admission?.notes || "-"],
             ] as [string, string][]).map(([label, value]) => (
               <div key={label} className="medicine-detail-grid__item">
                 <span className="medicine-detail-grid__label">{label}</span>
@@ -605,33 +719,33 @@ export function ReceptionInsuranceBillDetailScreen() {
         <Card className="admin-chart-card" style={{ marginTop: 16 }}>
           <div className="admin-card-heading">
             <div>
-              <h2>Charges and insurance split</h2>
-              <p>Every VisitCharge item on this bill with the insurer share and patient (copay) share.</p>
+              <h2>{t("receptionInsuranceBills.chargesTitle")}</h2>
+              <p>{t("receptionInsuranceBills.chargesSub")}</p>
             </div>
           </div>
           <div style={{ display: "flex", gap: 18, flexWrap: "wrap", marginBottom: 12 }}>
-            <div><div className="medicine-detail-grid__label">Total charges</div><strong>{tsh(total)}</strong></div>
-            <div><div className="medicine-detail-grid__label">Covered by insurance</div><strong>{tsh(covered)}</strong></div>
-            <div><div className="medicine-detail-grid__label">Patient due (copay)</div><strong>{tsh(patientDue)}</strong></div>
-            <div><div className="medicine-detail-grid__label">Patient paid</div><strong>{tsh(paid)}</strong></div>
-            <div><div className="medicine-detail-grid__label">Patient balance</div><strong>{tsh(patientBalance)}</strong></div>
-            {Number(account.pending || 0) > 0 && <div><div className="medicine-detail-grid__label">Pending priced charges</div><strong>{Number(account.pending)}</strong></div>}
+            <div><div className="medicine-detail-grid__label">{t("receptionInsuranceBills.totalCharges")}</div><strong>{tsh(total)}</strong></div>
+            <div><div className="medicine-detail-grid__label">{t("receptionInsuranceBills.coveredByInsurance")}</div><strong>{tsh(covered)}</strong></div>
+            <div><div className="medicine-detail-grid__label">{t("receptionInsuranceBills.patientDueCopay")}</div><strong>{tsh(patientDue)}</strong></div>
+            <div><div className="medicine-detail-grid__label">{t("receptionInsuranceBills.patientPaid")}</div><strong>{tsh(paid)}</strong></div>
+            <div><div className="medicine-detail-grid__label">{t("receptionInsuranceBills.patientBalance")}</div><strong>{tsh(patientBalance)}</strong></div>
+            {Number(account.pending || 0) > 0 && <div><div className="medicine-detail-grid__label">{t("receptionInsuranceBills.pendingPriced")}</div><strong>{Number(account.pending)}</strong></div>}
           </div>
           <div className="admin-table-wrap">
             <table className="admin-table">
               <thead>
                 <tr>
                   <th>#</th>
-                  <th>Description</th>
-                  <th>Category</th>
-                  <th>Qty</th>
-                  <th>Unit price</th>
-                  <th>Total</th>
-                  <th>Insurer covered</th>
-                  <th>Patient due</th>
-                  <th>Patient paid</th>
-                  <th>Patient balance</th>
-                  <th>Delivery</th>
+                  <th>{t("receptionInsuranceBills.description")}</th>
+                  <th>{t("receptionInsuranceBills.category")}</th>
+                  <th>{t("receptionInsuranceBills.qty")}</th>
+                  <th>{t("receptionInsuranceBills.unitPrice")}</th>
+                  <th>{t("receptionInsuranceBills.total")}</th>
+                  <th>{t("receptionInsuranceBills.insurerCovered")}</th>
+                  <th>{t("receptionInsuranceBills.patientDue")}</th>
+                  <th>{t("receptionInsuranceBills.patientPaid")}</th>
+                  <th>{t("receptionInsuranceBills.patientBalance")}</th>
+                  <th>{t("receptionInsuranceBills.delivery")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -644,23 +758,23 @@ export function ReceptionInsuranceBillDetailScreen() {
                     </td>
                     <td>{String(c.category || "-").replace(/_/g, " ")}</td>
                     <td>{c.quantity ?? "-"}</td>
-                    <td>{c.unit_price == null ? "Pending" : tsh(c.unit_price)}</td>
-                    <td>{c.total == null ? "Pending" : tsh(c.total)}</td>
-                    <td>{c.total == null ? "Pending" : tsh(c.insurance_covered ?? 0)}</td>
-                    <td>{c.total == null ? "Pending" : tsh(c.patient_due ?? 0)}</td>
-                    <td>{c.total == null ? "Pending" : tsh(c.patient_paid ?? 0)}</td>
-                    <td>{c.total == null ? "Pending" : tsh(c.patient_balance ?? 0)}</td>
+                    <td>{c.unit_price == null ? t("receptionInsuranceBills.pending") : tsh(c.unit_price)}</td>
+                    <td>{c.total == null ? t("receptionInsuranceBills.pending") : tsh(c.total)}</td>
+                    <td>{c.total == null ? t("receptionInsuranceBills.pending") : tsh(c.insurance_covered ?? 0)}</td>
+                    <td>{c.total == null ? t("receptionInsuranceBills.pending") : tsh(c.patient_due ?? 0)}</td>
+                    <td>{c.total == null ? t("receptionInsuranceBills.pending") : tsh(c.patient_paid ?? 0)}</td>
+                    <td>{c.total == null ? t("receptionInsuranceBills.pending") : tsh(c.patient_balance ?? 0)}</td>
                     <td style={{ textTransform: "capitalize" }}>{String(c.delivery_status || "-").replace(/_/g, " ")}</td>
                   </tr>
                 ))}
                 {charges.length === 0 && (
-                  <tr><td colSpan={11}>No charges recorded on this visit yet.</td></tr>
+                  <tr><td colSpan={11}>{t("receptionInsuranceBills.noCharges")}</td></tr>
                 )}
               </tbody>
               {charges.length > 0 && (
                 <tfoot>
                   <tr>
-                    <th colSpan={5}>Totals</th>
+                    <th colSpan={5}>{t("receptionInsuranceBills.totals")}</th>
                     <th>{tsh(total)}</th>
                     <th>{tsh(covered)}</th>
                     <th>{tsh(patientDue)}</th>
@@ -673,30 +787,30 @@ export function ReceptionInsuranceBillDetailScreen() {
             </table>
           </div>
           {Number(account.pending || 0) > 0 && (
-            <p style={{ fontSize: 12, color: "#b45309", marginTop: 8 }}>{Number(account.pending)} charge(s) are still pending pricing and are excluded from the totals.</p>
+            <p style={{ fontSize: 12, color: "#b45309", marginTop: 8 }}>{t("receptionInsuranceBills.pendingChargesNote", { count: Number(account.pending) })}</p>
           )}
         </Card>
 
         <Card className="admin-chart-card" style={{ marginTop: 16 }}>
           <div className="admin-card-heading">
             <div>
-              <h2>Evidence attachments</h2>
-              <p>Insurance card, authorization letter and claim evidence. Reference: {ins.evidence_reference || "No evidence attached"}</p>
+              <h2>{t("receptionInsuranceBills.evidenceTitle")}</h2>
+              <p>{t("receptionInsuranceBills.evidenceSub", { ref: ins.evidence_reference || t("receptionInsuranceBills.noEvidenceAttached") })}</p>
             </div>
             <Paperclip size={20} />
           </div>
           {evidence.length === 0 ? (
-            <p style={{ fontSize: 13, color: "#64748b" }}>No evidence attached to this bill yet.</p>
+            <p style={{ fontSize: 13, color: "#64748b" }}>{t("receptionInsuranceBills.noEvidence")}</p>
           ) : (
             <div className="admin-table-wrap">
               <table className="admin-table">
-                <thead><tr><th>Document</th><th>File</th><th>Source</th><th>Media</th><th>Actions</th></tr></thead>
+                <thead><tr><th>{t("receptionInsuranceBills.document")}</th><th>{t("receptionInsuranceBills.file")}</th><th>{t("receptionInsuranceBills.source")}</th><th>{t("receptionInsuranceBills.media")}</th><th>{t("receptionInsuranceBills.actions")}</th></tr></thead>
                 <tbody>
                   {evidence.map((ev) => (
                     <tr key={`${ev.source || "ev"}-${ev.media_id}`}>
-                      <td>{ev.label || ev.kind || "Evidence"}</td>
+                      <td>{ev.label || ev.kind || t("receptionInsuranceBills.evidenceFallback")}</td>
                       <td>{ev.filename || "-"}</td>
-                      <td style={{ textTransform: "capitalize" }}>{ev.source === "claim" ? "Claim evidence" : "Patient / visit profile"}</td>
+                      <td style={{ textTransform: "capitalize" }}>{ev.source === "claim" ? t("receptionInsuranceBills.claimEvidence") : t("receptionInsuranceBills.patientVisitProfile")}</td>
                       <td>#{ev.media_id}</td>
                       <td>
                         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -705,14 +819,14 @@ export function ReceptionInsuranceBillDetailScreen() {
                             className="admin-outline-button"
                             onClick={() => void openMediaFile(ev.url, ev.filename, (m) => notify("error", m))}
                           >
-                            <ExternalLink size={13} /> View
+                            <ExternalLink size={13} /> {t("receptionInsuranceBills.view")}
                           </button>
                           <button
                             type="button"
                             className="admin-outline-button"
                             onClick={() => void downloadMediaFile(ev.url, ev.filename, (m) => notify("error", m))}
                           >
-                            <Download size={13} /> Download
+                            <Download size={13} /> {t("receptionInsuranceBills.download")}
                           </button>
                         </div>
                       </td>
@@ -724,15 +838,15 @@ export function ReceptionInsuranceBillDetailScreen() {
           )}
           {Number(claim?.evidence?.length || 0) > 0 && (
             <p style={{ fontSize: 12, color: "#64748b", marginTop: 8 }}>
-              Claim evidence files: {claim.evidence.map((ev) => `${ev.filename || `media #${ev.media_id}`} (#${ev.media_id})`).join(" · ")}
+              {t("receptionInsuranceBills.claimEvidenceFiles")} {claim.evidence.map((ev) => `${ev.filename || `media #${ev.media_id}`} (#${ev.media_id})`).join(" · ")}
             </p>
           )}
           <form onSubmit={onUploadEvidence} className="no-print" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 14 }}>
-            <input ref={fileRef} type="file" accept="image/*,application/pdf" aria-label="Attach claim evidence file" />
+            <input ref={fileRef} type="file" accept="image/*,application/pdf" aria-label={t("receptionInsuranceBills.attachFileAria")} />
             <button type="submit" className="admin-primary-button" disabled={uploading}>
-              <Upload size={14} /> {uploading ? "Uploading..." : "Attach claim evidence"}
+              <Upload size={14} /> {uploading ? t("receptionInsuranceBills.uploading") : t("receptionInsuranceBills.attachEvidence")}
             </button>
-            <span style={{ fontSize: 12, color: "#64748b" }}>JPG, PNG or PDF. Attached files are stored privately for hospital staff.</span>
+            <span style={{ fontSize: 12, color: "#64748b" }}>{t("receptionInsuranceBills.attachHint")}</span>
           </form>
         </Card>
       </div>
@@ -740,27 +854,27 @@ export function ReceptionInsuranceBillDetailScreen() {
       <Card className="admin-chart-card no-print" style={{ marginTop: 16 }}>
         <div className="admin-card-heading">
           <div>
-            <h2>Update claim status</h2>
-            <p>Mark the claim as submitted, approved, paid or rejected with the insurer reference and evidence details.</p>
+            <h2>{t("receptionInsuranceBills.updateTitle")}</h2>
+            <p>{t("receptionInsuranceBills.updateSub")}</p>
           </div>
         </div>
         <form onSubmit={onSaveClaim} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
           <label className="admin-field">
-            <span>Claim status</span>
+            <span>{t("receptionInsuranceBills.claimStatus")}</span>
             <select value={status} onChange={(e) => setStatus(e.target.value as ClaimStatus)}>
-              {CLAIM_STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              {CLAIM_STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{t(`receptionInsuranceBills.status_${o.value}`)}</option>)}
             </select>
           </label>
           <label className="admin-field">
-            <span>Claim number</span>
-            <input type="text" value={claimNo} onChange={(e) => setClaimNo(e.target.value)} placeholder="e.g. CLM-12" />
+            <span>{t("receptionInsuranceBills.claimNumber")}</span>
+            <input type="text" value={claimNo} onChange={(e) => setClaimNo(e.target.value)} placeholder={t("receptionInsuranceBills.claimNoPh")} />
           </label>
           <label className="admin-field">
-            <span>Insurer reference / authorization</span>
-            <input type="text" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Reference from insurer" />
+            <span>{t("receptionInsuranceBills.insurerRefLabel")}</span>
+            <input type="text" value={reference} onChange={(e) => setReference(e.target.value)} placeholder={t("receptionInsuranceBills.insurerRefPh")} />
           </label>
           <label className="admin-field">
-            <span>Amount approved (TSh)</span>
+            <span>{t("receptionInsuranceBills.amountApprovedTsh")}</span>
             <input
               type="number"
               min={0}
@@ -771,16 +885,16 @@ export function ReceptionInsuranceBillDetailScreen() {
             />
           </label>
           <label className="admin-field" style={{ gridColumn: "1 / -1" }}>
-            <span>Claim notes</span>
-            <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes about approval, rejection or shortfall" />
+            <span>{t("receptionInsuranceBills.claimNotes")}</span>
+            <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t("receptionInsuranceBills.claimNotesPh")} />
           </label>
           <label className="admin-field" style={{ gridColumn: "1 / -1" }}>
-            <span>Audit note for this update (optional)</span>
-            <input type="text" value={eventNote} onChange={(e) => setEventNote(e.target.value)} placeholder="Shown in the audit trail next to this change" />
+            <span>{t("receptionInsuranceBills.auditNoteLabel")}</span>
+            <input type="text" value={eventNote} onChange={(e) => setEventNote(e.target.value)} placeholder={t("receptionInsuranceBills.auditNotePh")} />
           </label>
           <div style={{ gridColumn: "1 / -1", display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button type="submit" className="admin-primary-button" disabled={saving}>{saving ? "Saving..." : "Save claim update"}</button>
-            <button type="button" className="admin-outline-button" disabled={saving} onClick={() => applyForm(data)}>Reset form</button>
+            <button type="submit" className="admin-primary-button" disabled={saving}>{saving ? t("receptionInsuranceBills.saving") : t("receptionInsuranceBills.saveClaim")}</button>
+            <button type="button" className="admin-outline-button" disabled={saving} onClick={() => applyForm(data)}>{t("receptionInsuranceBills.resetForm")}</button>
           </div>
         </form>
       </Card>
@@ -788,22 +902,22 @@ export function ReceptionInsuranceBillDetailScreen() {
       <Card className="admin-chart-card" style={{ marginTop: 16 }}>
         <div className="admin-card-heading">
           <div>
-            <h2>Audit trail</h2>
-            <p>Who submitted, approved, printed, downloaded or otherwise updated this insurance bill / claim.</p>
+            <h2>{t("receptionInsuranceBills.auditTitle")}</h2>
+            <p>{t("receptionInsuranceBills.auditSub")}</p>
           </div>
           <FileText size={20} />
         </div>
         {events.length === 0 ? (
-          <p style={{ fontSize: 13, color: "#64748b" }}>No activity has been recorded for this claim yet.</p>
+          <p style={{ fontSize: 13, color: "#64748b" }}>{t("receptionInsuranceBills.noActivity")}</p>
         ) : (
           <div className="admin-table-wrap">
             <table className="admin-table">
-              <thead><tr><th>When</th><th>Who</th><th>Role</th><th>Action</th><th>Status</th><th>Note</th></tr></thead>
+              <thead><tr><th>{t("receptionInsuranceBills.when")}</th><th>{t("receptionInsuranceBills.who")}</th><th>{t("receptionInsuranceBills.role")}</th><th>{t("receptionInsuranceBills.action")}</th><th>{t("receptionInsuranceBills.statusCol")}</th><th>{t("receptionInsuranceBills.note")}</th></tr></thead>
               <tbody>
                 {[...events].reverse().map((ev) => (
                   <tr key={ev.id}>
                     <td>{fmtDateTime(ev.created_at)}</td>
-                    <td>{ev.actor_name || (ev.actor_id ? `User #${ev.actor_id}` : "System")}</td>
+                    <td>{ev.actor_name || (ev.actor_id ? t("receptionInsuranceBills.userNo", { id: ev.actor_id }) : t("receptionInsuranceBills.system"))}</td>
                     <td style={{ textTransform: "capitalize" }}>{String(ev.actor_role || "-").replace(/_/g, " ")}</td>
                     <td style={{ textTransform: "capitalize" }}>{String(ev.action || "-").replace(/_/g, " ")}</td>
                     <td style={{ textTransform: "capitalize" }}>{String(ev.status || "-").replace(/_/g, " ")}</td>

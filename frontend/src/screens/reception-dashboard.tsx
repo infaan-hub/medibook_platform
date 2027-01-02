@@ -324,7 +324,7 @@ export function ReceptionDashboardScreen({ section = "dashboard" }: { section?: 
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                 <strong style={{ fontSize: 13 }}>Payer &amp; insurance</strong>
                 <Link
-                  to={`/reception/insurance/new?patient=${selectedPatient.id}&name=${encodeURIComponent(`${selectedPatient.first_name || ""} ${selectedPatient.last_name || ""}`.trim() || selectedPatient.username || `Patient #${selectedPatient.id}`)}&returnTo=${encodeURIComponent(`/reception/walk-in/doctor?patient=${selectedPatient.id}&name=${encodeURIComponent(`${selectedPatient.first_name || ""} ${selectedPatient.last_name || ""}`.trim() || selectedPatient.username || "")}`)}`}
+                  to={`/reception/insurance-bills/new?patient=${selectedPatient.id}&name=${encodeURIComponent(`${selectedPatient.first_name || ""} ${selectedPatient.last_name || ""}`.trim() || selectedPatient.username || `Patient #${selectedPatient.id}`)}&returnTo=${encodeURIComponent(`/reception/walk-in/doctor?patient=${selectedPatient.id}&name=${encodeURIComponent(`${selectedPatient.first_name || ""} ${selectedPatient.last_name || ""}`.trim() || selectedPatient.username || "")}`)}`}
                   style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 10px", borderRadius: 8, background: "#09A99E", color: "#ffffff", fontSize: 12, fontWeight: 600, lineHeight: 1, whiteSpace: "nowrap", textDecoration: "none" }}
                 >
                   <Shield size={14} aria-hidden="true" />
