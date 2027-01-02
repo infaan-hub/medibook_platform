@@ -296,12 +296,19 @@ export function ReceptionInsuranceBillsScreen() {
                   <th>{t("receptionInsuranceBills.claimStatus")}</th>
                   <th>{t("receptionInsuranceBills.evidence")}</th>
                   <th>{t("receptionInsuranceBills.updated")}</th>
-                  <th></th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.id}>
+                  <tr
+                    key={r.id}
+                    onClick={() => navigate(`${base.prefix}/${r.id}`)}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate(`${base.prefix}/${r.id}`); } }}
+                    tabIndex={0}
+                    role="button"
+                    style={{ cursor: "pointer" }}
+                    title="Open claim"
+                  >
                     <td>
                       <strong>{r.claim_no || `CLM-${r.id}`}</strong>
                       <div style={{ fontSize: 12, color: "#64748b" }}>{t("receptionInsuranceBills.billNo", { id: r.id })}</div>
@@ -329,9 +336,6 @@ export function ReceptionInsuranceBillsScreen() {
                     </td>
                     <td>{Number(r.evidence_count || 0)}</td>
                     <td>{fmtDate(r.updated_at)}</td>
-                    <td>
-                      <Link className="admin-outline-button" to={`${base.prefix}/${r.id}`}>{t("receptionInsuranceBills.openClaim")}</Link>
-                    </td>
                   </tr>
                 ))}
               </tbody>
