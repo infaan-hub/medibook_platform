@@ -2,12 +2,14 @@ import { handler, ok, readJson } from "@/lib/route";
 import { requireAuth } from "@/lib/auth";
 import { paginationParams, paginate } from "@/lib/pagination";
 import { doctorListWhere, countDoctors, listDoctors } from "@/repositories/doctors.repo";
-import { doctorDto } from "@/lib/serializers";
 import { hasLocation, haversineKm } from "@/lib/geo";
-import { availableTodayIds, createOwnDoctorProfile, withAvailableToday } from "@/services/doctor.service";
+import { createOwnDoctorProfile, withAvailableToday } from "@/services/doctor.service";
+import { cacheKey, cacheWrap } from "@/lib/cache";
+import { todayIso } from "@/lib/dates";
 
 /** Default "near me" circle, in km - patients usually want walking distance. */
 const DEFAULT_RADIUS_KM = 5;
+const DOCTORS_LIST_TTL_SECONDS = 30;
 
 type DoctorRow = Awaited<ReturnType<typeof listDoctors>>[number];
 
@@ -54,44 +56,64 @@ export const GET = handler(async ({ req }) => {
     // Distance ordering must be global, not per-page, so the whole bounded
     // candidate set is resolved once and shared by count() and fetch().
     const origin = { latitude, longitude };
-    const ranked = await listDoctors(where, 0, Number.MAX_SAFE_INTEGER).then((rows) =>
-      rows
-        .filter(hasLocation)
-        .map((row) => ({ row, distance: haversineKm(origin, row) }))
-        .filter((entry): entry is { row: DoctorRow; distance: number } => {
-          const km = entry.distance;
-          return km !== null && Number.isFinite(km) && km <= radiusKm;
-        })
-        .sort((a, b) => a.distance - b.distance)
-    );
-    const all = await withAvailableToday(
-      req,
-      ranked.map((entry) => entry.row),
-      origin
+    const today = todayIso();
+    const all = await cacheWrap(
+      cacheKey(["doctors", "near", today, JSON.stringify(where), radiusKm]),
+      DOCTORS_LIST_TTL_SECONDS,
+      async () => {
+        const ranked = await listDoctors(where, 0, 500).then((rows) =>
+          rows
+            .filter(hasLocation)
+            .map((row) => ({ row, distance: haversineKm(origin, row) }))
+            .filter((entry): entry is { row: DoctorRow; distance: number } => {
+              const km = entry.distance;
+              return km !== null && Number.isFinite(km) && km <= radiusKm;
+            })
+            .sort((a, b) => a.distance - b.distance)
+        );
+        return withAvailableToday(req, ranked.map((entry) => entry.row), origin);
+      }
     );
 
-    return paginate({
+    const res = await paginate({
       req,
       where,
-      count: () => Promise.resolve(ranked.length),
+      count: () => Promise.resolve(all.length),
       fetch: ({ skip, take }) => Promise.resolve(all.slice(skip, skip + take)),
       fetchAll: () => Promise.resolve(all),
     });
+    res.headers.set("Cache-Control", "private, max-age=15, stale-while-revalidate=60");
+    return res;
   }
 
   const { pageSize } = paginationParams(req);
-  return paginate({
+  const today = todayIso();
+  const res = await paginate({
     req,
     where,
-    count: () => countDoctors(where),
+    count: () =>
+      cacheWrap(cacheKey(["doctors", "count", JSON.stringify(where)]), DOCTORS_LIST_TTL_SECONDS, () =>
+        countDoctors(where)
+      ),
     fetch: async ({ skip, take }) =>
-      withAvailableToday(
-        req,
-        await listDoctors(where, skip, pageSize === 0 ? Number.MAX_SAFE_INTEGER : take)
+      cacheWrap(
+        cacheKey(["doctors", "page", today, JSON.stringify(where), skip, take]),
+        DOCTORS_LIST_TTL_SECONDS,
+        async () =>
+          withAvailableToday(
+            req,
+            await listDoctors(where, skip, pageSize === 0 ? 500 : take)
+          )
       ),
     fetchAll: async () =>
-      withAvailableToday(req, await listDoctors(where, 0, Number.MAX_SAFE_INTEGER)),
+      cacheWrap(
+        cacheKey(["doctors", "all", today, JSON.stringify(where)]),
+        DOCTORS_LIST_TTL_SECONDS,
+        async () => withAvailableToday(req, await listDoctors(where, 0, 500))
+      ),
   });
+  res.headers.set("Cache-Control", "private, max-age=15, stale-while-revalidate=60");
+  return res;
 });
 
 export const POST = handler(async ({ req }) => {

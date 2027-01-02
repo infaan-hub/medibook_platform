@@ -35,10 +35,10 @@ const nextConfig: NextConfig = {
   //
   // No `images.remotePatterns`: a doctor photo is ONLY their own uploaded file
   // (/media/{id}, same origin, allowed by default). There is no external
-  // portrait CDN to allowlist any more — the cards show "No image" instead of
+  // portrait CDN to allowlist any more â€” the cards show "No image" instead of
   // borrowing a stock face, so the optimizer can never fetch a third-party host.
 
-  // ── PDF reports (§34) ──────────────────────────────────────────────────────
+  // â”€â”€ PDF reports (Â§34) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // pdfkit loads its own data files from disk at runtime, relative to its real
   // module directory:
   //   * the built-in `.afm` font metrics (fallback faces), and
@@ -46,7 +46,7 @@ const nextConfig: NextConfig = {
   //     embedded Inter faces are subset at `doc.end()`.
   //
   // Webpack inlines pdfkit into the report route chunks, which rewrites
-  // `__dirname` to point into `.next/server/**` — a directory with no `data/`.
+  // `__dirname` to point into `.next/server/**` â€” a directory with no `data/`.
   // Every /api/reports/* request then threw ENOENT mid-render and surfaced to
   // the client as a bare 500 "Internal server error." (JSON routes were fine,
   // so the fault was specific to the PDF layer, not to the database.)
@@ -54,10 +54,11 @@ const nextConfig: NextConfig = {
   // Keeping pdfkit external leaves it in `node_modules/pdfkit/js/`, so its real
   // `__dirname` resolves again, and the tracing include below guarantees the
   // non-imported data files are uploaded with the serverless function.
-  serverExternalPackages: ["pdfkit"],
+  serverExternalPackages: ["pdfkit", "ioredis"],
   outputFileTracingIncludes: {
     "/api/reports/**": ["./node_modules/pdfkit/js/data/**"],
   },
 };
 
 export default nextConfig;
+

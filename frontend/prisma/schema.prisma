@@ -162,6 +162,7 @@ model User {
   insurance_profiles     PatientInsuranceProfile[] @relation("PatientInsuranceProfiles")
 
   @@index([role])
+  @@index([role, is_active], map: "user_role_active_idx")
   @@index([created_at])
   @@map("accounts_user")
 }
@@ -286,6 +287,7 @@ model Doctor {
 
   @@index([is_available, average_rating], map: "dr_avail_rat_idx")
   @@index([is_available])
+  @@index([latitude, longitude], map: "doctor_lat_lng_idx")
   @@index([created_at])
   @@map("doctors_doctor")
 }
@@ -485,6 +487,8 @@ model Appointment {
   @@index([created_at])
   @@index([appointment_type])
   @@index([deleted_at])
+  @@index([patient_id, deleted_at, appointment_date], map: "appt_patient_deleted_date_idx")
+  @@index([doctor_id, deleted_at, appointment_date], map: "appt_doctor_deleted_date_idx")
   @@index([deleted_at, appointment_type, appointment_date], map: "appt_del_type_date_idx")
   @@index([deleted_at, appointment_date], map: "appt_del_date_idx")
   @@index([appointment_type, status, deleted_at], map: "appt_type_status_del_idx")

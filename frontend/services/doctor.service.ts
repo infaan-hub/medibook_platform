@@ -12,6 +12,7 @@ import { parse } from "@/validators/base";
 import * as doctors from "@/repositories/doctors.repo";
 import * as admin from "@/repositories/admin.repo";
 import type { AuthUser } from "@/lib/auth";
+import { cacheDelPrefix } from "@/lib/cache";
 
 type DoctorWriteInput = ReturnType<typeof parseDoctorWrite>;
 
@@ -121,6 +122,8 @@ export async function applyDoctorWrite(
   if (Object.keys(data).length > 0) {
     const { prisma } = await import("@/lib/db");
     await prisma.doctor.update({ where: { id: doctorId }, data: data as never });
+  // Invalidate cached doctor directory/profile responses.
+  await cacheDelPrefix("mb:doctors:");
   }
 }
 
@@ -231,6 +234,7 @@ export async function adminApprove(req: Request, actor: AuthUser, doctorId: numb
   if (aggregate._avg.rating !== null) {
     await doctors.saveDoctorRating(doctorId, aggregate._avg.rating, aggregate._count.id);
   }
+  await cacheDelPrefix("mb:doctors:");
   await admin.recordAudit(actor.id, "doctor.approved", String(doctorId), "Doctor availability updated");
   const refreshed = await doctors.findDoctorById(doctorId);
   return doctorDto(refreshed!, req);
@@ -248,6 +252,7 @@ export async function adminDeleteDoctor(user: AuthUser, id: number): Promise<voi
   const fullName = [userRow.first_name, userRow.last_name].filter(Boolean).join(" ") || userRow.username;
   const { prisma } = await import("@/lib/db");
   await prisma.user.delete({ where: { id: userRow.id } });
+  await cacheDelPrefix("mb:doctors:");
   await admin.recordAudit(
     actor.id,
     "doctor.deleted",

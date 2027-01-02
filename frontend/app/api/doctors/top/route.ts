@@ -1,15 +1,31 @@
 import { handler, ok } from "@/lib/route";
-import { listDoctors } from "@/repositories/doctors.repo";
-import { doctorDto } from "@/lib/serializers";
+import { prisma } from "@/lib/db";
+import { DOCTOR_INCLUDE } from "@/repositories/doctors.repo";
 import { withAvailableToday } from "@/services/doctor.service";
+import { cacheKey, cacheWrap } from "@/lib/cache";
+import { todayIso } from "@/lib/dates";
 
-/** GET /api/doctors/top/ - the four doctors with the most appointments. */
+/**
+ * GET /api/doctors/top/ - the four doctors with the most appointments.
+ *
+ * Optimized: orders by appointment count in the database (instead of loading
+ * every doctor into memory) and caches the result briefly.
+ */
 export const GET = handler(async ({ req }) => {
-  const rows = await listDoctors({}, 0, Number.MAX_SAFE_INTEGER);
-  const ranked = [...rows].sort(
-    (a, b) => (b._count?.appointments ?? 0) - (a._count?.appointments ?? 0)
-  );
-  const top = ranked.slice(0, 4);
-  const dtos = await withAvailableToday(req, top);
-  return ok(dtos.filter(Boolean));
+  const today = todayIso();
+  const key = cacheKey(["doctors", "top", today]);
+
+  const dtos = await cacheWrap(key, 60, async () => {
+    const rows = await prisma.doctor.findMany({
+      where: { user: { is_active: true } },
+      include: DOCTOR_INCLUDE,
+      orderBy: [{ appointments: { _count: "desc" } }, { average_rating: "desc" }],
+      take: 4,
+    });
+    return withAvailableToday(req, rows);
+  });
+
+  const res = ok(dtos.filter(Boolean));
+  res.headers.set("Cache-Control", "private, max-age=30, stale-while-revalidate=120");
+  return res;
 });

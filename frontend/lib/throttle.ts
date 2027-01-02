@@ -1,5 +1,5 @@
 /**
- * Rate limiting — port of the Django REST Framework throttle configuration
+ * Rate limiting â€” port of the Django REST Framework throttle configuration
  * (config/settings.py REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]):
  *
  *   anon 60/min (per client), user 120/min (per user id),
@@ -12,6 +12,7 @@
 import { ApiError, throttled } from "./errors";
 import { createHash } from "node:crypto";
 import { prisma } from "./db";
+import { redisIncrWithTtl } from "./cache";
 
 type Bucket = { count: number; resetAt: number };
 const buckets = new Map<string, Bucket>();
@@ -21,7 +22,7 @@ const RATES: Record<string, number> = {
   user: 120,
   auth: 10,
   password_reset: 5,
-  // Dedicated asset bucket for /media/* — generous so avatar/document-heavy
+  // Dedicated asset bucket for /media/* â€” generous so avatar/document-heavy
   // pages never 429, but still bounded against hammering the BYTEA store.
   media: 600,
 };
@@ -38,7 +39,14 @@ export function clientKey(req: Request): string {
   return "local";
 }
 
-function hit(key: string, limit: number): void {
+async function hit(key: string, limit: number): Promise<void> {
+  // Prefer Redis for cross-instance limits (load balancing). Fall back to memory.
+  const redisCount = await redisIncrWithTtl(`rl:${key}`, Math.ceil(WINDOW_MS / 1000));
+  if (redisCount !== null) {
+    if (redisCount > limit) throw throttled();
+    return;
+  }
+
   const now = Date.now();
   const bucket = buckets.get(key);
   if (!bucket || bucket.resetAt <= now) {
@@ -103,10 +111,10 @@ async function hitShared(key: string, limit: number): Promise<void> {
 }
 
 /** Default AnonRateThrottle/UserRateThrottle behaviour. */
-export function throttleIdentity(req: Request, userId: number | null): void {
+export async function throttleIdentity(req: Request, userId: number | null): Promise<void> {
   if (throttleDisabled()) return;
-  if (userId !== null) hit(`user:${userId}`, RATES.user);
-  else hit(`anon:${clientKey(req)}`, RATES.anon);
+  if (userId !== null) await hit(`user:${userId}`, RATES.user);
+  else await hit(`anon:${clientKey(req)}`, RATES.anon);
 }
 
 /** ScopedRateThrottle for the "auth", "password_reset" and "media" views. */
@@ -114,10 +122,17 @@ export async function throttleScope(req: Request, scope: "auth" | "password_rese
   if (throttleDisabled()) return;
   const key = `${scope}:${clientKey(req)}`;
   if (scope === "auth") {
+    // Prefer Redis shared counter when available; otherwise use the existing
+    // PostgreSQL-backed counter for cross-instance auth protection.
+    const redisCount = await redisIncrWithTtl(`rl:${key}`, Math.ceil(WINDOW_MS / 1000));
+    if (redisCount !== null) {
+      if (redisCount > RATES[scope]) throw throttled();
+      return;
+    }
     await hitShared(key, RATES[scope]);
     return;
   }
-  hit(key, RATES[scope]);
+  await hit(key, RATES[scope]);
 }
 
 /** Test helper: clear all counters. */
@@ -126,3 +141,6 @@ export function resetThrottle(): void {
 }
 
 export { ApiError };
+
+
+

@@ -1,15 +1,15 @@
 /**
- * Route wrapper — the request pipeline mandated by §25:
+ * Route wrapper â€” the request pipeline mandated by Â§25:
  *
- *   Request → Authentication → Authorization → Validation → Business logic
+ *   Request â†’ Authentication â†’ Authorization â†’ Validation â†’ Business logic
  *
- * `handler()` performs authentication (DRF order: authenticate → throttle),
+ * `handler()` performs authentication (DRF order: authenticate â†’ throttle),
  * applies rate limits, invokes the route, converts any thrown ApiError into
- * the §28 envelope, and stamps the Django security headers on every response.
- * Routes then only assert roles (requirePatient/…) and validate input.
+ * the Â§28 envelope, and stamps the Django security headers on every response.
+ * Routes then only assert roles (requirePatient/â€¦) and validate input.
  *
  * `skipAuth: true` opts a route out of bearer authentication entirely (the
- * route asserts its own machine credential instead) — used by the cron
+ * route asserts its own machine credential instead) â€” used by the cron
  * endpoint, whose `Authorization: Bearer <CRON_SECRET>` must not be rejected
  * by the JWT check before the secret comparison can run.
  */
@@ -27,7 +27,7 @@ export interface RouteCtx {
 
 type HandlerFn = (ctx: RouteCtx) => Promise<Response> | Response;
 /** Throttle scopes. "media" is the dedicated, generous asset bucket for
- *  /media/* delivery (image <img> requests never carry auth headers — they
+ *  /media/* delivery (image <img> requests never carry auth headers â€” they
  *  must not drain the shared 60/min anon API bucket and 429 into broken
  *  images). */
 type ThrottleScope = "auth" | "password_reset" | "media" | undefined;
@@ -56,14 +56,14 @@ export function handler(
         params[key] = Array.isArray(value) ? value.join("/") : String(value);
       }
 
-      // 1) Authentication (invalid tokens → 401, exactly like SimpleJWT).
+      // 1) Authentication (invalid tokens â†’ 401, exactly like SimpleJWT).
       user = options.skipAuth ? null : await optionalAuth(req);
 
-      // 2) Rate limiting — scoped views use ONLY their scope limit (DRF swaps
+      // 2) Rate limiting â€” scoped views use ONLY their scope limit (DRF swaps
       //    the throttle classes on those views); everything else uses the
       //    default anon/user limits.
       if (options.throttle) await throttleScope(req, options.throttle);
-      else throttleIdentity(req, user ? user.id : null);
+      else await throttleIdentity(req, user ? user.id : null);
 
       // 3) The route itself (role checks + validation happen inside).
       const mode = options.skipAuth
@@ -84,7 +84,7 @@ export function handler(
     }
     response = applySecurityHeaders(response);
 
-    // 4) Audit — one compact row per request (never breaks the response).
+    // 4) Audit â€” one compact row per request (never breaks the response).
     await auditRequest({
       req,
       pathname,
@@ -135,7 +135,7 @@ export async function readMultipart(
   }
 }
 
-/** Parses a numeric path parameter (non-numeric → null → 404 upstream). */
+/** Parses a numeric path parameter (non-numeric â†’ null â†’ 404 upstream). */
 export const intParam = (value: string | null | undefined): number | null => {
   if (value === undefined || value === null || value.trim() === "") return null;
   const parsed = Number(value);
@@ -146,3 +146,4 @@ export const intParam = (value: string | null | undefined): number | null => {
 export { requireAuth, requireAdmin, requirePatient, requireDoctor } from "./auth";
 /** Re-export common error helpers for route convenience. */
 export { badRequest, notFound, forbidden, conflict } from "./errors";
+

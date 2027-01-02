@@ -169,6 +169,7 @@ export function invalidatePhysiotherapyCache() {
 
 const inFlightGets = new Map<string, Promise<Envelope<unknown>>>();
 const DEFAULT_GET_CACHE_TTL = 10_000;
+const CATALOG_GET_CACHE_TTL = 60_000;
 const defaultGetCache = new Map<string, { data: unknown; ts: number }>();
 let defaultGetCacheGeneration = 0;
 
@@ -211,10 +212,15 @@ function getCacheFor(url: string): GetCache | null {
   }
   // Conservative short cache for read-heavy GETs; skip volatile/auth endpoints.
   if (/(\/auth\/|\/notifications|\/messages|\/queue|\/chat|\/realtime)/.test(url)) return null;
+
+  // Catalog/reference data changes rarely; cache longer to reduce redundant API calls.
+  const isCatalog =
+    /\/(specialties|hospitals|doctors\/top)(\/|$|\?)/.test(url) ||
+    /\/doctors\/\d+\/available-days/.test(url);
   return {
-    tag: "GET",
+    tag: isCatalog ? "CATALOG" : "GET",
     cache: defaultGetCache,
-    ttl: DEFAULT_GET_CACHE_TTL,
+    ttl: isCatalog ? CATALOG_GET_CACHE_TTL : DEFAULT_GET_CACHE_TTL,
     generation: () => defaultGetCacheGeneration,
   };
 }
