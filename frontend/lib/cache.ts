@@ -88,8 +88,9 @@ async function getRedis(): Promise<RedisLike | null> {
 
   try {
     // Dynamic import keeps Redis optional in environments without the package.
-    // @ts-ignore -- optional dependency: present only when Redis caching is enabled
-    const mod = await import("ioredis");
+    // Opaque import prevents bundlers from requiring ioredis when not installed.
+    const importer = new Function("m", "return import(m)") as (m: string) => Promise<any>;
+    const mod = await importer("ioredis");
     const Redis = (mod as any).default ?? mod;
     const client: RedisLike = new Redis(url, {
       lazyConnect: true,
